@@ -2,6 +2,11 @@
 
 Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&gt;**, where the middle number is the implementation plan's phase and the last counts fixes within it. 1.0.0 will be the first public release.
 
+## 0.28.2
+
+- **Drag an exercise to the top of the day:** dragging an exercise past the first one now makes it first. Before, the outline fix in 0.28.1 stopped it one place short.
+- **Migration:** none.
+
 ## 0.28.1
 
 - **Reordering a workout day's exercises works on phones again:** on a day long enough to scroll, dragging an exercise by its handle (⋮⋮) scrolled the page instead, and the exercise stayed faded. Now the handle moves the exercise, and swiping anywhere else on the list still scrolls the page. The "Drag to reorder" tip no longer pops up under your finger.

@@ -141,14 +141,16 @@ public partial class DayView : UserControl
         // Kept within the list: past the first or last place the row would leave the list's own ScrollViewer, which
         // clips it (on phones that viewport is exactly the rows, so the outline's edge was cut off)
         var panelHeight = Panel.Bounds.Height;
-        _dragDy = Math.Clamp(e.GetPosition(Panel).Y - _pressY, -_dragRow.Bounds.Top,
+        var fingerDy = e.GetPosition(Panel).Y - _pressY;
+        _dragDy = Math.Clamp(fingerDy, -_dragRow.Bounds.Top,
             Math.Max(-_dragRow.Bounds.Top, panelHeight - _dragRow.Bounds.Bottom));
         _dragRow.RenderTransform = Shift(_dragDy, LiftScale);
 
         // The slot is before the first other row whose middle is below the held row's middle (layout positions, not
-        // where the rows have slid to)
+        // where the rows have slid to). It follows the finger, not the clamped row: stopped at the top, the row's
+        // middle is level with the first row's, so it could never take the first place
         var from = _drag.Index;
-        var middle = _dragRow.Bounds.Top + _dragDy + _dragRow.Bounds.Height / 2;
+        var middle = _dragRow.Bounds.Top + fingerDy + _dragRow.Bounds.Height / 2;
         var count = vm.Items.Count;
         var slot = count;
         for (var i = 0; i < count; i++)
