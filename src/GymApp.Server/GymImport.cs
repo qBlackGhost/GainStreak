@@ -216,7 +216,8 @@ public static class GymImportCommand
             var now = clock.GetUtcNow().UtcDateTime;
             var r = await GymImport.ApplyAsync(db, country, gyms, box ?? GymImport.Extent(gyms)!.Value, asOf ?? now, now);
             return (true, $"Imported {r.Total} gyms for {country} (data as of {(asOf ?? now):u}): " +
-                          $"{r.Added} added, {r.Updated} updated, {r.Deactivated} made inactive.");
+                          $"{r.Added} added, {r.Updated} updated, {r.Deactivated} made inactive.\n" +
+                          await StaleReportOrNoteAsync(db));
         }
         catch (Exception e) when (e is HttpRequestException or IOException or JsonException or InvalidOperationException
                                    or System.ComponentModel.Win32Exception)
@@ -227,6 +228,14 @@ public static class GymImportCommand
         {
             try { work.Delete(recursive: true); } catch (IOException) { }
         }
+    }
+
+    /// <summary>The override lines OpenStreetMap may have caught up with. The import is already saved by then, so a database
+    /// without the GymOverrides table yet (the job's image deployed before <c>migrate</c>) only loses the report.</summary>
+    private static async Task<string> StaleReportOrNoteAsync(ServerDbContext db)
+    {
+        try { return await GymOverridesCommand.StaleReportAsync(db); }
+        catch (System.Data.Common.DbException e) { return $"Couldn't check the gym overrides: {e.Message}"; }
     }
 
     /// <summary>Runs osmium and returns its standard output; throws when it fails.</summary>

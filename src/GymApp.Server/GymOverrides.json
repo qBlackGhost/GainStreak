@@ -1,0 +1,35 @@
+// Reviewed corrections to the imported OpenStreetMap gyms (0.28.2, docs/FUTURE_28_BACKLOG.md section 0b).
+// The server copies this file into its database with `gym-overrides` (Development: on start). Each line comes from an
+// approved review line (docs/GYM_REVIEW_*.md). An added gym's id is negative and must never change or be reused.
+// Next free id: -10
+{
+  "hide": [
+    { "osm": "n13321949057", "note": "Timișoara A23: YogaShala Shangri La, a yoga studio, not a gym" }
+  ],
+  "rename": [
+    { "osm": "n6703100298", "name": "BeFit VOX", "address": "Calea Torontalului 69",
+      "note": "Timișoara A8: World Class left VOX Technology Park; BeFit lists BeFit VOX at this address" },
+    { "osm": "n4179532756", "name": "World Class Buziașului", "address": "Calea Buziașului 11",
+      "note": "Timișoara A9: Smartfit Studio 2 was taken over by World Class" }
+  ],
+  "add": [
+    { "id": -1, "name": "Gym One 2", "address": "Strada Mureș 116A, Timișoara", "lat": 45.72862, "lon": 21.23306,
+      "note": "Timișoara B2: gymone.ro, Wellhub" },
+    { "id": -2, "name": "World Class Shopping City", "address": "Calea Șagului 100, Timișoara", "lat": 45.72466, "lon": 21.19870,
+      "note": "Timișoara B4: worldclass.ro club list; pin is the mall" },
+    { "id": -3, "name": "BeFit Hanover", "address": "Bulevardul Cetății 5, Timișoara", "lat": 45.76055, "lon": 21.20946,
+      "note": "Timișoara B5: befit.ro" },
+    { "id": -4, "name": "BeFit Modern", "address": "Bulevardul Simion Bărnuțiu 56, Timișoara", "lat": 45.76410, "lon": 21.25818,
+      "note": "Timișoara B6: befit.ro" },
+    { "id": -5, "name": "Iguana Modern", "address": "Bulevardul Simion Bărnuțiu 49, Timișoara", "lat": 45.76406, "lon": 21.25607,
+      "note": "Timișoara B7: iguanafitness.ro, Wellhub" },
+    { "id": -6, "name": "Stay Fit Central", "address": "Strada Carol Telbisz 3, Timișoara", "lat": 45.75543, "lon": 21.23066,
+      "note": "Timișoara B8: stayfit.ro (Bega Center)" },
+    { "id": -7, "name": "Stay Fit Nord", "address": "Calea Aradului 56A, Timișoara", "lat": 45.78558, "lon": 21.22149,
+      "note": "Timișoara B9: stayfit.ro (Auchan Nord)" },
+    { "id": -8, "name": "Stay Fit Giroc", "address": "Calea Timișoarei 13, Giroc", "lat": 45.70846, "lon": 21.23317,
+      "note": "Timișoara B10: stayfit.ro (Glass Gallery)" },
+    { "id": -9, "name": "27Fit", "address": "Calea Stan Vidrighin 14, Timișoara", "lat": 45.74362, "lon": 21.25424,
+      "note": "Timișoara B11: Wellhub listing" }
+  ]
+}

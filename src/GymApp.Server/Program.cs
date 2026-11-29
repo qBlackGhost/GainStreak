@@ -13,9 +13,11 @@ using Microsoft.EntityFrameworkCore;
 
 // `dotnet GymApp.Server.dll migrate` applies the migrations and exits; production never migrates at startup.
 // `suspend <username>`, `unsuspend <username>` and `push-test <username>` do their one thing and exit too, and so does
-// `import-gyms [--country romania] [--file path]` (0.27.0, a weekly Cloud Run Job)
+// `import-gyms [--country romania] [--file path]` (0.27.0, a weekly Cloud Run Job) and `gym-overrides [--file path]
+// [--check]` (0.28.2, copies the reviewed GymOverrides.json into the database)
 var migrateOnly = args is ["migrate"];
-var isCommand = AccountCommands.IsCommand(args) || PushCommands.IsCommand(args) || GymImportCommand.IsCommand(args);
+var isCommand = AccountCommands.IsCommand(args) || PushCommands.IsCommand(args) || GymImportCommand.IsCommand(args)
+    || GymOverridesCommand.IsCommand(args);
 var builder = WebApplication.CreateBuilder(migrateOnly || isCommand ? [] : args);
 
 // Production reads its settings from environment variables only (ConnectionStrings__Social, AllowedHosts).
@@ -113,9 +115,9 @@ if (isCommand)
     var db = scope.ServiceProvider.GetRequiredService<ServerDbContext>();
     var (ok, message) = PushCommands.IsCommand(args)
         ? await PushCommands.RunAsync(args, db, scope.ServiceProvider.GetRequiredService<FriendNotifier>())
-        : GymImportCommand.IsCommand(args)
-            ? await GymImportCommand.RunAsync(args, db, TimeProvider.System)
-            : await AccountCommands.RunAsync(args, db, TimeProvider.System);
+        : GymImportCommand.IsCommand(args) ? await GymImportCommand.RunAsync(args, db, TimeProvider.System)
+        : GymOverridesCommand.IsCommand(args) ? await GymOverridesCommand.RunAsync(args, db, TimeProvider.System)
+        : await AccountCommands.RunAsync(args, db, TimeProvider.System);
     (ok ? Console.Out : Console.Error).WriteLine(message);
     Environment.ExitCode = ok ? 0 : 1;
     return;
@@ -124,7 +126,14 @@ if (isCommand)
 if (migrateOnly || app.Environment.IsDevelopment())
 {
     await using var scope = app.Services.CreateAsyncScope();
-    await scope.ServiceProvider.GetRequiredService<ServerDbContext>().Database.MigrateAsync();
+    var migrateDb = scope.ServiceProvider.GetRequiredService<ServerDbContext>();
+    await migrateDb.Database.MigrateAsync();
+    // Development keeps the gym overrides in step with GymOverrides.json; production runs `gym-overrides` on purpose
+    if (!migrateOnly && File.Exists(GymOverridesCommand.DefaultPath))
+    {
+        var (_, overrides) = await GymOverridesCommand.ApplyFileAsync(migrateDb, GymOverridesCommand.DefaultPath, TimeProvider.System);
+        app.Logger.LogInformation("{Overrides}", overrides);
+    }
     if (migrateOnly)
     {
         app.Logger.LogInformation("Migrations applied.");

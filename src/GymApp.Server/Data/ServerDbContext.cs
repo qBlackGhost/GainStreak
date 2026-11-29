@@ -28,6 +28,7 @@ public class ServerDbContext(DbContextOptions<ServerDbContext> options) : DbCont
     public DbSet<InviteAccept> InviteAccepts => Set<InviteAccept>();
     public DbSet<OsmGym> OsmGyms => Set<OsmGym>();
     public DbSet<OsmGymCountry> OsmGymCountries => Set<OsmGymCountry>();
+    public DbSet<GymOverride> GymOverrides => Set<GymOverride>();
     public DbSet<UsernameChange> UsernameChanges => Set<UsernameChange>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -47,6 +48,16 @@ public class ServerDbContext(DbContextOptions<ServerDbContext> options) : DbCont
         {
             e.HasKey(c => c.Country);
             e.Property(c => c.Country).HasMaxLength(OsmGym.MaxCountryLength);
+        });
+        // Reviewed corrections on top of the import (0.28.2), copied from GymOverrides.json by `gym-overrides`
+        b.Entity<GymOverride>(e =>
+        {
+            e.HasKey(o => new { o.OsmType, o.OsmId });
+            e.Property(o => o.OsmType).HasConversion<string>().HasMaxLength(10);
+            e.Property(o => o.Kind).HasConversion<string>().HasMaxLength(10);
+            e.Property(o => o.Name).HasMaxLength(OsmGym.MaxNameLength);
+            e.Property(o => o.Address).HasMaxLength(OsmGym.MaxAddressLength);
+            e.Property(o => o.Note).HasMaxLength(GymOverride.MaxNoteLength);
         });
 
         b.Entity<User>(e =>

@@ -5,7 +5,12 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
 ## 0.28.2
 
 - **Drag an exercise to the top of the day:** dragging an exercise past the first one now makes it first. Before, the outline fix in 0.28.1 stopped it one place short.
-- **Migration:** none.
+- **Timișoara's gym list is corrected:** the map and the gym picker now show the gyms OpenStreetMap was missing, with the right names, checked one by one against the chains' own sites. This needs no app update. A phone loads a city's gyms again every 30 days, so to see the changes now, tap the refresh button (↻) in the gym picker.
+  - **Added:** Gym One 2, World Class Shopping City, BeFit Hanover, BeFit Modern, Iguana Modern, Stay Fit Central, Stay Fit Nord, Stay Fit Giroc and 27Fit. A workout at one of them now counts as at a gym.
+  - **Renamed:** the World Class at VOX Technology Park is now **BeFit VOX**, and Smartfit Studio 2 is **World Class Buziașului**. Past workouts there keep their gym.
+  - **Removed:** a yoga studio that was listed as a gym. Past workouts there keep it.
+  - Without a connection to the server, the app reads OpenStreetMap directly, and that list doesn't have these corrections until the server answers again.
+- **Migration:** the server's database (`GymOverrides`: the reviewed gym corrections, filled from `GymOverrides.json` by the `gym-overrides` command).
 
 ## 0.28.1
 

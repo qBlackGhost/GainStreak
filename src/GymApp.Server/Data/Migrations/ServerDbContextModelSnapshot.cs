@@ -217,6 +217,46 @@ namespace GymApp.Server.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GymApp.Server.Data.GymOverride", b =>
+                {
+                    b.Property<string>("OsmType")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<long>("OsmId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("OsmType", "OsmId");
+
+                    b.ToTable("GymOverrides");
+                });
+
             modelBuilder.Entity("GymApp.Server.Data.InviteAccept", b =>
                 {
                     b.Property<int>("InviterId")

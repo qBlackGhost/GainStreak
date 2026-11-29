@@ -54,6 +54,12 @@ unverified workout and reduced points.
 
 ### 0b. Review, then the override layer
 
+**Built in 0.28.2** with the Timișoara lines: the `GymOverrides` server table, filled from the checked-in
+`src/GymApp.Server/GymOverrides.json` by the `gym-overrides` command (Development applies it on start; production only
+by running the command). Added gyms use negative ids with type Node, so the app needed no `Contracts` field and no
+change. `gym-overrides` and the weekly import list the lines OpenStreetMap may have caught up with. Still open: the
+exact pins for Alma Libre (B13) and Banu Sport (B12), and City of Mara (B14) once it opens in January 2027.
+
 - The developer approves or rejects each line of the table.
 - Approved changes go into an **override layer on the server**, not into the `OsmGyms` rows: the weekly import
   re-syncs `OsmGyms` by OpenStreetMap id and would undo a direct edit. The layer (a new server table, with a migration;

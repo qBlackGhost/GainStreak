@@ -86,6 +86,22 @@ public class CheckInEndpointTests : ServerTest
         Assert.True((await bob.Client.GetFromJsonAsync<MeResponse>("/v1/me"))!.ShareGymCheckIns);
     }
 
+    // 0.28.2: a gym added by the override layer has a negative id of the server's own (type Node). A check-in there,
+    // one at a time or in a whole upload, is stored and a friend gets it back with the gym's position, like any gym
+    [Fact] public async Task AnAddedGym_WithANegativeId_IsAnOsmGymLikeAnyOther()
+    {
+        var (alice, bob) = await FriendsAsync();
+        await ShareAsync(bob, true);
+        var added = new CheckInRequest(OsmType.Node, -1, "Gym One 2", OsmType.Relation, 7, "Timișoara", 45.72862, 21.23306);
+        await PutOkAsync(bob, Today, added);
+        await ReplaceOkAsync(bob, Dated(Today.AddDays(-1), added), Dated(Today, added));
+
+        var got = await FriendsCheckInsAsync(alice, Today.AddDays(-7));
+        Assert.Equal(2, got.Count);
+        Assert.All(got, c => Assert.Equal((OsmType.Node, -1L, "Gym One 2", 45.72862, 21.23306),
+            (c.GymOsmType!.Value, c.GymOsmId!.Value, c.GymName, c.Latitude!.Value, c.Longitude!.Value)));
+    }
+
     [Theory]
     [InlineData(null)]    // never asked
     [InlineData(false)]

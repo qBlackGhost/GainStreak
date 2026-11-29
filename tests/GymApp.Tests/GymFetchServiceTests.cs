@@ -423,4 +423,33 @@ public class GymFetchServiceTests : IDisposable
             Assert.Single(h.Requests);
         }
     }
+
+    // 0.28.2: the server's override layer. An added gym comes with a negative id of the server's own; a hidden gym is
+    // missing from the answer, so it's turned off, never deleted, and a workout that points to it keeps it
+    [Fact] public async Task AnAddedGym_IsKeptUnderItsNegativeId_AndAHiddenOne_IsDeactivatedNotDeleted()
+    {
+        var h = FakeHttpHandler.Json(Fixtures.Read("overpass_timisoara.json"));
+        await Svc(h, new FakeServerGyms(new ServerGymsAnswer([ServerGym(5, "YogaShala")], Covered: true))).RefreshAsync(_timisoara);
+        var yogaId = Gyms(_timisoara).Single().Id;
+        using (var db = _db.CreateDbContext())
+        {
+            db.WorkoutLogs.Add(new WorkoutLog { UserId = _alice, Date = new DateOnly(2026, 10, 14), GymId = yogaId });
+            db.SaveChanges();
+        }
+
+        var r = await Svc(h, new FakeServerGyms(new ServerGymsAnswer([ServerGym(-1, "Gym One 2")], Covered: true)))
+            .RefreshAsync(_timisoara);
+        Assert.Equal((1, 1), (r.Added, r.Deactivated));
+        var gyms = Gyms(_timisoara);
+        Assert.Equal([("YogaShala", (long?)5, false), ("Gym One 2", -1, true)], gyms.Select(g => (g.Name, g.OsmId, g.IsActive)));
+        Assert.Null(gyms[1].OwnerUserId);   // a shared gym, not a custom one
+
+        // A later rename of the added gym updates the same row
+        await Svc(h, new FakeServerGyms(new ServerGymsAnswer([ServerGym(-1, "Gym One 2 Mureș")], Covered: true))).RefreshAsync(_timisoara);
+        Assert.Equal(gyms[1].Id, Gyms(_timisoara).Single(g => g.IsActive).Id);
+        Assert.Equal("Gym One 2 Mureș", Gyms(_timisoara).Single(g => g.IsActive).Name);
+        Assert.Empty(h.Requests);
+        using var read = _db.CreateDbContext();
+        Assert.Equal(yogaId, read.WorkoutLogs.Single().GymId);
+    }
 }

@@ -17,6 +17,11 @@
     <PackageReference Include="QRCoder" Version="1.8.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The reviewed gym corrections (0.28.2), next to the dll for `gym-overrides` and Development's start -->
+    <None Update="GymOverrides.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
