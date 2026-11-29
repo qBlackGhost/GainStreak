@@ -15,7 +15,7 @@ public sealed record GymOverrideLine(GymOverrideKind Kind, OsmType OsmType, long
 public sealed record GymOverrideSyncResult(int Added, int Updated, int Removed, int Total);
 
 /// <summary>
-/// The gym override layer (0.28.2, backlog section 0b): reviewed corrections to the imported OpenStreetMap gyms. They're
+/// The gym override layer (0.28.0, backlog section 0b): reviewed corrections to the imported OpenStreetMap gyms. They're
 /// written in the checked-in <c>GymOverrides.json</c> (read it to review a change), copied to
 /// <see cref="ServerDbContext.GymOverrides"/> by the <c>gym-overrides</c> command, and applied by <c>GET /v1/gyms</c>
 /// (<see cref="Apply"/>) on top of the import, so the weekly import never undoes them.

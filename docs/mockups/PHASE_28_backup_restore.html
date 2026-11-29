@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backup and Restore Mockup</title>
+<!-- 0.28.0 mockup: Backup and restore (phones). Static, for review only. Same method as PHASE_28_change_username.html.
+     Tokens copied from src/GymApp.App/Views/GainStreakResources.axaml (light and dark dictionaries). -->
+<style>
+  /* ---------- Tokens: GainStreakResources.axaml ---------- */
+  .t-light {
+    --Accent:#C6F432; --AccentInk:#4D7C0F; --PageBg:#F4F4F1; --Surface:#FFFFFF; --Surface2:#F7F7F4;
+    --Fill:#ECECE8; --Fill2:#EDEDE9; --Fill3:#E8E8E4; --Inverse:#0B0B0B; --OnInverse:#FFFFFF;
+    --Ink:#0B0B0B; --Light:#2E2E2E; --Soft:#4A4A47; --Muted:#62625E; --Faint:#8A8A86; --Divider:#EAEAE6;
+    --Line:#E2E2DD; --Line2:#DADAD5; --Control:#D0D0CB; --ErrorText:#C4362A; --FlameText:#B35300;
+    --LimeTint:#EFF7D6; --LimeTintLine:#C9DD8E; --RedTint:#FDECEA; --RedTintLine:#F2B8B0; --Scrim:rgba(20,20,18,.40);
+    --sys:#F2F2F7; --sysCard:#FFFFFF; --sysInk:#000; --sysMuted:#8E8E93; --sysBlue:#007AFF;
+  }
+  .t-dark {
+    --Accent:#C6F432; --AccentInk:#C6F432; --PageBg:#000000; --Surface:#0B0B0B; --Surface2:#111111;
+    --Fill:#161616; --Fill2:#1A1A1A; --Fill3:#1E1E1E; --Inverse:#FFFFFF; --OnInverse:#000000;
+    --Ink:#FFFFFF; --Light:#D6D6D6; --Soft:#B5B5B5; --Muted:#9A9A9A; --Faint:#6E6E6E; --Divider:#1C1C1C;
+    --Line:#222222; --Line2:#2A2A2A; --Control:#333333; --ErrorText:#FF8A7A; --FlameText:#FFB066;
+    --LimeTint:#10140A; --LimeTintLine:#2E3A12; --RedTint:#1A0F0D; --RedTintLine:#5A2A24; --Scrim:rgba(0,0,0,.72);
+    --sys:#1C1C1E; --sysCard:#2C2C2E; --sysInk:#fff; --sysMuted:#8E8E93; --sysBlue:#0A84FF;
+  }
+
+  /* ---------- Page around the frames (not part of the app) ---------- */
+  :root { --pg:#e9e9e4; --pgInk:#1b1b1b; --pgMuted:#5d5d58; --pgCard:#fff; --pgLine:#d6d6d0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pg:#121212; --pgInk:#eee; --pgMuted:#a3a39e; --pgCard:#1b1b1b; --pgLine:#2c2c2c; } }
+  :root[data-theme="dark"] { --pg:#121212; --pgInk:#eee; --pgMuted:#a3a39e; --pgCard:#1b1b1b; --pgLine:#2c2c2c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--pg); color:var(--pgInk);
+         font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size:14px; }
+  header.doc { max-width:1240px; margin:0 auto; padding:32px 16px 8px; }
+  header.doc h1 { font-size:26px; margin:0 0 6px; font-weight:800; }
+  header.doc p { margin:0; color:var(--pgMuted); max-width:760px; line-height:1.5; }
+  header.doc code, figcaption code { font-size:12px; }
+  .frames { display:flex; flex-wrap:wrap; gap:36px 28px; justify-content:center; padding:28px 16px; max-width:1680px; margin:0 auto; }
+  figure { margin:0; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  figcaption { max-width:375px; font-size:13px; line-height:1.45; color:var(--pgMuted); text-align:center; }
+  figcaption b { color:var(--pgInk); }
+
+  /* ---------- Phone frame ---------- */
+  .phone { width:375px; height:812px; border-radius:48px; border:10px solid #161616; box-shadow:0 0 0 1px #3a3a3a, 0 18px 50px rgba(0,0,0,.25);
+           overflow:hidden; position:relative; display:flex; flex-direction:column; background:var(--PageBg); color:var(--Ink); }
+  .status { height:44px; flex:none; display:flex; align-items:center; justify-content:space-between; padding:0 26px 0 30px; font-size:14px; font-weight:600; }
+  .status .dots { display:flex; gap:5px; align-items:center; }
+  .status .bat { width:22px; height:11px; border:1.5px solid currentColor; border-radius:3px; position:relative; }
+  .status .bat::after { content:""; position:absolute; inset:1.5px 5px 1.5px 1.5px; background:currentColor; border-radius:1px; }
+
+  /* AppBar.axaml */
+  .appbar { flex:none; height:64px; padding:8px 14px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px;
+            background:var(--PageBg); border-bottom:1px solid var(--Line); }
+  .appbar .left { display:flex; align-items:center; gap:6px; }
+  .logo { width:36px; height:36px; }
+  .streakpill { height:26px; padding:0 8px; border-radius:13px; background:var(--Fill); display:flex; align-items:center; gap:3px;
+                color:#FF8A2A; font:700 13px "Cascadia Mono", Menlo, Consolas, monospace; }
+  .brand { font-size:19px; font-weight:800; letter-spacing:.6px; }
+  .brand span { color:var(--AccentInk); }
+  .appbar .right { display:flex; justify-content:flex-end; align-items:center; gap:10px; }
+  .avatar { width:32px; height:32px; border-radius:50%; background:var(--Inverse); color:var(--OnInverse); display:grid; place-items:center; font-size:12px; font-weight:800; }
+
+  .body { flex:1; position:relative; overflow:hidden; }
+  .page { padding:14px 16px 32px; display:flex; flex-direction:column; gap:24px; }
+
+  /* TabBar.axaml */
+  .tabbar { flex:none; position:relative; height:104px; }
+  .tabbar .bar { position:absolute; left:0; right:0; bottom:0; top:12px; background:var(--PageBg); border-top:1px solid var(--Line);
+                 display:grid; grid-template-columns:repeat(5,1fr); padding:0 8px 34px; }
+  .tab { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; color:var(--Muted); font-size:11px; font-weight:500; padding-top:6px; }
+  .tab .pillx { width:48px; height:30px; border-radius:15px; display:grid; place-items:center; }
+  .homecircle { position:absolute; top:0; left:50%; transform:translateX(-50%); width:64px; height:64px; border-radius:32px;
+                border:4px solid var(--PageBg); background:var(--Inverse); color:var(--OnInverse); display:grid; place-items:center; }
+  .homeind { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); width:134px; height:5px; border-radius:3px; background:var(--Ink); }
+
+  /* ---------- ProfileView phone pages ---------- */
+  .backrow { display:flex; align-items:center; gap:10px; font-size:24px; font-weight:800; }
+  .groupLabel { font-size:11px; font-weight:700; letter-spacing:.9px; color:var(--Muted); margin:0 0 -14px 4px; }
+  .card { background:var(--Surface); border:1px solid var(--Line); border-radius:18px; padding:16px; }
+  .card.rows { padding:0; overflow:hidden; }
+  .row { min-height:54px; padding:10px 16px; display:grid; grid-template-columns:auto 1fr auto auto; gap:12px; align-items:center; }
+  .row .lbl { font-size:15px; white-space:nowrap; }
+  .row .val { font-size:14px; color:var(--Muted); max-width:170px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row.danger .lbl { color:var(--ErrorText); }
+  .row.danger .ic.lead { color:var(--ErrorText); }
+  .row.new { box-shadow: inset 3px 0 0 var(--Accent); }
+  .div { height:1px; margin:0 16px; background:var(--Divider); }
+  .ic { width:18px; height:18px; flex:none; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .row .ic.lead { color:var(--Soft); }
+  .row .ic.chev { width:16px; height:16px; color:var(--Muted); }
+
+  .tile { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; }
+  .tilebox { width:40px; height:40px; border-radius:10px; background:var(--Fill); display:grid; place-items:center; color:var(--Soft); }
+  .cap { font-size:12px; color:var(--Muted); }
+  .tileval { font-size:15px; font-weight:600; }
+  .mono { font-family:"Cascadia Mono", Menlo, Consolas, monospace; }
+
+  /* GainStreakStyles.axaml buttons; danger from FriendQrSheet.axaml:24-28 */
+  .btn { min-height:44px; padding:0 18px; border-radius:10px; font-size:14px; font-weight:700; border:0; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-family:inherit; }
+  .btn .ic { width:16px; height:16px; stroke-width:2.2; }
+  .btn.outline { background:transparent; border:1px solid var(--Control); color:var(--Ink); font-weight:600; }
+  .btn.primary { background:var(--Accent); color:#000; }
+  .btn.danger { background:var(--ErrorText); color:var(--PageBg); }
+  .btn.block { width:100%; min-height:48px; }
+  .btn:disabled { background:var(--Fill); color:var(--Faint); border:0; }
+  .iconbtn { width:36px; height:36px; border-radius:8px; display:grid; place-items:center; color:var(--Muted); }
+  .iconbtn .ic { stroke-width:2.4; }
+  .pair { display:grid; grid-template-columns:1fr 1.7fr; gap:8px; }
+  .pair .btn { white-space:nowrap; }
+  .pair .btn { width:100%; min-height:48px; }
+  .link { font-size:13px; font-weight:600; color:var(--AccentInk); align-self:center; }
+
+  /* ---------- Sheet (Sheet.cs: bottom sheet on phones, 22 px top corners, top border, 88 % height) ---------- */
+  .scrim { position:absolute; inset:0; background:var(--Scrim); }
+  .sheet { position:absolute; left:0; right:0; bottom:0; max-height:88%; background:var(--Surface2); border-top:1px solid var(--Control);
+           border-radius:22px 22px 0 0; padding:12px 18px 20px; display:flex; flex-direction:column; gap:14px; overflow:hidden; }
+  .handle { width:40px; height:5px; border-radius:3px; background:var(--Control); align-self:center; flex:none; }
+  .sheettitle { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; }
+  .sheettitle h3 { margin:0; font-size:20px; font-weight:800; }
+  .note { font-size:12px; color:var(--Muted); line-height:17px; margin:0; }
+  .soft13 { font-size:13px; color:var(--Soft); line-height:18px; margin:0; }
+  .notice { padding:12px; border-radius:12px; background:var(--Fill3); display:grid; grid-template-columns:auto 1fr; gap:10px; align-items:start;
+            font-size:13px; color:var(--Soft); line-height:18px; }
+  .notice .ic { width:16px; height:16px; color:var(--Soft); margin-top:1px; }
+  .notice b { color:var(--Ink); }
+  .notice.ok { background:var(--LimeTint); border:1px solid var(--LimeTintLine); color:var(--Ink); }
+  .notice.ok .ic { color:var(--AccentInk); stroke-width:2.8; }
+  .notice.warn { background:var(--RedTint); border:1px solid var(--RedTintLine); color:var(--Ink); }
+  .notice.warn .ic { color:var(--ErrorText); }
+  .fname { word-break:break-all; font-weight:600; }
+  .spinner { width:16px; height:16px; border-radius:50%; border:2px solid var(--Faint); border-top-color:transparent; }
+
+  /* Backup summary (new; built from the card + rowDivider) */
+  .sum { background:var(--Surface); border:1px solid var(--Line); border-radius:14px; overflow:hidden; font-size:14px; }
+  .sum .head { padding:10px 14px; display:grid; grid-template-columns:auto 1fr; gap:10px; align-items:center; border-bottom:1px solid var(--Divider); }
+  .sum .head .tilebox { width:34px; height:34px; border-radius:9px; }
+  .sum table { width:100%; border-collapse:collapse; }
+  .sum th { font-size:11px; font-weight:700; letter-spacing:.9px; color:var(--Muted); text-align:right; padding:8px 14px 4px; }
+  .sum th:first-child { text-align:left; }
+  .sum td { padding:5px 14px; text-align:right; font-family:"Cascadia Mono", Menlo, Consolas, monospace; font-size:13px; color:var(--Soft); }
+  .sum td:first-child { text-align:left; font-family:inherit; font-size:14px; color:var(--Ink); }
+  .sum td.b { color:var(--Ink); font-weight:700; }
+  .sum tr:last-child td { padding-bottom:10px; }
+  .loss { font-size:12px; color:var(--FlameText); line-height:16px; padding:0 2px; }
+
+  /* ToggleSwitch, GainStreakStyles.axaml:165-211 (44 × 26, Accent when on, 20 px knob) */
+  .togrow { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center; }
+  .togrow .t { font-size:14px; font-weight:600; }
+  .toggle { width:44px; height:26px; border-radius:13px; background:var(--Control); position:relative; }
+  .toggle::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:10px; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); }
+  .toggle.on { background:var(--Accent); }
+  .toggle.on::after { left:21px; }
+
+  /* Toast (GymsView.axaml:450-465) */
+  .toast { position:absolute; top:12px; left:16px; right:16px; margin:0 auto; width:max-content; max-width:calc(100% - 32px);
+           padding:10px 14px; border-radius:12px; background:var(--LimeTint); border:1px solid var(--LimeTintLine);
+           box-shadow:0 8px 24px rgba(0,0,0,.18); display:flex; gap:12px; align-items:center; font-size:13px; z-index:3; }
+  .toast .ic { width:16px; height:16px; color:var(--AccentInk); stroke-width:2.8; }
+
+  /* System picker stand-in (drawn by iOS / Android, not by the app) */
+  .sys { position:absolute; left:0; right:0; bottom:0; top:40px; background:var(--sys); color:var(--sysInk); border-radius:14px 14px 0 0; z-index:4;
+         padding:14px 16px; display:flex; flex-direction:column; gap:14px; font-size:15px; box-shadow:0 -6px 30px rgba(0,0,0,.25); }
+  .sys .bar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; font-size:16px; }
+  .sys .bar .c { color:var(--sysBlue); } .sys .bar .s { color:var(--sysBlue); font-weight:600; text-align:right; }
+  .sys .card2 { background:var(--sysCard); border-radius:10px; padding:12px; }
+  .sys .muted { color:var(--sysMuted); font-size:13px; }
+  .sys .loc { display:flex; flex-direction:column; gap:0; background:var(--sysCard); border-radius:10px; }
+  .sys .loc div { padding:12px; border-bottom:1px solid rgba(128,128,128,.2); }
+  .sys .loc div:last-child { border:0; }
+  .sys .standin { margin-top:auto; border:1.5px dashed var(--sysMuted); border-radius:10px; padding:10px; text-align:center; color:var(--sysMuted); font-size:12px; line-height:1.45; }
+
+  /* States strip */
+  .strip { max-width:1240px; margin:0 auto; padding:8px 16px 0; }
+  .strip h2, .notes h2 { font-size:18px; margin:0 0 12px; }
+  .states { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:14px; }
+  .state { border-radius:16px; padding:14px; background:var(--Surface2); color:var(--Ink); border:1px solid var(--Line); display:flex; flex-direction:column; gap:12px; }
+  .state .tag { font-size:11px; font-weight:700; letter-spacing:.9px; color:var(--Muted); }
+
+  .notes { max-width:1240px; margin:0 auto; padding:32px 16px 64px; }
+  .notes ol { margin:0; padding-left:22px; line-height:1.55; }
+  .notes li { margin-bottom:10px; max-width:900px; }
+  .notes code { font-size:12.5px; background:var(--pgCard); border:1px solid var(--pgLine); padding:1px 5px; border-radius:5px; }
+  .notes .src { margin-top:28px; font-size:13px; color:var(--pgMuted); line-height:1.6; }
+  @media (max-width:420px) { .phone { transform:scale(.86); transform-origin:top center; margin-bottom:-110px; } }
+</style>
+</head>
+<body>
+
+<!-- Icon sprite: geometries copied from GainStreakResources.axaml (24×24 grid, stroked like Icon.cs).
+     IcBackup is NEW (not in the app yet): a tray with an arrow into it. -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="IcUser" viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+  <symbol id="IcMail" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 7l9 6 9-6"/></symbol>
+  <symbol id="IcLock" viewBox="0 0 24 24"><path d="M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="IcChevronRight" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="IcChevronLeft" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="IcBell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3c0 0 3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+  <symbol id="IcHeart" viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></symbol>
+  <symbol id="IcPin" viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12zM9.5 10a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0"/></symbol>
+  <symbol id="IcMoon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
+  <symbol id="IcChat" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5"/></symbol>
+  <symbol id="IcLogout" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="IcTrash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="IcX" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="IcCheck" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="IcClock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 2"/></symbol>
+  <symbol id="IcInfo" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 8v5M12 16h0.01"/></symbol>
+  <symbol id="IcInfoCircle" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 11v5M12 8h0.01"/></symbol>
+  <symbol id="IcShare" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v13M7 8l5-5 5 5"/></symbol>
+  <symbol id="IcBackup" viewBox="0 0 24 24"><path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5M12 3v12M7 10l5 5 5-5"/></symbol>
+  <symbol id="IcRefresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></symbol>
+  <symbol id="IcBlock" viewBox="0 0 24 24"><path d="M5.6 5.6l12.8 12.8M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></symbol>
+  <symbol id="IcCalendar" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 9h18M8 2v4M16 2v4"/></symbol>
+  <symbol id="IcDumbbell" viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></symbol>
+  <symbol id="IcFlame" viewBox="0 0 24 24"><path d="M12 22c4 0 7-3 7-7 0-5-4-7-5-12-2 3-3 5-3 7-1-1-2-2-2-4-2 2-4 5-4 9 0 4 3 7 7 7z"/></symbol>
+  <symbol id="IcFriends" viewBox="0 0 24 24"><path d="M5.5 8a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M14.5 9a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M16.5 14.2c2.9 0.3 5 2.4 5 5.8"/></symbol>
+  <symbol id="IcHome" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5"/></symbol>
+  <symbol id="Logo" viewBox="0 0 100 100">
+    <path fill="#0B0B0B" stroke="#222" d="M22.5 0.5H77.5A22 22 0 0 1 99.5 22.5V77.5A22 22 0 0 1 77.5 99.5H22.5A22 22 0 0 1 0.5 77.5V22.5A22 22 0 0 1 22.5 0.5Z"/>
+    <path fill="none" stroke="#C6F432" stroke-width="7" stroke-linejoin="round" d="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z"/>
+    <path fill="#FF4A00" d="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z"/>
+    <path fill="#FF9A00" d="M50 45 C57 52 60 57 60 63 A10 10 0 0 1 40 63 C40 57 43 52 50 45 Z"/>
+    <path fill="#FFD400" d="M50 55 C53 58 54.5 60.5 54.5 63.5 A4.5 4.5 0 0 1 45.5 63.5 C45.5 60.5 47 58 50 55 Z"/>
+  </symbol>
+</svg>
+
+<!-- Shared chrome (status bar, app bar, tab bar) is filled in by the script at the bottom, so each frame only holds its own content. -->
+<template id="top">
+  <div class="status"><span>9:41</span><span class="dots">●●● <span class="bat"></span></span></div>
+  <div class="appbar">
+    <div class="left"><svg class="logo"><use href="#Logo"/></svg><div class="streakpill"><svg class="ic" style="width:13px;height:13px;fill:#FF8A2A;stroke:none"><use href="#IcFlame"/></svg>12</div></div>
+    <div class="brand">GAIN<span>STREAK</span></div>
+    <div class="right"><svg class="ic" style="width:22px;height:22px"><use href="#IcBell"/></svg><div class="avatar">AL</div></div>
+  </div>
+</template>
+<template id="bottom">
+  <div class="tabbar"><div class="bar">
+    <div class="tab"><div class="pillx"><svg class="ic" style="width:22px;height:22px"><use href="#IcCalendar"/></svg></div>Splits</div>
+    <div class="tab"><div class="pillx"><svg class="ic" style="width:22px;height:22px"><use href="#IcDumbbell"/></svg></div>Workouts</div>
+    <div></div>
+    <div class="tab"><div class="pillx"><svg class="ic" style="width:22px;height:22px"><use href="#IcFlame"/></svg></div>Calories</div>
+    <div class="tab"><div class="pillx"><svg class="ic" style="width:22px;height:22px"><use href="#IcFriends"/></svg></div>Friends</div>
+  </div><div class="homecircle"><svg class="ic" style="width:28px;height:28px"><use href="#IcHome"/></svg></div><div class="homeind"></div></div>
+</template>
+<!-- The Settings page behind the sheets -->
+<template id="settingsBehind">
+  <div class="page"><div class="backrow"><svg class="ic" style="width:22px;height:22px;stroke-width:2.4"><use href="#IcChevronLeft"/></svg>Settings</div>
+    <div class="groupLabel">APP</div><div class="card rows"><div class="row"><svg class="ic lead"><use href="#IcMoon"/></svg><span class="lbl">Appearance</span><span class="val">System</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+    <div class="div"></div><div class="row"><svg class="ic lead"><use href="#IcBackup"/></svg><span class="lbl">Backup and restore</span><span class="val">12 Nov</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div></div></div>
+  <div class="scrim"></div>
+</template>
+<!-- The sheet's opening lines -->
+<template id="sheetHead">
+  <div class="handle"></div>
+  <div class="sheettitle"><h3>Backup and restore</h3><div class="iconbtn"><svg class="ic"><use href="#IcX"/></svg></div></div>
+</template>
+<template id="intro">
+  <p class="soft13">A backup is a file with this account's workouts, sets, PRs, splits, body data, calories and foods, badges and settings. Your password isn't in it.</p>
+  <p class="note">Your phone's own iCloud or Google backup may already cover this phone. A backup file is yours to keep: use it to move to a new phone, between iPhone and Android, or after a reinstall.</p>
+</template>
+
+<header class="doc">
+  <h1>0.28.0: Backup and restore (phones)</h1>
+  <p>A static mockup for review, not app code. Colours, sizes, radii and icons come from <code>GainStreakResources.axaml</code>,
+     <code>GainStreakStyles.axaml</code>, <code>ProfileView.axaml</code>, <code>ChangeUsernameSheetView.axaml</code>, <code>FriendQrSheet.axaml</code> and <code>Sheet.cs</code>.
+     The same shared view runs on iOS and Android; only the system save and open screens differ, and here they're a generic stand-in. The green bar on the left of a row only marks what's new in this mockup. It isn't in the app.</p>
+</header>
+
+<div class="frames">
+
+<!-- ================= 1. Settings with the new row (light) ================= -->
+<figure>
+<div class="phone t-light">
+  <div data-t="top"></div>
+  <div class="body">
+    <div class="page">
+      <div class="backrow"><svg class="ic" style="width:22px;height:22px;stroke-width:2.4"><use href="#IcChevronLeft"/></svg>Settings</div>
+      <div class="groupLabel">ACCOUNT</div>
+      <div class="card rows">
+        <div class="row"><svg class="ic lead"><use href="#IcUser"/></svg><span class="lbl">Username</span><span class="val">alex</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+        <div class="div"></div>
+        <div class="row"><svg class="ic lead"><use href="#IcMail"/></svg><span class="lbl">Email</span><span class="val">alex@example.com</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+        <div class="div"></div>
+        <div class="row"><svg class="ic lead"><use href="#IcLock"/></svg><span class="lbl">Password</span><span></span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+      </div>
+      <div class="groupLabel">APP</div>
+      <div class="card rows">
+        <div class="row"><svg class="ic lead"><use href="#IcBell"/></svg><span class="lbl">Notifications</span><span class="val">On</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+        <div class="div"></div>
+        <div class="row"><svg class="ic lead"><use href="#IcHeart"/></svg><span class="lbl">Apple Health</span><span class="val">Connected</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+        <div class="div"></div>
+        <div class="row"><svg class="ic lead"><use href="#IcPin"/></svg><span class="lbl">Home city</span><span class="val">Timișoara</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+        <div class="div"></div>
+        <div class="row"><svg class="ic lead"><use href="#IcMoon"/></svg><span class="lbl">Appearance</span><span class="val">System</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+        <div class="div"></div>
+        <div class="row new"><svg class="ic lead"><use href="#IcBackup"/></svg><span class="lbl">Backup and restore</span><span class="val">12 Nov</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+      </div>
+    </div>
+  </div>
+  <div data-t="bottom"></div>
+</div>
+<figcaption><b>1 · Profile › Settings, light.</b> A new <b>Backup and restore</b> row, last in the APP group. Same <code>settingsRow</code>: an 18 px icon in Soft (<code>IcBackup</code>, new), the last backup date as the row value, a chevron. With no backup yet the value is empty. Phones only (an <code>IPlatform</code> gate). See question 1.</figcaption>
+</figure>
+
+<!-- ================= 2. Main sheet (light) ================= -->
+<figure>
+<div class="phone t-light">
+  <div data-t="top"></div>
+  <div class="body">
+    <div data-t="settingsBehind"></div>
+    <div class="sheet">
+      <div data-t="sheetHead"></div>
+      <div data-t="intro"></div>
+      <div class="tile" style="grid-template-columns:auto 1fr">
+        <div class="tilebox"><svg class="ic"><use href="#IcClock"/></svg></div>
+        <div><div class="cap">Last backup</div><div class="tileval">12 Nov 2026</div></div>
+      </div>
+      <button class="btn primary block"><svg class="ic"><use href="#IcBackup"/></svg>Back up now</button>
+      <button class="btn outline block"><svg class="ic"><use href="#IcRefresh"/></svg>Restore from a file…</button>
+    </div>
+  </div>
+  <div data-t="bottom"></div>
+</div>
+<figcaption><b>2 · The sheet, light.</b> The frame is the Change username sheet's (<code>Sheet</code>, Surface2, handle, title and ✕). What a backup holds in Soft 13, the iCloud / Google line in Muted 12, then the last backup in the account tiles' icon box. <b>Back up now</b> is the lime primary, <b>Restore from a file…</b> the outline button under it.</figcaption>
+</figure>
+
+<!-- ================= 3. Main sheet (dark) ================= -->
+<figure>
+<div class="phone t-dark">
+  <div data-t="top"></div>
+  <div class="body">
+    <div data-t="settingsBehind"></div>
+    <div class="sheet">
+      <div data-t="sheetHead"></div>
+      <div data-t="intro"></div>
+      <div class="tile" style="grid-template-columns:auto 1fr">
+        <div class="tilebox"><svg class="ic"><use href="#IcClock"/></svg></div>
+        <div><div class="cap">Last backup</div><div class="tileval" style="color:var(--Muted);font-weight:500">No backup yet</div></div>
+      </div>
+      <button class="btn primary block"><svg class="ic"><use href="#IcBackup"/></svg>Back up now</button>
+      <button class="btn outline block"><svg class="ic"><use href="#IcRefresh"/></svg>Restore from a file…</button>
+    </div>
+  </div>
+  <div data-t="bottom"></div>
+</div>
+<figcaption><b>3 · The sheet, dark, no backup yet.</b> Same sheet in the dark tokens. With no backup made on this phone the tile reads <b>No backup yet</b> in Muted. Nothing else changes; restoring still works (a fresh install is the main case for it).</figcaption>
+</figure>
+
+<!-- ================= 4. System save screen (light) ================= -->
+<figure>
+<div class="phone t-light">
+  <div data-t="top"></div>
+  <div class="body">
+    <div data-t="settingsBehind"></div>
+    <div class="sheet" style="filter:brightness(.92)">
+      <div data-t="sheetHead"></div>
+      <div data-t="intro"></div>
+      <button class="btn primary block" disabled><span class="spinner"></span>Backing up…</button>
+    </div>
+    <div class="sys">
+      <div class="bar"><span class="c">Cancel</span><span style="font-weight:600">Save</span><span class="s">Save</span></div>
+      <div class="card2"><div class="muted">Name</div><div style="word-break:break-all">GainStreak-alex-2026-11-29.gainstreak</div></div>
+      <div class="loc"><div>On My iPhone</div><div>iCloud Drive</div><div>Google Drive</div></div>
+      <div class="standin">Stand-in for the system save screen, not drawn by the app.<br>iOS: the Files "Save" picker. Android: "Save to" (create document).<br>The app suggests the file name; the user picks where.</div>
+    </div>
+  </div>
+  <div data-t="bottom"></div>
+</div>
+<figcaption><b>4 · Back up now → the system save screen.</b> The app writes the file, then hands it to the OS picker with a suggested name, <code>GainStreak-&lt;username&gt;-&lt;date&gt;.gainstreak</code>. Behind it the button reads <b>Backing up…</b> (disabled, as other sheets do while saving). Cancel in the picker returns to frame 2 with nothing changed.</figcaption>
+</figure>
+
+<!-- ================= 5. Saved (light) ================= -->
+<figure>
+<div class="phone t-light">
+  <div data-t="top"></div>
+  <div class="body">
+    <div data-t="settingsBehind"></div>
+    <div class="sheet">
+      <div data-t="sheetHead"></div>
+      <div data-t="intro"></div>
+      <div class="notice ok"><svg class="ic"><use href="#IcCheck"/></svg>
+        <div>Saved <span class="fname">GainStreak-alex-2026-11-29.gainstreak</span><div class="cap mono" style="margin-top:2px">2.4 MB</div></div></div>
+      <div class="tile" style="grid-template-columns:auto 1fr">
+        <div class="tilebox"><svg class="ic"><use href="#IcClock"/></svg></div>
+        <div><div class="cap">Last backup</div><div class="tileval">Today</div></div>
+      </div>
+      <button class="btn primary block"><svg class="ic"><use href="#IcBackup"/></svg>Back up now</button>
+      <button class="btn outline block"><svg class="ic"><use href="#IcRefresh"/></svg>Restore from a file…</button>
+    </div>
+  </div>
+  <div data-t="bottom"></div>
+</div>
+<figcaption><b>5 · Saved, light.</b> Back in the sheet, a LimeTint box (the toast's colours) names the file and its size in mono. <b>Last backup</b> becomes <b>Today</b>. The box stays until the sheet closes. The file name wraps rather than cutting off.</figcaption>
+</figure>
+
+<!-- ================= 6. Confirm restore (light) ================= -->
+<figure>
+<div class="phone t-light">
+  <div data-t="top"></div>
+  <div class="body">
+    <div data-t="settingsBehind"></div>
+    <div class="sheet" style="gap:12px">
+      <div class="handle"></div>
+      <div class="sheettitle"><h3>Restore this backup?</h3><div class="iconbtn"><svg class="ic"><use href="#IcX"/></svg></div></div>
+      <div class="sum">
+        <div class="head"><div class="tilebox"><svg class="ic"><use href="#IcUser"/></svg></div>
+          <div><div class="tileval">alex</div><div class="cap">Made on 12 Nov 2026 · GainStreak <span class="mono">0.28.0</span></div></div></div>
+        <table>
+          <tr><th></th><th>BACKUP</th><th>NOW</th></tr>
+          <tr><td>Workouts</td><td class="b">180</td><td>214</td></tr>
+          <tr><td>Sets</td><td class="b">2,140</td><td>2,610</td></tr>
+          <tr><td>Weigh-ins</td><td class="b">32</td><td>41</td></tr>
+        </table>
+      </div>
+      <div class="loss">34 workouts on this phone aren't in the backup.</div>
+      <div class="notice warn"><svg class="ic"><use href="#IcInfo"/></svg><span>This replaces this account's data on this phone with the backup. It can't be undone.</span></div>
+      <div class="togrow"><div><div class="t">Back up this phone first</div><div class="cap">Saves what's here now before replacing it.</div></div><div class="toggle on"></div></div>
+      <div class="pair"><button class="btn outline">Cancel</button><button class="btn danger">Replace with backup</button></div>
+    </div>
+  </div>
+  <div data-t="bottom"></div>
+</div>
+<figcaption><b>6 · Restore → confirm, light.</b> After the system open screen, the sheet turns into the confirm step. The backup's account, date and app version, then counts: <b>backup</b> in bold against <b>now</b>. A FlameText line appears only when the phone has more than the backup. The warning sits in a RedTint box. <b>Back up this phone first</b> (a <code>ToggleSwitch</code>, on by default) is a suggestion you can drop. Cancel + danger pair as in the Friend QR sheet's "Reset link".</figcaption>
+</figure>
+
+<!-- ================= 7. Confirm restore (dark) ================= -->
+<figure>
+<div class="phone t-dark">
+  <div data-t="top"></div>
+  <div class="body">
+    <div data-t="settingsBehind"></div>
+    <div class="sheet" style="gap:12px">
+      <div class="handle"></div>
+      <div class="sheettitle"><h3>Restore this backup?</h3><div class="iconbtn"><svg class="ic"><use href="#IcX"/></svg></div></div>
+      <div class="sum">
+        <div class="head"><div class="tilebox"><svg class="ic"><use href="#IcUser"/></svg></div>
+          <div><div class="tileval">alex</div><div class="cap">Made on 12 Nov 2026 · GainStreak <span class="mono">0.28.0</span></div></div></div>
+        <table>
+          <tr><th></th><th>BACKUP</th><th>NOW</th></tr>
+          <tr><td>Workouts</td><td class="b">180</td><td>214</td></tr>
+          <tr><td>Sets</td><td class="b">2,140</td><td>2,610</td></tr>
+          <tr><td>Weigh-ins</td><td class="b">32</td><td>41</td></tr>
+        </table>
+      </div>
+      <div class="loss">34 workouts on this phone aren't in the backup.</div>
+      <div class="notice warn"><svg class="ic"><use href="#IcInfo"/></svg><span>This replaces this account's data on this phone with the backup. It can't be undone.</span></div>
+      <div class="togrow"><div><div class="t">Back up this phone first</div><div class="cap">Saves what's here now before replacing it.</div></div><div class="toggle on"></div></div>
+      <div class="pair"><button class="btn outline">Cancel</button><button class="btn danger">Replace with backup</button></div>
+    </div>
+  </div>
+  <div data-t="bottom"></div>
+</div>
+<figcaption><b>7 · Confirm, dark.</b> The same step in the dark tokens: RedTint #1A0F0D with a #5A2A24 line, ErrorText #FF8A7A for the button (black text, PageBg). With the toggle on, <b>Replace with backup</b> first opens the save screen (frame 4), then replaces.</figcaption>
+</figure>
+
+<!-- ================= 8. Refusal: another account (light) ================= -->
+<figure>
+<div class="phone t-light">
+  <div data-t="top"></div>
+  <div class="body">
+    <div data-t="settingsBehind"></div>
+    <div class="sheet">
+      <div data-t="sheetHead"></div>
+      <div data-t="intro"></div>
+      <div class="notice"><svg class="ic"><use href="#IcBlock"/></svg>
+        <div><b>Can't restore this backup</b><br>This backup is from 'sam'. It can only go into that account, or into an account with no workouts yet.</div></div>
+      <button class="btn outline block">OK</button>
+    </div>
+  </div>
+  <div data-t="bottom"></div>
+</div>
+<figcaption><b>8 · Refusal: another account, light.</b> The file is read, then refused before anything changes. A Fill3 notice (the Vacation and waiting-time box) with a bold first line, and one <b>OK</b> that returns to frame 2. The other refusals use the same box; see the strip below.</figcaption>
+</figure>
+
+<!-- ================= 9. Restore success (light) ================= -->
+<figure>
+<div class="phone t-light">
+  <div data-t="top"></div>
+  <div class="body">
+    <div class="toast"><svg class="ic"><use href="#IcCheck"/></svg><span>Restored 180 workouts from 12 Nov 2026.</span></div>
+    <div class="page">
+      <div class="backrow"><svg class="ic" style="width:22px;height:22px;stroke-width:2.4"><use href="#IcChevronLeft"/></svg>Settings</div>
+      <div class="groupLabel">ACCOUNT</div>
+      <div class="card rows">
+        <div class="row"><svg class="ic lead"><use href="#IcUser"/></svg><span class="lbl">Username</span><span class="val">alex</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+        <div class="div"></div>
+        <div class="row"><svg class="ic lead"><use href="#IcMail"/></svg><span class="lbl">Email</span><span class="val">alex@example.com</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+      </div>
+      <div class="groupLabel">APP</div>
+      <div class="card rows">
+        <div class="row"><svg class="ic lead"><use href="#IcPin"/></svg><span class="lbl">Home city</span><span class="val">Timișoara</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+        <div class="div"></div>
+        <div class="row"><svg class="ic lead"><use href="#IcMoon"/></svg><span class="lbl">Appearance</span><span class="val">System</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+        <div class="div"></div>
+        <div class="row"><svg class="ic lead"><use href="#IcBackup"/></svg><span class="lbl">Backup and restore</span><span class="val">Today</span><svg class="ic chev"><use href="#IcChevronRight"/></svg></div>
+      </div>
+    </div>
+  </div>
+  <div data-t="bottom"></div>
+</div>
+<figcaption><b>9 · Restored, light.</b> The sheet closes and the toast from the username change floats at the top (LimeTint, lime <code>IcCheck</code>, gone after 5 s). The row shows <b>Today</b> because "Back up first" saved a file. Streak, points and level re-upload on their own through <code>SocialSync</code>.</figcaption>
+</figure>
+
+</div>
+
+<!-- ================= States strip ================= -->
+<section class="strip">
+  <h2>Other states (inside the same sheet)</h2>
+  <div class="states">
+    <div class="state t-light"><span class="tag">REFUSED: NEWER APP VERSION</span>
+      <div class="notice"><svg class="ic"><use href="#IcBlock"/></svg><div><b>Can't restore this backup</b><br>It was made with a newer GainStreak (<span class="mono">0.31.0</span>). Update GainStreak to restore this backup.</div></div>
+      <button class="btn outline block">OK</button></div>
+    <div class="state t-light"><span class="tag">REFUSED: NOT A BACKUP</span>
+      <div class="notice"><svg class="ic"><use href="#IcBlock"/></svg><div><b>Can't restore this file</b><br>This isn't a GainStreak backup.</div></div>
+      <button class="btn outline block">OK</button></div>
+    <div class="state t-light"><span class="tag">REFUSED: ANOTHER ACCOUNT</span>
+      <div class="notice"><svg class="ic"><use href="#IcBlock"/></svg><div><b>Can't restore this backup</b><br>This backup is from 'sam'. It can only go into that account, or into an account with no workouts yet.</div></div>
+      <button class="btn outline block">OK</button></div>
+    <div class="state t-light"><span class="tag">RESTORING</span>
+      <div class="notice warn"><svg class="ic"><use href="#IcInfo"/></svg><span>This replaces this account's data on this phone with the backup. It can't be undone.</span></div>
+      <div class="pair"><button class="btn outline" disabled>Cancel</button><button class="btn danger" disabled><span class="spinner"></span>Restoring…</button></div>
+      <div class="note">Keep GainStreak open. The sheet can't be closed while this runs.</div></div>
+    <div class="state t-dark"><span class="tag">BACKUP FAILED</span>
+      <div class="notice warn"><svg class="ic"><use href="#IcInfo"/></svg><span>Couldn't save the backup. Nothing was changed. Try again, or pick another place.</span></div>
+      <button class="btn primary block"><svg class="ic"><use href="#IcBackup"/></svg>Back up now</button></div>
+    <div class="state t-dark"><span class="tag">INTO AN EMPTY ACCOUNT (NEW PHONE)</span>
+      <div class="sum"><table>
+        <tr><th></th><th>BACKUP</th><th>NOW</th></tr>
+        <tr><td>Workouts</td><td class="b">180</td><td>0</td></tr>
+        <tr><td>Sets</td><td class="b">2,140</td><td>0</td></tr>
+        <tr><td>Weigh-ins</td><td class="b">32</td><td>0</td></tr></table></div>
+      <div class="note">With nothing on this phone yet, the warning and "Back up first" are hidden and the button reads <b>Restore</b> (lime primary).</div>
+      <div class="pair"><button class="btn outline">Cancel</button><button class="btn primary">Restore</button></div></div>
+  </div>
+</section>
+
+<!-- ================= Notes ================= -->
+<section class="notes">
+  <h2>Notes and open questions</h2>
+  <ol>
+    <li><b>Where the row sits.</b> I put <b>Backup and restore</b> last in the APP group, after Appearance. Other options: its own <b>DATA</b> group between APP and the feedback card (room for a later "Export CSV"), or last in ACCOUNT, since a backup belongs to one account. <b>Confirm.</b></li>
+    <li><b>Row value.</b> The row shows the last backup's short date ("12 Nov", "Today") or nothing. Showing a flame-coloured "Never" or "Over 30 days" could nudge people to back up; I left that out.</li>
+    <li><b>New icon.</b> No icon fits today. I drew <code>IcBackup</code>, a tray with a down arrow (<code>IcShare</code> flipped). <code>IcRefresh</code> marks Restore. Both 24-grid strokes like the rest.</li>
+    <li><b>iCloud or Google.</b> The second line names both. Each head could name only its own ("iCloud" on iPhone, "Google" on Android) through <code>IPlatform</code>. <b>Which?</b></li>
+    <li><b>Confirm as a sheet step, not a second sheet.</b> The confirm replaces the sheet's content (title "Restore this backup?"), as the Friend QR sheet swaps in its "Reset link" confirm. It's the tallest state; on a 320 × 568 phone it needs the sheet's <code>ScrollViewer</code>, with the buttons scrolled to.</li>
+    <li><b>"Back up this phone first".</b> A suggestion, on by default. It costs one extra save screen. Drop it if the confirm feels heavy; the warning alone then carries it. Hidden when the account here is empty.</li>
+    <li><b>Counts shown.</b> Workouts, sets and weigh-ins, as asked. Splits or PRs could replace weigh-ins. The FlameText "34 workouts on this phone aren't in the backup." is new copy; it only shows when the phone has more workouts than the backup.</li>
+    <li><b>Refusals</b> use the neutral Fill3 box with <code>IcBlock</code>, not red, because nothing went wrong on the phone. Red (RedTint) is kept for "this will delete data" and a failed save.</li>
+    <li><b>Restore success</b> closes the sheet and shows a toast on Settings, the same toast as the username change. If a restore needs the app to reload its screens, the toast could show on Home instead.</li>
+    <li><b>Platforms.</b> The sheet is shared <code>GymApp.App</code> code, so iOS and Android get the same screens. The save and open screens are each head's own (iOS document picker, Android Storage Access Framework) behind an <code>IPlatform</code> seam. The desktop hides the row.</li>
+  </ol>
+  <div class="src">
+    <b>Copied from:</b> tokens <code>GainStreakResources.axaml</code> (incl. RedTint / RedTintLine), icons <code>:238-298</code>;
+    Settings rows <code>ProfileView.axaml:1099-1205</code>; sheet frame <code>ChangeUsernameSheetView.axaml</code> and <code>Sheet.cs</code> (bottom sheet, 22 px top corners, 88 % height);
+    danger button and Cancel pair <code>FriendQrSheet.axaml:24-28, 110-120</code>; ToggleSwitch <code>GainStreakStyles.axaml:165-211</code>;
+    notice box <code>ChangeUsernameSheetView.axaml</code> (waiting time) and Vacation; toast <code>GymsView.axaml:450-465</code>.
+  </div>
+</section>
+
+<script>
+  // Fill each placeholder with its template (shared chrome), keeping the frame's own theme class.
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const t = document.getElementById(el.dataset.t);
+    el.replaceWith(t.content.cloneNode(true));
+  });
+</script>
+</body>
+</html>

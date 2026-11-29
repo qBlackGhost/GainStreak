@@ -10,7 +10,7 @@ public interface IUserReportService
 {
     Task<string?> ReportAsync(int otherId, UserReportReason reason, string? note);
 
-    /// <summary>When the user can report again (UTC, the 10-minute wait of 0.28.1), or null when they can now.</summary>
+    /// <summary>When the user can report again (UTC, the 10-minute wait of 0.28.0), or null when they can now.</summary>
     DateTime? WaitUntil => null;
 }
 

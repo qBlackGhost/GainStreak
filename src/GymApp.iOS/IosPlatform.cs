@@ -16,6 +16,8 @@ public sealed class IosPlatform() : PhonePlatform(BuiltSettings.ServerUrl)
 
     public override ITokenStore CreateTokenStore() => new KeychainTokenStore();
 
+    public override string? SystemBackupName => "iCloud";
+
     public override INotificationScheduler CreateNotificationScheduler() => new IosNotificationScheduler();
 
     public override ILocationProvider CreateLocationProvider() => new IosLocationProvider();

@@ -77,7 +77,7 @@ public partial class DayView : UserControl
     }
 
     // ===== Drag to reorder (by the handle) =====
-    // 0.28.1: the held row lifts and follows the finger; the rows it passes slide out of its way (a short ease-out),
+    // 0.28.0: the held row lifts and follows the finger; the rows it passes slide out of its way (a short ease-out),
     // and on release it glides into its slot before the new order is saved and the list redrawn. Everything moves with
     // render transforms on the row containers, so the layout itself never changes during a drag.
 
@@ -125,7 +125,7 @@ public partial class DayView : UserControl
             if (i != item.Index && ChosenList.ContainerFromIndex(i) is { } other) other.Transitions = Slide(SlideTime);
         e.Pointer.Capture(handle);
         handle.Focus();
-        // 0.28.1, phones: a finger moving from the handle is the drag's, not the page's. Without this the page's
+        // 0.28.0, phones: a finger moving from the handle is the drag's, not the page's. Without this the page's
         // scroll gesture took the touch once the day was long enough to scroll, so the page scrolled instead and the
         // row stayed faded (as on the map, GymsView)
         e.PreventGestureRecognition();

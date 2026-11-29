@@ -54,7 +54,7 @@ unverified workout and reduced points.
 
 ### 0b. Review, then the override layer
 
-**Built in 0.28.2** with the Timișoara lines: the `GymOverrides` server table, filled from the checked-in
+**Built in 0.28.0** with the Timișoara lines: the `GymOverrides` server table, filled from the checked-in
 `src/GymApp.Server/GymOverrides.json` by the `gym-overrides` command (Development applies it on start; production only
 by running the command). Added gyms use negative ids with type Node, so the app needed no `Contracts` field and no
 change. `gym-overrides` and the weekly import list the lines OpenStreetMap may have caught up with. Still open: the

@@ -62,6 +62,14 @@ public interface IPlatform
     /// desktop (frozen) hides it; the TestBench turns it on. Decided by the head, never by the window's width.</summary>
     bool HasUsernameChange => false;
 
+    /// <summary>Backup and restore (0.28.0): the phones only, as Settings' Backup and restore row and its sheet. The
+    /// desktop (frozen) hides it; the TestBench turns it on.</summary>
+    bool HasBackup => false;
+
+    /// <summary>The phone's own system backup, named in the Backup and restore sheet: "iCloud" on iOS, "Google" on
+    /// Android; null elsewhere.</summary>
+    string? SystemBackupName => null;
+
     /// <summary>The camera barcode scanner for the food log (Phase 26): iOS and Android have one; the desktop's is a no-op.</summary>
     IBarcodeScanner CreateBarcodeScanner() => new NoBarcodeScanner();
 

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GymApp.Server.Tests;
 
-/// <summary>0.28.2: the gym override layer (hide, rename, add) on top of the OSM import.</summary>
+/// <summary>0.28.0: the gym override layer (hide, rename, add) on top of the OSM import.</summary>
 public class GymOverrideTests : ServerTest
 {
     private static readonly DateTime Now = new(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc);

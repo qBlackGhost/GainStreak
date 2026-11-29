@@ -28,7 +28,7 @@ public static class FeedbackEndpoints
         if (report is not null && request.Kind != FeedbackKind.Problem) return Problems.BadRequest(FeedbackRules.ReportOnIdeaMessage);
         if (report is { Length: > FeedbackRules.MaxReportLength }) return Problems.BadRequest(FeedbackRules.ReportTooLongMessage);
 
-        // 10 minutes between messages (0.28.1); the hourly rate limit stays as a backstop
+        // 10 minutes between messages (0.28.0); the hourly rate limit stays as a backstop
         var now = clock.GetUtcNow().UtcDateTime;
         var userId = me.UserId();
         var last = await db.Feedback.Where(f => f.UserId == userId).MaxAsync(f => (DateTime?)f.CreatedAt);

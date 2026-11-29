@@ -33,6 +33,9 @@ public partial class GymApplication : Application
     /// <summary>The head the app runs in. Set by the head before Avalonia starts.</summary>
     public static IPlatform Platform { get; set; } = null!;
 
+    /// <summary>The window's file pickers (0.28.0's backup files), set when the main view is shown.</summary>
+    public static Avalonia.Platform.Storage.IStorageProvider? Storage { get; set; }
+
     public static IServiceProvider Services { get; private set; } = null!;
 
     /// <summary>Called with the main window once it exists (desktop only). The TestBench uses it to open its admin window.</summary>
@@ -113,6 +116,7 @@ public partial class GymApplication : Application
         // The Theme setting: the signed-in user's; dark on the login screens (0.27.1)
         var session = Services.GetRequiredService<SessionService>();
         session.Changed += () => AppTheme.Apply(session.CurrentUser?.ThemePreference);
+        session.UserUpdated += () => AppTheme.Apply(session.CurrentUser?.ThemePreference);   // a restore brings its own (0.28.0)
         if (LocalSocial) return;
 
         // A token the server stopped accepting signs out to the login screen
@@ -126,7 +130,7 @@ public partial class GymApplication : Application
         });
     }
 
-    /// <summary>The Inbox badge (0.28.1, backlog section 9): read now, after every social sync, and every minute while
+    /// <summary>The Inbox badge (0.28.0, backlog section 9): read now, after every social sync, and every minute while
     /// the app is open. Sign-in refreshes it from <see cref="InboxService"/> itself; the phones' foreground in
     /// <see cref="WireForeground"/>.</summary>
     private void StartInboxBadge()
@@ -158,7 +162,7 @@ public partial class GymApplication : Application
             health.RequestSync();   // Apple Health (Phase 20)
             push.RequestSync();   // friend notifications (Phase 22): the permission may have changed in Settings
             Services.GetRequiredService<BadgeSync>().RequestRefresh(withFriends: true);   // a day may have passed (Phase 25)
-            inbox.RequestRefresh();   // the Inbox badge (0.28.1)
+            inbox.RequestRefresh();   // the Inbox badge (0.28.0)
             inbox.StartTimer();
             if (sync is null) return;
             _shell?.CameToForeground();   // a friend may have renamed (Phase 28)

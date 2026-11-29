@@ -7,7 +7,7 @@ namespace GymApp.Services;
 public enum CooldownKind { Feedback, Report }
 
 /// <summary>
-/// The 10-minute waits after sending feedback and after reporting a user (0.28.1), as far as this phone knows: set
+/// The 10-minute waits after sending feedback and after reporting a user (0.28.0), as far as this phone knows: set
 /// after a send, or from the server's 429 (<see cref="ProblemExtensions.RetryAt"/>), which is what really counts, so a
 /// reinstall or a second phone still waits. Kept in memory per signed-in user; the screens grey out Send until then.
 /// </summary>

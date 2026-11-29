@@ -14,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 // `dotnet GymApp.Server.dll migrate` applies the migrations and exits; production never migrates at startup.
 // `suspend <username>`, `unsuspend <username>` and `push-test <username>` do their one thing and exit too, and so does
 // `import-gyms [--country romania] [--file path]` (0.27.0, a weekly Cloud Run Job) and `gym-overrides [--file path]
-// [--check]` (0.28.2, copies the reviewed GymOverrides.json into the database)
+// [--check]` (0.28.0, copies the reviewed GymOverrides.json into the database)
 var migrateOnly = args is ["migrate"];
 var isCommand = AccountCommands.IsCommand(args) || PushCommands.IsCommand(args) || GymImportCommand.IsCommand(args)
     || GymOverridesCommand.IsCommand(args);

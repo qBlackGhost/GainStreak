@@ -50,7 +50,7 @@ public class RemoteFeedbackServiceTests
         Assert.Empty(_server.Calls);
     }
 
-    // --- The 10-minute wait (0.28.1) ---
+    // --- The 10-minute wait (0.28.0) ---
 
     private static SendCooldowns SignedIn()
     {

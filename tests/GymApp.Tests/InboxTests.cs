@@ -162,7 +162,7 @@ public class InboxTests : IDisposable
         Assert.Equal("14 Oct", Ago(TimeSpan.FromDays(8)));
     }
 
-    // The badge refresh (0.28.1, backlog section 9)
+    // The badge refresh (0.28.0, backlog section 9)
 
     /// <summary>A source that can go offline: then it answers from the cache, marked stale, or fails outright.</summary>
     private sealed class SwitchableSource(IInboxSource inner) : IInboxSource

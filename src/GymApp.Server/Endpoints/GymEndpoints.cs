@@ -8,7 +8,7 @@ namespace GymApp.Server.Endpoints;
 /// Gyms from the server's copy of OpenStreetMap (0.27.0): <c>GET /v1/gyms?south=&amp;west=&amp;north=&amp;east=</c>, the active
 /// gyms in a city's box. Signed in, at the global read limit. The app asks here first and falls back to Overpass when the box
 /// isn't covered (a country not loaded, or data older than <see cref="FreshDays"/> days) or the server can't answer. Old
-/// builds never call it. The override layer (<see cref="GymOverrides"/>, 0.28.2) is applied on top of the import.
+/// builds never call it. The override layer (<see cref="GymOverrides"/>, 0.28.0) is applied on top of the import.
 /// </summary>
 public static class GymEndpoints
 {
@@ -45,7 +45,7 @@ public static class GymEndpoints
             .OrderByDescending(c => c.DataAsOf)
             .FirstOrDefaultAsync();
 
-        // The reviewed corrections (0.28.2): hidden gyms left out, renames applied, and added gyms (negative ids) only
+        // The reviewed corrections (0.28.0): hidden gyms left out, renames applied, and added gyms (negative ids) only
         // in a covered box. The app takes any non-empty answer as the whole list, so added gyms alone in a box the
         // server has no data for would make it turn off every other gym of the city instead of asking Overpass
         var overrides = await db.GymOverrides.AsNoTracking().ToListAsync();

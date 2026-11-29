@@ -1174,6 +1174,18 @@
                             <v:Icon Grid.Column="3" Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Muted}" Width="16" Height="16" VerticalAlignment="Center"/>
                         </Grid>
                     </Button>
+                    <!-- 0.28.0: opens the Backup and restore sheet; the value is the last backup's date -->
+                    <StackPanel IsVisible="{Binding ShowBackupRow}">
+                    <Border Classes="rowDivider"/>
+                    <Button Classes="rowLink settingsRow" Command="{Binding OpenBackupCommand}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                            <v:Icon Data="{StaticResource IcBackup}" Stroke="{DynamicResource Soft}" StrokeThickness="2" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Classes="rowLabel" Text="Backup and restore"/>
+                            <TextBlock Grid.Column="2" Classes="rowValue" Text="{Binding BackupSummary}"/>
+                            <v:Icon Grid.Column="3" Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Muted}" Width="16" Height="16" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Button>
+                    </StackPanel>
                   </StackPanel>
                 </Border>
                 <Border Classes="card" Padding="0" ClipToBounds="True">

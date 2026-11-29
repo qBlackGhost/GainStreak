@@ -57,7 +57,7 @@ public static class AppServices
             sc.AddTransient<IFriendService, RemoteFriendService>();
             sc.AddTransient<ILeaderboardService, RemoteLeaderboardService>();
             sc.AddTransient<IFriendCheckInSource, RemoteFriendCheckInSource>();
-            sc.AddSingleton<SendCooldowns>();   // the 10-minute waits after feedback and reports (0.28.1)
+            sc.AddSingleton<SendCooldowns>();   // the 10-minute waits after feedback and reports (0.28.0)
             sc.AddTransient<IFeedbackService, RemoteFeedbackService>();
             sc.AddTransient<ISplitUsageService, RemoteSplitUsageService>();
             sc.AddTransient<IShareService, RemoteShareService>();
@@ -145,6 +145,11 @@ public static class AppServices
             sp.GetRequiredService<SessionService>(), sp.GetRequiredService<IBarcodeScanner>(),
             () => sp.GetRequiredService<MainViewModel>().ClosePopup()));
         sc.AddTransient<ProfileViewModel>();
+        // Backup and restore (0.28.0): the file, its last date per account, and the system's save and open screens
+        sc.AddSingleton(_ => new BackupHistory(platform.DataDirectory));
+        sc.AddTransient(sp => new BackupService(sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), AppVersion.Current,
+            sp.GetService<ISocialSyncHooks>()));
+        sc.AddSingleton<IBackupFiles>(_ => new StorageBackupFiles(() => GymApplication.Storage));
         sc.AddTransient<ProfileSetupViewModel>();
         sc.AddTransient<ConfirmEmailViewModel>();
         sc.AddTransient<ForgotPasswordViewModel>();

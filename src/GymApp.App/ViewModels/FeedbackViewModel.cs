@@ -61,7 +61,7 @@ public partial class FeedbackViewModel(ErrorLog errorLog, IFeedbackService feedb
 
     public const string FooterDefault = "Sent to the developer with your username.";
 
-    /// <summary>"You can send again at 14:35." during the 10-minute wait after a message (0.28.1), when Send is greyed out.</summary>
+    /// <summary>"You can send again at 14:35." during the 10-minute wait after a message (0.28.0), when Send is greyed out.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
     [NotifyPropertyChangedFor(nameof(IsWaiting), nameof(FooterText))]

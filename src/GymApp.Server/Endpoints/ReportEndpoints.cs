@@ -25,7 +25,7 @@ public static class ReportEndpoints
         if (note is { Length: > UserReportRules.MaxNoteLength }) return Problems.BadRequest(UserReportRules.TooLongMessage);
         if (!await db.Users.AnyAsync(u => u.Id == userId)) return Problems.NotFound(FriendService.UnknownUserError);
 
-        // 10 minutes between reports (0.28.1), whoever they're about; the hourly rate limit stays as a backstop
+        // 10 minutes between reports (0.28.0), whoever they're about; the hourly rate limit stays as a backstop
         var now = clock.GetUtcNow().UtcDateTime;
         var last = await db.UserReports.Where(r => r.ReporterId == reporterId).MaxAsync(r => (DateTime?)r.CreatedAt);
         if (last is { } l && now < l + UserReportRules.Cooldown)

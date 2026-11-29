@@ -30,6 +30,15 @@ public class SessionService
         if (CurrentUser is not null) UserUpdated?.Invoke();
     }
 
+    /// <summary>The signed-in account was read again after its data was replaced (a restore, 0.28.0): the new
+    /// <see cref="CurrentUser"/> and <see cref="UserUpdated"/>, with no navigation.</summary>
+    public void Reload(User user)
+    {
+        if (CurrentUser?.Id != user.Id) return;
+        CurrentUser = user;
+        UserUpdated?.Invoke();
+    }
+
     public void SignIn(User user, bool offline = false, bool newAccount = false)
     {
         CurrentUser = user;

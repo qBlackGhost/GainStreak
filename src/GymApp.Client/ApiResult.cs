@@ -47,7 +47,7 @@ public class ApiResult
     /// <summary>The form field a refusal is about (<see cref="Contracts.ProblemFields"/>), if any.</summary>
     public string? Field { get; }
 
-    /// <summary>On a 429 from a cooldown (feedback, reports; 0.28.1): when the next try works, UTC
+    /// <summary>On a 429 from a cooldown (feedback, reports; 0.28.0): when the next try works, UTC
     /// (<see cref="Contracts.ProblemExtensions.RetryAt"/>). Null otherwise.</summary>
     public DateTime? RetryAt { get; }
 

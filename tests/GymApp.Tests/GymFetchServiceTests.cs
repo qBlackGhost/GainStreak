@@ -424,7 +424,7 @@ public class GymFetchServiceTests : IDisposable
         }
     }
 
-    // 0.28.2: the server's override layer. An added gym comes with a negative id of the server's own; a hidden gym is
+    // 0.28.0: the server's override layer. An added gym comes with a negative id of the server's own; a hidden gym is
     // missing from the answer, so it's turned off, never deleted, and a workout that points to it keeps it
     [Fact] public async Task AnAddedGym_IsKeptUnderItsNegativeId_AndAHiddenOne_IsDeactivatedNotDeleted()
     {

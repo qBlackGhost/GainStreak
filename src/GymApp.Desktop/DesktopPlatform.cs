@@ -45,6 +45,7 @@ public sealed class DesktopPlatform : IPlatform
 
     /// <summary>False for the desktop app (frozen); the TestBench turns it on (Phase 28).</summary>
     public bool HasUsernameChange { get; init; }
+    public bool HasBackup { get; init; }
 
     public void OpenStorePage() { }
 

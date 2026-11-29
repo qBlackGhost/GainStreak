@@ -73,7 +73,8 @@ public partial class ProfileViewModel : ViewModelBase
         CityService cities, SessionService session, Func<MainViewModel> shell,
         ReminderService reminders, INotificationScheduler notifications, ReminderSync reminderSync,
         VacationService vacations, IHealthStore healthStore, HealthSync healthSync, HealthImportService healthImport,
-        IPushRegistration push, IPushNotifications pushDevice, ProfileBadgesViewModel? badges = null)
+        IPushRegistration push, IPushNotifications pushDevice, ProfileBadgesViewModel? badges = null,
+        BackupService? backup = null, BackupHistory? backupHistory = null, IBackupFiles? backupFiles = null)
     {
         _profiles = profiles; _accounts = accounts; _geocoding = geocoding; _cities = cities;
         _session = session; _shell = shell;
@@ -95,6 +96,8 @@ public partial class ProfileViewModel : ViewModelBase
         });
         _ = Vacation.LoadAsync();
         Badges = badges;
+        (_backup, _backupHistory, _backupFiles) = (backup, backupHistory, backupFiles);
+        ShowBackupSummary();
         ActivityOptions = Enum.GetValues<ActivityLevel>().Select(l => new ActivityOption(l, o => SelectedActivity = o)).ToList();
         ThemeIndex = (int)(session.CurrentUser?.ThemePreference ?? ThemePreference.Dark);
         WatchSettingsRows();
@@ -353,6 +356,48 @@ public partial class ProfileViewModel : ViewModelBase
     public bool ShowFoodCredit { get; } = GymApplication.Platform?.HasFoodLog == true;
     /// <summary>Settings' Username row and its sheet (Phase 28): the phones and the TestBench, not the frozen desktop.</summary>
     public bool ShowUsernameRow { get; } = GymApplication.Platform?.HasUsernameChange == true;
+
+    // ===== Backup and restore (0.28.0): Settings' row and its sheet
+
+    private readonly BackupService? _backup;
+    private readonly BackupHistory? _backupHistory;
+    private readonly IBackupFiles? _backupFiles;
+
+    /// <summary>The Backup and restore row: the phones and the TestBench, not the frozen desktop.</summary>
+    public bool ShowBackupRow => GymApplication.Platform?.HasBackup == true && _backup is not null;
+
+    /// <summary>The row's value: the last backup's short date ("Today", "12 Nov"), or nothing.</summary>
+    [ObservableProperty] public partial string BackupSummary { get; private set; } = "";
+
+    private void ShowBackupSummary()
+    {
+        if (_backupHistory?.LastBackup(UserId) is not { } last) { BackupSummary = ""; return; }
+        var day = DateOnly.FromDateTime(last.ToLocalTime());
+        BackupSummary = day == AppClock.Today ? "Today"
+            : day.ToString(day.Year == AppClock.Today.Year ? "d MMM" : "d MMM yyyy", CultureInfo.InvariantCulture);
+    }
+
+    [RelayCommand]
+    private void OpenBackup()
+    {
+        if (_backup is null || _backupHistory is null || _backupFiles is null) return;
+        Info = Error = null;
+        var userId = UserId;
+        var sheet = new BackupSheetViewModel(_backup, _backupHistory, _backupFiles, userId,
+            GymApplication.Platform?.SystemBackupName,
+            () => { _shell().ClosePopup(); ShowBackupSummary(); },
+            async restored =>
+            {
+                // The account's settings came from the file: every screen reads the account again
+                _session.Reload(await _backup.LoadUserAsync(userId));
+                ThemeIndex = (int)(_session.CurrentUser?.ThemePreference ?? ThemePreference.Dark);   // the backup's theme
+                await ReloadAsync();
+                await _shell().RefreshStreakAsync();
+                ShowBackupSummary();
+                Info = restored;
+            });
+        _shell().OpenSheet(sheet);
+    }
 
     [RelayCommand]
     private void ChangeUsername()

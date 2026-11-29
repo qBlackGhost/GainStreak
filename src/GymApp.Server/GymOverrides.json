@@ -1,4 +1,4 @@
-// Reviewed corrections to the imported OpenStreetMap gyms (0.28.2, docs/FUTURE_28_BACKLOG.md section 0b).
+// Reviewed corrections to the imported OpenStreetMap gyms (0.28.0, docs/FUTURE_28_BACKLOG.md section 0b).
 // The server copies this file into its database with `gym-overrides` (Development: on start). Each line comes from an
 // approved review line (docs/GYM_REVIEW_*.md). An added gym's id is negative and must never change or be reused.
 // Next free id: -10

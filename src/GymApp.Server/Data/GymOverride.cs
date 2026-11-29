@@ -14,7 +14,7 @@ public enum GymOverrideKind
 }
 
 /// <summary>
-/// One reviewed correction to the imported OpenStreetMap gyms (0.28.2), applied by <c>GET /v1/gyms</c> on top of
+/// One reviewed correction to the imported OpenStreetMap gyms (0.28.0), applied by <c>GET /v1/gyms</c> on top of
 /// <see cref="OsmGym"/>, so the weekly import never undoes it. The rows are a copy of the checked-in
 /// <c>GymOverrides.json</c>, made by the <c>gym-overrides</c> command; never edited by hand.
 /// <para>Keyed like an OSM gym. Hide and Rename use the gym's real OSM id (always positive). Add uses a negative id with

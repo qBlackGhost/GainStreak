@@ -2,24 +2,6 @@
 
 Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&gt;**, where the middle number is the implementation plan's phase and the last counts fixes within it. 1.0.0 will be the first public release.
 
-## 0.28.2
-
-- **Drag an exercise to the top of the day:** dragging an exercise past the first one now makes it first. Before, the outline fix in 0.28.1 stopped it one place short.
-- **Timișoara's gym list is corrected:** the map and the gym picker now show the gyms OpenStreetMap was missing, with the right names, checked one by one against the chains' own sites. This needs no app update. A phone loads a city's gyms again every 30 days, so to see the changes now, tap the refresh button (↻) in the gym picker.
-  - **Added:** Gym One 2, World Class Shopping City, BeFit Hanover, BeFit Modern, Iguana Modern, Stay Fit Central, Stay Fit Nord, Stay Fit Giroc and 27Fit. A workout at one of them now counts as at a gym.
-  - **Renamed:** the World Class at VOX Technology Park is now **BeFit VOX**, and Smartfit Studio 2 is **World Class Buziașului**. Past workouts there keep their gym.
-  - **Removed:** a yoga studio that was listed as a gym. Past workouts there keep it.
-  - Without a connection to the server, the app reads OpenStreetMap directly, and that list doesn't have these corrections until the server answers again.
-- **Migration:** the server's database (`GymOverrides`: the reviewed gym corrections, filled from `GymOverrides.json` by the `gym-overrides` command).
-
-## 0.28.1
-
-- **Reordering a workout day's exercises works on phones again:** on a day long enough to scroll, dragging an exercise by its handle (⋮⋮) scrolled the page instead, and the exercise stayed faded. Now the handle moves the exercise, and swiping anywhere else on the list still scrolls the page. The "Drag to reorder" tip no longer pops up under your finger.
-- **"Away from …?" asks again after a missed location:** when your phone couldn't get a location in time, Home waited 6 hours before looking again, so a trip could go unnoticed. Now it tries again after about 15 minutes.
-- **The Inbox number shows up on its own:** a new friend request or share now shows its red number next to Inbox right after you sign in, when you open the app or come back to it, after a sync, and about once a minute while the app is open. Before, it often showed only after you'd opened the Inbox once. With no signal, the last number stays instead of disappearing.
-- **A short wait between feedback messages, and between reports:** after you send feedback, or report someone, the next one can go 10 minutes later. Feedback and the report popup say when ("You can send again at 14:35."), with Send greyed out until then; blocking still works at once. The wait is the same for everyone and is checked by the server, so it keeps protecting the developer's inbox from spam. Older versions of the app see "Too many tries" instead.
-- **Migration:** none.
-
 ## 0.28.0
 
 - **Change your username (phones):** **Profile → Settings → Username** opens **Change username**. Type the new name, your current password, and tap **Change**.
@@ -30,9 +12,25 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
   - The same rules as a new account: 3 to 32 letters, digits, `_`, `.` or `-`, at least one letter. The sheet checks as you type; a name someone already has is refused when you tap **Change**.
   - It needs a connection: offline, the sheet says so and **Change** stays off.
 - **Show password everywhere:** every box that asks for your password now has **Show password**, as Log in and Create account already did: **Change email**, **Change password** (one button for all three boxes), **Delete account** and **Change username**.
+- **Backup and restore (phones):** **Profile → Settings → Backup and restore** saves your history to a file you keep, and brings it back.
+  - **Back up now** saves a `.gainstreak` file wherever you pick: Files or iCloud Drive on iPhone, Google Drive or Downloads on Android. It holds this account's workouts, sets, PRs, splits, body data, calories and foods, badges and settings, never your password.
+  - **Restore from a file…** shows what's in the backup next to what's on the phone (workouts, sets, weigh-ins) before anything changes. Restoring **replaces** this account's data on the phone with the backup's, and **Back up this phone first** (on by default) saves what's there now before it does.
+  - **Moving phones:** a backup made on an iPhone restores on Android and the other way round. Sign in to the same account on the new phone, then restore.
+  - A backup goes back into the account it came from, or into an account with no workouts yet. It's refused while a workout is running, and a backup from a newer GainStreak asks you to update first.
+  - Your streak, points and badges come back with it, and Friends see them once the app syncs.
+  - The Settings row shows when you last backed up. The phone's own iCloud or Google backup may already cover the phone itself; this file is yours to move and keep.
+- **Timișoara's gym list is corrected:** the map and the gym picker now show the gyms OpenStreetMap was missing, with the right names, checked one by one against the chains' own sites. This needs no app update. A phone loads a city's gyms again every 30 days, so to see the changes now, tap the refresh button (↻) in the gym picker.
+  - **Added:** Gym One 2, World Class Shopping City, BeFit Hanover, BeFit Modern, Iguana Modern, Stay Fit Central, Stay Fit Nord, Stay Fit Giroc and 27Fit. A workout at one of them now counts as at a gym.
+  - **Renamed:** the World Class at VOX Technology Park is now **BeFit VOX**, and Smartfit Studio 2 is **World Class Buziașului**. Past workouts there keep their gym.
+  - **Removed:** a yoga studio that was listed as a gym. Past workouts there keep it.
+  - Without a connection to the server, the app reads OpenStreetMap directly, and that list doesn't have these corrections until the server answers again.
+- **Reordering a workout day's exercises works on phones again:** on a day long enough to scroll, dragging an exercise by its handle (⋮⋮) scrolled the page instead, and the exercise stayed faded. Now the handle moves the exercise, and swiping anywhere else on the list still scrolls the page. The "Drag to reorder" tip no longer pops up under your finger.
+- **"Away from …?" asks again after a missed location:** when your phone couldn't get a location in time, Home waited 6 hours before looking again, so a trip could go unnoticed. Now it tries again after about 15 minutes.
+- **The Inbox number shows up on its own:** a new friend request or share now shows its red number next to Inbox right after you sign in, when you open the app or come back to it, after a sync, and about once a minute while the app is open. Before, it often showed only after you'd opened the Inbox once. With no signal, the last number stays instead of disappearing.
+- **A short wait between feedback messages, and between reports:** after you send feedback, or report someone, the next one can go 10 minutes later. Feedback and the report popup say when ("You can send again at 14:35."), with Send greyed out until then; blocking still works at once. The wait is the same for everyone and is checked by the server, so it keeps protecting the developer's inbox from spam. Older versions of the app see "Too many tries" instead.
 - **Friends and Inbox refresh when you come back to the app**, so a friend's new name (or a new request) shows without leaving the screen.
-- The desktop doesn't get these (it stays as it is for the presentation).
-- **Migration:** the server's database (`UsernameChange`: when you last renamed, and a short history of your previous usernames for moderation).
+- The desktop doesn't get Change username or Backup and restore (it stays as it is for the presentation).
+- **Migration:** the server's database (`UsernameChange`: when you last renamed, and a short history of your previous usernames for moderation; `GymOverrides`: the reviewed gym corrections, filled from `GymOverrides.json` by the `gym-overrides` command). The app's database: none.
 
 ## 0.27.2
 

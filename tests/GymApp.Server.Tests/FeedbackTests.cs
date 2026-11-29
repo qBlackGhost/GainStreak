@@ -34,7 +34,7 @@ public class FeedbackEndpointTests(PostgresFixture postgres) : ServerTest(postgr
         return db.Feedback.AsNoTracking().OrderBy(f => f.Id).ToList();
     }
 
-    /// <summary>Past the 10-minute wait between messages and between reports (0.28.1).</summary>
+    /// <summary>Past the 10-minute wait between messages and between reports (0.28.0).</summary>
     private void Later() => Clock.Fixed = Clock.GetUtcNow() + FeedbackRules.Cooldown + TimeSpan.FromSeconds(1);
 
     private static Task<HttpResponseMessage> ReportAsync(SignedIn user, int otherId, UserReportRequest request) =>
@@ -184,7 +184,7 @@ public class FeedbackEndpointTests(PostgresFixture postgres) : ServerTest(postgr
         Assert.Equal(["bob's"], Stored().Select(f => f.Text));
     }
 
-    // --- The 10-minute wait (0.28.1) ---
+    // --- The 10-minute wait (0.28.0) ---
 
     private static async Task<DateTime> RetryAtAsync(HttpResponseMessage response)
     {
@@ -234,7 +234,7 @@ public class FeedbackEndpointTests(PostgresFixture postgres) : ServerTest(postgr
     [Fact] public async Task TheAppsClient_ReadsTheRetryTime()
     {
         var tokens = new MemoryTokenStore();
-        var api = Api(tokens, appVersion: "0.28.1");
+        var api = Api(tokens, appVersion: "0.28.0");
         var auth = await api.RegisterAsync(new RegisterRequest("alice", "alice@example.com", DefaultPassword, "phone"));
         tokens.Set(auth.Value!.Token);
         var t0 = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);

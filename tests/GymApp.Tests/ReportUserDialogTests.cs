@@ -108,7 +108,7 @@ public class ReportUserDialogTests : IDisposable
         Assert.True(_vm.AlsoBlock);
     }
 
-    // --- The 10-minute wait (0.28.1) ---
+    // --- The 10-minute wait (0.28.0) ---
 
     [Fact] public async Task DuringTheWait_SendIsGreyedOut_ButBlockStillWorks()
     {

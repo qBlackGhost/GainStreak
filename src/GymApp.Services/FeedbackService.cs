@@ -17,7 +17,7 @@ public interface IFeedbackService
     /// <param name="report">The error report for a problem (<see cref="ErrorLog.BuildReport"/>), or null.</param>
     Task<FeedbackSendResult> SendAsync(FeedbackKind kind, string text, string? report);
 
-    /// <summary>When the user can send again (UTC, the 10-minute wait of 0.28.1), or null when they can now.</summary>
+    /// <summary>When the user can send again (UTC, the 10-minute wait of 0.28.0), or null when they can now.</summary>
     DateTime? WaitUntil => null;
 }
 

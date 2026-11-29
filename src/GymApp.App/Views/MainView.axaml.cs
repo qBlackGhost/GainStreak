@@ -71,6 +71,7 @@ public partial class MainView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        GymApplication.Storage = TopLevel.GetTopLevel(this)?.StorageProvider;   // backup files (0.28.0)
         if (!OnPhone || TopLevel.GetTopLevel(this) is not { } top) return;
         _top = top;
         _top.BackRequested += OnBackRequested;

@@ -49,7 +49,7 @@ public class ServerDbContext(DbContextOptions<ServerDbContext> options) : DbCont
             e.HasKey(c => c.Country);
             e.Property(c => c.Country).HasMaxLength(OsmGym.MaxCountryLength);
         });
-        // Reviewed corrections on top of the import (0.28.2), copied from GymOverrides.json by `gym-overrides`
+        // Reviewed corrections on top of the import (0.28.0), copied from GymOverrides.json by `gym-overrides`
         b.Entity<GymOverride>(e =>
         {
             e.HasKey(o => new { o.OsmType, o.OsmId });

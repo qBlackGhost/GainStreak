@@ -23,7 +23,7 @@ public static partial class FeedbackRules
     public const string ReportOnIdeaMessage = "Only a problem can carry an error report.";
     public const string ReportTooLongMessage = "The error report is too long.";
 
-    /// <summary>The wait after each message before the next one (0.28.1, anti-spam). The server enforces it with a 429
+    /// <summary>The wait after each message before the next one (0.28.0, anti-spam). The server enforces it with a 429
     /// that carries <see cref="ProblemExtensions.RetryAt"/>; the app greys out Send until then.</summary>
     public static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(10);
 
@@ -39,7 +39,7 @@ public static partial class FeedbackRules
     private static partial Regex UserFolder();
 }
 
-/// <summary>Wording for the 0.28.1 cooldowns.</summary>
+/// <summary>Wording for the 0.28.0 cooldowns.</summary>
 public static class Cooldowns
 {
     /// <summary>"1 minute", "7 minutes": rounded up, so it's never "0 minutes".</summary>

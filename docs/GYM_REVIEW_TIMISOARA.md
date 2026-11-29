@@ -92,7 +92,7 @@ venue), Daf Junior Sport (Giroc, children's sport), MC Gym Motion (Bd. Iuliu Man
 
 Everything else follows the "Proposed" column. Still to do: the three exact pins, then build 0b.
 
-**Applied in 0.28.2** (`src/GymApp.Server/GymOverrides.json`): renames A8 and A9, hide A23, and adds B2, B4 to B11
+**Applied in 0.28.0** (`src/GymApp.Server/GymOverrides.json`): renames A8 and A9, hide A23, and adds B2, B4 to B11
 (ids -1 to -9). Left out: B12 Banu Sport (street-level pin), B13 Alma Libre (no exact pin), B14 City of Mara (not
 open yet). B1 and B3 are in OpenStreetMap now, so the import brings them.
 

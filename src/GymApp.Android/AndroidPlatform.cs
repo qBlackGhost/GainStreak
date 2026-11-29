@@ -13,6 +13,8 @@ public sealed class AndroidPlatform(Context context) : PhonePlatform(BuiltSettin
 
     public override ITokenStore CreateTokenStore() => new KeystoreTokenStore(Path.Combine(DataDirectory, "session.token"));
 
+    public override string? SystemBackupName => "Google";
+
     public override INotificationScheduler CreateNotificationScheduler() => new AndroidNotificationScheduler(context);
 
     public override ILocationProvider CreateLocationProvider() => new AndroidLocationProvider(context);

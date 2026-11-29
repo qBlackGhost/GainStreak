@@ -1,0 +1,213 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.BackupSheetView"
+             x:DataType="vm:BackupSheetViewModel">
+    <!-- The Backup and restore sheet (0.28.0, phones), as in docs/mockups/PHASE_28_backup_restore.html: the main step
+         (what a backup holds, the last backup, Back up now, Restore from a file), the confirm step that replaces it, and
+         a refusal in the same frame. The frame is the Change username sheet's; the danger pair the Friend QR sheet's. -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <Style Selector="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+        <Style Selector="TextBlock.count">
+            <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="TextWrapping" Value="NoWrap"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+        <Style Selector="TextBlock.count.backup"><Setter Property="FontWeight" Value="Bold"/></Style>
+        <Style Selector="TextBlock.countHead">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="TextWrapping" Value="NoWrap"/>
+        </Style>
+        <!-- The Friend QR sheet's danger button (Reset link), also on its template so hover and press keep the red -->
+        <Style Selector="Button.danger">
+            <Setter Property="Background" Value="{DynamicResource ErrorText}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{DynamicResource PageBg}"/>
+        </Style>
+        <Style Selector="Button.danger:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ErrorText}"/>
+            <Setter Property="Foreground" Value="{DynamicResource PageBg}"/>
+        </Style>
+        <!-- Cancel and the restore button share a narrow phone's width: less padding, so "Replace with backup" fits -->
+        <Style Selector="Grid.pair > Button">
+            <Setter Property="Padding" Value="8,0"/>
+        </Style>
+    </UserControl.Styles>
+    <Border x:Name="Scrim" Classes="scrim" Background="{DynamicResource Scrim}" Padding="24">
+        <v:Sheet MaxWidth="460" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,12,18,20" CornerRadius="22"
+                 Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="14" TextElement.Foreground="{DynamicResource Ink}">
+                    <Border Classes="phoneOnly" Width="40" Height="5" CornerRadius="3" Background="{DynamicResource Control}" HorizontalAlignment="Center"/>
+
+                    <!-- ===== The main step ===== -->
+                    <StackPanel Spacing="14" IsVisible="{Binding IsMain}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Backup and restore" FontSize="20" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="Close" Command="{Binding CloseCommand}">
+                                <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4"/>
+                            </Button>
+                        </Grid>
+                        <TextBlock Text="{x:Static vm:BackupSheetViewModel.HoldsText}" FontSize="13" Classes="soft" LineHeight="18"/>
+                        <TextBlock Text="{Binding SystemBackupText}" FontSize="12" Classes="muted" LineHeight="17"/>
+
+                        <!-- Saved: the toast's colours, the file name in mono -->
+                        <Border Padding="12,10" CornerRadius="12" Background="{DynamicResource LimeTint}" BorderBrush="{DynamicResource LimeTintLine}"
+                                BorderThickness="1" IsVisible="{Binding SavedFileName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <v:Icon Data="{StaticResource IcCheck}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.6" Width="16" Height="16"
+                                        VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock FontSize="13">
+                                        <Run Text="Saved " FontWeight="SemiBold"/><Run Text="{Binding SavedFileName}" FontFamily="{StaticResource Mono}"/>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding SavedSizeText}" FontSize="12" Classes="muted" FontFamily="{StaticResource Mono}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- A failed save -->
+                        <Border Padding="12,10" CornerRadius="12" Background="{DynamicResource RedTint}" BorderBrush="{DynamicResource RedTintLine}"
+                                BorderThickness="1" IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <v:Icon Data="{StaticResource IcInfoCircle}" Stroke="{DynamicResource ErrorText}" StrokeThickness="2" Width="16" Height="16"
+                                        VerticalAlignment="Top" Margin="0,1,0,0"/>
+                                <TextBlock Grid.Column="1" Text="{Binding SaveError}" FontSize="13" Foreground="{DynamicResource ErrorText}"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- The last backup, in the account tiles' icon box -->
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource Fill}">
+                                <v:Icon Data="{StaticResource IcClock}" Stroke="{DynamicResource Soft}" StrokeThickness="2" Width="18" Height="18"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                <TextBlock Text="Last backup" FontSize="12" Classes="muted"/>
+                                <TextBlock Text="{Binding LastBackupText}" FontSize="15" FontWeight="SemiBold" IsVisible="{Binding HasLastBackup}"/>
+                                <TextBlock Text="{Binding LastBackupText}" FontSize="15" Classes="muted" IsVisible="{Binding !HasLastBackup}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Spacing="10">
+                            <Button Classes="btn primary big" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Command="{Binding BackUpNowCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <v:Icon Data="{StaticResource IcBackup}" StrokeThickness="2.4" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding BackUpLabel}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="btn outline big" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Command="{Binding RestoreFromFileCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <v:Icon Data="{StaticResource IcRefresh}" StrokeThickness="2.4" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Restore from a file…" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- ===== The confirm step ===== -->
+                    <StackPanel Spacing="14" IsVisible="{Binding IsConfirming}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Restore this backup?" FontSize="20" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="Close" Command="{Binding CloseCommand}">
+                                <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4"/>
+                            </Button>
+                        </Grid>
+
+                        <Border Padding="14,12" CornerRadius="14" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource Fill}">
+                                        <v:Icon Data="{StaticResource IcUser}" Stroke="{DynamicResource Soft}" StrokeThickness="2" Width="18" Height="18"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding BackupAccount}" FontSize="15" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding BackupMadeText}" FontSize="12" Classes="muted"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,72,72" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
+                                    <TextBlock Grid.Column="1" Classes="countHead" Text="BACKUP"/>
+                                    <TextBlock Grid.Column="2" Classes="countHead" Text="NOW"/>
+                                    <TextBlock Grid.Row="1" Text="Workouts" FontSize="14"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="count backup" Text="{Binding BackupWorkouts}"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Classes="count soft" Text="{Binding PhoneWorkouts}"/>
+                                    <TextBlock Grid.Row="2" Text="Sets" FontSize="14"/>
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="count backup" Text="{Binding BackupSets}"/>
+                                    <TextBlock Grid.Row="2" Grid.Column="2" Classes="count soft" Text="{Binding PhoneSets}"/>
+                                    <TextBlock Grid.Row="3" Text="Weigh-ins" FontSize="14"/>
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="count backup" Text="{Binding BackupWeighIns}"/>
+                                    <TextBlock Grid.Row="3" Grid.Column="2" Classes="count soft" Text="{Binding PhoneWeighIns}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="{Binding LostText}" FontSize="13" Foreground="{DynamicResource FlameText}"
+                                   IsVisible="{Binding LostText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+                        <Border Padding="12,10" CornerRadius="12" Background="{DynamicResource RedTint}" BorderBrush="{DynamicResource RedTintLine}"
+                                BorderThickness="1" IsVisible="{Binding HasDataToReplace}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <v:Icon Data="{StaticResource IcInfoCircle}" Stroke="{DynamicResource ErrorText}" StrokeThickness="2" Width="16" Height="16"
+                                        VerticalAlignment="Top" Margin="0,1,0,0"/>
+                                <TextBlock Grid.Column="1" Text="{x:Static vm:BackupSheetViewModel.WarningText}" FontSize="13"/>
+                            </Grid>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding HasDataToReplace}">
+                            <StackPanel Spacing="1" VerticalAlignment="Center">
+                                <TextBlock Text="Back up this phone first" FontSize="14" FontWeight="SemiBold"/>
+                                <TextBlock Text="Saves what's here now before replacing it." FontSize="12" Classes="muted"/>
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding BackUpFirst}" OnContent="" OffContent="" VerticalAlignment="Center"
+                                          AutomationProperties.Name="Back up this phone first"/>
+                        </Grid>
+
+                        <TextBlock Text="{Binding RestoreError}" Classes="error" FontSize="13"
+                                   IsVisible="{Binding RestoreError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        <TextBlock Text="{x:Static vm:BackupSheetViewModel.RestoringNote}" FontSize="12" Classes="muted" IsVisible="{Binding IsRestoring}"/>
+
+                        <Grid Classes="pair" ColumnDefinitions="2*,3*" ColumnSpacing="8">
+                            <Button Classes="btn outline big" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Content="Cancel" Command="{Binding CancelConfirmCommand}" IsEnabled="{Binding !IsRestoring}"/>
+                            <Button Grid.Column="1" Classes="btn danger big" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Content="{Binding ReplaceLabel}" Command="{Binding ReplaceCommand}" IsVisible="{Binding HasDataToReplace}"/>
+                            <Button Grid.Column="1" Classes="btn primary big" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Content="{Binding ReplaceLabel}" Command="{Binding ReplaceCommand}" IsVisible="{Binding IsPhoneEmpty}"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- ===== A refusal: nothing went wrong on the phone, so a neutral box ===== -->
+                    <StackPanel Spacing="14" IsVisible="{Binding IsRefused}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Backup and restore" FontSize="20" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="Close" Command="{Binding CloseCommand}">
+                                <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4"/>
+                            </Button>
+                        </Grid>
+                        <Border Padding="12,10" CornerRadius="12" Background="{DynamicResource Fill3}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <v:Icon Data="{StaticResource IcBlock}" Stroke="{DynamicResource Soft}" StrokeThickness="2" Width="16" Height="16"
+                                        VerticalAlignment="Top" Margin="0,1,0,0"/>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="{Binding RefusalTitle}" FontSize="14" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding RefusalText}" FontSize="13" Classes="soft"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Button Classes="btn outline big" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Content="OK" Command="{Binding DismissRefusalCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </v:Sheet>
+    </Border>
+</UserControl>

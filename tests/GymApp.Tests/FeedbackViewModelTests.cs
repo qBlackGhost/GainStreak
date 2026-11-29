@@ -204,7 +204,7 @@ public class FeedbackViewModelTests : IDisposable
         Assert.Equal(1, _vm.KindIndex);
     }
 
-    // --- The 10-minute wait (0.28.1) ---
+    // --- The 10-minute wait (0.28.0) ---
 
     [Fact] public void Open_DuringTheWait_GreysOutSend_AndSaysUntilWhen()
     {

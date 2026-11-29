@@ -42,7 +42,7 @@ public partial class ReportUserDialogViewModel(IFriendService friends, IUserRepo
     [ObservableProperty] public partial bool AlsoBlock { get; set; }
     [ObservableProperty] public partial string? Error { get; set; }
 
-    /// <summary>"You can send another report at 14:35." during the 10-minute wait after a report (0.28.1); Send report
+    /// <summary>"You can send another report at 14:35." during the 10-minute wait after a report (0.28.0); Send report
     /// is greyed out, Block still works.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]

@@ -53,7 +53,7 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style Selector=".phone Border.exRow"><Setter Property="Padding" Value="2,4,4,4"/></Style>
-        <!-- 0.28.1: the held row lifts (DayView.axaml.cs scales it and moves it with the finger; the others slide) -->
+        <!-- 0.28.0: the held row lifts (DayView.axaml.cs scales it and moves it with the finger; the others slide) -->
         <Style Selector="Border.exRow.dragging">
             <Setter Property="Background" Value="{DynamicResource Fill}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
