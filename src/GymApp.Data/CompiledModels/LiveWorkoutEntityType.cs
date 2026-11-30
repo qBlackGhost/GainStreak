@@ -20,7 +20,7 @@ namespace GymApp.Data.CompiledModels
                 "GymApp.Data.Models.LiveWorkout",
                 typeof(LiveWorkout),
                 baseEntityType,
-                propertyCount: 14,
+                propertyCount: 15,
                 navigationCount: 3,
                 foreignKeyCount: 3,
                 unnamedIndexCount: 3,
@@ -34,6 +34,12 @@ namespace GymApp.Data.CompiledModels
                 valueGenerated: ValueGenerated.OnAdd,
                 afterSaveBehavior: PropertySaveBehavior.Throw,
                 sentinel: 0);
+
+            var addedExerciseIds = runtimeEntityType.AddProperty(
+                "AddedExerciseIds",
+                typeof(string),
+                propertyInfo: typeof(LiveWorkout).GetProperty("AddedExerciseIds", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(LiveWorkout).GetField("<AddedExerciseIds>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var autoStop = runtimeEntityType.AddProperty(
                 "AutoStop",

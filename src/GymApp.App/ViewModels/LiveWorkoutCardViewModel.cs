@@ -31,12 +31,15 @@ public partial class LiveSetChipViewModel(string text, bool isLogged, bool isNow
 
 /// <summary>One exercise in the card's list: tap it to do it now.</summary>
 public partial class LiveExerciseRowViewModel(string name, string status, bool isFilled, bool isCurrent, Action pick,
-    string? insteadOf = null) : ObservableObject
+    string? insteadOf = null, bool isAdded = false, Action? remove = null) : ObservableObject
 {
     public string Name { get; } = name;
-    /// <summary>Quick swap (0.28.0): "instead of Cable Fly" under a swapped-in exercise.</summary>
-    public string? InsteadOfText { get; } = insteadOf is null ? null : $"instead of {insteadOf}";
+    /// <summary>"instead of Cable Fly" under a swapped-in exercise (2d), "added today" under an added one (2e).</summary>
+    public string? InsteadOfText { get; } = insteadOf is not null ? $"instead of {insteadOf}" : isAdded ? "added today" : null;
     public bool HasInsteadOf => InsteadOfText is not null;
+    /// <summary>An exercise added for today with no sets yet: its ✕ takes it off again.</summary>
+    public bool CanRemove => remove is not null;
+    [RelayCommand] private void Remove() => remove?.Invoke();
     /// <summary>"Now", "Editing", "Done", "Skipped", "2 / 3 sets" or "3 sets".</summary>
     public string Status { get; } = status;
     public bool IsFilled { get; } = isFilled;
@@ -64,10 +67,11 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
 
     public LiveWorkoutCardViewModel(LiveWorkoutService service, SetService sets, ILocationProvider location, int userId,
         LiveWorkoutInfo info, Action<LiveWorkoutInfo> changed, Func<LiveEndResult, Task> ended, Action addGym,
-        Action<int, string>? swap = null)
+        Action<int, string>? swap = null, Action? add = null)
     {
         _service = service;
         _swap = swap;
+        _add = add;
         _sets = sets;
         _location = location;
         _addGym = addGym;
@@ -351,6 +355,40 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         catch (Exception) { Error = "Could not swap the exercise."; }
     }
 
+    // ===== Add an exercise for today (0.28.0, backlog 2e) =====
+
+    /// <summary>Opens the picker to add exercises; null where the head has no picker.</summary>
+    private readonly Action? _add;
+    public bool CanAdd => _add is not null;
+
+    [RelayCommand] private void AddExercise() => _add?.Invoke();
+
+    /// <summary>The picker's choices join the end of today's workout.</summary>
+    public async Task AddExercisesAsync(IReadOnlyList<int> exerciseIds)
+    {
+        try
+        {
+            if (await _service.AddExercisesAsync(_userId, exerciseIds) is { } info)
+            {
+                Error = null;
+                Apply(info, keepFields: !IsDropping && EditingIndex is null);
+                _ = LoadBarsAsync();
+                _ = LoadOneSidedAsync();
+            }
+            else Error = "Could not add the exercises.";
+        }
+        catch (Exception) { Error = "Could not add the exercises."; }
+    }
+
+    private async Task RemoveAddedAsync(int exerciseId)
+    {
+        try
+        {
+            if (await _service.RemoveAddedAsync(_userId, exerciseId) is { } info) Apply(info, keepFields: Current?.ExerciseId != exerciseId);
+        }
+        catch (Exception) { Error = "Could not remove the exercise."; }
+    }
+
     [RelayCommand]
     private Task UndoSwapAsync() =>
         CurrentInfo is { InsteadOfId: { } planned } info ? SwapToAsync(info.ExerciseId, planned) : Task.CompletedTask;
@@ -446,11 +484,13 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             var status = isCurrent ? (x.IsFilled ? "Editing" : "Now")
                 : x.IsFilled ? "Done"
                 : skipped ? "Skipped"
-                : x.TodaySets.Count > 0 ? $"{done} / {x.PlannedWorking} sets"
-                : $"{x.PlannedWorking} sets";
+                : x.TodaySets.Count > 0 ? $"{done} / {x.PlannedWorking} {(x.PlannedWorking == 1 ? "set" : "sets")}"
+                : x.PlannedWorking == 1 ? "1 set" : $"{x.PlannedWorking} sets";
             var id = x.ExerciseId;
+            var ex = Info.Exercises.FirstOrDefault(e => e.ExerciseId == id);
             Rows.Add(new LiveExerciseRowViewModel(NameOf(id), status, x.IsFilled, isCurrent, () => _ = PickAsync(id),
-                Info.Exercises.FirstOrDefault(e => e.ExerciseId == id)?.InsteadOf));
+                ex?.InsteadOf, ex?.IsAdded ?? false,
+                ex is { IsAdded: true } && x.TodaySets.Count == 0 && _add is not null ? () => _ = RemoveAddedAsync(id) : null));
         }
 
         CanFinish = current is not null && Info.Status.CanLog;

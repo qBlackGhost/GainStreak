@@ -293,6 +293,55 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
         return await GetOpenAsync(userId);
     }
 
+    /// <summary>The most exercises one session can have added (the picker's limit).</summary>
+    public const int MaxAddedExercises = WorkoutService.MaxPickedExercises;
+
+    /// <summary>
+    /// Adds exercises to this session only (0.28.0, backlog 2e): they join the end of the plan, with the planned sets
+    /// they have on the user's days (else 3 working sets), and count toward the workout's share of exercises done. The
+    /// split doesn't change. Ids already in the workout, repeats and ones the user can't see are left out; null when
+    /// nothing could be added.
+    /// </summary>
+    public async Task<LiveWorkoutInfo?> AddExercisesAsync(int userId, IReadOnlyList<int> exerciseIds)
+    {
+        if (await GetOpenAsync(userId) is not { } live) return null;
+        var inWorkout = live.Exercises.SelectMany(e => e.InsteadOfId is { } p ? new[] { e.ExerciseId, p } : [e.ExerciseId]).ToHashSet();
+        var candidates = exerciseIds.Distinct().Where(id => !inWorkout.Contains(id)).ToList();
+        await using (var db = await dbFactory.CreateDbContextAsync())
+        {
+            var visible = await db.Exercises.Where(e => candidates.Contains(e.Id) && (e.OwnerUserId == null || e.OwnerUserId == userId))
+                .Select(e => e.Id).ToListAsync();
+            candidates = candidates.Where(visible.Contains).ToList();
+        }
+        var room = MaxAddedExercises - live.Exercises.Count(e => e.IsAdded);
+        candidates = candidates.Take(Math.Max(0, room)).ToList();
+        if (candidates.Count == 0) return null;
+        await UpdateAsync(userId, l => l.AddedExerciseIds = LiveWorkoutRules.FormatIds(
+            LiveWorkoutRules.ParseIds(l.AddedExerciseIds).Concat(candidates)));
+        await workouts.RefreshCompletionAsync(userId, live.Date);   // a logged workout's share includes them now
+        return await GetOpenAsync(userId);
+    }
+
+    /// <summary>Takes an exercise added for today back off (its ✕), until its first set is logged. Null when it isn't
+    /// an added exercise or already has sets.</summary>
+    public async Task<LiveWorkoutInfo?> RemoveAddedAsync(int userId, int exerciseId)
+    {
+        if (await GetOpenAsync(userId) is not { } live) return null;
+        if (live.Exercises.FirstOrDefault(e => e.ExerciseId == exerciseId) is not { IsAdded: true, TodaySets.Count: 0 } slot) return null;
+        var added = slot.InsteadOfId ?? exerciseId;
+        await UpdateAsync(userId, l =>
+        {
+            l.AddedExerciseIds = LiveWorkoutRules.FormatIds(LiveWorkoutRules.ParseIds(l.AddedExerciseIds).Where(id => id != added));
+            var swaps = LiveWorkoutRules.ParseSwaps(l.SwappedExerciseIds).ToDictionary();
+            swaps.Remove(added);
+            l.SwappedExerciseIds = LiveWorkoutRules.FormatSwaps(swaps);
+            l.SkippedExerciseIds = LiveWorkoutRules.FormatIds(LiveWorkoutRules.ParseIds(l.SkippedExerciseIds).Where(id => id != exerciseId));
+            if (l.CurrentExerciseId == exerciseId) l.CurrentExerciseId = null;
+        });
+        await workouts.RefreshCompletionAsync(userId, live.Date);
+        return await GetOpenAsync(userId);
+    }
+
     /// <summary>
     /// Finish: half or more of the exercises filled, so today is logged (it already is, silently); saves the cardio
     /// onto the log and ends the session. Refused below half; that's <see cref="EndAsync"/>.

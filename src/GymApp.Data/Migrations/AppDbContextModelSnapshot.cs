@@ -1013,6 +1013,10 @@ namespace GymApp.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AddedExerciseIds")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("AutoStop")
                         .HasMaxLength(12)
                         .HasColumnType("TEXT");

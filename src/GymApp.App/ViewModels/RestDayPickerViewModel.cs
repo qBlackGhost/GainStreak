@@ -75,6 +75,18 @@ public partial class RestDayPickerViewModel : ObservableObject
             Subtitle = "For today only. Your split stays the same.",
         };
 
+    /// <summary>Add to today (0.28.0, backlog 2e): pick one or more for the live workout; exercises already in it are
+    /// dimmed, and a line says an unfinished one lowers the workout's share.</summary>
+    public static RestDayPickerViewModel ForAdd(IReadOnlyList<PickableExercise> choices, IReadOnlySet<int> inWorkout,
+        Func<IReadOnlyList<int>, Task> add, Action cancel) =>
+        new(choices, add, cancel, null, null, inWorkout)
+        {
+            Title = "Add to today",
+            Subtitle = "For today only. Your split stays the same.",
+            Note = "Added exercises count toward today's workout: one you don't finish lowers your share, and can lower your points.",
+            Verb = "Add",
+        };
+
     private RestDayPickerViewModel(IReadOnlyList<PickableExercise> choices, Func<IReadOnlyList<int>, Task> start, Action cancel,
         Func<int, Task>? pickOne, string? startGroup, IReadOnlySet<int> unavailable)
     {
@@ -99,6 +111,11 @@ public partial class RestDayPickerViewModel : ObservableObject
     public bool IsMultiPick => !IsSinglePick;
     public string Title { get; private init; } = "Pick exercises";
     public string Subtitle { get; private init; } = "It's a rest day, so train whatever you like.";
+    /// <summary>The line above the button; null shows the rest day's streak line.</summary>
+    public string? Note { get; private init; }
+    public bool HasNote => Note is not null;
+    public bool ShowStreakLine => IsMultiPick && !HasNote;
+    private string Verb { get; init; } = "Start";
 
     public IReadOnlyList<RestDayPickFilter> Filters { get; }
     public ObservableCollection<RestDayPickGroup> Groups { get; } = new();
@@ -118,9 +135,9 @@ public partial class RestDayPickerViewModel : ObservableObject
     public bool HasPicks => PickedCount > 0;
     public string StartLabel => PickedCount switch
     {
-        0 => "Pick exercises to start",
-        1 => "Start · 1 exercise",
-        _ => $"Start · {PickedCount} exercises"
+        0 => Verb == "Start" ? "Pick exercises to start" : "Pick exercises to add",
+        1 => $"{Verb} · 1 exercise",
+        _ => $"{Verb} · {PickedCount} exercises"
     };
 
     private RestDayPickFilter? _filter;
@@ -183,6 +200,7 @@ public partial class RestDayPickerViewModel : ObservableObject
         }
         else
         {
+            if (!item.IsAvailable) return;
             if (_picked.Count >= WorkoutService.MaxPickedExercises)
             {
                 Error = $"Pick up to {WorkoutService.MaxPickedExercises} exercises.";

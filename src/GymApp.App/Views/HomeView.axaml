@@ -1639,7 +1639,14 @@
                                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
-                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsMultiPick}">
+                    <!-- Add to today (0.28.0): what an added exercise does to the points -->
+                    <Border CornerRadius="10" Background="{DynamicResource Fill}" Padding="10,8" IsVisible="{Binding HasNote}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <v:Icon Data="{StaticResource IcInfoCircle}" StrokeThickness="2" Width="14" Height="14" VerticalAlignment="Top" Margin="0,1,0,0"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Note}" FontSize="12" Classes="soft" TextWrapping="Wrap"/>
+                        </Grid>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowStreakLine}">
                         <v:Icon Data="{StaticResource IcFlame}" Stroke="{DynamicResource Ice}" StrokeThickness="2.2" Width="14" Height="14"/>
                         <TextBlock Text="At your gym, this adds a day to your streak" FontSize="12" Foreground="{DynamicResource IceText}"
                                    VerticalAlignment="Center" TextWrapping="Wrap"/>

@@ -26,6 +26,9 @@ public class LiveWorkout
     /// <summary>Quick swap (0.28.0, backlog 2d), for this session only: "planned:replacement" pairs separated by commas,
     /// e.g. "5:9". The split is unchanged; the replacement takes the planned exercise's place and sets.</summary>
     public string SwappedExerciseIds { get; set; } = "";
+    /// <summary>Exercises added for this session only (0.28.0, backlog 2e), in the order added: ids separated by commas.
+    /// They join the end of the plan and count toward the workout; the split is unchanged.</summary>
+    public string AddedExerciseIds { get; set; } = "";
     public DateTime? EndedAt { get; set; }
     /// <summary>The gym the phone was near during the workout (18c), once found; never checked again after that. Only
     /// the result is kept, never a position.</summary>

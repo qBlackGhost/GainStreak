@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add an Exercise Mockup</title>
+<!-- 0.28.0 mockup: add an exercise for today (backlog 2e). Static, for review only. Tokens copied from
+     src/GymApp.App/Views/GainStreakResources.axaml; the card follows LiveWorkoutCardView.axaml. -->
+<style>
+  .t-light {
+    --Accent:#C6F432; --AccentInk:#4D7C0F; --PageBg:#F4F4F1; --Surface:#FFFFFF; --Fill:#ECECE8; --Inverse:#0B0B0B; --OnInverse:#FFFFFF;
+    --Ink:#0B0B0B; --Soft:#4A4A47; --Muted:#62625E; --Faint:#8A8A86; --Divider:#EAEAE6; --Line:#E2E2DD; --Control:#D0D0CB;
+    --LimeTint:#EFF7D6; --LimeTintLine:#C9DD8E;
+  }
+  .t-dark {
+    --Accent:#C6F432; --AccentInk:#C6F432; --PageBg:#000000; --Surface:#0B0B0B; --Fill:#161616; --Inverse:#FFFFFF; --OnInverse:#000000;
+    --Ink:#FFFFFF; --Soft:#B5B5B5; --Muted:#9A9A9A; --Faint:#6E6E6E; --Divider:#1C1C1C; --Line:#222222; --Control:#333333;
+    --LimeTint:#10140A; --LimeTintLine:#2E3A12;
+  }
+  :root { --pg:#e9e9e4; --pgInk:#1b1b1b; --pgMuted:#5d5d58; }
+  @media (prefers-color-scheme: dark) { :root { --pg:#121212; --pgInk:#eee; --pgMuted:#a3a39e; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--pg); color:var(--pgInk); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:14px; }
+  header.doc { max-width:1240px; margin:0 auto; padding:32px 16px 8px; }
+  header.doc h1 { font-size:26px; margin:0 0 6px; font-weight:800; }
+  header.doc p { margin:0 0 6px; color:var(--pgMuted); max-width:820px; line-height:1.5; }
+  h2.opt { max-width:1240px; margin:28px auto 0; padding:0 16px; font-size:19px; font-weight:800; }
+  h2.opt small { font-weight:500; color:var(--pgMuted); font-size:14px; margin-left:8px; }
+  .frames { display:flex; flex-wrap:wrap; gap:32px 26px; justify-content:center; padding:20px 16px; max-width:1680px; margin:0 auto; }
+  figure { margin:0; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  figcaption { max-width:360px; font-size:13px; line-height:1.45; color:var(--pgMuted); text-align:center; }
+  figcaption b { color:var(--pgInk); }
+
+  .phone { width:360px; border-radius:40px; border:10px solid #161616; box-shadow:0 0 0 1px #3a3a3a,0 18px 50px rgba(0,0,0,.22);
+           overflow:hidden; background:var(--PageBg); color:var(--Ink); padding:18px 14px 22px; }
+  .card { background:var(--Surface); border:1px solid var(--Line); border-radius:20px; padding:18px 16px; display:flex; flex-direction:column; gap:14px; }
+  .kicker { font-size:11px; font-weight:600; letter-spacing:1.5px; color:var(--Muted); }
+  .name { font-size:24px; font-weight:800; line-height:27px; margin:4px 0; }
+  .soft { font-size:13px; color:var(--Soft); }
+  .soft b { color:var(--Ink); }
+  .mono { font-family:"Cascadia Mono",Menlo,Consolas,monospace; }
+  .muted { font-size:12px; color:var(--Muted); }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { min-height:44px; padding:0 8px; border-radius:10px; border:1px solid var(--Control); color:var(--Faint);
+          font:700 12px "Cascadia Mono",Menlo,Consolas,monospace; display:flex; align-items:center; justify-content:center; }
+  .chip.logged { background:var(--LimeTint); border-color:var(--LimeTintLine); color:var(--Ink); }
+  .chip.now { border:1.5px solid var(--AccentInk); color:var(--Ink); }
+  .chip.drop { min-height:44px; padding:0 7px; border-style:dashed; }
+  .chip.drop.logged { border-style:solid; }
+  .chip.drop.now { border-style:dashed; }
+  .fields { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .lbl { font-size:12px; font-weight:600; color:var(--Soft); margin-bottom:6px; }
+  .field { height:56px; border-radius:12px; border:1px solid var(--Control); background:var(--PageBg); font:700 22px "Cascadia Mono",Menlo,monospace;
+           display:flex; align-items:center; padding:0 14px; }
+  .field.ph { color:var(--Faint); }
+  .btn { min-height:54px; border-radius:14px; font-size:16px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .btn.primary { background:var(--Accent); color:#000; }
+  .btn.outline { border:1px solid var(--Control); color:var(--Ink); font-size:15px; }
+  .btn.small { min-height:40px; font-size:13px; border-radius:11px; padding:0 12px; }
+  .row2 { display:grid; grid-template-columns:1fr 1.4fr; gap:10px; }
+  .seg { background:var(--Fill); border-radius:9px; padding:2px; display:grid; grid-template-columns:repeat(3,1fr); }
+  .seg div { min-height:34px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; color:var(--Soft); }
+  .seg .on { background:var(--Surface); color:var(--Ink); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  .addDrop { display:flex; align-items:center; gap:6px; color:var(--AccentInk); font-size:13px; font-weight:700; min-height:40px; }
+  .note { border-left:3px solid var(--AccentInk); padding:2px 0 2px 10px; font-size:12px; color:var(--Soft); line-height:1.4; }
+  .hist { display:flex; flex-direction:column; gap:6px; }
+  .hrow { display:grid; grid-template-columns:62px 1fr; font:600 13px "Cascadia Mono",Menlo,monospace; gap:8px; padding:6px 0; border-bottom:1px solid var(--Divider); }
+  .hrow.d { color:var(--Soft); padding-left:14px; }
+  .tag { font-family:Inter,sans-serif; font-size:12px; color:var(--Muted); }
+  .divider { border-top:1px solid var(--Divider); }
+  .fields3 { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:8px; }
+  .lr { font-size:11px; font-weight:700; color:var(--Muted); letter-spacing:1px; }
+  .switchrow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-top:1px solid var(--Divider); }
+  .switchrow b { font-size:14px; } .switchrow span { font-size:12px; color:var(--Muted); display:block; margin-top:2px; }
+  .sw { width:46px; height:28px; border-radius:14px; background:var(--Accent); position:relative; flex:none; }
+  .sw::after { content:""; position:absolute; right:3px; top:3px; width:22px; height:22px; border-radius:11px; background:#fff; }
+  .card h3 { margin:0; font-size:20px; }
+  .last { font-size:13px; color:var(--Soft); } .last .mono { color:var(--Ink); font-weight:700; }
+  .top { display:grid; grid-template-columns:1fr auto; gap:10px; align-items:start; }
+  .stackBtns { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
+  .sbtn { min-height:36px; padding:0 12px; border-radius:11px; border:1px solid var(--Control); color:var(--Soft); font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .link { color:var(--AccentInk); font-size:13px; font-weight:700; }
+  .list { border-top:1px solid var(--Divider); padding-top:8px; display:flex; flex-direction:column; gap:2px; }
+  .lrow { display:grid; grid-template-columns:22px 1fr auto auto; gap:10px; align-items:center; padding:9px 10px; border-radius:12px; font-size:15px; font-weight:600; }
+  .lrow.now { background:var(--Fill); }
+  .dot { width:20px; height:20px; border-radius:10px; border:2px solid var(--AccentInk); }
+  .dot.done { background:var(--Accent); }
+  .lrow small { display:block; font-size:12px; color:var(--Muted); font-weight:500; margin-top:2px; }
+  .st { font-size:13px; font-weight:700; color:var(--Ink); }
+  .ic { color:var(--Soft); font-size:15px; }
+  .swapTag { align-self:flex-start; display:flex; gap:8px; align-items:center; font-size:12px; color:var(--Soft); background:var(--Fill); border-radius:8px; padding:5px 9px; }
+  .swapTag b { color:var(--AccentInk); }
+  .sheet { background:var(--Surface); border-radius:22px 22px 0 0; border:1px solid var(--Line); padding:18px 16px; display:flex; flex-direction:column; gap:12px; margin-top:120px; }
+  .search { height:42px; border-radius:12px; border:1px solid var(--Control); color:var(--Faint); display:flex; align-items:center; padding:0 12px; font-size:14px; }
+  .fchips { display:flex; gap:6px; flex-wrap:wrap; }
+  .fchip { height:32px; padding:0 12px; border-radius:16px; border:1px solid var(--Control); font-size:13px; font-weight:600; color:var(--Soft); display:flex; align-items:center; }
+  .fchip.on { background:var(--Accent); color:#000; border-color:var(--Accent); }
+  .prow { display:grid; grid-template-columns:1fr auto; gap:10px; padding:11px 12px; border:1px solid var(--Line); border-radius:12px; font-weight:600; font-size:14px; }
+  .prow span { font:600 12px "Cascadia Mono",Menlo,monospace; color:var(--Muted); align-self:center; }
+  .prow.dim { opacity:.4; }
+  .rules { max-width:820px; margin:8px auto 0; padding:0 16px; }
+  .rules ul { margin:6px 0 0; padding-left:18px; color:var(--pgMuted); line-height:1.55; }
+  .rules b { color:var(--pgInk); }
+  .addRow { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border:1.5px dashed var(--Control); border-radius:12px; font-weight:700; font-size:14px; color:var(--Ink); margin-top:4px; }
+  .warn { display:flex; gap:8px; font-size:12px; color:var(--Soft); line-height:1.4; background:var(--Fill); border-radius:10px; padding:8px 10px; }
+  .tick { width:20px; height:20px; border-radius:6px; border:1.5px solid var(--Control); flex:none; }
+  .tick.on { background:var(--Accent); border-color:var(--Accent); }
+  .prow2 { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:11px 12px; border:1px solid var(--Line); border-radius:12px; font-weight:600; font-size:14px; }
+  .prow2 span { font:600 12px "Cascadia Mono",Menlo,monospace; color:var(--Muted); }
+  .tray { background:var(--Fill); border-radius:12px; padding:10px 12px; font-size:13px; color:var(--Soft); }
+  .tray b { color:var(--AccentInk); font-family:"Cascadia Mono",Menlo,monospace; margin-right:8px; }
+  .rm { color:var(--Muted); font-size:14px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Add an exercise for today (0.28.0, backlog 2e)</h1>
+  <p>Mid-workout you want one more exercise, today only; the split stays the same. Every frame: Pull with Barbell Row
+     (done) and Lat Pulldown. Dark theme, as on the phones.</p>
+  <p><b>Decided in the backlog:</b> an added exercise counts toward the workout, so the ring, the Live Activity and the
+     points' share of exercises done include it. Adding one and not finishing it lowers the share, so the Add sheet says so.</p>
+</header>
+
+<h2 class="opt">1. Where Add lives <small>pick one</small></h2>
+<div class="frames">
+  <figure>
+    <div class="phone t-dark"><div class="card">
+      <div class="top"><div><div class="kicker">EXERCISE 2 OF 2</div><div class="name">Lat Pulldown</div><div class="soft"><b>Set 1 of 3</b></div></div>
+        <div class="stackBtns"><div class="sbtn">⇄ Swap</div></div></div>
+      <div class="muted">… the set boxes and Next …</div>
+      <div class="list">
+        <div class="lrow"><div class="dot done"></div><div>Barbell Row</div><div class="st">Done</div><div></div></div>
+        <div class="lrow now"><div class="dot"></div><div>Lat Pulldown</div><div class="st">Now</div><div></div></div>
+        <div class="addRow">＋ Add exercise for today</div>
+      </div>
+    </div></div>
+    <figcaption><b>A. At the end of the exercise list.</b> A dashed row under the last exercise, where the new one will
+      appear. Always there, out of the way of the set you're doing.</figcaption>
+  </figure>
+  <figure>
+    <div class="phone t-dark"><div class="card">
+      <div class="top"><div><div class="kicker">EXERCISE 2 OF 2</div><div class="name">Lat Pulldown</div><div class="soft"><b>Set 1 of 3</b></div></div>
+        <div class="stackBtns"><div class="sbtn">⇄ Swap</div><div class="sbtn">＋ Add</div></div></div>
+      <div class="muted">… the set boxes and Next …</div>
+      <div class="list">
+        <div class="lrow"><div class="dot done"></div><div>Barbell Row</div><div class="st">Done</div><div></div></div>
+        <div class="lrow now"><div class="dot"></div><div>Lat Pulldown</div><div class="st">Now</div><div></div></div>
+      </div>
+    </div></div>
+    <figcaption><b>B. A third button under Swap</b> (Skip for now / Swap / Add when all three show). Next to Swap, as the
+      backlog first said, but the top right gets crowded.</figcaption>
+  </figure>
+</div>
+
+<h2 class="opt">2. Picking, and after <small>same for both</small></h2>
+<div class="frames">
+  <figure>
+    <div class="phone t-dark" style="padding-top:0"><div class="sheet" style="margin-top:60px">
+      <div><div class="name" style="font-size:20px;margin:0">Add to today</div><div class="muted">For today only. Your split stays the same.</div></div>
+      <div class="search">Search exercises</div>
+      <div class="fchips"><div class="fchip on">Recent</div><div class="fchip">All</div><div class="fchip">Back</div><div class="fchip">Biceps</div></div>
+      <div class="prow2"><div class="tick on"></div><div>Hammer Curl</div><span>14 kg × 10</span></div>
+      <div class="prow2"><div class="tick"></div><div>Face Pull</div><span>25 kg × 15</span></div>
+      <div class="prow2" style="opacity:.4"><div class="tick"></div><div>Lat Pulldown</div><span style="font-family:Inter">in today's workout</span></div>
+      <div class="tray"><b>1</b>Hammer Curl</div>
+      <div class="warn">ⓘ <span>Added exercises count toward today's workout: one you don't finish lowers your share, and can lower your points.</span></div>
+      <div class="btn primary" style="min-height:48px">Add · 1 exercise</div>
+    </div></div>
+    <figcaption><b>2.</b> The same picker as a rest day's, picking one or more. It opens on Recent; exercises already
+      in the workout are dimmed. The line above Add says what it does to the points.</figcaption>
+  </figure>
+  <figure>
+    <div class="phone t-dark"><div class="card">
+      <div class="top"><div><div class="kicker">EXERCISE 2 OF 3</div><div class="name">Lat Pulldown</div><div class="soft"><b>Set 1 of 3</b></div></div>
+        <div class="stackBtns"><div class="sbtn">⇄ Swap</div></div></div>
+      <div class="muted">… the set boxes and Next …</div>
+      <div class="list">
+        <div class="lrow"><div class="dot done"></div><div>Barbell Row</div><div class="st">Done</div><div></div></div>
+        <div class="lrow now"><div class="dot"></div><div>Lat Pulldown</div><div class="st">Now</div><div></div></div>
+        <div class="lrow"><div class="dot"></div><div>Hammer Curl<small>added today</small></div><div class="st">3 sets</div><div class="rm">✕</div></div>
+        <div class="addRow">＋ Add exercise for today</div>
+      </div>
+    </div></div>
+    <figcaption><b>3. After adding.</b> It joins the end of the list as "added today", with 3 working sets (or the sets
+      it has on another of your days). The kicker counts it ("2 OF 3"). A ✕ takes it off again until its first set.</figcaption>
+  </figure>
+</div>
+
+<div class="rules"><b>Rules (proposed)</b>
+  <ul>
+    <li><b>Today only:</b> the split doesn't change; it's saved on the live workout (one new column; migration).</li>
+    <li><b>Counts:</b> it's added to the workout's totals (ring, Live Activity, points' share), as decided.</li>
+    <li><b>Planned sets:</b> what it has on another of your days, else 3 working sets, like a rest day's pick.</li>
+    <li><b>Remove</b> with ✕ until its first set; after that it stays (its sets are normal sets in history and PRs).</li>
+    <li>It can be swapped like any other exercise, and up to 12 can be added (the picker's limit).</li>
+  </ul>
+</div>
+</body>
+</html>

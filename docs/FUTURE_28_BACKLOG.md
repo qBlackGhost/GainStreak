@@ -2,7 +2,7 @@
 
 **Status: in progress, all of it ships as one 0.28.0 update** (the developer's call, 29–30 November 2026: one version,
 one changelog entry, commits named "0.28.0: …"). Done so far: the gym override layer (0b), backup and restore (1),
-drop sets (2a), per hand (2b), last time on the set (2c), quick swap (2d), the Inbox badge (9), and from the 27 November list the feedback cooldown and both bugs. A list of
+drop sets (2a), per hand (2b), last time on the set (2c), quick swap (2d), add an exercise for today (2e), the Inbox badge (9), and from the 27 November list the feedback cooldown and both bugs. A list of
 approved ideas, in the order to build them. Not a phase
 spec yet: before work starts, each item gets its design reviewed (drafted as options for the developer to pick from),
 the items marked "open" get their design chosen, and this file is split into phase specs (`PHASE_<N>_*.md`). The
@@ -226,6 +226,13 @@ Replace an exercise mid-workout (machine taken) without editing the split.
 - **Migration:** app SQLite (`LiveWorkout`), plus regenerate the compiled model.
 
 ### 2e. Add an exercise for today only
+
+**Built in 0.28.0** (mockup `docs/mockups/PHASE_28_add_exercise.html`, option **A**: a dashed "＋ Add exercise for today"
+row at the end of the exercise list). `LiveWorkout.AddedExerciseIds` (migration `AddedExercises`); `WorkoutService` puts
+them after the planned exercises for that date's latest live workout (swaps apply to them too), with their planned sets
+from the user's first day that has them, else 3 working. The picker is the rest day's, several at a time, with the
+points line; "added today" in the list, ✕ until the first set. Up to 12.
+The original notes follow.
 
 - In the live workout, an "Add exercise" action opens the exercise picker and adds the exercise to **today's workout
   only**; the split and `UserDayExercise` rows are never changed. It sits next to "Swap" (2d) in the same menu, and uses
@@ -508,7 +515,7 @@ Everything below ships as **0.28.0** (one version, one changelog entry); the ord
 1. Gym data cleanup: the Timișoara pilot and the override layer (done), then the other cities.
 2. Data safety: backup and restore (done), CSV export, encryption.
 3. Live workout: drop sets (done), per hand (done), last time on the set (done), quick swap (done), then the
-   requested changes (add exercise, warm-ups in the progress, the ring cut off and more visible, top of page, streak
+   requested changes (add exercise (done), warm-ups in the progress, the ring cut off and more visible, top of page, streak
    line hidden, ring animation, cardio as its own session, time left).
 4. PRs count per session, with previous sets moved under the PR card.
 5. Leg and upper-body badges (and the 0.28 badge re-earn).

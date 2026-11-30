@@ -26,9 +26,9 @@ public record PickableExercise(int ExerciseId, string Name, string Group, DateOn
 /// <summary>One exercise in the check-in popup, with the sets already logged for it today and the sets of the most
 /// recent earlier session (empty when there is none).</summary>
 /// <see cref="InsteadOfId"/> and <see cref="InsteadOf"/>: the planned exercise it replaces for today's live workout (quick
-/// swap, 0.28.0), or null.
+/// swap, 0.28.0), or null. <see cref="IsAdded"/>: added to today's live workout only (0.28.0, backlog 2e).
 public record CheckInExerciseInfo(int ExerciseId, string Name, int WarmupSets, int WorkingSets, IReadOnlyList<SetEntry> TodaySets,
-    IReadOnlyList<SetEntry> LastSession, int? InsteadOfId = null, string? InsteadOf = null);
+    IReadOnlyList<SetEntry> LastSession, int? InsteadOfId = null, string? InsteadOf = null, bool IsAdded = false);
 
 /// <summary>
 /// What the check-in popup shows. <see cref="PlannedDay"/> is null on a rest day or with no split; then
@@ -331,8 +331,10 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
     private static async Task<IReadOnlyList<CheckInExerciseInfo>> PickedExercisesAsync(
         AppDbContext db, int userId, IReadOnlyList<int> exerciseIds, DateOnly date)
     {
-        var swaps = await SwapsAsync(db, userId, date, null);
-        var original = exerciseIds.Distinct().Take(MaxPickedExercises).ToList();
+        var (swaps, added) = await SessionAsync(db, userId, date, null);
+        var picked = exerciseIds.Distinct().Take(MaxPickedExercises).ToList();
+        var addedHere = added.Where(id => !picked.Contains(id)).ToHashSet();
+        var original = picked.Concat(addedHere).ToList();
         var ids = original.Select(id => swaps.GetValueOrDefault(id, id)).Distinct().ToList();
         var insteadOf = original.Where(swaps.ContainsKey).ToDictionary(id => swaps[id], id => id);
         var names = await db.Exercises.AsNoTracking()
@@ -358,7 +360,8 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
             int? from = insteadOf.TryGetValue(id, out var f) ? f : null;
             return new CheckInExerciseInfo(id, names[id], plan?.WarmupSets ?? 0, plan?.WorkingSets ?? DefaultPickedSets,
                 all.Where(s => s.Date == date).OrderBy(s => s.SetNumber).ToList(),
-                PrCalculator.LastSession(all, date), from, from is { } o ? originalNames.GetValueOrDefault(o) : null);
+                PrCalculator.LastSession(all, date), from, from is { } o ? originalNames.GetValueOrDefault(o) : null,
+                addedHere.Contains(from ?? id));
         }).ToList();
     }
 
@@ -367,14 +370,37 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
 
     /// <summary>Quick swap (0.28.0): the swaps of <paramref name="date"/>'s latest live workout for that split day (null:
     /// a rest day's hand-picked workout), planned exercise → replacement. Empty with no live workout that day.</summary>
-    private static async Task<IReadOnlyDictionary<int, int>> SwapsAsync(AppDbContext db, int userId, DateOnly date, int? splitDayId)
+    private static async Task<(IReadOnlyDictionary<int, int> Swaps, IReadOnlyList<int> Added)> SessionAsync(
+        AppDbContext db, int userId, DateOnly date, int? splitDayId)
     {
-        var text = await db.LiveWorkouts.AsNoTracking()
+        var session = await db.LiveWorkouts.AsNoTracking()
             .Where(l => l.UserId == userId && l.Date == date && l.SplitDayId == splitDayId)
             .OrderByDescending(l => l.Id)
-            .Select(l => l.SwappedExerciseIds)
+            .Select(l => new { l.SwappedExerciseIds, l.AddedExerciseIds })
             .FirstOrDefaultAsync();
-        return LiveWorkoutRules.ParseSwaps(text);
+        return (LiveWorkoutRules.ParseSwaps(session?.SwappedExerciseIds), LiveWorkoutRules.ParseIds(session?.AddedExerciseIds));
+    }
+
+    /// <summary>Exercises added for today (0.28.0, backlog 2e), in the order added: the user's own planned sets for
+    /// them from the first of their days that has them, else none and <see cref="DefaultPickedSets"/> working sets.
+    /// Ids the user can't see are left out.</summary>
+    private static async Task<List<(int ExerciseId, string Name, int WarmupSets, int WorkingSets)>> AddedAsync(
+        AppDbContext db, int userId, IReadOnlyList<int> ids)
+    {
+        if (ids.Count == 0) return [];
+        var names = await db.Exercises.AsNoTracking()
+            .Where(e => ids.Contains(e.Id) && (e.OwnerUserId == null || e.OwnerUserId == userId))
+            .ToDictionaryAsync(e => e.Id, e => e.Name);
+        var planned = (await db.UserDayExercises.AsNoTracking()
+                .Where(x => x.UserId == userId && ids.Contains(x.ExerciseId))
+                .OrderBy(x => x.SplitDayId).ThenBy(x => x.Order)
+                .Select(x => new { x.ExerciseId, x.WarmupSets, x.WorkingSets })
+                .ToListAsync())
+            .GroupBy(x => x.ExerciseId).ToDictionary(g => g.Key, g => g.First());
+        return ids.Where(names.ContainsKey)
+            .Select(id => (id, names[id], planned.GetValueOrDefault(id)?.WarmupSets ?? 0,
+                planned.GetValueOrDefault(id)?.WorkingSets ?? DefaultPickedSets))
+            .ToList();
     }
 
     private static async Task<Dictionary<int, string>> SwapNamesAsync(AppDbContext db, IReadOnlyDictionary<int, int> swaps)
@@ -445,12 +471,18 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
             .OrderBy(x => x.Order)
             .Select(x => new { x.ExerciseId, x.Exercise.Name, x.WarmupSets, x.WorkingSets })
             .ToListAsync();
-        // Quick swap (0.28.0): that day's live workout may do another exercise in a planned one's place, with its sets
-        var swaps = await SwapsAsync(db, userId, date, splitDayId);
+        // That day's live workout (0.28.0): exercises added for today join the end (2e), and a swap does another
+        // exercise in a planned or added one's place, with its sets (2d)
+        var (swaps, added) = await SessionAsync(db, userId, date, splitDayId);
+        var plannedIds = planned.Select(x => x.ExerciseId).ToHashSet();
+        var extras = await AddedAsync(db, userId, added.Where(id => !plannedIds.Contains(id)).ToList());
+        var slots = planned.Select(x => (x.ExerciseId, x.Name, x.WarmupSets, x.WorkingSets, IsAdded: false))
+            .Concat(extras.Select(x => (x.ExerciseId, x.Name, x.WarmupSets, x.WorkingSets, IsAdded: true)))
+            .ToList();
         var names = await SwapNamesAsync(db, swaps);
-        var rows = planned.Select(x => swaps.TryGetValue(x.ExerciseId, out var to) && names.TryGetValue(to, out var name)
-                ? new { ExerciseId = to, Name = name, x.WarmupSets, x.WorkingSets, InsteadOfId = (int?)x.ExerciseId, InsteadOf = (string?)x.Name }
-                : new { x.ExerciseId, x.Name, x.WarmupSets, x.WorkingSets, InsteadOfId = (int?)null, InsteadOf = (string?)null })
+        var rows = slots.Select(x => swaps.TryGetValue(x.ExerciseId, out var to) && names.TryGetValue(to, out var name)
+                ? new { ExerciseId = to, Name = name, x.WarmupSets, x.WorkingSets, InsteadOfId = (int?)x.ExerciseId, InsteadOf = (string?)x.Name, x.IsAdded }
+                : new { x.ExerciseId, x.Name, x.WarmupSets, x.WorkingSets, InsteadOfId = (int?)null, InsteadOf = (string?)null, x.IsAdded })
             .ToList();
         var ids = rows.Select(r => r.ExerciseId).ToList();
         // Only the day itself and each exercise's last earlier day, not years of sets
@@ -478,7 +510,7 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
             var all = byExercise[r.ExerciseId].ToList();
             return new CheckInExerciseInfo(r.ExerciseId, r.Name, r.WarmupSets, r.WorkingSets,
                 all.Where(s => s.Date == date).OrderBy(s => s.SetNumber).ToList(),
-                PrCalculator.LastSession(all, date, sameDay), r.InsteadOfId, r.InsteadOf);
+                PrCalculator.LastSession(all, date, sameDay), r.InsteadOfId, r.InsteadOf, r.IsAdded);
         }).ToList();
     }
 
