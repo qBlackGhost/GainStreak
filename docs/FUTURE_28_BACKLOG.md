@@ -466,10 +466,18 @@ notification, not only after the user has opened the Inbox once.
 - **Checkboxes: lime with a check animation** (27 November list). Restyle the app's checkboxes in the GainStreak accent
   (lime) with a short check animation, in the shared styles (`GainStreakStyles.axaml`), light and dark, and respecting
   the phone's reduce-motion setting. Draft it first (a visual before UI work). Both phones; shared styles.
+- **Shorter loading screen at opening** (30 November). The splash after a cold start stays up too long. Measure where
+  the time goes first (Avalonia start, the database migration and compiled model, `AppStartup.PrepareAsync`, Home's
+  first `RefreshAsync` with its server calls), then show Home as soon as local data is ready and let the social parts
+  fill in after. Both phones, checked in a Release build (a Debug build starts much slower).
+- **A small animation while the app loads** (30 November). Something light on the loading screen, for example the
+  flame logo pulsing or filling, instead of a still logo. The native splash (iOS launch screen, Android splash
+  screen) can't animate, so it goes on the app's first view, which matches the native splash so the handover doesn't
+  flash. Respect reduce-motion. Draft it first (a visual before UI work). Both phones.
 
 **The 27 November list, sorted:** the feedback and report cooldown, drag to reorder and the vacation prompt shipped in
 0.28.0. The rest now sits where it fits: encryption in **1**, the same-day prefill in **2c**, the ring in **2g**, the
-time left in **2l**, previous sets under the PR card in **3**, and checkboxes here.
+time left in **2l**, previous sets under the PR card in **3**, and checkboxes here. The loading screen items (30 November) are here too.
 
 ## Before the 1.0 App Store launch
 
@@ -491,7 +499,7 @@ Everything below ships as **0.28.0** (one version, one changelog entry); the ord
 6. Beginner help: build a workout, tips and form tips, the weight increase hint.
 7. Weekly and monthly recap (and the image-drawing control it shares with the PR card).
 8. Training-day reminder body (a few lines in `ReminderPlanner`).
-9. Look and feel: the lime checkboxes.
+9. Look and feel: the lime checkboxes, a shorter loading screen and its animation.
 10. PR card, then reactions and weekly challenges (server work, last).
 
 Each item still gets its design reviewed and drafted before it's built, and the server stays compatible with 0.21.0.
