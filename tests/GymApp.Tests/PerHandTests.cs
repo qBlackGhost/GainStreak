@@ -188,5 +188,13 @@ public class PerHandScreenTests : IDisposable
 
         vm.IsOneSided = false;   // the better side stays as the reps
         Assert.Equal("8", vm.Rows[0].RepsText);
+
+        // ＋ Warm-up and ＋ Set took over from the counters: the warm-up goes first, the line counts the rows
+        var working = vm.WorkingSets;
+        vm.MoreWarmupCommand.Execute(null);
+        Assert.True(vm.Rows[0].IsWarmup);
+        Assert.Equal("1 warm-up · " + (working == 1 ? "1 working set" : $"{working} working sets"), vm.PlanSummary);
+        vm.IsOneSided = true;   // the boxes are labelled inside, so an empty one has no placeholder
+        Assert.Equal(("", ""), (vm.Rows[0].LeftRepsPlaceholder, vm.Rows[0].RepsPlaceholder));
     }
 }

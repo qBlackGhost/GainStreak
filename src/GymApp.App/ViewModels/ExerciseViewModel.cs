@@ -55,7 +55,7 @@ public partial class SetRowViewModel : ObservableObject
     /// <summary>One side at a time (0.28.0): <see cref="RepsText"/> is then the right side, this the left.</summary>
     [ObservableProperty] public partial bool IsOneSided { get; set; }
     [ObservableProperty] public partial string LeftRepsText { get; set; } = "";
-    [ObservableProperty] public partial string LeftRepsPlaceholder { get; set; } = "L";
+    [ObservableProperty] public partial string LeftRepsPlaceholder { get; set; } = "";
     partial void OnLeftRepsTextChanged(string value) => _owner.RowChanged();
 
     /// <summary>The reps that count: the better side for one side at a time; null when not valid yet.</summary>
@@ -199,8 +199,17 @@ public partial class ExerciseViewModel : ViewModelBase
 
     private IReadOnlyList<SetEntry> _last = [];
     // The counters always show today's rows by kind; editing the rows (or the counters) also saves them as the plan
-    [ObservableProperty] public partial int WarmupSets { get; set; }
-    [ObservableProperty] public partial int WorkingSets { get; set; } = 3;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlanSummary))]
+    public partial int WarmupSets { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlanSummary))]
+    public partial int WorkingSets { get; set; } = 3;
+
+    /// <summary>Phones (0.28.0): the line under ＋ Warm-up and ＋ Set that took over from the counters,
+    /// e.g. "1 warm-up · 3 working sets".</summary>
+    public string PlanSummary =>
+        (WarmupSets > 0 ? $"{WarmupSets} warm-up · " : "") + (WorkingSets == 1 ? "1 working set" : $"{WorkingSets} working sets");
     private int _planWarmup, _planWorking;   // what the day's plan holds in the database
 
     [ObservableProperty] public partial string BestText { get; set; } = "No PR yet";
@@ -329,10 +338,11 @@ public partial class ExerciseViewModel : ViewModelBase
         foreach (var r in Rows)
         {
             var match = r.IsDrop ? null : r.IsWarmup ? lastWarm.ElementAtOrDefault(warm++) : lastWork.ElementAtOrDefault(work++);
-            r.WeightPlaceholder = match is null ? "kg" : ShowWeight(match.WeightKg);
-            r.RepsPlaceholder = match is null ? (IsOneSided ? "R" : "reps")
+            // One side at a time: the boxes carry KG, L and R labels inside, so an empty box needs no placeholder
+            r.WeightPlaceholder = match is null ? (IsOneSided ? "" : "kg") : ShowWeight(match.WeightKg);
+            r.RepsPlaceholder = match is null ? (IsOneSided ? "" : "reps")
                 : (IsOneSided ? match.Right ?? match.Reps : match.Reps).ToString(CultureInfo.InvariantCulture);
-            r.LeftRepsPlaceholder = match is null ? "L" : (match.Left ?? match.Reps).ToString(CultureInfo.InvariantCulture);
+            r.LeftRepsPlaceholder = match is null ? "" : (match.Left ?? match.Reps).ToString(CultureInfo.InvariantCulture);
         }
     }
 

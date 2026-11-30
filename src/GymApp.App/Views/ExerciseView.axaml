@@ -42,20 +42,18 @@
         <Style Selector=".phone TextBlock.cardTitle"><Setter Property="FontSize" Value="18"/></Style>
         <!-- In the narrow set rows: no 64 px floor on the boxes, and the type switch's words fit -->
         <Style Selector=".phone v|PhoneGrid TextBox"><Setter Property="MinWidth" Value="0"/></Style>
+        <!-- One side at a time (0.28.0): KG, L and R inside the boxes; the line starts under the type -->
+        <Style Selector="TextBlock.inLabel"><Setter Property="FontSize" Value="10"/><Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="LetterSpacing" Value="1"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="10,0,0,0"/></Style>
+        <Style Selector="Grid.sides"><Setter Property="Margin" Value="42,0,0,0"/></Style>
+        <Style Selector=".phone Grid.sides"><Setter Property="Margin" Value="22,0,0,0"/></Style>
+        <Style Selector=".phone Grid.sides TextBox"><Setter Property="MinWidth" Value="0"/><Setter Property="Padding" Value="4,0,8,0"/></Style>
         <!-- 0.27.1: a slimmer inside, so "reps" and "kg" aren't cut off on a 390-pt phone -->
         <Style Selector=".phone v|PhoneGrid TextBox.field"><Setter Property="Padding" Value="8,0"/></Style>
         <Style Selector=".phone v|PhoneGrid Button.seg"><Setter Property="FontSize" Value="11"/></Style>
         <!-- A switch's words stay on one line ("Working" used to break in the phones' narrow rows) -->
         <Style Selector="Button.seg TextBlock">
-            <Setter Property="TextWrapping" Value="NoWrap"/>
-        </Style>
-        <!-- The phones' planned-set pills -->
-        <Style Selector="Border.planPill">
-            <Setter Property="Padding" Value="2"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Background" Value="{DynamicResource Fill}"/>
-        </Style>
-        <Style Selector="Border.planPill TextBlock">
             <Setter Property="TextWrapping" Value="NoWrap"/>
         </Style>
         <!-- − / + steppers -->
@@ -71,8 +69,6 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
-        <!-- In the phones' planned-set pills the steppers are a little narrower, so the label and count fit -->
-        <Style Selector="Border.planPill Button.step"><Setter Property="Width" Value="32"/></Style>
         <Style Selector="Button.step:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Fill3}"/>
             <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
@@ -315,34 +311,6 @@
                             </Button>
                         </Grid>
 
-                        <!-- Phones (the canvas): the planned sets as two pills side by side -->
-                        <Grid Classes="phoneOnly" ColumnDefinitions="*,*" ColumnSpacing="8">
-                            <Border Classes="planPill">
-                                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
-                                    <TextBlock Grid.ColumnSpan="3" Text="Warm-up sets" FontSize="12" FontWeight="SemiBold" Classes="soft"
-                                               HorizontalAlignment="Center" Margin="0,6,0,0"/>
-                                    <Button Grid.Row="1" Classes="step" Content="−" Command="{Binding FewerWarmupCommand}"
-                                            AutomationProperties.Name="Fewer warm-up sets"/>
-                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding WarmupSets}" Classes="mono" FontWeight="Bold"
-                                               TextAlignment="Center" VerticalAlignment="Center"/>
-                                    <Button Grid.Row="1" Grid.Column="2" Classes="step" Content="+" Command="{Binding MoreWarmupCommand}"
-                                            AutomationProperties.Name="More warm-up sets"/>
-                                </Grid>
-                            </Border>
-                            <Border Grid.Column="1" Classes="planPill">
-                                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
-                                    <TextBlock Grid.ColumnSpan="3" Text="Working sets" FontSize="12" FontWeight="SemiBold" Classes="soft"
-                                               HorizontalAlignment="Center" Margin="0,6,0,0"/>
-                                    <Button Grid.Row="1" Classes="step" Content="−" Command="{Binding FewerWorkingCommand}"
-                                            AutomationProperties.Name="Fewer working sets"/>
-                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding WorkingSets}" Classes="mono" FontWeight="Bold"
-                                               TextAlignment="Center" VerticalAlignment="Center"/>
-                                    <Button Grid.Row="1" Grid.Column="2" Classes="step" Content="+" Command="{Binding MoreWorkingCommand}"
-                                            AutomationProperties.Name="More working sets"/>
-                                </Grid>
-                            </Border>
-                        </Grid>
-
                         <!-- Planned sets -->
                         <Border Classes="wideOnly" Padding="16,12" CornerRadius="14" Background="{DynamicResource Surface2}">
                             <WrapPanel ItemSpacing="20" LineSpacing="10">
@@ -417,7 +385,8 @@
 
                         <!-- The sets -->
                         <StackPanel Spacing="4" Grid.IsSharedSizeScope="True">
-                            <v:PhoneGrid ColumnDefinitions="32,190,*,*,40" ColumnSpacing="10" Margin="0,0,0,4" PhoneColumns="14,124,*,*,44" PhoneColumnSpacing="8">
+                            <v:PhoneGrid ColumnDefinitions="32,190,*,*,40" ColumnSpacing="10" Margin="0,0,0,4" PhoneColumns="14,124,*,*,44" PhoneColumnSpacing="8"
+                                         IsVisible="{Binding !IsOneSided}">
                                 <TextBlock Text="SET" Classes="colHead wideOnly"/>
                                 <TextBlock Text="#" Classes="colHead phoneOnly"/>
                                 <TextBlock Grid.Column="1" Text="TYPE" Classes="colHead"/>
@@ -444,15 +413,14 @@
                                                         </v:SegmentedPill>
                                                     </Border>
                                                     <TextBox TextInputOptions.ContentType="Number" Grid.Column="2" Classes="field" Classes.pr="{Binding IsNewPr}"
-                                                             PlaceholderText="{Binding WeightPlaceholder}" Text="{Binding WeightText}"
+                                                             PlaceholderText="{Binding WeightPlaceholder}" Text="{Binding WeightText}" IsVisible="{Binding !IsOneSided}"
                                                              AutomationProperties.Name="{Binding Number, StringFormat='Set {0} weight in kg'}"/>
                                                     <TextBox TextInputOptions.ContentType="Digits" Grid.Column="3" Classes="field" Classes.pr="{Binding IsNewPr}"
                                                              PlaceholderText="{Binding RepsPlaceholder}" Text="{Binding RepsText}" IsVisible="{Binding !IsOneSided}"
                                                              AutomationProperties.Name="{Binding Number, StringFormat='Set {0} reps'}"/>
-                                                    <!-- One side at a time (0.28.0): left here, right on the line below -->
-                                                    <TextBox TextInputOptions.ContentType="Digits" Grid.Column="3" Classes="field" Classes.pr="{Binding IsNewPr}"
-                                                             PlaceholderText="{Binding LeftRepsPlaceholder}" Text="{Binding LeftRepsText}" IsVisible="{Binding IsOneSided}"
-                                                             AutomationProperties.Name="{Binding Number, StringFormat='Set {0} left reps'}"/>
+                                                    <!-- One side at a time: says the L and R boxes below are reps, centred between the type and ✕ -->
+                                                    <TextBlock Grid.Column="2" Grid.ColumnSpan="2" Text="reps" Classes="soft" FontSize="14" FontWeight="SemiBold"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsOneSided}"/>
                                                     <Button Grid.Column="4" Classes="btn outline" Width="40" Height="40" MinHeight="40" Padding="0"
                                                             BorderBrush="{DynamicResource Line2}" Foreground="{DynamicResource Muted}" Command="{Binding RemoveCommand}"
                                                             ToolTip.Tip="Remove set" VerticalAlignment="Center"
@@ -460,13 +428,27 @@
                                                         <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.6" Width="14" Height="14"/>
                                                     </Button>
                                                 </v:PhoneGrid>
-                                                <v:PhoneGrid ColumnDefinitions="32,190,*,*,40" ColumnSpacing="10" PhoneColumns="14,124,*,*,44" PhoneColumnSpacing="8"
-                                                             IsVisible="{Binding IsOneSided}">
-                                                    <TextBlock Grid.Column="2" Text="RIGHT" Classes="colHead" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                                    <TextBox TextInputOptions.ContentType="Digits" Grid.Column="3" Classes="field" Classes.pr="{Binding IsNewPr}"
+                                                <!-- One side at a time (0.28.0): weight, left and right side by side under the type,
+                                                     each labelled inside its box -->
+                                                <Grid Classes="sides" ColumnDefinitions="*,*,*" ColumnSpacing="8" IsVisible="{Binding IsOneSided}">
+                                                    <TextBox TextInputOptions.ContentType="Number" Classes="field" Classes.pr="{Binding IsNewPr}"
+                                                             PlaceholderText="{Binding WeightPlaceholder}" Text="{Binding WeightText}"
+                                                             AutomationProperties.Name="{Binding Number, StringFormat='Set {0} weight in kg'}">
+                                                        <TextBox.InnerLeftContent>
+                                                            <TextBlock Classes="inLabel" Text="{Binding $parent[ItemsControl].((vm:ExerciseViewModel)DataContext).WeightHeader}"/>
+                                                        </TextBox.InnerLeftContent>
+                                                    </TextBox>
+                                                    <TextBox Grid.Column="1" TextInputOptions.ContentType="Digits" Classes="field" Classes.pr="{Binding IsNewPr}"
+                                                             PlaceholderText="{Binding LeftRepsPlaceholder}" Text="{Binding LeftRepsText}"
+                                                             AutomationProperties.Name="{Binding Number, StringFormat='Set {0} left reps'}">
+                                                        <TextBox.InnerLeftContent><TextBlock Classes="inLabel" Text="L"/></TextBox.InnerLeftContent>
+                                                    </TextBox>
+                                                    <TextBox Grid.Column="2" TextInputOptions.ContentType="Digits" Classes="field" Classes.pr="{Binding IsNewPr}"
                                                              PlaceholderText="{Binding RepsPlaceholder}" Text="{Binding RepsText}"
-                                                             AutomationProperties.Name="{Binding Number, StringFormat='Set {0} right reps'}"/>
-                                                </v:PhoneGrid>
+                                                             AutomationProperties.Name="{Binding Number, StringFormat='Set {0} right reps'}">
+                                                        <TextBox.InnerLeftContent><TextBlock Classes="inLabel" Text="R"/></TextBox.InnerLeftContent>
+                                                    </TextBox>
+                                                </Grid>
                                                 <!-- Per side: what the row adds up to, under the weight -->
                                                 <TextBlock FontSize="12" Classes="muted totalHint" IsVisible="{Binding HasTotalHint}">
                                                     <Run Text="="/>
@@ -485,23 +467,38 @@
                         <TextBlock Text="{Binding Error}" Classes="error" FontSize="13"
                                    IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-                        <!-- Phones (the canvas): Add set and Save sets side by side across the card -->
-                        <Grid Classes="phoneOnly" ColumnDefinitions="*,1.3*" ColumnSpacing="8">
+                        <!-- Phones (the canvas, 0.28.0): the rows are the plan, so ＋ Warm-up and ＋ Set replace the counters;
+                             each row's ✕ removes it -->
+                        <StackPanel Classes="phoneOnly" Spacing="10">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                             <Panel>
                                 <Rectangle Stroke="{DynamicResource Control}" StrokeThickness="1" StrokeDashArray="4,3" RadiusX="12" RadiusY="12"/>
                                 <Button Classes="btn" Background="Transparent" Foreground="{DynamicResource Ink}" FontWeight="SemiBold"
-                                        MinHeight="50" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                        Command="{Binding AddRowCommand}">
+                                        MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                        Command="{Binding MoreWarmupCommand}" AutomationProperties.Name="Add a warm-up set">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <v:Icon Data="{StaticResource IcPlus}" StrokeThickness="2.6" Width="15" Height="15"/>
-                                        <TextBlock Text="Add set" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Warm-up" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
                             </Panel>
-                            <Button Grid.Column="1" Classes="btn primary" MinHeight="50" FontSize="15" CornerRadius="12"
+                            <Panel Grid.Column="1">
+                                <Rectangle Stroke="{DynamicResource Control}" StrokeThickness="1" StrokeDashArray="4,3" RadiusX="12" RadiusY="12"/>
+                                <Button Classes="btn" Background="Transparent" Foreground="{DynamicResource Ink}" FontWeight="SemiBold"
+                                        MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                        Command="{Binding MoreWorkingCommand}" AutomationProperties.Name="Add a working set">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <v:Icon Data="{StaticResource IcPlus}" StrokeThickness="2.6" Width="15" Height="15"/>
+                                        <TextBlock Text="Set" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </Panel>
+                            </Grid>
+                            <TextBlock Text="{Binding PlanSummary}" FontSize="12" Classes="muted" HorizontalAlignment="Center"/>
+                            <Button Classes="btn primary" MinHeight="50" FontSize="15" CornerRadius="12"
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                     Content="{Binding SaveLabel}" Command="{Binding SaveCommand}"/>
-                        </Grid>
+                        </StackPanel>
                         <Grid Classes="wideOnly" ColumnDefinitions="Auto,*,Auto">
                             <Panel>
                                 <Rectangle Stroke="{DynamicResource ControlHover}" StrokeThickness="1" StrokeDashArray="4,3" RadiusX="10" RadiusY="10"/>

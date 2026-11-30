@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today's Sets Mockup</title>
+<!-- 0.28.0 mockup: the Today's sets section and the one-sided set row. Static, for review only. Tokens copied from
+     src/GymApp.App/Views/GainStreakResources.axaml; rows follow ExerciseView.axaml. -->
+<style>
+  .t-light {
+    --Accent:#C6F432; --AccentInk:#4D7C0F; --PageBg:#F4F4F1; --Surface:#FFFFFF; --Fill:#ECECE8; --Inverse:#0B0B0B; --OnInverse:#FFFFFF;
+    --Ink:#0B0B0B; --Soft:#4A4A47; --Muted:#62625E; --Faint:#8A8A86; --Divider:#EAEAE6; --Line:#E2E2DD; --Control:#D0D0CB;
+    --LimeTint:#EFF7D6; --LimeTintLine:#C9DD8E;
+  }
+  .t-dark {
+    --Accent:#C6F432; --AccentInk:#C6F432; --PageBg:#000000; --Surface:#0B0B0B; --Fill:#161616; --Inverse:#FFFFFF; --OnInverse:#000000;
+    --Ink:#FFFFFF; --Soft:#B5B5B5; --Muted:#9A9A9A; --Faint:#6E6E6E; --Divider:#1C1C1C; --Line:#222222; --Control:#333333;
+    --LimeTint:#10140A; --LimeTintLine:#2E3A12;
+  }
+  :root { --pg:#e9e9e4; --pgInk:#1b1b1b; --pgMuted:#5d5d58; }
+  @media (prefers-color-scheme: dark) { :root { --pg:#121212; --pgInk:#eee; --pgMuted:#a3a39e; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--pg); color:var(--pgInk); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:14px; }
+  header.doc { max-width:1240px; margin:0 auto; padding:32px 16px 8px; }
+  header.doc h1 { font-size:26px; margin:0 0 6px; font-weight:800; }
+  header.doc p { margin:0 0 6px; color:var(--pgMuted); max-width:820px; line-height:1.5; }
+  h2.opt { max-width:1240px; margin:28px auto 0; padding:0 16px; font-size:19px; font-weight:800; }
+  h2.opt small { font-weight:500; color:var(--pgMuted); font-size:14px; margin-left:8px; }
+  .frames { display:flex; flex-wrap:wrap; gap:32px 26px; justify-content:center; padding:20px 16px; max-width:1680px; margin:0 auto; }
+  figure { margin:0; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  figcaption { max-width:360px; font-size:13px; line-height:1.45; color:var(--pgMuted); text-align:center; }
+  figcaption b { color:var(--pgInk); }
+
+  .phone { width:360px; border-radius:40px; border:10px solid #161616; box-shadow:0 0 0 1px #3a3a3a,0 18px 50px rgba(0,0,0,.22);
+           overflow:hidden; background:var(--PageBg); color:var(--Ink); padding:18px 14px 22px; }
+  .card { background:var(--Surface); border:1px solid var(--Line); border-radius:20px; padding:18px 16px; display:flex; flex-direction:column; gap:14px; }
+  .kicker { font-size:11px; font-weight:600; letter-spacing:1.5px; color:var(--Muted); }
+  .name { font-size:24px; font-weight:800; line-height:27px; margin:4px 0; }
+  .soft { font-size:13px; color:var(--Soft); }
+  .soft b { color:var(--Ink); }
+  .mono { font-family:"Cascadia Mono",Menlo,Consolas,monospace; }
+  .muted { font-size:12px; color:var(--Muted); }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { min-height:44px; padding:0 8px; border-radius:10px; border:1px solid var(--Control); color:var(--Faint);
+          font:700 12px "Cascadia Mono",Menlo,Consolas,monospace; display:flex; align-items:center; justify-content:center; }
+  .chip.logged { background:var(--LimeTint); border-color:var(--LimeTintLine); color:var(--Ink); }
+  .chip.now { border:1.5px solid var(--AccentInk); color:var(--Ink); }
+  .chip.drop { min-height:44px; padding:0 7px; border-style:dashed; }
+  .chip.drop.logged { border-style:solid; }
+  .chip.drop.now { border-style:dashed; }
+  .fields { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .lbl { font-size:12px; font-weight:600; color:var(--Soft); margin-bottom:6px; }
+  .field { height:56px; border-radius:12px; border:1px solid var(--Control); background:var(--PageBg); font:700 22px "Cascadia Mono",Menlo,monospace;
+           display:flex; align-items:center; padding:0 14px; }
+  .field.ph { color:var(--Faint); }
+  .btn { min-height:54px; border-radius:14px; font-size:16px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .btn.primary { background:var(--Accent); color:#000; }
+  .btn.outline { border:1px solid var(--Control); color:var(--Ink); font-size:15px; }
+  .btn.small { min-height:40px; font-size:13px; border-radius:11px; padding:0 12px; }
+  .row2 { display:grid; grid-template-columns:1fr 1.4fr; gap:10px; }
+  .seg { background:var(--Fill); border-radius:9px; padding:2px; display:grid; grid-template-columns:repeat(3,1fr); }
+  .seg div { min-height:34px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; color:var(--Soft); }
+  .seg .on { background:var(--Surface); color:var(--Ink); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  .addDrop { display:flex; align-items:center; gap:6px; color:var(--AccentInk); font-size:13px; font-weight:700; min-height:40px; }
+  .note { border-left:3px solid var(--AccentInk); padding:2px 0 2px 10px; font-size:12px; color:var(--Soft); line-height:1.4; }
+  .hist { display:flex; flex-direction:column; gap:6px; }
+  .hrow { display:grid; grid-template-columns:62px 1fr; font:600 13px "Cascadia Mono",Menlo,monospace; gap:8px; padding:6px 0; border-bottom:1px solid var(--Divider); }
+  .hrow.d { color:var(--Soft); padding-left:14px; }
+  .tag { font-family:Inter,sans-serif; font-size:12px; color:var(--Muted); }
+  .divider { border-top:1px solid var(--Divider); }
+  .fields3 { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:8px; }
+  .lr { font-size:11px; font-weight:700; color:var(--Muted); letter-spacing:1px; }
+  .switchrow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-top:1px solid var(--Divider); }
+  .switchrow b { font-size:14px; } .switchrow span { font-size:12px; color:var(--Muted); display:block; margin-top:2px; }
+  .sw { width:46px; height:28px; border-radius:14px; background:var(--Accent); position:relative; flex:none; }
+  .sw::after { content:""; position:absolute; right:3px; top:3px; width:22px; height:22px; border-radius:11px; background:#fff; }
+  .card h3 { margin:0; font-size:20px; }
+  /* the exercise page's set rows */
+  .colhead { display:grid; font-size:11px; font-weight:700; letter-spacing:1px; color:var(--Muted); padding:0 0 4px; }
+  .srow { display:grid; align-items:center; gap:8px; padding:10px 0; border-top:1px solid var(--Divider); }
+  .srow .n { font:700 14px Inter,sans-serif; color:var(--Soft); }
+  .pill { background:var(--Fill); border-radius:9px; padding:2px; display:grid; grid-template-columns:1fr 1fr; height:38px; }
+  .pill div { border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; color:var(--Soft); }
+  .pill .on { background:var(--Inverse); color:var(--OnInverse); }
+  .box { height:44px; border-radius:11px; border:1px solid var(--Control); background:var(--PageBg); font:700 16px "Cascadia Mono",Menlo,monospace;
+         display:flex; align-items:center; padding:0 10px; min-width:0; }
+  .box.ph { color:var(--Faint); font-weight:500; }
+  .box .in { font:700 10px Inter,sans-serif; letter-spacing:1px; color:var(--Muted); margin-right:6px; }
+  .x { width:40px; height:40px; border-radius:11px; border:1px solid var(--Control); display:flex; align-items:center; justify-content:center; color:var(--Soft); font-size:16px; }
+  .x.small { width:32px; height:32px; border:none; }
+  .split { height:44px; border-radius:11px; border:1px solid var(--Control); background:var(--PageBg); display:grid; grid-template-columns:1fr 1px 1fr; overflow:hidden; }
+  .split > div { display:flex; align-items:center; padding:0 10px; font:700 16px "Cascadia Mono",Menlo,monospace; }
+  .split .bar { background:var(--Control); padding:0; }
+  .split .ph { color:var(--Faint); font-weight:500; }
+  .split .in { font:700 10px Inter,sans-serif; letter-spacing:1px; color:var(--Muted); margin-right:6px; }
+  .kind { height:30px; padding:0 9px; border-radius:8px; background:var(--Fill); font-size:11px; font-weight:700; color:var(--Soft); display:inline-flex; align-items:center; }
+  .kind.w { background:var(--LimeTint); color:var(--AccentInk); border:1px solid var(--LimeTintLine); }
+  .addrow { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .dash { border:1.5px dashed var(--Control); border-radius:14px; min-height:48px; display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--Ink); font-size:14px; }
+  .stepper { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stepper > div { background:var(--Fill); border-radius:14px; padding:10px; text-align:center; font-size:12px; color:var(--Soft); }
+  .stepper b { display:block; font-size:16px; color:var(--Ink); margin-top:6px; }
+  .gone { opacity:.35; text-decoration:line-through; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Today's sets on the exercise page (0.28.0)</h1>
+  <p>Two changes: <b>1</b> drop the Warm-up sets / Working sets steppers, and <b>2</b> a better row for a one-sided exercise.
+     Every one-sided frame: One Arm Cable Pushdown, a warm-up, set 1 at 20 kg with 12 left and 10 right, an empty set 2.
+     Dark theme, as on the phones; widths are a 360 pt phone.</p>
+</header>
+
+<h2 class="opt">1. Without the steppers <small>the rows are the plan</small></h2>
+<div class="frames">
+  <figure>
+    <div class="phone t-dark"><div class="card">
+      <h3>Today's sets</h3>
+      <div class="stepper gone"><div>Warm-up sets<b>−&nbsp;&nbsp;1&nbsp;&nbsp;+</b></div><div>Working sets<b>−&nbsp;&nbsp;3&nbsp;&nbsp;+</b></div></div>
+      <div class="switchrow"><div><b>One side at a time</b><span>Log left and right reps for each set.</span></div><div class="sw"></div></div>
+      <div class="muted">… the rows …</div>
+      <div class="addrow"><div class="dash">＋ Warm-up</div><div class="dash">＋ Set</div></div>
+      <div class="muted">1 warm-up · 3 working sets planned</div>
+    </div></div>
+    <figcaption><b>1.</b> The steppers go. Each row's × removes it, and two add buttons at the bottom replace the +:
+      <b>＋ Warm-up</b> puts it after the last warm-up (at the top), <b>＋ Set</b> adds a working set at the end, copying the
+      last one's weight. A quiet line keeps the count the steppers showed. The plan for next time still follows the rows,
+      as it does today.</figcaption>
+  </figure>
+</div>
+
+<h2 class="opt">2. One-sided row <small>today, then three options</small></h2>
+<div class="frames">
+  <figure>
+    <div class="phone t-dark"><div class="card">
+      <div class="colhead" style="grid-template-columns:14px 124px 1fr 1fr 40px;gap:8px"><span>#</span><span>TYPE</span><span>KG</span><span>LEFT</span><span></span></div>
+      <div class="srow" style="grid-template-columns:14px 124px 1fr 1fr 40px">
+        <span class="n">1</span><div class="pill"><div>Warm-up</div><div class="on">Working</div></div><div class="box">20</div><div class="box">12</div><div class="x">✕</div>
+        <span></span><span></span><span style="text-align:right;font-size:11px;font-weight:700;color:var(--Muted);letter-spacing:1px">RIGHT</span><div class="box">10</div><span></span>
+      </div>
+      <div class="srow" style="grid-template-columns:14px 124px 1fr 1fr 40px">
+        <span class="n">2</span><div class="pill"><div>Warm-up</div><div class="on">Working</div></div><div class="box ph">kg</div><div class="box ph">L</div><div class="x">✕</div>
+        <span></span><span></span><span style="text-align:right;font-size:11px;font-weight:700;color:var(--Muted);letter-spacing:1px">RIGHT</span><div class="box ph">R</div><span></span>
+      </div>
+    </div></div>
+    <figcaption><b>Today.</b> Left sits in the reps column and Right hangs under it on a second line, labelled from the
+      kg column. The two sides don't read as a pair, and each row is twice as tall.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="phone t-dark"><div class="card">
+      <div class="srow" style="grid-template-columns:14px 1fr 32px;border-top:none">
+        <span class="n">1</span><div class="pill" style="width:150px"><div>Warm-up</div><div class="on">Working</div></div><div class="x small">✕</div>
+        <span></span><div style="display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:8px"><div class="box"><span class="in">KG</span>20</div><div class="box"><span class="in">L</span>12</div><div class="box"><span class="in">R</span>10</div></div><span></span>
+      </div>
+      <div class="srow" style="grid-template-columns:14px 1fr 32px">
+        <span class="n">2</span><div class="pill" style="width:150px"><div>Warm-up</div><div class="on">Working</div></div><div class="x small">✕</div>
+        <span></span><div style="display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:8px"><div class="box ph"><span class="in">KG</span></div><div class="box ph"><span class="in">L</span></div><div class="box ph"><span class="in">R</span></div></div><span></span>
+      </div>
+    </div></div>
+    <figcaption><b>A. Two lines, three fields.</b> Type and × on top, then kg, L and R side by side, each labelled
+      inside its box. Same height as today, but the sides line up as a pair. No column headers needed.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="phone t-dark"><div class="card">
+      <div class="srow" style="grid-template-columns:14px 1fr 32px;border-top:none">
+        <span class="n">1</span><div class="pill" style="width:150px"><div>Warm-up</div><div class="on">Working</div></div><div class="x small">✕</div>
+        <span></span><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="box"><span class="in">KG</span>20</div><div class="split"><div><span class="in">L</span>12</div><div class="bar"></div><div><span class="in">R</span>10</div></div></div><span></span>
+      </div>
+      <div class="srow" style="grid-template-columns:14px 1fr 32px">
+        <span class="n">2</span><div class="pill" style="width:150px"><div>Warm-up</div><div class="on">Working</div></div><div class="x small">✕</div>
+        <span></span><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="box ph"><span class="in">KG</span></div><div class="split"><div class="ph"><span class="in">L</span></div><div class="bar"></div><div class="ph"><span class="in">R</span></div></div></div><span></span>
+      </div>
+    </div></div>
+    <figcaption><b>B. One joined reps box.</b> Like A, but Left and Right share one box split down the middle, so the reps
+      read as "12 | 10" next to the weight. The pair is clearest; each half is narrower to tap.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="phone t-dark"><div class="card">
+      <div class="colhead" style="grid-template-columns:14px 58px 1fr 1fr 1fr 32px;gap:8px"><span>#</span><span></span><span>KG</span><span>LEFT</span><span>RIGHT</span><span></span></div>
+      <div class="srow" style="grid-template-columns:14px 58px 1fr 1fr 1fr 32px;border-top:none">
+        <span class="n">W</span><span class="kind w">Warm</span><div class="box">10</div><div class="box">12</div><div class="box">12</div><div class="x small">✕</div>
+      </div>
+      <div class="srow" style="grid-template-columns:14px 58px 1fr 1fr 1fr 32px">
+        <span class="n">1</span><span class="kind">Work</span><div class="box">20</div><div class="box">12</div><div class="box">10</div><div class="x small">✕</div>
+      </div>
+      <div class="srow" style="grid-template-columns:14px 58px 1fr 1fr 1fr 32px">
+        <span class="n">2</span><span class="kind">Work</span><div class="box ph">kg</div><div class="box ph">L</div><div class="box ph">R</div><div class="x small">✕</div>
+      </div>
+    </div></div>
+    <figcaption><b>C. One line per set.</b> The Warm-up / Working toggle becomes a small tag you tap to switch, which frees
+      room for kg, Left and Right on one line. Shortest rows, like a spreadsheet; it changes every exercise's rows, not just
+      one-sided ones (two-sided rows get kg and Reps).</figcaption>
+  </figure>
+</div>
+</body>
+</html>
