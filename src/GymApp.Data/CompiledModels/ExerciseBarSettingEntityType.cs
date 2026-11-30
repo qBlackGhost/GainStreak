@@ -20,7 +20,7 @@ namespace GymApp.Data.CompiledModels
                 "GymApp.Data.Models.ExerciseBarSetting",
                 typeof(ExerciseBarSetting),
                 baseEntityType,
-                propertyCount: 5,
+                propertyCount: 6,
                 navigationCount: 2,
                 foreignKeyCount: 2,
                 unnamedIndexCount: 2,
@@ -48,6 +48,13 @@ namespace GymApp.Data.CompiledModels
                 propertyInfo: typeof(ExerciseBarSetting).GetProperty("ExerciseId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(ExerciseBarSetting).GetField("<ExerciseId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: 0);
+
+            var oneSided = runtimeEntityType.AddProperty(
+                "OneSided",
+                typeof(bool?),
+                propertyInfo: typeof(ExerciseBarSetting).GetProperty("OneSided", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ExerciseBarSetting).GetField("<OneSided>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
 
             var perSide = runtimeEntityType.AddProperty(
                 "PerSide",

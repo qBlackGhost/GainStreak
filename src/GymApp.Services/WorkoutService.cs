@@ -342,7 +342,7 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
         var sets = await db.SetLogs.AsNoTracking()
             .Where(s => s.UserId == userId && s.Date <= date && ids.Contains(s.ExerciseId))
             .ToListAsync();
-        var byExercise = sets.ToLookup(s => s.ExerciseId, s => new SetEntry(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg));
+        var byExercise = sets.ToLookup(s => s.ExerciseId, SetService.ToEntry);
 
         return ids.Where(names.ContainsKey).Select(id =>
         {
@@ -429,7 +429,7 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
         var sets = await db.SetLogs.AsNoTracking()
             .Where(s => s.UserId == userId && ids.Contains(s.ExerciseId) && days.Contains(s.Date))
             .ToListAsync();
-        var byExercise = sets.ToLookup(s => s.ExerciseId, s => new SetEntry(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg));
+        var byExercise = sets.ToLookup(s => s.ExerciseId, SetService.ToEntry);
 
         return rows.Select(r =>
         {

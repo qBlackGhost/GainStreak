@@ -1,6 +1,9 @@
-# Future: 0.28 backlog — data safety, live workout, beginner help, recap, social (planned 0.28.x)
+# Future: 0.28 backlog — data safety, live workout, beginner help, recap, social (all in 0.28.0)
 
-**Status: planned, not started.** A list of approved ideas for the 0.28 update, in the order to build them. Not a phase
+**Status: in progress, all of it ships as one 0.28.0 update** (the developer's call, 29–30 November 2026: one version,
+one changelog entry, commits named "0.28.0: …"). Done so far: the gym override layer (0b), backup and restore (1),
+drop sets (2a), per hand (2b), the Inbox badge (9), and from the 27 November list the feedback cooldown and both bugs. A list of
+approved ideas, in the order to build them. Not a phase
 spec yet: before work starts, each item gets its design reviewed (drafted as options for the developer to pick from),
 the items marked "open" get their design chosen, and this file is split into phase specs (`PHASE_<N>_*.md`). The
 live workout updates (section 2) were first planned as 0.27.2 and now belong to 0.28.
@@ -107,11 +110,16 @@ Workouts live only on the device, so a lost phone loses all history. Build this 
   applied.
 - **Export to CSV.** One file per kind of data (sets, body weight, calories), readable in a spreadsheet, shared through
   the phone's share sheet. Read-only, no schema change.
+- **Encryption** (27 November list). Open, to clarify with the developer first: encrypting the app's local database,
+  the backup files (`.gainstreak`, built in 0.28.0), or both, and where the key lives (Keychain on iOS, Keystore on
+  Android, or a password the user types for a backup). Any choice must keep the compiled model and migrations working
+  on iOS (full AOT), never lose the user's data when a key is missing (a reinstall, a new phone), and keep a backup
+  restorable on the other platform. Both phones; the key store is a head's own code behind an `IPlatform` seam.
 
 ## 2. Live workout updates
 
 Order: drop sets (2a), per hand (2b), last time on the set (2c), quick swap (2d), then the requested live workout
-changes (2e to 2l). Each is reviewed before the next starts. Read before changing anything: `LiveWorkoutCardView.axaml` and its view model, `LiveWorkout`,
+changes (2e to 2m). Each is reviewed before the next starts. Read before changing anything: `LiveWorkoutCardView.axaml` and its view model, `LiveWorkout`,
 `LiveWorkoutWatcher`, `SetLog`, `PrCalculator` (`SetKind`, `SetEntry`), `Exercise`, `UserDayExercise`,
 `ExerciseBarSetting`, `Contracts/Shares.cs` (`SharedExercise`) and `SplitShareService`.
 
@@ -140,24 +148,29 @@ A drop set is a lighter set done right after a working set on the same exercise,
     "Top set" and the exercise being filled don't. Points don't count sets at all, so nothing changes there.
 - Tests: `PrCalculator` ignores drops; points and volume include them; a live workout with a drop set survives the
   app being killed and reopened (the `LiveWorkout` rule).
-- **Migration:** none (enum value only, confirmed: the column is an int and the compiled model is unchanged).
+- **Migration:** none for drops (`SetLog.Kind` is stored as a string, so "Drop" is just a new value; the compiled model
+  is unchanged).
 
 ### 2b. Per hand (unilateral exercises)
 
-- `Exercise` gains `IsUnilateral` (bool, default false). It is a **toggle on the exercise** (built-in and custom), set
-  in the exercise editor; built-ins that are clearly one-sided (one-hand pushdown, preacher hammer curl, single-arm
-  rows) are seeded with it on.
-- **How a set is logged: open.**
-  - **B (drafted lean).** One set, one weight, two rep fields: `Reps` and `RepsLeft` (nullable; null on bilateral
-    exercises). Shown as "20 kg · L 12 · R 10". One new nullable column on `SetLog`.
-  - **A.** Label only: "per hand" in the weight label, nothing else changes.
-  - **C.** Two sets per number (left, then right), different weight allowed.
-  Replace this block with the chosen design.
-- **Counting rules (confirmed):** a per hand set counts **once** for points and volume; the **better side** is the PR
-  set. Define "better side" as the side with more reps at that weight, and test it.
-- Sharing: `SharedExercise` gets an optional `IsUnilateral` (default false) so a shared split keeps the flag. Old
-  clients ignore it, so no `MinClientVersion` bump; run `ClientContractTests`. Run the `server-compat-reviewer` agent.
-- **Migration:** app SQLite (`IsUnilateral`, `RepsLeft`), plus regenerate the compiled model.
+**Built in 0.28.0, design B** (mockup `docs/mockups/PHASE_28_per_hand.html`): one weight, Left and Right reps.
+- **The switch:** "One side at a time" on the exercise's page, for any exercise, per user (`ExerciseBarSetting.OneSided`,
+  null = the default by name, `PerHand.IsOneSidedByDefault`: one-arm, single-arm, one/single-leg, Bulgarian,
+  concentration, Preacher Hammer Curl). It isn't on `Exercise`, so one user switching a built-in doesn't change it for
+  another account on the phone.
+- **Storage:** `SetLog.Reps` stays the reps that count, the **better side**; `RepsLeft` and `RepsRight` (both or
+  neither) keep the sides. So PRs, points, volume, badges and "filled" needed no change: the set counts once, and its
+  PR set is its better side.
+- **Live card:** Left and Right share the reps half of the row (`RepsText` is the right side), Enter goes weight →
+  left → right → log; chips "20 · 12/10", Last time "20 kg · L 12 · R 10". One side can be 0, not both.
+- **Exercise page:** the reps column is Left and a "Right" line sits under each row. Switching on copies the typed reps
+  to both sides; switching off keeps the better side. The check-in sheet shows the counted reps and keeps a set's sides
+  while those are unchanged (no Left/Right boxes there; it's mostly the desktop's path).
+- **Not done:** sharing. A shared split doesn't carry the switch (`SharedExercise.IsUnilateral` was the plan); the
+  receiver gets the default by name. Do it with the next server work, with `ClientContractTests` and the
+  `server-compat-reviewer` agent.
+- **Migration:** app SQLite `PerHand` (`SetLog.RepsLeft`, `SetLog.RepsRight`, `ExerciseBarSetting.OneSided`), compiled
+  model regenerated.
 
 ### 2c. Last time on the set
 
@@ -168,6 +181,12 @@ Show what the user did last time, on the set they are about to log.
   A drop set compares to last time's drop; a per hand set compares left and right separately.
 - Each set row shows "Last: 80 kg × 8" (or "Last: 20 kg · L 12 · R 10" for per hand).
 - **Prefill:** the weight and reps fields start from that set. The user taps Log if it's the same or edits it.
+- **"Last time" comes from the same split day** (27 November list). Push's Chest press and Upper's Chest press are
+  different setups, so the last session is the last time *this split day* (the live workout's `SplitDayId`) did the
+  exercise, falling back to the exercise on any day when this day has no history (and on a rest day's own workout).
+  Today the sets don't record their day: decide whether to read it from that date's `WorkoutLog.SplitDayId` (no
+  schema change; a date with no log, or two days logged, falls back) or to store the day on `SetLog`. The same rule
+  feeds the card's "Last time" line, the prefill and the check-in's "Use last time".
 - **"Beat it" hint:** optional, a quiet nudge when the entered weight is higher, or reps higher at the same weight,
   than last time. Reuse `PrCalculator`'s comparison, not new maths. No hint when there is no history.
 - No history for the exercise: nothing is shown and the fields behave as today.
@@ -215,13 +234,16 @@ Replace an exercise mid-workout (machine taken) without editing the split.
 - iOS (`GymApp.iOS.LiveActivity`, Swift) and Android (the ongoing workout notification) both change; the app side is
   `LiveWorkoutWatcher` and `LiveWorkoutRules`.
 
-### 2g. Dynamic Island: the ring is cut off (iOS bug fix)
+### 2g. Live Activity ring: cut off, and a little more visible (iOS bug fix)
 
 - On the full (expanded) Dynamic Island the progress circle is slightly cut off. Fix the layout in the widget
   extension (`GymApp.iOS.LiveActivity`): give the ring room inside the island's expanded region, and check the compact
   and minimal presentations and the Lock Screen at the same time. Check it on a real iPhone with and without a Dynamic
   Island, and with the largest text size.
-- Android: check the ongoing workout notification's progress for the same cut-off; there is likely no equivalent.
+- **A little more visible** (27 November list): the percent ring in the Live Activity and Dynamic Island is too faint.
+  Give it more contrast against its track or a slightly thicker stroke, in light and dark, in the same pass as the
+  cut-off fix since it's the same view. Draft it first.
+- Android: check the ongoing workout notification's progress for the same cut-off and the same faintness, and match it.
 
 ### 2h. Starting a workout opens at the top
 
@@ -267,9 +289,18 @@ Replace an exercise mid-workout (machine taken) without editing the split.
   neither; cardio after a workout behaves as today.
 - Cardio after a strength workout (the "Double Up" badge, Health export of both sessions) must still work.
 
-### 2l. Live workout: both-phones and checks
+### 2l. Estimated time left (27 November list)
 
-- Every item from 2e to 2k is checked on both phones (CLAUDE.md "Both phones, every change"); the iOS-only ones are
+- Show roughly how long the rest of the workout takes, for example "About 35 min left".
+- **Open:** what it's based on (sets left × the user's own average time per set from past live workouts, from
+  `LiveWorkout` start and end times and the sets logged; a fixed guess per set until there's history), whether drops
+  and warm-ups count, and where it shows (the live workout card, the Live Activity, the Android notification). Draft
+  the options first.
+- No schema change expected. Both phones; the Live Activity and the notification are each head's own code.
+
+### 2m. Live workout: both-phones and checks
+
+- Every item from 2e to 2l is checked on both phones (CLAUDE.md "Both phones, every change"); the iOS-only ones are
   2g and the Swift side of 2f and 2k, with an Android notification counterpart named in each.
 - Scrolling check on the live workout card after 2h and 2j, on a Release build.
 
@@ -297,6 +328,10 @@ rule:
   (section 4) recalculates badges once, so users don't lose or gain them silently.
 - Tests: two improving sets in one session = one PR; a higher set later in the same session keeps one PR; a set that
   only beats an earlier set of the same session is no PR; ties; manual adjustment; first session baseline.
+- **Previous sets under the PR section** (27 November list). On an exercise's page, move the list of previous sets
+  ("Last time") so it sits right under the Personal record card. Open: the exercise page only, or the live workout's
+  exercise view too. Done with this section since both touch the PR card. Shared view (`ExerciseView.axaml`); the
+  desktop keeps building, its layout isn't checked.
 
 ## 4. Leg and upper-body badges (Phase 25 update)
 
@@ -426,47 +461,15 @@ notification, not only after the user has opened the Inbox once.
   (`IPlatform` or the existing lifecycle seam). Tests in `InboxServiceTests`: count appears without a prior `GetAsync`
   of the screen, survives an offline refresh, and goes to 0 after `MarkAllRead`.
 
-## 10. Noted on 27 November 2026 (to sort and design)
+## 10. Look and feel
 
-The developer's list from testing, not designed yet. Each gets the usual design review (options to pick from) before
-it's built; the bugs get a cause found first. Both phones unless noted.
+- **Checkboxes: lime with a check animation** (27 November list). Restyle the app's checkboxes in the GainStreak accent
+  (lime) with a short check animation, in the shared styles (`GainStreakStyles.axaml`), light and dark, and respecting
+  the phone's reduce-motion setting. Draft it first (a visual before UI work). Both phones; shared styles.
 
-**Changes:**
-- **Previous sets under the PR section.** On an exercise's page, move the list of previous sets so it sits under the
-  PR section. Open: the exercise page only, or the live workout's exercise view too.
-- **Checkboxes: lime theme with an animation.** Restyle the app's checkboxes in the GainStreak accent (lime) with a
-  short check animation, in the shared styles (`GainStreakStyles.axaml`), light and dark. Draft it first (CLAUDE.md
-  memory: a visual before UI work).
-- **Live Activity progress ring a little more visible.** The percent ring in the Live Activity and Dynamic Island is
-  too faint: more contrast or a thicker stroke. Do it with **2g** (the ring is cut off), since both are the same view.
-  Android: check the ongoing workout notification's progress the same way.
-- **Prefill weights from the same workout day, not just the same exercise.** Push's Chest press and Upper's Chest
-  press are different setups, so "last time" should come from the last time *that split day* did the exercise, falling
-  back to the exercise anywhere when the day has no history. This refines **2c** (last time on the set): decide it there.
-- **Estimated time left in a live workout.** Show roughly how long the rest of the workout takes. Open: what it's
-  based on (sets left × the user's own average time per set from past workouts, or a fixed guess until there's
-  history), and where it shows (the live workout card, the Live Activity, the Android notification).
-- **Feedback cooldown (anti-spam), decided.** A wait between messages, so nobody can flood Feedback (and the Discord
-  channel it goes to) with a bot. Today the server only has a rate limit (`RateLimits.Feedback`: 5 an hour per user,
-  answered with a bare 429 the app shows as "Too many tries").
-  - **10 minutes** after each message before the next one. The existing hourly rate limit stays as a backstop; no
-    daily cap.
-  - **Reports about other users get the same 10-minute wait** (`RateLimits.Report`), counted separately from feedback.
-  - **The same for every account:** no stricter limit for new accounts.
-  - **The screens show it:** Feedback (and the report dialog) show the time until you can send again, and **Send** is
-    greyed out until then. The server enforces the wait and says when it ends (like the username cooldown's 429 with
-    the date); the app only shows it, so a reinstall or a second phone doesn't get around it.
-  - Old clients: they keep getting a 429, shown as "Too many tries"; nothing breaks for 0.21.0.
-- **Encryption.** Open, to clarify with the developer first: encrypting the app's local database, the backups from
-  **1** (Data safety), or both. Any choice must keep the compiled model and migrations working on iOS (full AOT) and
-  never lose the user's data when a key is missing.
-
-**Bugs:**
-- **Drag to reorder exercises doesn't work.** Find which list (a split day's exercises, the live workout) and on which
-  phones; reproduce, fix, and add a test where the order is saved.
-- **The vacation prompt doesn't appear when you're out of your home city.** The developer is away from home and got no
-  prompt. Check what should trigger it (the home city set, location permission, the live location's city lookup,
-  the time of day it checks) and why it didn't fire.
+**The 27 November list, sorted:** the feedback and report cooldown, drag to reorder and the vacation prompt shipped in
+0.28.0. The rest now sits where it fits: encryption in **1**, the same-day prefill in **2c**, the ring in **2g**, the
+time left in **2l**, previous sets under the PR card in **3**, and checkboxes here.
 
 ## Before the 1.0 App Store launch
 
@@ -476,20 +479,19 @@ it's built; the bugs get a cause found first. Both phones unless noted.
 
 ## Order and versions
 
-1. Gym data cleanup: the Timișoara pilot, then the override layer, then the other cities.
-2. Backup and restore, CSV export.
-3. Live workout: drop sets, per hand, last time on the set, quick swap, then the requested changes (add exercise,
-   warm-ups in the progress, island fix, top of page, streak line hidden, ring animation, cardio as its own session).
-4. PRs count per session.
+Everything below ships as **0.28.0** (one version, one changelog entry); the order is the build order.
+
+1. Gym data cleanup: the Timișoara pilot and the override layer (done), then the other cities.
+2. Data safety: backup and restore (done), CSV export, encryption.
+3. Live workout: drop sets (done), per hand (done), last time on the set (with the same-day rule), quick swap, then the
+   requested changes (add exercise, warm-ups in the progress, the ring cut off and more visible, top of page, streak
+   line hidden, ring animation, cardio as its own session, time left).
+4. PRs count per session, with previous sets moved under the PR card.
 5. Leg and upper-body badges (and the 0.28 badge re-earn).
 6. Beginner help: build a workout, tips and form tips, the weight increase hint.
 7. Weekly and monthly recap (and the image-drawing control it shares with the PR card).
 8. Training-day reminder body (a few lines in `ReminderPlanner`).
-9. Inbox badge refresh (small bug fix, no schema change; can ship first).
+9. Look and feel: the lime checkboxes.
 10. PR card, then reactions and weekly challenges (server work, last).
-11. The 27 November list (section 10): the two bugs first (drag to reorder, vacation prompt), then the changes where
-    they fit above (the ring with 2g, the prefill rule with 2c, encryption with backups, the feedback cooldown with
-    the server work).
 
-The numbering is the developer's call: per CLAUDE.md, a feature that needs a schema change opens a new phase
-(`0.N.0`), so expect `0.28.0` for backup and restore and later items to take their own numbers.
+Each item still gets its design reviewed and drafted before it's built, and the server stays compatible with 0.21.0.

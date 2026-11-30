@@ -25,7 +25,13 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
   - Drops show as **↓ 65×10** next to their set, and as **↓ Drop** in **Last time** and on the exercise's page. Tap one to change it, like any set.
   - **How they count:** like a working set for your lifetime volume and reps (Heavy Lifter, Rep Machine), but never for a PR, never as one of the exercise's planned sets, and not for the heaviest-weight badges.
   - Editing the day's sets on the exercise's page or in the check-in keeps a drop a drop, and removing a set removes its drops too.
+- **One side at a time (phones):** for exercises done one arm or one leg at a time, a set now has one weight and **Left** and **Right** reps.
+  - Turn it on with **One side at a time** on the exercise's page, for any exercise. It's on from the start for the one-sided built-ins (One-Arm Dumbbell Row, One Arm Cable Pushdown, Bulgarian Split Squat, Preacher Hammer Curl), and it's only for you.
+  - In the live workout, Left and Right sit beside the weight; the keyboard's Next goes weight, left, right, then logs the set. Sets show as **20 · 12/10**, and **Last time** as **20 kg · L 12 · R 10**.
+  - **How it counts:** a set counts once, with its better side as its reps, for points, volume and PRs. One side can be 0 (it failed), but not both.
+  - On the exercise's page each set gets a **Right** line under it. Turning the switch on copies the reps you typed to both sides, and turning it off keeps the better side.
 - **The live workout card keeps what you're typing** when the workout refreshes in the background (for example right after a set is saved on Android), instead of starting the set over.
+- **Start workout comes back after Undo.** Undoing today's check-in on Home left an empty space where the button should be, until the app was restarted.
 - **Timișoara's gym list is corrected:** the map and the gym picker now show the gyms OpenStreetMap was missing, with the right names, checked one by one against the chains' own sites. This needs no app update. A phone loads a city's gyms again every 30 days, so to see the changes now, tap the refresh button (↻) in the gym picker.
   - **Added:** Gym One 2, World Class Shopping City, BeFit Hanover, BeFit Modern, Iguana Modern, Stay Fit Central, Stay Fit Nord, Stay Fit Giroc and 27Fit. A workout at one of them now counts as at a gym.
   - **Renamed:** the World Class at VOX Technology Park is now **BeFit VOX**, and Smartfit Studio 2 is **World Class Buziașului**. Past workouts there keep their gym.
@@ -37,7 +43,7 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
 - **A short wait between feedback messages, and between reports:** after you send feedback, or report someone, the next one can go 10 minutes later. Feedback and the report popup say when ("You can send again at 14:35."), with Send greyed out until then; blocking still works at once. The wait is the same for everyone and is checked by the server, so it keeps protecting the developer's inbox from spam. Older versions of the app see "Too many tries" instead.
 - **Friends and Inbox refresh when you come back to the app**, so a friend's new name (or a new request) shows without leaving the screen.
 - The desktop doesn't get Change username or Backup and restore (it stays as it is for the presentation).
-- **Migration:** the server's database (`UsernameChange`: when you last renamed, and a short history of your previous usernames for moderation; `GymOverrides`: the reviewed gym corrections, filled from `GymOverrides.json` by the `gym-overrides` command). The app's database: none (a drop is a new kind of set in the existing column).
+- **Migration:** the server's database (`UsernameChange`: when you last renamed, and a short history of your previous usernames for moderation; `GymOverrides`: the reviewed gym corrections, filled from `GymOverrides.json` by the `gym-overrides` command). The app's database: `PerHand` (left and right reps on a set, and the "One side at a time" switch). Drops need no change of their own: a drop is a new kind of set in the existing column.
 
 ## 0.27.2
 

@@ -13,12 +13,17 @@ public partial class LiveWorkoutCardView : UserControl
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
     }
 
-    // The keyboard's Next key goes from the weight to the reps, and from the reps it saves the set, so a set is one
-    // thumb's work
+    // The keyboard's Next key goes from the weight to the reps (left, then right, for one side at a time), and from the
+    // last reps it saves the set, so a set is one thumb's work
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter || DataContext is not LiveWorkoutCardViewModel card) return;
-        if (ReferenceEquals(e.Source, WeightBox)) { RepsBox.Focus(NavigationMethod.Tab); e.Handled = true; }
+        if (ReferenceEquals(e.Source, WeightBox))
+        {
+            (card.IsOneSided ? LeftRepsBox : RepsBox).Focus(NavigationMethod.Tab);
+            e.Handled = true;
+        }
+        else if (ReferenceEquals(e.Source, LeftRepsBox)) { RepsBox.Focus(NavigationMethod.Tab); e.Handled = true; }
         else if (ReferenceEquals(e.Source, RepsBox))
         {
             if (card.IsDropping) { if (card.CanLogDrop) card.LogDropCommand.Execute(null); }

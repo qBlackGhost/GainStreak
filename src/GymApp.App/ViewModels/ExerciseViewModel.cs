@@ -16,10 +16,13 @@ public partial class SetRowViewModel : ObservableObject
 {
     private readonly ExerciseViewModel _owner;
 
-    public SetRowViewModel(ExerciseViewModel owner, int number, SetKind kind, string weightText, string repsText)
+    public SetRowViewModel(ExerciseViewModel owner, int number, SetKind kind, string weightText, string repsText,
+        string leftRepsText = "")
     {
         _owner = owner;
         Number = number;
+        IsOneSided = owner.IsOneSided;
+        LeftRepsText = leftRepsText;
         IsWarmup = kind == SetKind.Warmup;
         IsDrop = kind == SetKind.Drop;
         WeightText = weightText;
@@ -49,6 +52,21 @@ public partial class SetRowViewModel : ObservableObject
     [ObservableProperty] public partial string WeightText { get; set; } = "";
     [ObservableProperty] public partial string RepsText { get; set; } = "";
 
+    /// <summary>One side at a time (0.28.0): <see cref="RepsText"/> is then the right side, this the left.</summary>
+    [ObservableProperty] public partial bool IsOneSided { get; set; }
+    [ObservableProperty] public partial string LeftRepsText { get; set; } = "";
+    [ObservableProperty] public partial string LeftRepsPlaceholder { get; set; } = "L";
+    partial void OnLeftRepsTextChanged(string value) => _owner.RowChanged();
+
+    /// <summary>The reps that count: the better side for one side at a time; null when not valid yet.</summary>
+    public int? CountedReps => !IsOneSided
+        ? NumberParsing.TryParseReps(RepsText, out var reps) ? reps : null
+        : ExerciseViewModel.TryParseSide(LeftRepsText, out var l) && ExerciseViewModel.TryParseSide(RepsText, out var r) && Math.Max(l, r) > 0
+            ? Math.Max(l, r) : null;
+
+    public bool IsEmpty => string.IsNullOrWhiteSpace(WeightText) && string.IsNullOrWhiteSpace(RepsText)
+                           && (!IsOneSided || string.IsNullOrWhiteSpace(LeftRepsText));
+
     /// <summary>A working set that beats the PR: its boxes turn lime.</summary>
     [ObservableProperty] public partial bool IsNewPr { get; set; }
 
@@ -68,7 +86,7 @@ public partial class SetRowViewModel : ObservableObject
     public DraftSet ToDraft() => new(
         Kind,
         _owner.TryReadTotal(WeightText, out var kg) ? kg : (double?)null,
-        NumberParsing.TryParseReps(RepsText, out var reps) ? reps : (int?)null);
+        CountedReps);
 
     public void ApplyPrompt(PrPrompt? prompt) => IsNewPr = prompt?.Status == PrStatus.NewPr;
 
@@ -89,7 +107,49 @@ public partial class ExerciseViewModel : ViewModelBase
     /// <summary>The "Top set per session" chart's bar area, in pixels, and how many sessions it shows.</summary>
     public const double ChartHeight = 100;
     private const int ChartSessions = 6;
-    private record RowData(SetKind Kind, string Weight, string Reps);
+    private record RowData(SetKind Kind, string Weight, string Reps, string Left = "");
+
+    /// <summary>A saved set as a row: one side at a time shows right in the reps box and left beside it.</summary>
+    private RowData ToRow(SetEntry s) => IsOneSided
+        ? new(s.Kind, ShowWeight(s.WeightKg), (s.Right ?? s.Reps).ToString(CultureInfo.InvariantCulture),
+            (s.Left ?? s.Reps).ToString(CultureInfo.InvariantCulture))
+        : new(s.Kind, ShowWeight(s.WeightKg), s.Reps.ToString(CultureInfo.InvariantCulture));
+
+    internal static bool TryParseSide(string text, out int reps) =>
+        int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out reps) && reps <= SetService.MaxReps;
+
+    // ===== One side at a time (0.28.0) =====
+
+    /// <summary>"One side at a time": each set has left and right reps. Saved for this user only.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RepsHeader))]
+    public partial bool IsOneSided { get; set; }
+    public string RepsHeader => IsOneSided ? "LEFT" : "REPS";
+
+    partial void OnIsOneSidedChanged(bool value)
+    {
+        // What's typed keeps its meaning: both sides start as the reps, and switching off keeps the better side
+        foreach (var r in Rows)
+        {
+            if (value && string.IsNullOrWhiteSpace(r.LeftRepsText)) r.LeftRepsText = r.RepsText;
+            if (!value && r.CountedReps is { } best) r.RepsText = best.ToString(CultureInfo.InvariantCulture);
+            r.IsOneSided = value;
+            if (!value) r.LeftRepsText = "";
+        }
+        ApplyPlaceholders();
+        if (_loading) return;
+        _ = SaveOneSidedAsync(value);
+    }
+
+    private async Task SaveOneSidedAsync(bool value)
+    {
+        try
+        {
+            var r = await _sets.SaveOneSidedAsync(UserId, _exerciseId, value);
+            if (!r.Success) Error = r.Error;
+        }
+        catch (Exception) { Error = "Could not save the setting."; }
+    }
 
     private readonly SetService _sets;
     private readonly DayExerciseService _days;
@@ -235,6 +295,7 @@ public partial class ExerciseViewModel : ViewModelBase
             _loading = true;
             IsPerSide = bar.PerSide;
             BarText = bar.BarKg is { } barKg ? NumberParsing.FormatKg(barKg) : "";
+            IsOneSided = await _sets.IsOneSidedAsync(UserId, _exerciseId);
             _loading = false;
 
             _history = await _sets.GetHistoryAsync(UserId, _exerciseId);
@@ -256,7 +317,7 @@ public partial class ExerciseViewModel : ViewModelBase
         LastDateText = HasLast ? _last[0].Date.ToString("ddd d MMM", CultureInfo.InvariantCulture) : "";
         LastSets = _last.Select((x, i) => new LastSetRow((i + 1).ToString(CultureInfo.InvariantCulture),
             x.Kind switch { SetKind.Warmup => "Warm-up", SetKind.Drop => "↓ Drop", _ => "Working" },
-            $"{NumberParsing.FormatKg(x.WeightKg)} kg × {x.Reps}", x.Kind != SetKind.Working)).ToList();
+            PerHand.Set(NumberParsing.FormatKg(x.WeightKg), x.Reps, x.Left, x.Right), x.Kind != SetKind.Working)).ToList();
     }
 
     /// <summary>Each row's placeholders are the last session's set of the same kind and position.</summary>
@@ -267,10 +328,11 @@ public partial class ExerciseViewModel : ViewModelBase
         var lastWork = _last.Where(x => x.Kind == SetKind.Working).ToList();
         foreach (var r in Rows)
         {
-            if (r.IsDrop) { r.WeightPlaceholder = "kg"; r.RepsPlaceholder = "reps"; continue; }
-            var match = r.IsWarmup ? lastWarm.ElementAtOrDefault(warm++) : lastWork.ElementAtOrDefault(work++);
+            var match = r.IsDrop ? null : r.IsWarmup ? lastWarm.ElementAtOrDefault(warm++) : lastWork.ElementAtOrDefault(work++);
             r.WeightPlaceholder = match is null ? "kg" : ShowWeight(match.WeightKg);
-            r.RepsPlaceholder = match is null ? "reps" : match.Reps.ToString(CultureInfo.InvariantCulture);
+            r.RepsPlaceholder = match is null ? (IsOneSided ? "R" : "reps")
+                : (IsOneSided ? match.Right ?? match.Reps : match.Reps).ToString(CultureInfo.InvariantCulture);
+            r.LeftRepsPlaceholder = match is null ? "L" : (match.Left ?? match.Reps).ToString(CultureInfo.InvariantCulture);
         }
     }
 
@@ -287,7 +349,7 @@ public partial class ExerciseViewModel : ViewModelBase
         {
             var saved = await _sets.GetDayAsync(UserId, _exerciseId, _today);
             RebuildRows(saved.Count > 0
-                ? saved.Select(s => new RowData(s.Kind, ShowWeight(s.WeightKg), s.Reps.ToString(CultureInfo.InvariantCulture)))
+                ? saved.Select(ToRow)
                 : PlanRows());
 
         }
@@ -302,7 +364,7 @@ public partial class ExerciseViewModel : ViewModelBase
         _loading = true;
         Rows.Clear();
         var n = 0;
-        foreach (var d in data) Rows.Add(new SetRowViewModel(this, ++n, d.Kind, d.Weight, d.Reps));
+        foreach (var d in data) Rows.Add(new SetRowViewModel(this, ++n, d.Kind, d.Weight, d.Reps, d.Left));
         _loading = false;
         RowsReshaped();   // today's saved sets set the plan too, so the day list says what the counters say
         RefreshPrompts();
@@ -487,8 +549,7 @@ public partial class ExerciseViewModel : ViewModelBase
             var last = await _sets.GetLastSessionAsync(UserId, _exerciseId, _today);
             if (last.Count == 0) { Error = null; Info = "No earlier session to copy yet."; return; }
 
-            RebuildRows(last.Select(s => new RowData(
-                s.Kind, ShowWeight(s.WeightKg), s.Reps.ToString(CultureInfo.InvariantCulture))));
+            RebuildRows(last.Select(ToRow));
             Error = null;
             Info = $"Filled from {FormatDate(last[0].Date)}. Change anything, then save.";
 
@@ -513,17 +574,20 @@ public partial class ExerciseViewModel : ViewModelBase
         for (var i = 0; i < Rows.Count; i++)
         {
             var row = Rows[i];
-            if (string.IsNullOrWhiteSpace(row.WeightText) && string.IsNullOrWhiteSpace(row.RepsText))
-                continue;   // empty rows are ignored
+            if (row.IsEmpty) continue;   // empty rows are ignored
 
-            if (!TryReadTotal(row.WeightText, out var kg) ||
-                !NumberParsing.TryParseReps(row.RepsText, out var reps))
+            if (!TryReadTotal(row.WeightText, out var kg) || row.CountedReps is not { } reps)
             {
-                Error = $"Set {i + 1}: enter the weight (0 for bodyweight) and the number of reps.";
+                Error = IsOneSided
+                    ? $"Set {i + 1}: enter the weight (0 for bodyweight) and the reps for each side."
+                    : $"Set {i + 1}: enter the weight (0 for bodyweight) and the number of reps.";
                 Info = null;
                 return;
             }
-            inputs.Add(new SetInput(row.Kind, reps, kg));
+            inputs.Add(IsOneSided
+                ? new SetInput(row.Kind, reps, kg, int.Parse(row.LeftRepsText.Trim(), CultureInfo.InvariantCulture),
+                    int.Parse(row.RepsText.Trim(), CultureInfo.InvariantCulture))
+                : new SetInput(row.Kind, reps, kg));
         }
 
         var before = _history.Pr.Current;

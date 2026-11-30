@@ -12,7 +12,13 @@ using DbPrAdjustment = GymApp.Data.Models.PrAdjustment;
 namespace GymApp.Services;
 
 /// <summary>One row on the exercise screen.</summary>
-public record SetInput(SetKind Kind, int Reps, double WeightKg);
+/// <summary>A set to save. One side at a time (0.28.0): give <paramref name="Left"/> and <paramref name="Right"/>; the
+/// saved reps are then the better side, whatever <paramref name="Reps"/> says.</summary>
+public record SetInput(SetKind Kind, int Reps, double WeightKg, int? Left = null, int? Right = null)
+{
+    /// <summary>The reps that count: the better side when both are given.</summary>
+    public int CountedReps => Left is { } l && Right is { } r ? PerHand.CountedReps(l, r) : Reps;
+}
 
 /// <summary>How the weight is typed for a bar exercise (see BarWeight). Default: the total, no bar.</summary>
 public record BarSetting(bool PerSide, double? BarKg)
@@ -72,7 +78,10 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
         if (sets.Count > MaxSetsPerExercisePerDay)
             return new(false, $"At most {MaxSetsPerExercisePerDay} sets per exercise per day.");
         foreach (var s in sets)
-            if (ValidateSet(s.Reps, s.WeightKg) is ({ } error, _)) return new(false, error);
+        {
+            if (SidesError(s) is { } sideError) return new(false, sideError);
+            if (ValidateSet(s.CountedReps, s.WeightKg) is ({ } error, _)) return new(false, error);
+        }
         if (DropError(sets) is { } dropError) return new(false, dropError);
 
         var date = today ?? Today();
@@ -91,7 +100,9 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
                 db.SetLogs.Add(new SetLog
                 {
                     UserId = userId, ExerciseId = exerciseId, Date = date, SetNumber = ++number,
-                    Kind = s.Kind, Reps = s.Reps, WeightKg = Math.Round(s.WeightKg, 2)
+                    Kind = s.Kind, Reps = s.CountedReps, WeightKg = Math.Round(s.WeightKg, 2),
+                    RepsLeft = s.Left is not null && s.Right is not null ? s.Left : null,
+                    RepsRight = s.Left is not null && s.Right is not null ? s.Right : null
                 });
 
             await db.SaveChangesAsync();
@@ -108,6 +119,16 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
             catch (Exception) { }
         return new(true);
     }
+
+    /// <summary>One side at a time (0.28.0): both sides or neither, each 0 to <see cref="MaxReps"/> (one side can fail at
+    /// 0); the better side is checked like any reps.</summary>
+    internal static string? SidesError(SetInput s) => (s.Left, s.Right) switch
+    {
+        (null, null) => null,
+        ({ } l, { } r) when l is >= 0 and <= MaxReps && r is >= 0 and <= MaxReps => null,
+        (not null, not null) => $"Reps must be 0 to {MaxReps} on each side.",
+        _ => "Enter the reps for both sides.",
+    };
 
     /// <summary>A drop (0.28.0) must come right after a working set or another drop, at most
     /// <see cref="LiveWorkoutRules.MaxDropsPerSet"/> in a row.</summary>
@@ -262,7 +283,38 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
         return new(true);
     }
 
-    private static SetEntry ToEntry(SetLog s) => new(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg);
+    /// <summary>The exercises (of <paramref name="exerciseIds"/>) this user does one side at a time (0.28.0): their own
+    /// switch, else the exercise's default by name.</summary>
+    public async Task<HashSet<int>> GetOneSidedAsync(int userId, IReadOnlyCollection<int> exerciseIds)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var names = await db.Exercises.AsNoTracking().Where(e => exerciseIds.Contains(e.Id))
+            .Select(e => new { e.Id, e.Name }).ToListAsync();
+        var chosen = await db.ExerciseBarSettings.AsNoTracking()
+            .Where(x => x.UserId == userId && exerciseIds.Contains(x.ExerciseId) && x.OneSided != null)
+            .ToDictionaryAsync(x => x.ExerciseId, x => x.OneSided!.Value);
+        return names.Where(e => chosen.TryGetValue(e.Id, out var on) ? on : PerHand.IsOneSidedByDefault(e.Name))
+            .Select(e => e.Id).ToHashSet();
+    }
+
+    public async Task<bool> IsOneSidedAsync(int userId, int exerciseId) =>
+        (await GetOneSidedAsync(userId, [exerciseId])).Contains(exerciseId);
+
+    /// <summary>"One side at a time" for this exercise, for this user only. The sets already logged keep their sides.</summary>
+    public async Task<SetResult> SaveOneSidedAsync(int userId, int exerciseId, bool oneSided)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        if (!await ExerciseAvailableAsync(db, userId, exerciseId)) return new(false, "Exercise not found.");
+        var row = await db.ExerciseBarSettings.FirstOrDefaultAsync(x => x.UserId == userId && x.ExerciseId == exerciseId);
+        if (row is null)
+            db.ExerciseBarSettings.Add(row = new ExerciseBarSetting { UserId = userId, ExerciseId = exerciseId });
+        row.OneSided = oneSided;
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException) { return new(false, "Could not save the setting."); }
+        return new(true);
+    }
+
+    internal static SetEntry ToEntry(SetLog s) => new(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg, s.RepsLeft, s.RepsRight);
 
     private static Task<bool> ExerciseAvailableAsync(AppDbContext db, int userId, int exerciseId) =>
         db.Exercises.AnyAsync(e => e.Id == exerciseId && (e.OwnerUserId == null || e.OwnerUserId == userId));

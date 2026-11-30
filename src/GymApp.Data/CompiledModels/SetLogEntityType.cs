@@ -21,7 +21,7 @@ namespace GymApp.Data.CompiledModels
                 "GymApp.Data.Models.SetLog",
                 typeof(SetLog),
                 baseEntityType,
-                propertyCount: 8,
+                propertyCount: 10,
                 navigationCount: 2,
                 foreignKeyCount: 2,
                 unnamedIndexCount: 2,
@@ -64,6 +64,20 @@ namespace GymApp.Data.CompiledModels
                 propertyInfo: typeof(SetLog).GetProperty("Reps", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(SetLog).GetField("<Reps>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: 0);
+
+            var repsLeft = runtimeEntityType.AddProperty(
+                "RepsLeft",
+                typeof(int?),
+                propertyInfo: typeof(SetLog).GetProperty("RepsLeft", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(SetLog).GetField("<RepsLeft>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
+            var repsRight = runtimeEntityType.AddProperty(
+                "RepsRight",
+                typeof(int?),
+                propertyInfo: typeof(SetLog).GetProperty("RepsRight", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(SetLog).GetField("<RepsRight>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
 
             var setNumber = runtimeEntityType.AddProperty(
                 "SetNumber",

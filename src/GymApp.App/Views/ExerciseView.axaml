@@ -379,6 +379,18 @@
                             </WrapPanel>
                         </Border>
 
+                        <!-- 0.28.0: one side at a time, for this user only -->
+                        <Border Padding="12,8" CornerRadius="12" Background="{DynamicResource Surface2}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="One side at a time" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Log left and right reps for each set." FontSize="12" Classes="muted"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsOneSided}" OnContent="" OffContent="" VerticalAlignment="Center"
+                                              AutomationProperties.Name="One side at a time"/>
+                            </Grid>
+                        </Border>
+
                         <!-- Bar exercises: type the total, or what goes on each side plus the bar -->
                         <!-- One compact row: the Total / Per side switch, and the bar's weight beside it in per side mode -->
                         <Border Padding="10,8" CornerRadius="12" Background="{DynamicResource Surface2}" IsVisible="{Binding UsesBar}">
@@ -410,7 +422,7 @@
                                 <TextBlock Text="#" Classes="colHead phoneOnly"/>
                                 <TextBlock Grid.Column="1" Text="TYPE" Classes="colHead"/>
                                 <TextBlock Grid.Column="2" Text="{Binding WeightHeader}" Classes="colHead"/>
-                                <TextBlock Grid.Column="3" Text="REPS" Classes="colHead"/>
+                                <TextBlock Grid.Column="3" Text="{Binding RepsHeader}" Classes="colHead"/>
                             </v:PhoneGrid>
                             <ItemsControl ItemsSource="{Binding Rows}">
                                 <ItemsControl.ItemTemplate>
@@ -435,14 +447,25 @@
                                                              PlaceholderText="{Binding WeightPlaceholder}" Text="{Binding WeightText}"
                                                              AutomationProperties.Name="{Binding Number, StringFormat='Set {0} weight in kg'}"/>
                                                     <TextBox TextInputOptions.ContentType="Digits" Grid.Column="3" Classes="field" Classes.pr="{Binding IsNewPr}"
-                                                             PlaceholderText="{Binding RepsPlaceholder}" Text="{Binding RepsText}"
+                                                             PlaceholderText="{Binding RepsPlaceholder}" Text="{Binding RepsText}" IsVisible="{Binding !IsOneSided}"
                                                              AutomationProperties.Name="{Binding Number, StringFormat='Set {0} reps'}"/>
+                                                    <!-- One side at a time (0.28.0): left here, right on the line below -->
+                                                    <TextBox TextInputOptions.ContentType="Digits" Grid.Column="3" Classes="field" Classes.pr="{Binding IsNewPr}"
+                                                             PlaceholderText="{Binding LeftRepsPlaceholder}" Text="{Binding LeftRepsText}" IsVisible="{Binding IsOneSided}"
+                                                             AutomationProperties.Name="{Binding Number, StringFormat='Set {0} left reps'}"/>
                                                     <Button Grid.Column="4" Classes="btn outline" Width="40" Height="40" MinHeight="40" Padding="0"
                                                             BorderBrush="{DynamicResource Line2}" Foreground="{DynamicResource Muted}" Command="{Binding RemoveCommand}"
                                                             ToolTip.Tip="Remove set" VerticalAlignment="Center"
                                                             AutomationProperties.Name="{Binding Number, StringFormat='Remove set {0}'}">
                                                         <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.6" Width="14" Height="14"/>
                                                     </Button>
+                                                </v:PhoneGrid>
+                                                <v:PhoneGrid ColumnDefinitions="32,190,*,*,40" ColumnSpacing="10" PhoneColumns="14,124,*,*,44" PhoneColumnSpacing="8"
+                                                             IsVisible="{Binding IsOneSided}">
+                                                    <TextBlock Grid.Column="2" Text="RIGHT" Classes="colHead" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                    <TextBox TextInputOptions.ContentType="Digits" Grid.Column="3" Classes="field" Classes.pr="{Binding IsNewPr}"
+                                                             PlaceholderText="{Binding RepsPlaceholder}" Text="{Binding RepsText}"
+                                                             AutomationProperties.Name="{Binding Number, StringFormat='Set {0} right reps'}"/>
                                                 </v:PhoneGrid>
                                                 <!-- Per side: what the row adds up to, under the weight -->
                                                 <TextBlock FontSize="12" Classes="muted totalHint" IsVisible="{Binding HasTotalHint}">

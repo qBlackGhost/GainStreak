@@ -5,7 +5,9 @@ namespace GymApp.Core;
 /// a drop belongs to the working set before it in the day's order (<c>SetNumber</c>).</summary>
 public enum SetKind { Warmup, Working, Drop }
 
-public record SetEntry(DateOnly Date, int SetNumber, SetKind Kind, int Reps, double WeightKg);
+/// <summary>A logged set. <paramref name="Reps"/> is what counts (a one-sided set's better side); <paramref name="Left"/>
+/// and <paramref name="Right"/> are its sides (0.28.0), both null for a normal set.</summary>
+public record SetEntry(DateOnly Date, int SetNumber, SetKind Kind, int Reps, double WeightKg, int? Left = null, int? Right = null);
 
 /// <summary>A manual correction. From Date on, this becomes the current best (it can go down).
 /// OneRepMaxKg null = estimate with Epley.</summary>

@@ -205,7 +205,7 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
         if (live.Exercises.FirstOrDefault(e => e.ExerciseId == exerciseId) is not { } exercise)
             return new LiveSaveResult(false, "That exercise isn't in this workout.");
 
-        var ordered = Ordered(exercise.TodaySets).Select(s => new SetInput(s.Kind, s.Reps, s.WeightKg)).ToList();
+        var ordered = Ordered(exercise.TodaySets).Select(s => new SetInput(s.Kind, s.Reps, s.WeightKg, s.Left, s.Right)).ToList();
         if (replaceIndex is { } i)
         {
             if (i < 0 || i >= ordered.Count) return new LiveSaveResult(false, "That set isn't logged.");

@@ -751,6 +751,9 @@ namespace GymApp.Data.Migrations
                     b.Property<int>("ExerciseId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool?>("OneSided")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("PerSide")
                         .HasColumnType("INTEGER");
 
@@ -1174,6 +1177,12 @@ namespace GymApp.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Reps")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("RepsLeft")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("RepsRight")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("SetNumber")

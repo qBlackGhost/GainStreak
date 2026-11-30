@@ -230,11 +230,20 @@
                             <TextBlock Text="Per dumbbell" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
                         </StackPanel>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock Text="Reps" FontSize="12" FontWeight="SemiBold" Classes="soft"/>
-                        <TextBox x:Name="RepsBox" Classes="liveField" Text="{Binding RepsText}" PlaceholderText="{Binding RepsPlaceholder}"
-                                 TextInputOptions.ContentType="Digits" AutomationProperties.Name="Reps"/>
-                    </StackPanel>
+                    <!-- One side at a time (0.28.0): Left and Right share the reps half of the row -->
+                    <Grid Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <StackPanel Spacing="6" IsVisible="{Binding IsOneSided}">
+                            <TextBlock Text="Left" FontSize="12" FontWeight="SemiBold" Classes="soft"/>
+                            <TextBox x:Name="LeftRepsBox" Classes="liveField" Padding="10,0" Text="{Binding LeftRepsText}"
+                                     PlaceholderText="{Binding LeftRepsPlaceholder}" TextInputOptions.ContentType="Digits"
+                                     AutomationProperties.Name="Left reps"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="{Binding RepsColumn}" Grid.ColumnSpan="{Binding RepsSpan}" Spacing="6">
+                            <TextBlock Text="{Binding RepsLabel}" FontSize="12" FontWeight="SemiBold" Classes="soft"/>
+                            <TextBox x:Name="RepsBox" Classes="liveField" Text="{Binding RepsText}" PlaceholderText="{Binding RepsPlaceholder}"
+                                     TextInputOptions.ContentType="Digits" AutomationProperties.Name="{Binding RepsLabel, StringFormat='{}{0} reps'}"/>
+                        </StackPanel>
+                    </Grid>
                 </Grid>
                 <TextBlock Classes="fieldError" Text="{Binding Error}"
                            IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>

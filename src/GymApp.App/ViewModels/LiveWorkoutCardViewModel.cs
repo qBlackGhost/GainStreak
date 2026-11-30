@@ -71,6 +71,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         Info = info;
         Render();
         _ = LoadBarsAsync();
+        _ = LoadOneSidedAsync();
         _ = CheckLocationAsync();
     }
 
@@ -171,6 +172,33 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     [ObservableProperty] public partial string WeightText { get; set; } = "";
     [ObservableProperty] public partial string RepsText { get; set; } = "";
     [ObservableProperty] public partial string RepsPlaceholder { get; set; } = "";
+
+    // ===== One side at a time (0.28.0): one weight, left and right reps; RepsText is then the right side =====
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RepsLabel), nameof(RepsColumn), nameof(RepsSpan))]
+    public partial bool IsOneSided { get; set; }
+    [ObservableProperty] public partial string LeftRepsText { get; set; } = "";
+    [ObservableProperty] public partial string LeftRepsPlaceholder { get; set; } = "";
+    public string RepsLabel => IsOneSided ? "Right" : "Reps";
+    /// <summary>The reps field's place in its two-column row: the whole row, or the right half beside Left.</summary>
+    public int RepsColumn => IsOneSided ? 1 : 0;
+    public int RepsSpan => IsOneSided ? 1 : 2;
+    partial void OnLeftRepsTextChanged(string value) => Validate();
+
+    /// <summary>The exercises of this workout done one side at a time, loaded with the card.</summary>
+    private HashSet<int> _oneSided = [];
+
+    private async Task LoadOneSidedAsync()
+    {
+        try
+        {
+            var ids = await _sets.GetOneSidedAsync(_userId, Info.Exercises.Select(e => e.ExerciseId).ToList());
+            if (ids.SetEquals(_oneSided)) return;
+            _oneSided = ids;
+            Render(keepFields: IsEditing);
+        }
+        catch (Exception) { /* two-sided, as before */ }
+    }
     [ObservableProperty] public partial bool IsValid { get; set; }
     [ObservableProperty] public partial bool IsSaving { get; set; }
     [ObservableProperty] public partial string? Error { get; set; }
@@ -289,6 +317,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         if (IsDropping && (current is null || EditingIndex is not null || !LiveWorkoutRules.CanAddDrop(current.TodaySets)))
             IsDropping = false;
         var dropping = IsDropping;
+        IsOneSided = current is not null && _oneSided.Contains(current.ExerciseId);
 
         HasCurrent = current is not null;
         AllDone = current is null;
@@ -303,7 +332,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             ExerciseName = info.Name;
             var top = info.LastSession.Where(s => s.Kind == SetKind.Working)
                 .OrderByDescending(s => s.WeightKg).ThenByDescending(s => s.Reps).FirstOrDefault();
-            LastTimeText = top is null || dropping ? null : $"{Kg(top.WeightKg)} kg × {top.Reps}";
+            LastTimeText = top is null || dropping ? null
+                : PerHand.Set(Kg(top.WeightKg), top.Reps, top.Left, top.Right);
             BuildChips(current, info);
         }
         else
@@ -403,14 +433,20 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             Action? tap = set is not null && index is { } at ? () => StartEdit(at, set)
                 : isNow ? CancelEdit
                 : null;
-            var text = kind == SetKind.Drop
-                ? set is null ? "↓ —×—" : $"↓ {Kg(set.WeightKg)}×{set.Reps}"
-                : $"{(kind == SetKind.Warmup ? "W" : number.ToString(CultureInfo.InvariantCulture))}: "
-                  + (set is null ? "—×—" : $"{Kg(set.WeightKg)}×{set.Reps}");
+            var numbers = set is null ? "—×—" : ChipNumbers(set);
+            var text = kind == SetKind.Drop ? $"↓ {numbers}"
+                : $"{(kind == SetKind.Warmup ? "W" : number.ToString(CultureInfo.InvariantCulture))}: {numbers}";
             Chips.Add(new LiveSetChipViewModel(text, set is not null, isNow, editing, EditingIndex is not null && !editing,
-                set is null ? name : $"Change {name.ToLowerInvariant()}, {Kg(set.WeightKg)} kilos × {set.Reps}", tap));
+                set is null ? name : $"Change {name.ToLowerInvariant()}, {SpokenNumbers(set)}", tap));
         }
     }
+
+    /// <summary>"80×8", or "20 · 12/10" (left/right) for a set done one side at a time.</summary>
+    private static string ChipNumbers(SetEntry s) =>
+        s.Left is { } l && s.Right is { } r ? $"{Kg(s.WeightKg)} · {l}/{r}" : $"{Kg(s.WeightKg)}×{s.Reps}";
+
+    private static string SpokenNumbers(SetEntry s) =>
+        s.Left is { } l && s.Right is { } r ? $"{Kg(s.WeightKg)} kilos, left {l}, right {r}" : $"{Kg(s.WeightKg)} kilos × {s.Reps}";
 
     private static string SetName(CheckInExerciseInfo info, SetKind kind, int number) => kind switch
     {
@@ -440,29 +476,44 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         {
             // About 20% lighter than the set before, same reps as the hint
             WeightText = ShowWeight(LiveWorkoutRules.DropWeight(previous.WeightKg));
-            RepsText = "";
-            RepsPlaceholder = previous.Reps.ToString(CultureInfo.InvariantCulture);
+            SetRepsHints(previous);
             return;
         }
         if (current is null || info is null || next is null)
         {
             WeightText = "";
-            RepsText = "";
-            RepsPlaceholder = "";
+            SetRepsHints(null);
             return;
         }
         var today = current.TodaySets.Where(s => s.Kind == next.Kind).OrderBy(s => s.SetNumber).LastOrDefault();
         var last = info.LastSession.Where(s => s.Kind == next.Kind).ToList();
         var same = last.ElementAtOrDefault(next.Number - 1) ?? last.LastOrDefault();
         WeightText = today is not null ? ShowWeight(today.WeightKg) : same is not null ? ShowWeight(same.WeightKg) : "";
-        RepsText = "";
-        RepsPlaceholder = same?.Reps.ToString(CultureInfo.InvariantCulture) ?? "";
+        SetRepsHints(same);
     }
 
-    private SetInput? Input(SetKind kind) =>
-        TryReadTotal(WeightText, out var kg) && NumberParsing.TryParseReps(RepsText, out var reps)
-            ? new SetInput(kind, reps, kg)
+    /// <summary>Empty reps, with <paramref name="from"/>'s as the hints (each side's, for one side at a time).</summary>
+    private void SetRepsHints(SetEntry? from)
+    {
+        RepsText = "";
+        LeftRepsText = "";
+        RepsPlaceholder = (from?.Right ?? from?.Reps)?.ToString(CultureInfo.InvariantCulture) ?? "";
+        LeftRepsPlaceholder = (from?.Left ?? from?.Reps)?.ToString(CultureInfo.InvariantCulture) ?? "";
+    }
+
+    private SetInput? Input(SetKind kind)
+    {
+        if (!TryReadTotal(WeightText, out var kg)) return null;
+        if (!IsOneSided)
+            return NumberParsing.TryParseReps(RepsText, out var reps) ? new SetInput(kind, reps, kg) : null;
+        // One side can fail at 0, but not both
+        return TryParseSide(LeftRepsText, out var left) && TryParseSide(RepsText, out var right) && Math.Max(left, right) > 0
+            ? new SetInput(kind, Math.Max(left, right), kg, left, right)
             : null;
+    }
+
+    private static bool TryParseSide(string text, out int reps) =>
+        int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out reps) && reps <= SetService.MaxReps;
 
     /// <summary>The total the weight field stands for, whichever way it's typed.</summary>
     private bool TryReadTotal(string text, out double totalKg)
@@ -571,7 +622,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     {
         IsValid = Input(SetKind.Working) is not null;
         EditChanged = IsEditing && _editOriginal is { } o && (!TryReadTotal(WeightText, out var kg)
-            || Math.Abs(kg - o.WeightKg) > 0.001 || RepsText.Trim() != o.Reps.ToString(CultureInfo.InvariantCulture));
+            || Math.Abs(kg - o.WeightKg) > 0.001 || RepsText.Trim() != (IsOneSided ? o.Right ?? o.Reps : o.Reps).ToString(CultureInfo.InvariantCulture)
+            || IsOneSided && LeftRepsText.Trim() != (o.Left ?? o.Reps).ToString(CultureInfo.InvariantCulture));
         EditUnchanged = IsEditing && !EditChanged;
         CanNext = IsValid && !IsSaving && ShowInputs && !IsEditing && !IsDropping;
         CanLogDrop = IsValid && !IsSaving && IsDropping;
@@ -586,7 +638,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         _editOriginal = set;
         Render(keepFields: true);
         WeightText = ShowWeight(set.WeightKg);
-        RepsText = set.Reps.ToString(CultureInfo.InvariantCulture);
+        RepsText = (IsOneSided ? set.Right ?? set.Reps : set.Reps).ToString(CultureInfo.InvariantCulture);
+        LeftRepsText = (set.Left ?? set.Reps).ToString(CultureInfo.InvariantCulture);
         Error = null;
         Validate();
     }
@@ -614,7 +667,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         if (kind is not { } k) return;
         if (Input(k) is not { } set)
         {
-            Error = "Enter the weight (0 for bodyweight) and the reps.";
+            Error = MissingInputText;
             return;
         }
 
@@ -709,11 +762,14 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     }
 
     /// <summary>Home's refresh of the same session (the watcher): new numbers, keeping what's typed and the drop
-    /// state. Ignored while a set is saving, whose own result follows.</summary>
+    /// state. Ignored while a set is saving, whose own result follows. It doesn't report back to the watcher.</summary>
     public void Refresh(LiveWorkoutInfo info)
     {
         if (IsSaving || info.Id != Info.Id) return;
-        Apply(info, keepFields: true);
+        // Not Apply: that reports the change to the watcher, which on the phones asks Home to refresh again (a loop)
+        Info = info;
+        Render(keepFields: true);
+        _ = LoadOneSidedAsync();   // the switch may have changed on the exercise's page
     }
 
     /// <summary>Log drop: saves it and stays on drops (the next one lighter again) until Done or the third.</summary>
@@ -723,7 +779,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         if (!IsDropping || Current is not { } current) return;
         if (Input(SetKind.Drop) is not { } set)
         {
-            Error = "Enter the weight (0 for bodyweight) and the reps.";
+            Error = MissingInputText;
             return;
         }
 
@@ -835,4 +891,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     }
 
     private static string Kg(double kg) => NumberParsing.FormatKg(kg);
+
+    private string MissingInputText => IsOneSided
+        ? "Enter the weight (0 for bodyweight) and the reps for each side."
+        : "Enter the weight (0 for bodyweight) and the reps.";
 }

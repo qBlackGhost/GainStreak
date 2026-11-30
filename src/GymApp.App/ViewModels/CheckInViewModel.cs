@@ -17,10 +17,12 @@ public partial class CheckInSetRowViewModel : ObservableObject
     private readonly CheckInViewModel _owner;
 
     public CheckInSetRowViewModel(CheckInViewModel owner, SetKind kind, int number, string weightText, string repsText,
-                                  SetEntry? previous)
+                                  SetEntry? previous, SetEntry? saved = null)
     {
         _owner = owner;
         Kind = kind;
+        // One side at a time (0.28.0): the sheet shows the counted reps; the sides stay while those are unchanged
+        if (saved is { Left: { } l, Right: { } r }) _sides = (saved.Reps, l, r);
         // A drop (0.28.0) carries the number of the working set it follows
         Label = kind switch { SetKind.Warmup => $"Warm-up {number}", SetKind.Drop => $"Drop after set {number}", _ => $"Set {number}" };
         Tag = kind switch { SetKind.Warmup => "W", SetKind.Drop => "↓", _ => number.ToString(CultureInfo.InvariantCulture) };
@@ -32,6 +34,7 @@ public partial class CheckInSetRowViewModel : ObservableObject
     }
 
     public SetKind Kind { get; }
+    private readonly (int Reps, int Left, int Right)? _sides;
     public string Label { get; }
     /// <summary>The chip's label: "W" for a warm-up, "↓" for a drop, the set number for a working set.</summary>
     public string Tag { get; }
@@ -61,7 +64,7 @@ public partial class CheckInSetRowViewModel : ObservableObject
     /// <summary>The set, when both kg and reps are valid.</summary>
     public SetInput? ToInput() =>
         NumberParsing.TryParseKg(WeightText, out var kg) && NumberParsing.TryParseReps(RepsText, out var reps)
-            ? new SetInput(Kind, reps, kg)
+            ? _sides is { } x && x.Reps == reps ? new SetInput(Kind, reps, kg, x.Left, x.Right) : new SetInput(Kind, reps, kg)
             : null;
 }
 
@@ -103,7 +106,7 @@ public partial class CheckInExerciseViewModel : ObservableObject
     internal static string? LastSessionSummary(IReadOnlyList<SetEntry> sets)
     {
         if (sets.Count == 0) return null;
-        static string Set(SetEntry s) => $"{NumberParsing.FormatKg(s.WeightKg)}×{s.Reps}";
+        static string Set(SetEntry s) => $"{NumberParsing.FormatKg(s.WeightKg)}×{PerHand.Reps(s.Reps, s.Left, s.Right)}";
         var warmups = sets.Where(s => s.Kind == SetKind.Warmup).Select(Set).ToList();
         var working = sets.Where(s => s.Kind != SetKind.Warmup).OrderBy(s => s.SetNumber)
             .Select(s => s.Kind == SetKind.Drop ? "↓" + Set(s) : Set(s)).ToList();
@@ -142,7 +145,7 @@ public partial class CheckInExerciseViewModel : ObservableObject
             Rows.Add(Row(SetKind.Working, i, working));
             foreach (var d in i < drops.Count ? drops[i] : [])
                 Rows.Add(new(_owner, SetKind.Drop, i + 1, NumberParsing.FormatKg(d.WeightKg),
-                    d.Reps.ToString(CultureInfo.InvariantCulture), null));
+                    d.Reps.ToString(CultureInfo.InvariantCulture), null, d));
         }
     }
 
@@ -151,7 +154,8 @@ public partial class CheckInExerciseViewModel : ObservableObject
         // The same set last time (n-th warm-up or n-th working set), shown as the placeholder
         var previous = _lastSession.Where(s => s.Kind == kind).ElementAtOrDefault(i);
         return i < sets.Count
-            ? new(_owner, kind, i + 1, NumberParsing.FormatKg(sets[i].WeightKg), sets[i].Reps.ToString(CultureInfo.InvariantCulture), previous)
+            ? new(_owner, kind, i + 1, NumberParsing.FormatKg(sets[i].WeightKg), sets[i].Reps.ToString(CultureInfo.InvariantCulture), previous,
+                sets[i])
             : new(_owner, kind, i + 1, "", "", previous);
     }
 

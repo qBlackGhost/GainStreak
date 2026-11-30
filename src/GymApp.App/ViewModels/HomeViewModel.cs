@@ -1159,6 +1159,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             ApplyPoints(result.Points);
             await RefreshGymAsync(user.Id);
             await RefreshDashboardAsync(user.Id);
+            await RefreshStartAsync(user.Id);   // phones: Start workout comes back (0.28.0)
         }
         catch (Exception)
         {
