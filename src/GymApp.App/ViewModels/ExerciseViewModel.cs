@@ -321,7 +321,7 @@ public partial class ExerciseViewModel : ViewModelBase
     /// <summary>The last session before today: the "Last time" card and the rows' placeholders.</summary>
     private async Task LoadLastAsync()
     {
-        _last = await _sets.GetLastSessionAsync(UserId, _exerciseId, _today);
+        _last = await _sets.GetLastSessionAsync(UserId, _exerciseId, _today, _day.SplitDayId);
         HasLast = _last.Count > 0;
         LastDateText = HasLast ? _last[0].Date.ToString("ddd d MMM", CultureInfo.InvariantCulture) : "";
         LastSets = _last.Select((x, i) => new LastSetRow((i + 1).ToString(CultureInfo.InvariantCulture),
@@ -556,7 +556,7 @@ public partial class ExerciseViewModel : ViewModelBase
     {
         try
         {
-            var last = await _sets.GetLastSessionAsync(UserId, _exerciseId, _today);
+            var last = await _sets.GetLastSessionAsync(UserId, _exerciseId, _today, _day.SplitDayId);
             if (last.Count == 0) { Error = null; Info = "No earlier session to copy yet."; return; }
 
             RebuildRows(last.Select(ToRow));

@@ -160,11 +160,19 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
             adjustments.Select(a => new CorePrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg)).ToList());
     }
 
-    /// <summary>Sets from the most recent earlier session, for the "pre-fill from last time" button.</summary>
-    public async Task<IReadOnlyList<SetEntry>> GetLastSessionAsync(int userId, int exerciseId, DateOnly? today = null)
+    /// <summary>Sets from the most recent earlier session, for the "pre-fill from last time" button. With a
+    /// <paramref name="splitDayId"/>, that split day's own last session wins (0.28.0), else any day's.</summary>
+    public async Task<IReadOnlyList<SetEntry>> GetLastSessionAsync(int userId, int exerciseId, DateOnly? today = null,
+        int? splitDayId = null)
     {
         var history = await GetHistoryAsync(userId, exerciseId);
-        return PrCalculator.LastSession(history.Sets, today ?? Today());
+        if (splitDayId is not { } dayId) return PrCalculator.LastSession(history.Sets, today ?? Today());
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var sameDay = (await db.WorkoutLogs.AsNoTracking()
+            .Where(w => w.UserId == userId && w.SplitDayId == dayId)
+            .Select(w => w.Date)
+            .ToListAsync()).ToHashSet();
+        return PrCalculator.LastSession(history.Sets, today ?? Today(), sameDay);
     }
 
     /// <summary>

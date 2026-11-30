@@ -139,6 +139,17 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     [ObservableProperty] public partial string ExerciseName { get; set; } = "";
     [ObservableProperty] public partial string SetLabel { get; set; } = "";
     [ObservableProperty] public partial string? LastTimeText { get; set; }
+    /// <summary>"Last time, set 3:" (0.28.0, backlog 2c): the set on the card, matched to last time's set of the same kind
+    /// and number (or the last one it had).</summary>
+    [ObservableProperty] public partial string LastTimeLabel { get; set; } = "Last time";
+    /// <summary>"↑ +2.5 kg on last time": the typed working set beats last time's matching one (the PR rule).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBeat))]
+    public partial string? BeatText { get; set; }
+    public bool HasBeat => BeatText is not null;
+    [ObservableProperty] public partial bool BeatsWeight { get; set; }
+    [ObservableProperty] public partial bool BeatsReps { get; set; }
+    private SetEntry? _lastMatch;
     public ObservableCollection<LiveSetChipViewModel> Chips { get; } = new();
     [ObservableProperty] public partial bool ShowChipHint { get; set; }
     [ObservableProperty] public partial bool CanSkip { get; set; }
@@ -330,10 +341,6 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         {
             Kicker = $"EXERCISE {plan.ToList().FindIndex(e => e.ExerciseId == current.ExerciseId) + 1} OF {plan.Count}";
             ExerciseName = info.Name;
-            var top = info.LastSession.Where(s => s.Kind == SetKind.Working)
-                .OrderByDescending(s => s.WeightKg).ThenByDescending(s => s.Reps).FirstOrDefault();
-            LastTimeText = top is null || dropping ? null
-                : PerHand.Set(Kg(top.WeightKg), top.Reps, top.Left, top.Right);
             BuildChips(current, info);
         }
         else
@@ -372,7 +379,9 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         IsBarLocked = current is { TodaySets.Count: > 0 };
         LockedModeText = !IsPerSide ? "Total weight"
             : BarKg is { } lockedBar and > 0 ? $"Per side · {Kg(lockedBar)} kg bar" : "Per side";
+        ShowLastTime(info, next, dropping);
         if (!keepFields) Prefill(current, info, next);
+        UpdateBeat();
 
         // The list keeps the plan's order (0.27.1): a skipped exercise stays where it is, marked Skipped, and still
         // comes back after the others (LiveWorkoutRules.Current)
@@ -464,6 +473,58 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         var number = sets.Take(index + 1).Count(s => s.Kind == (set.Kind == SetKind.Drop ? SetKind.Working : set.Kind));
         var name = SetName(info, set.Kind, number);
         return lower ? name.ToLowerInvariant() : name;
+    }
+
+    /// <summary>Last time's set for the one on the card (0.28.0, backlog 2c): the same kind and number, else the last
+    /// one of that kind (as the weight that's filled in). The set being changed, else the next one; none for a drop.</summary>
+    private void ShowLastTime(CheckInExerciseInfo? info, LiveSet? next, bool dropping)
+    {
+        _lastMatch = null;
+        LastTimeText = null;
+        if (info is null || dropping) return;
+        (SetKind kind, int number)? target = next is null ? null : (next.Kind, next.Number);
+        if (EditingIndex is { } index)
+        {
+            var today = LiveWorkoutService.Ordered(info.TodaySets);
+            target = index < today.Count && today[index].Kind != SetKind.Drop
+                ? (today[index].Kind, today.Take(index + 1).Count(s => s.Kind == today[index].Kind))
+                : null;
+        }
+        if (target is not { } t) return;
+        var last = info.LastSession.Where(s => s.Kind == t.kind).ToList();
+        if ((last.ElementAtOrDefault(t.number - 1) ?? last.LastOrDefault()) is not { } match) return;
+        var n = last.IndexOf(match) + 1;
+        _lastMatch = match;
+        LastTimeLabel = t.kind == SetKind.Warmup
+            ? last.Count > 1 ? $"Last time, warm-up {n}:" : "Last time, warm-up:"
+            : $"Last time, set {n}:";
+        LastTimeText = PerHand.Set(Kg(match.WeightKg), match.Reps, match.Left, match.Right);
+    }
+
+    /// <summary>Option B of the "Beat it" hint: when the typed working set beats last time's matching one (a heavier
+    /// weight, or more reps at the same weight), its box gets a lime edge and a tag says by how much.</summary>
+    private void UpdateBeat()
+    {
+        string? text = null;
+        bool weight = false, reps = false;
+        if (_lastMatch is { Kind: SetKind.Working } m && !IsDropping && Input(SetKind.Working) is { } typed
+            && PrCalculator.Beats(typed.WeightKg, typed.Reps, new PrEntry(m.Date, m.WeightKg, m.Reps, 0, PrEntryKind.Pr)))
+        {
+            if (typed.WeightKg > m.WeightKg)
+            {
+                weight = true;
+                text = $"↑ +{Kg(typed.WeightKg - m.WeightKg)} kg on last time";
+            }
+            else
+            {
+                reps = true;
+                var more = typed.Reps - m.Reps;
+                text = $"↑ +{more} {(more == 1 ? "rep" : "reps")} on last time";
+            }
+        }
+        BeatsWeight = weight;
+        BeatsReps = reps;
+        BeatText = text;
     }
 
     /// <summary>The weight from the set before it today (same kind), else the same set last time; reps stay empty with
@@ -621,6 +682,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     private void Validate()
     {
         IsValid = Input(SetKind.Working) is not null;
+        UpdateBeat();
         EditChanged = IsEditing && _editOriginal is { } o && (!TryReadTotal(WeightText, out var kg)
             || Math.Abs(kg - o.WeightKg) > 0.001 || RepsText.Trim() != (IsOneSided ? o.Right ?? o.Reps : o.Reps).ToString(CultureInfo.InvariantCulture)
             || IsOneSided && LeftRepsText.Trim() != (o.Left ?? o.Reps).ToString(CultureInfo.InvariantCulture));

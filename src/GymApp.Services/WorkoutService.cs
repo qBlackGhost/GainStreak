@@ -425,18 +425,26 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
             .GroupBy(s => s.ExerciseId)
             .Select(g => g.Max(s => s.Date))
             .ToListAsync();
-        var days = lastDays.Append(date).Distinct().ToList();
+        // ...and each exercise's last earlier day on this split day, which "last time" prefers (0.28.0)
+        var lastOnThisDay = await db.SetLogs
+            .Where(s => s.UserId == userId && s.Date < date && ids.Contains(s.ExerciseId)
+                        && db.WorkoutLogs.Any(w => w.UserId == userId && w.Date == s.Date && w.SplitDayId == splitDayId))
+            .GroupBy(s => s.ExerciseId)
+            .Select(g => g.Max(s => s.Date))
+            .ToListAsync();
+        var days = lastDays.Concat(lastOnThisDay).Append(date).Distinct().ToList();
         var sets = await db.SetLogs.AsNoTracking()
             .Where(s => s.UserId == userId && ids.Contains(s.ExerciseId) && days.Contains(s.Date))
             .ToListAsync();
         var byExercise = sets.ToLookup(s => s.ExerciseId, SetService.ToEntry);
+        var sameDay = lastOnThisDay.ToHashSet();
 
         return rows.Select(r =>
         {
             var all = byExercise[r.ExerciseId].ToList();
             return new CheckInExerciseInfo(r.ExerciseId, r.Name, r.WarmupSets, r.WorkingSets,
                 all.Where(s => s.Date == date).OrderBy(s => s.SetNumber).ToList(),
-                PrCalculator.LastSession(all, date));
+                PrCalculator.LastSession(all, date, sameDay));
         }).ToList();
     }
 

@@ -82,6 +82,15 @@
             <Setter Property="Padding" Value="14,0"/>
         </Style>
 
+        <!-- 0.28.0: the box whose number beats last time's set -->
+        <Style Selector="TextBox.liveField.up">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+        </Style>
+        <Style Selector="TextBox.liveField.up:focus /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
+        </Style>
+
         <Style Selector="TextBox.barField">
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
@@ -150,7 +159,7 @@
                                IsVisible="{Binding IsDropping}"/>
                     <TextBlock FontSize="13" Classes="soft"
                                IsVisible="{Binding LastTimeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <Run Text="Last time "/><Run Text="{Binding LastTimeText}" FontFamily="{StaticResource Mono}"/>
+                        <Run Text="{Binding LastTimeLabel}"/><Run Text=" "/><Run Text="{Binding LastTimeText}" FontFamily="{StaticResource Mono}"/>
                     </TextBlock>
                 </StackPanel>
                 <Button Grid.Column="1" Classes="btn outline small" VerticalAlignment="Top" MinHeight="40"
@@ -220,7 +229,7 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                     <StackPanel Spacing="6">
                         <TextBlock Text="{Binding WeightLabel}" FontSize="12" FontWeight="SemiBold" Classes="soft"/>
-                        <TextBox x:Name="WeightBox" Classes="liveField" Text="{Binding WeightText}" TextInputOptions.ContentType="Number"
+                        <TextBox x:Name="WeightBox" Classes="liveField" Classes.up="{Binding BeatsWeight}" Text="{Binding WeightText}" TextInputOptions.ContentType="Number"
                                  AutomationProperties.Name="Weight in kilos"/>
                         <TextBlock Text="{Binding TotalHint}" FontSize="12" Classes="muted mono"
                                    IsVisible="{Binding TotalHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -234,17 +243,22 @@
                     <Grid Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="8">
                         <StackPanel Spacing="6" IsVisible="{Binding IsOneSided}">
                             <TextBlock Text="Left" FontSize="12" FontWeight="SemiBold" Classes="soft"/>
-                            <TextBox x:Name="LeftRepsBox" Classes="liveField" Padding="10,0" Text="{Binding LeftRepsText}"
+                            <TextBox x:Name="LeftRepsBox" Classes="liveField" Classes.up="{Binding BeatsReps}" Padding="10,0" Text="{Binding LeftRepsText}"
                                      PlaceholderText="{Binding LeftRepsPlaceholder}" TextInputOptions.ContentType="Digits"
                                      AutomationProperties.Name="Left reps"/>
                         </StackPanel>
                         <StackPanel Grid.Column="{Binding RepsColumn}" Grid.ColumnSpan="{Binding RepsSpan}" Spacing="6">
                             <TextBlock Text="{Binding RepsLabel}" FontSize="12" FontWeight="SemiBold" Classes="soft"/>
-                            <TextBox x:Name="RepsBox" Classes="liveField" Text="{Binding RepsText}" PlaceholderText="{Binding RepsPlaceholder}"
+                            <TextBox x:Name="RepsBox" Classes="liveField" Classes.up="{Binding BeatsReps}" Text="{Binding RepsText}" PlaceholderText="{Binding RepsPlaceholder}"
                                      TextInputOptions.ContentType="Digits" AutomationProperties.Name="{Binding RepsLabel, StringFormat='{}{0} reps'}"/>
                         </StackPanel>
                     </Grid>
                 </Grid>
+                <!-- 0.28.0 (backlog 2c): the set beats last time's -->
+                <Border HorizontalAlignment="Left" Padding="8,4" CornerRadius="8" Background="{DynamicResource LimeTint}"
+                        BorderBrush="{DynamicResource LimeTintLine}" BorderThickness="1" IsVisible="{Binding HasBeat}">
+                    <TextBlock Text="{Binding BeatText}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentInk}"/>
+                </Border>
                 <TextBlock Classes="fieldError" Text="{Binding Error}"
                            IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 

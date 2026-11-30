@@ -66,11 +66,19 @@ public static class PrCalculator
 
     /// <summary>Sets (warmups included) from the most recent day before <paramref name="before"/>,
     /// for prefilling the next session.</summary>
-    public static IReadOnlyList<SetEntry> LastSession(IEnumerable<SetEntry> sets, DateOnly before)
+    public static IReadOnlyList<SetEntry> LastSession(IEnumerable<SetEntry> sets, DateOnly before) =>
+        LastSession(sets, before, null);
+
+    /// <summary>The same, preferring the split day's own sessions (0.28.0): the most recent day before
+    /// <paramref name="before"/> that is in <paramref name="sameDay"/> (the dates this split day was logged), and any day
+    /// when the split day has never done the exercise. Push's Chest Press isn't Upper's.</summary>
+    public static IReadOnlyList<SetEntry> LastSession(IEnumerable<SetEntry> sets, DateOnly before, IReadOnlySet<DateOnly>? sameDay)
     {
         var earlier = sets.Where(s => s.Date < before).ToList();
         if (earlier.Count == 0) return [];
-        var day = earlier.Max(s => s.Date);
-        return earlier.Where(s => s.Date == day).OrderBy(s => s.SetNumber).ToList();
+        var mine = sameDay is null ? [] : earlier.Where(s => sameDay.Contains(s.Date)).ToList();
+        var pool = mine.Count > 0 ? mine : earlier;
+        var day = pool.Max(s => s.Date);
+        return pool.Where(s => s.Date == day).OrderBy(s => s.SetNumber).ToList();
     }
 }
