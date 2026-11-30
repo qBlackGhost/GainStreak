@@ -21,8 +21,9 @@ public partial class CheckInSetRowViewModel : ObservableObject
     {
         _owner = owner;
         Kind = kind;
-        Label = kind == SetKind.Warmup ? $"Warm-up {number}" : $"Set {number}";
-        Tag = kind == SetKind.Warmup ? "W" : number.ToString(CultureInfo.InvariantCulture);
+        // A drop (0.28.0) carries the number of the working set it follows
+        Label = kind switch { SetKind.Warmup => $"Warm-up {number}", SetKind.Drop => $"Drop after set {number}", _ => $"Set {number}" };
+        Tag = kind switch { SetKind.Warmup => "W", SetKind.Drop => "↓", _ => number.ToString(CultureInfo.InvariantCulture) };
         WeightText = weightText;
         RepsText = repsText;
         WeightHint = previous is null ? "—" : NumberParsing.FormatKg(previous.WeightKg);
@@ -32,7 +33,7 @@ public partial class CheckInSetRowViewModel : ObservableObject
 
     public SetKind Kind { get; }
     public string Label { get; }
-    /// <summary>The chip's label: "W" for a warm-up, the set number for a working set.</summary>
+    /// <summary>The chip's label: "W" for a warm-up, "↓" for a drop, the set number for a working set.</summary>
     public string Tag { get; }
     public bool IsWarmup => Kind == SetKind.Warmup;
 
@@ -104,7 +105,8 @@ public partial class CheckInExerciseViewModel : ObservableObject
         if (sets.Count == 0) return null;
         static string Set(SetEntry s) => $"{NumberParsing.FormatKg(s.WeightKg)}×{s.Reps}";
         var warmups = sets.Where(s => s.Kind == SetKind.Warmup).Select(Set).ToList();
-        var working = sets.Where(s => s.Kind == SetKind.Working).Select(Set).ToList();
+        var working = sets.Where(s => s.Kind != SetKind.Warmup).OrderBy(s => s.SetNumber)
+            .Select(s => s.Kind == SetKind.Drop ? "↓" + Set(s) : Set(s)).ToList();
         var parts = new List<string>();
         if (warmups.Count > 0) parts.Add("warm-up " + string.Join(" · ", warmups));
         if (working.Count > 0) parts.Add(string.Join(" · ", working));
@@ -123,13 +125,25 @@ public partial class CheckInExerciseViewModel : ObservableObject
     internal void Fill(IReadOnlyList<SetEntry>? sets, int warmupSets, int workingSets)
     {
         var warmups = sets?.Where(s => s.Kind == SetKind.Warmup).ToList() ?? [];
-        var working = sets?.Where(s => s.Kind == SetKind.Working).ToList() ?? [];
+        // Working sets, each with the drops logged after it (0.28.0), kept as drop rows under it
+        var working = new List<SetEntry>();
+        var drops = new List<List<SetEntry>>();
+        foreach (var s in (sets ?? []).Where(s => s.Kind != SetKind.Warmup).OrderBy(s => s.SetNumber))
+        {
+            if (s.Kind == SetKind.Working) { working.Add(s); drops.Add([]); }
+            else if (working.Count > 0) drops[^1].Add(s);
+        }
 
         Rows.Clear();
         for (var i = 0; i < Math.Max(warmupSets, warmups.Count); i++)
             Rows.Add(Row(SetKind.Warmup, i, warmups));
         for (var i = 0; i < Math.Max(workingSets, working.Count); i++)
+        {
             Rows.Add(Row(SetKind.Working, i, working));
+            foreach (var d in i < drops.Count ? drops[i] : [])
+                Rows.Add(new(_owner, SetKind.Drop, i + 1, NumberParsing.FormatKg(d.WeightKg),
+                    d.Reps.ToString(CultureInfo.InvariantCulture), null));
+        }
     }
 
     private CheckInSetRowViewModel Row(SetKind kind, int i, List<SetEntry> sets)
@@ -316,6 +330,8 @@ public partial class CheckInViewModel : ViewModelBase
             foreach (var row in e.Rows)
             {
                 if (row.IsEmpty) continue;   // empty rows are skipped
+                // A drop whose working set was left empty has nothing to follow, so it's left out too
+                if (row.Kind == SetKind.Drop && (sets.Count == 0 || sets[^1].Kind == SetKind.Warmup)) continue;
                 if (row.ToInput() is not { } set)
                 {
                     Error = $"{e.Name}, {row.Label}: enter the weight (0 for bodyweight) and the number of reps.";

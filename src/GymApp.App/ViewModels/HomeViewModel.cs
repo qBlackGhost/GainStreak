@@ -479,7 +479,10 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             await RefreshMissedDayAsync(user.Id);
             _makeUpFor = await _streaks.MakeUpDayAsync(user.Id, today.Date);
             var live = HasLiveWorkout ? await _liveWorkouts.GetOpenAsync(user.Id) : null;
-            Live = live is null ? null : Card(user.Id, live);
+            // The same session (a refresh from the watcher, often while a set is saving): the card is updated in place,
+            // so what's typed, the drop link and a drop being logged stay (0.28.0)
+            if (live is not null && Live is { } same && same.Info.Id == live.Id) same.Refresh(live);
+            else Live = live is null ? null : Card(user.Id, live);
             var cardio = HasLiveWorkout && live is null ? await _cardio.GetOpenAsync(user.Id) : null;
             Cardio = cardio is null ? null : CardioCard(user.Id, cardio);
             // Logged silently at half: the streak card shows the streak without today's log until the workout ends

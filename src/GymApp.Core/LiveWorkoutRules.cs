@@ -12,6 +12,12 @@ public record LiveExercise(int ExerciseId, int WarmupSets, int WorkingSets, IRea
 
     public int LoggedWarmups => TodaySets.Count(s => s.Kind == SetKind.Warmup);
     public int LoggedWorking => TodaySets.Count(s => s.Kind == SetKind.Working);
+
+    /// <inheritdoc cref="LiveWorkoutRules.DropsAfterLastWorking"/>
+    public int? DropsAfterLastWorking => LiveWorkoutRules.DropsAfterLastWorking(TodaySets);
+
+    /// <inheritdoc cref="LiveWorkoutRules.CanAddDrop"/>
+    public bool CanAddDrop => LiveWorkoutRules.CanAddDrop(TodaySets);
 }
 
 /// <summary>The set to log next on the card: its kind and its 1-based number within that kind.</summary>
@@ -24,6 +30,31 @@ public enum LiveOutcome { NotCounted, Half, Full }
 /// <summary>Phase 18's live workout: which exercise and set the card shows, and when a session stops by itself.</summary>
 public static class LiveWorkoutRules
 {
+    /// <summary>Drops after one working set (0.28.0).</summary>
+    public const int MaxDropsPerSet = 3;
+
+    /// <summary>The drops logged after the day's last working set (0.28.0), when nothing else came after them: the
+    /// chain a new drop would add to. Null when the day's last set isn't a working set or a drop.</summary>
+    public static int? DropsAfterLastWorking(IEnumerable<SetEntry> todaySets)
+    {
+        var rest = todaySets.Where(s => s.Kind != SetKind.Warmup).OrderBy(s => s.SetNumber).ToList();
+        var drops = 0;
+        for (var i = rest.Count - 1; i >= 0 && rest[i].Kind == SetKind.Drop; i--) drops++;
+        return drops == rest.Count ? null : drops;
+    }
+
+    /// <summary>A drop can follow the day's last working set (or its drops), up to <see cref="MaxDropsPerSet"/>.</summary>
+    public static bool CanAddDrop(IEnumerable<SetEntry> todaySets) => DropsAfterLastWorking(todaySets) is < MaxDropsPerSet;
+
+    /// <summary>A drop's suggested weight: about 20% lighter than the set before it, to the nearest 2.5 kg, always lighter
+    /// than that set and never below 0.</summary>
+    public static double DropWeight(double previousKg)
+    {
+        if (previousKg <= 0) return 0;
+        var w = Math.Round(previousKg * 0.8 / 2.5, MidpointRounding.AwayFromZero) * 2.5;
+        return w < previousKg ? w : Math.Max(0, previousKg - 2.5);
+    }
+
     /// <summary>A session stops this long after it started.</summary>
     public static readonly TimeSpan MaxLength = TimeSpan.FromHours(4);
 

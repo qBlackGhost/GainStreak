@@ -21,7 +21,8 @@ public partial class LiveWorkoutCardView : UserControl
         if (ReferenceEquals(e.Source, WeightBox)) { RepsBox.Focus(NavigationMethod.Tab); e.Handled = true; }
         else if (ReferenceEquals(e.Source, RepsBox))
         {
-            if (card.IsEditing ? card.CanSave : card.CanNext)
+            if (card.IsDropping) { if (card.CanLogDrop) card.LogDropCommand.Execute(null); }
+            else if (card.IsEditing ? card.CanSave : card.CanNext)
                 (card.IsEditing ? card.SaveEditCommand : card.NextCommand).Execute(null);
             e.Handled = true;
         }

@@ -125,15 +125,22 @@ A drop set is a lighter set done right after a working set on the same exercise,
   workout history.
 - **Counting rules (confirmed):** drops count toward volume and points like a working set, but **never toward PRs**
   (`PrCalculator` ignores `SetKind.Drop` for best-set and 1RM). Warmups keep their existing rules.
-- **Design: open.** Three options were drafted:
-  - **A.** A "+ Drop" button after a logged working set; the drop row sits under its set, weight prefilled about 20%
-    lower, same reps.
-  - **B.** Drop as a third type next to Warmup and Working in the set-type pill.
-  - **C.** Chained drop mode: after a drop, offer "Another drop" and "Finish drop set".
-  The developer's lean was A with C's chaining. Replace this block with the chosen design.
+- **Built in 0.28.0, design A + C** (mockup `docs/mockups/PHASE_28_drop_sets.html`):
+  - After a working set is logged with Next, a lime link **＋ Drop after set N** shows under the chips until the next
+    set is logged or the card is moved by hand. When that set filled the exercise and the card moved on, the next card
+    shows **＋ Drop after <exercise> set N** at its top; it picks that exercise again (the service keeps the card on it
+    for drops) and **Done** goes back to the plan.
+  - Drop mode: a "↓ —×—" chip after the chain, the weight prefilled `LiveWorkoutRules.DropWeight` (about 20% lighter,
+    nearest 2.5 kg) with the previous set's reps as the hint, **Cancel** / **Log drop**, then **Done** / **Log drop**.
+    At most `LiveWorkoutRules.MaxDropsPerSet` (3) per working set.
+  - Stored as `SetKind.Drop` in the day's set order: a drop belongs to the working set before it. `SetService` refuses
+    a drop that doesn't follow a working set or a drop, or a fourth in a row. No delete on the live card (as for other
+    sets); the exercise page can remove one.
+  - Counting: lifetime volume and reps badges (Heavy Lifter, Rep Machine) include drops; PRs, the weight badges,
+    "Top set" and the exercise being filled don't. Points don't count sets at all, so nothing changes there.
 - Tests: `PrCalculator` ignores drops; points and volume include them; a live workout with a drop set survives the
   app being killed and reopened (the `LiveWorkout` rule).
-- **Migration:** none expected (enum value only). Say so in the changelog if that holds.
+- **Migration:** none (enum value only, confirmed: the column is an int and the compiled model is unchanged).
 
 ### 2b. Per hand (unilateral exercises)
 

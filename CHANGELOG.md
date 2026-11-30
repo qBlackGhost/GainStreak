@@ -19,6 +19,13 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
   - A backup goes back into the account it came from, or into an account with no workouts yet. It's refused while a workout is running, and a backup from a newer GainStreak asks you to update first.
   - Your streak, points and badges come back with it, and Friends see them once the app syncs.
   - The Settings row shows when you last backed up. The phone's own iCloud or Google backup may already cover the phone itself; this file is yours to move and keep.
+- **Drop sets in the live workout (phones):** right after you log a working set, **＋ Drop after set 2** appears under the sets. Tap it to log a lighter set straight after, with no rest.
+  - The weight starts about 20% lighter (to the nearest 2.5 kg) and the reps hint is the set before it. **Log drop** saves it and offers the next drop, lighter again; **Done** goes back to your next set. Up to 3 drops after a set.
+  - After the last set of an exercise the card moves on as usual, and the next card offers **＋ Drop after Chest press set 3**, which takes you back for the drop.
+  - Drops show as **↓ 65×10** next to their set, and as **↓ Drop** in **Last time** and on the exercise's page. Tap one to change it, like any set.
+  - **How they count:** like a working set for your lifetime volume and reps (Heavy Lifter, Rep Machine), but never for a PR, never as one of the exercise's planned sets, and not for the heaviest-weight badges.
+  - Editing the day's sets on the exercise's page or in the check-in keeps a drop a drop, and removing a set removes its drops too.
+- **The live workout card keeps what you're typing** when the workout refreshes in the background (for example right after a set is saved on Android), instead of starting the set over.
 - **Timișoara's gym list is corrected:** the map and the gym picker now show the gyms OpenStreetMap was missing, with the right names, checked one by one against the chains' own sites. This needs no app update. A phone loads a city's gyms again every 30 days, so to see the changes now, tap the refresh button (↻) in the gym picker.
   - **Added:** Gym One 2, World Class Shopping City, BeFit Hanover, BeFit Modern, Iguana Modern, Stay Fit Central, Stay Fit Nord, Stay Fit Giroc and 27Fit. A workout at one of them now counts as at a gym.
   - **Renamed:** the World Class at VOX Technology Park is now **BeFit VOX**, and Smartfit Studio 2 is **World Class Buziașului**. Past workouts there keep their gym.
@@ -30,7 +37,7 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
 - **A short wait between feedback messages, and between reports:** after you send feedback, or report someone, the next one can go 10 minutes later. Feedback and the report popup say when ("You can send again at 14:35."), with Send greyed out until then; blocking still works at once. The wait is the same for everyone and is checked by the server, so it keeps protecting the developer's inbox from spam. Older versions of the app see "Too many tries" instead.
 - **Friends and Inbox refresh when you come back to the app**, so a friend's new name (or a new request) shows without leaving the screen.
 - The desktop doesn't get Change username or Backup and restore (it stays as it is for the presentation).
-- **Migration:** the server's database (`UsernameChange`: when you last renamed, and a short history of your previous usernames for moderation; `GymOverrides`: the reviewed gym corrections, filled from `GymOverrides.json` by the `gym-overrides` command). The app's database: none.
+- **Migration:** the server's database (`UsernameChange`: when you last renamed, and a short history of your previous usernames for moderation; `GymOverrides`: the reviewed gym corrections, filled from `GymOverrides.json` by the `gym-overrides` command). The app's database: none (a drop is a new kind of set in the existing column).
 
 ## 0.27.2
 

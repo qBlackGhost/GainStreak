@@ -73,6 +73,7 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
             return new(false, $"At most {MaxSetsPerExercisePerDay} sets per exercise per day.");
         foreach (var s in sets)
             if (ValidateSet(s.Reps, s.WeightKg) is ({ } error, _)) return new(false, error);
+        if (DropError(sets) is { } dropError) return new(false, dropError);
 
         var date = today ?? Today();
         await using var db = await dbFactory.CreateDbContextAsync();
@@ -106,6 +107,20 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
             try { await workouts.RefreshCompletionAsync(userId, date); }
             catch (Exception) { }
         return new(true);
+    }
+
+    /// <summary>A drop (0.28.0) must come right after a working set or another drop, at most
+    /// <see cref="LiveWorkoutRules.MaxDropsPerSet"/> in a row.</summary>
+    internal static string? DropError(IReadOnlyList<SetInput> sets)
+    {
+        var drops = 0;
+        for (var i = 0; i < sets.Count; i++)
+        {
+            if (sets[i].Kind != SetKind.Drop) { drops = 0; continue; }
+            if (i == 0 || sets[i - 1].Kind == SetKind.Warmup) return "A drop set must follow a working set.";
+            if (++drops > LiveWorkoutRules.MaxDropsPerSet) return $"At most {LiveWorkoutRules.MaxDropsPerSet} drops after a set.";
+        }
+        return null;
     }
 
     /// <summary>All sets and PR adjustments for one exercise, for the PR display, the history list and the prompt.</summary>

@@ -31,10 +31,10 @@ public static class BadgeEvaluator
 
             // Strength
             Counted("pr-breaker", c.PrDates),
-            Running("heavy-lifter", Cumulative(c.Working.Select(s => (s.Date, s.Reps * s.WeightKg)))),
+            Running("heavy-lifter", Cumulative(c.Volume.Select(s => (s.Date, s.Reps * s.WeightKg)))),
             Counted("century", c.WorkoutDates),
             Running("bodyweight-club", BodyweightMultiples(c)),
-            Running("rep-machine", Cumulative(c.Working.Select(s => (s.Date, (double)s.Reps)))),
+            Running("rep-machine", Cumulative(c.Volume.Select(s => (s.Date, (double)s.Reps)))),
             Counted("exercise-explorer", c.Working.GroupBy(s => s.ExerciseId).Select(g => g.Min(s => s.Date))),
             Counted("pr-week", c.PrDates.GroupBy(PointsCalculator.MondayOf).Where(g => g.Count() >= 3)
                 .Select(g => g.OrderBy(d => d).ElementAt(2))),
@@ -304,6 +304,9 @@ public static class BadgeEvaluator
             workedOn = WorkoutDates.ToHashSet();
             Working = inputs.Sets.Where(s => s.Kind == SetKind.Working && s.Date <= today)
                 .OrderBy(s => s.Date).ThenBy(s => s.SetNumber).ToList();
+            // Drops (0.28.0) count for volume and reps, never for PRs or the heaviest-weight badges
+            Volume = inputs.Sets.Where(s => s.Kind is SetKind.Working or SetKind.Drop && s.Date <= today)
+                .OrderBy(s => s.Date).ThenBy(s => s.SetNumber).ToList();
             StrengthDays = Working.Select(s => s.Date).ToHashSet();
             Live = inputs.LiveWorkouts.Where(l => l.Date <= today).OrderBy(l => l.StartedLocal).ToList();
             Cardio = inputs.Cardio.Where(s => s.Date <= today).OrderBy(s => s.Date).ToList();
@@ -323,6 +326,7 @@ public static class BadgeEvaluator
         public List<BadgeWorkout> Workouts { get; }
         public List<DateOnly> WorkoutDates { get; }
         public List<BadgeSet> Working { get; }
+        public List<BadgeSet> Volume { get; }
         public HashSet<DateOnly> StrengthDays { get; }
         public List<BadgeLiveWorkout> Live { get; }
         public List<BadgeCardio> Cardio { get; }

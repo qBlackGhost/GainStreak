@@ -142,6 +142,25 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     [ObservableProperty] public partial bool ShowChipHint { get; set; }
     [ObservableProperty] public partial bool CanSkip { get; set; }
 
+    // ===== Drop sets (0.28.0): "＋ Drop after set 2", then Log drop as often as wanted (up to 3), then Done =====
+
+    /// <summary>The card is logging drops after the exercise's last working set.</summary>
+    [ObservableProperty] public partial bool IsDropping { get; set; }
+    /// <summary>"Cancel" before the first drop of the chain, "Done" after it.</summary>
+    [ObservableProperty] public partial string DropBackLabel { get; set; } = "Cancel";
+    [ObservableProperty] public partial bool CanLogDrop { get; set; }
+    /// <summary>"＋ Drop after set 2" under the chips, or "＋ Drop after Chest press set 3" at the top of the card once
+    /// the last set moved it on to the next exercise.</summary>
+    [ObservableProperty] public partial string DropLinkText { get; set; } = "";
+    [ObservableProperty] public partial bool ShowDropLinkUnderChips { get; set; }
+    [ObservableProperty] public partial bool ShowDropLinkTop { get; set; }
+    /// <summary>Next, when no set is being changed and no drop is being logged.</summary>
+    [ObservableProperty] public partial bool ShowNext { get; set; } = true;
+
+    /// <summary>The exercise whose working set (or drop) was just logged with Next: a drop can follow it until another
+    /// set is logged or the card is moved by hand.</summary>
+    private int? _dropOffer;
+
     /// <summary>The exercise on the card has all its sets: "Every set is logged" and "Next: Leg press".</summary>
     [ObservableProperty] public partial bool IsCurrentFilled { get; set; }
     [ObservableProperty] public partial bool ShowFocusDone { get; set; }
@@ -241,6 +260,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     {
         if (IsFinishOpen || IsEndOpen) { CloseSheet(); return true; }
         if (IsEditing) { CancelEdit(); return true; }
+        if (IsDropping) { _ = EndDropAsync(); return true; }
         return false;
     }
 
@@ -265,6 +285,11 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         var current = Current;
         var info = CurrentInfo;
 
+        // Drops only while the exercise's last set is a working set or a drop, and not while a set is being changed
+        if (IsDropping && (current is null || EditingIndex is not null || !LiveWorkoutRules.CanAddDrop(current.TodaySets)))
+            IsDropping = false;
+        var dropping = IsDropping;
+
         HasCurrent = current is not null;
         AllDone = current is null;
         IsCurrentFilled = current is { IsFilled: true };
@@ -278,7 +303,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             ExerciseName = info.Name;
             var top = info.LastSession.Where(s => s.Kind == SetKind.Working)
                 .OrderByDescending(s => s.WeightKg).ThenByDescending(s => s.Reps).FirstOrDefault();
-            LastTimeText = top is null ? null : $"{Kg(top.WeightKg)} kg × {top.Reps}";
+            LastTimeText = top is null || dropping ? null : $"{Kg(top.WeightKg)} kg × {top.Reps}";
             BuildChips(current, info);
         }
         else
@@ -289,19 +314,30 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         }
 
         var next = current is null ? null : LiveWorkoutRules.NextSet(current);
+        var dropsSoFar = current?.DropsAfterLastWorking ?? 0;
         SetLabel = EditingIndex is { } e && info is not null ? $"Changing {SetName(info, e, lower: true)}"
             : current is null ? ""
+            : dropping ? dropsSoFar == 0 ? $"Drop after set {current.LoggedWorking}" : $"Drop {dropsSoFar + 1} after set {current.LoggedWorking}"
             : next is null ? "All sets logged"
             : next.Kind == SetKind.Warmup
                 ? current.WarmupSets > 1 ? $"Warm-up {next.Number} of {current.WarmupSets}" : "Warm-up"
                 : $"Set {next.Number} of {current.PlannedWorking}";
 
-        ShowInputs = current is not null && (next is not null || EditingIndex is not null);
-        ShowChipHint = next is not null && EditingIndex is null && current!.TodaySets.Count > 0;
-        CanSkip = next is not null && EditingIndex is null && order.Count(x => !x.IsFilled) > 1;
+        ShowInputs = current is not null && (next is not null || EditingIndex is not null || dropping);
+        ShowChipHint = next is not null && EditingIndex is null && !dropping && current!.TodaySets.Count > 0;
+        CanSkip = next is not null && EditingIndex is null && !dropping && order.Count(x => !x.IsFilled) > 1;
         IsEditing = EditingIndex is not null;
         NotEditing = !IsEditing;
-        ShowFocusDone = IsCurrentFilled && !IsEditing;
+        ShowNext = NotEditing && !dropping;
+        ShowFocusDone = IsCurrentFilled && !IsEditing && !dropping;
+        DropBackLabel = dropsSoFar == 0 ? "Cancel" : "Done";
+        var offered = _dropOffer is { } offerId ? plan.FirstOrDefault(x => x.ExerciseId == offerId) : null;
+        var canOffer = offered is not null && !dropping && EditingIndex is null && offered.CanAddDrop;
+        ShowDropLinkUnderChips = canOffer && offered!.ExerciseId == current?.ExerciseId;
+        ShowDropLinkTop = canOffer && !ShowDropLinkUnderChips;
+        DropLinkText = !canOffer ? ""
+            : ShowDropLinkUnderChips ? $"＋ Drop after set {offered!.LoggedWorking}"
+            : $"＋ Drop after {NameOf(offered!.ExerciseId)} set {offered.LoggedWorking}";
         SyncBar(info);
         IsBarLocked = current is { TodaySets.Count: > 0 };
         LockedModeText = !IsPerSide ? "Total weight"
@@ -336,44 +372,60 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
 
     private string NameOf(int exerciseId) => Info.Exercises.FirstOrDefault(e => e.ExerciseId == exerciseId)?.Name ?? "Exercise";
 
-    /// <summary>The chips: today's sets in the card's order (warm-ups first), then the planned ones still to do.</summary>
+    /// <summary>The chips: today's sets in the card's order (warm-ups first, each drop after its working set), then the
+    /// drop being logged, then the planned working sets still to do.</summary>
     private void BuildChips(LiveExercise current, CheckInExerciseInfo info)
     {
         var logged = LiveWorkoutService.Ordered(current.TodaySets);
         var warmups = logged.Count(s => s.Kind == SetKind.Warmup);
-        var working = logged.Count - warmups;
         var next = LiveWorkoutRules.NextSet(current);
+        // Number: a warm-up's or working set's own number; a drop's is the working set it follows
         var slots = new List<(SetKind Kind, int Number, SetEntry? Set, int? Index)>();
         for (var i = 0; i < Math.Max(current.WarmupSets, warmups); i++)
             slots.Add((SetKind.Warmup, i + 1, i < warmups ? logged[i] : null, i < warmups ? i : null));
-        for (var i = 0; i < Math.Max(current.PlannedWorking, working); i++)
-            slots.Add((SetKind.Working, i + 1, i < working ? logged[warmups + i] : null, i < working ? warmups + i : null));
+        var working = 0;
+        for (var i = warmups; i < logged.Count; i++)
+        {
+            if (logged[i].Kind == SetKind.Working) working++;
+            slots.Add((logged[i].Kind, working, logged[i], i));
+        }
+        if (IsDropping) slots.Add((SetKind.Drop, working, null, null));
+        for (var n = working + 1; n <= current.PlannedWorking; n++)
+            slots.Add((SetKind.Working, n, null, null));
 
         foreach (var (kind, number, set, index) in slots)
         {
-            var tag = kind == SetKind.Warmup ? "W" : number.ToString(CultureInfo.InvariantCulture);
-            var isNow = set is null && next is { } n && n.Kind == kind && n.Number == number;
+            var isNow = set is null && (kind == SetKind.Drop
+                ? IsDropping
+                : !IsDropping && next is { } n && n.Kind == kind && n.Number == number);
             var editing = index is not null && index == EditingIndex;
             var name = SetName(info, kind, number);
             Action? tap = set is not null && index is { } at ? () => StartEdit(at, set)
                 : isNow ? CancelEdit
                 : null;
-            Chips.Add(new LiveSetChipViewModel(
-                set is null ? $"{tag}: —×—" : $"{tag}: {Kg(set.WeightKg)}×{set.Reps}",
-                set is not null, isNow, editing, EditingIndex is not null && !editing,
+            var text = kind == SetKind.Drop
+                ? set is null ? "↓ —×—" : $"↓ {Kg(set.WeightKg)}×{set.Reps}"
+                : $"{(kind == SetKind.Warmup ? "W" : number.ToString(CultureInfo.InvariantCulture))}: "
+                  + (set is null ? "—×—" : $"{Kg(set.WeightKg)}×{set.Reps}");
+            Chips.Add(new LiveSetChipViewModel(text, set is not null, isNow, editing, EditingIndex is not null && !editing,
                 set is null ? name : $"Change {name.ToLowerInvariant()}, {Kg(set.WeightKg)} kilos × {set.Reps}", tap));
         }
     }
 
-    private static string SetName(CheckInExerciseInfo info, SetKind kind, int number) =>
-        kind == SetKind.Warmup ? (info.WarmupSets > 1 ? $"Warm-up {number}" : "Warm-up") : $"Set {number}";
+    private static string SetName(CheckInExerciseInfo info, SetKind kind, int number) => kind switch
+    {
+        SetKind.Warmup => info.WarmupSets > 1 ? $"Warm-up {number}" : "Warm-up",
+        SetKind.Drop => $"Drop after set {number}",
+        _ => $"Set {number}",
+    };
 
     private string SetName(CheckInExerciseInfo info, int index, bool lower)
     {
         var sets = LiveWorkoutService.Ordered(info.TodaySets);
         if (index >= sets.Count) return "set";
         var set = sets[index];
-        var number = sets.Take(index + 1).Count(s => s.Kind == set.Kind);
+        // A drop is named after the working set it follows
+        var number = sets.Take(index + 1).Count(s => s.Kind == (set.Kind == SetKind.Drop ? SetKind.Working : set.Kind));
         var name = SetName(info, set.Kind, number);
         return lower ? name.ToLowerInvariant() : name;
     }
@@ -384,6 +436,14 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     {
         Error = null;
         if (EditingIndex is not null) return;
+        if (IsDropping && current is not null && LiveWorkoutService.Ordered(current.TodaySets).LastOrDefault() is { } previous)
+        {
+            // About 20% lighter than the set before, same reps as the hint
+            WeightText = ShowWeight(LiveWorkoutRules.DropWeight(previous.WeightKg));
+            RepsText = "";
+            RepsPlaceholder = previous.Reps.ToString(CultureInfo.InvariantCulture);
+            return;
+        }
         if (current is null || info is null || next is null)
         {
             WeightText = "";
@@ -513,12 +573,15 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         EditChanged = IsEditing && _editOriginal is { } o && (!TryReadTotal(WeightText, out var kg)
             || Math.Abs(kg - o.WeightKg) > 0.001 || RepsText.Trim() != o.Reps.ToString(CultureInfo.InvariantCulture));
         EditUnchanged = IsEditing && !EditChanged;
-        CanNext = IsValid && !IsSaving && ShowInputs && !IsEditing;
+        CanNext = IsValid && !IsSaving && ShowInputs && !IsEditing && !IsDropping;
+        CanLogDrop = IsValid && !IsSaving && IsDropping;
         CanSave = IsValid && !IsSaving && IsEditing;
     }
 
     private void StartEdit(int index, SetEntry set)
     {
+        IsDropping = false;
+        _dropOffer = null;
         EditingIndex = index;
         _editOriginal = set;
         Render(keepFields: true);
@@ -563,6 +626,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             if (!r.Success || r.Workout is null) { Error = r.Error ?? "Could not save the set."; return; }
             EditingIndex = null;
             _editOriginal = null;
+            // A working set just logged can get drops after it
+            _dropOffer = replaceIndex is null && k == SetKind.Working ? current.ExerciseId : null;
             Apply(r.Workout);
             if (!Info.IsVerified) _ = CheckLocationAsync();
         }
@@ -583,7 +648,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         if (Current is not { } current) return;
         try
         {
-            if (await _service.SkipAsync(_userId, current.ExerciseId) is { } info) { EditingIndex = null; Apply(info); }
+            if (await _service.SkipAsync(_userId, current.ExerciseId) is { } info) { EditingIndex = null; _dropOffer = null; Apply(info); }
         }
         catch (Exception) { Error = "Could not skip the exercise."; }
     }
@@ -592,7 +657,14 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     {
         try
         {
-            if (await _service.PickAsync(_userId, exerciseId) is { } info) { EditingIndex = null; _editOriginal = null; Apply(info); }
+            if (await _service.PickAsync(_userId, exerciseId) is { } info)
+            {
+                EditingIndex = null;
+                _editOriginal = null;
+                IsDropping = false;
+                _dropOffer = null;
+                Apply(info);
+            }
         }
         catch (Exception) { Error = "Could not open that exercise."; }
     }
@@ -603,9 +675,88 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     {
         try
         {
-            if (await _service.PickAsync(_userId, null) is { } info) { EditingIndex = null; Apply(info); }
+            if (await _service.PickAsync(_userId, null) is { } info) { EditingIndex = null; IsDropping = false; _dropOffer = null; Apply(info); }
         }
         catch (Exception) { Error = "Could not go on to the next exercise."; }
+    }
+
+    // ===== Drop sets =====
+
+    /// <summary>"＋ Drop after set 2": the card logs drops after that exercise's last working set, going back to it
+    /// first when the last set already moved the card on.</summary>
+    [RelayCommand]
+    private async Task StartDropAsync()
+    {
+        if (_dropOffer is not { } id) return;
+        Error = null;
+        if (Current?.ExerciseId == id)
+        {
+            IsDropping = true;
+            Render();
+            Validate();
+            return;
+        }
+        try
+        {
+            if (await _service.PickAsync(_userId, id) is not { } info) return;
+            EditingIndex = null;
+            _editOriginal = null;
+            IsDropping = true;
+            Apply(info);
+            Validate();
+        }
+        catch (Exception) { Error = "Could not open that exercise."; }
+    }
+
+    /// <summary>Home's refresh of the same session (the watcher): new numbers, keeping what's typed and the drop
+    /// state. Ignored while a set is saving, whose own result follows.</summary>
+    public void Refresh(LiveWorkoutInfo info)
+    {
+        if (IsSaving || info.Id != Info.Id) return;
+        Apply(info, keepFields: true);
+    }
+
+    /// <summary>Log drop: saves it and stays on drops (the next one lighter again) until Done or the third.</summary>
+    [RelayCommand]
+    private async Task LogDropAsync()
+    {
+        if (!IsDropping || Current is not { } current) return;
+        if (Input(SetKind.Drop) is not { } set)
+        {
+            Error = "Enter the weight (0 for bodyweight) and the reps.";
+            return;
+        }
+
+        IsSaving = true;
+        Validate();
+        try
+        {
+            var r = await _service.SaveSetAsync(_userId, current.ExerciseId, set);
+            if (!r.Success || r.Workout is null) { Error = r.Error ?? "Could not save the drop."; return; }
+            _dropOffer = current.ExerciseId;
+            Apply(r.Workout);
+            if (!IsDropping) await EndDropAsync();   // the third drop: Render already ended the chain
+        }
+        catch (Exception)
+        {
+            Error = "Could not save the drop.";
+        }
+        finally
+        {
+            IsSaving = false;
+            Validate();
+        }
+    }
+
+    /// <summary>Cancel or Done: back to the set to do now, or on to the next exercise when this one has all its sets.</summary>
+    [RelayCommand]
+    private async Task EndDropAsync()
+    {
+        IsDropping = false;
+        _dropOffer = null;
+        Error = null;
+        if (Current is { IsFilled: true } && Info.CurrentExerciseId is not null) await BackToPlanAsync();
+        else Render();
     }
 
     // ===== Finish and End =====

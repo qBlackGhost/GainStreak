@@ -213,6 +213,10 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
         }
         else if (set.Kind == SetKind.Warmup)
             ordered.Insert(ordered.Count(s => s.Kind == SetKind.Warmup), set);
+        else if (set.Kind == SetKind.Drop && !LiveWorkoutRules.CanAddDrop(exercise.TodaySets))
+            return new LiveSaveResult(false, LiveWorkoutRules.DropsAfterLastWorking(exercise.TodaySets) is null
+                ? "A drop set follows a working set."
+                : $"At most {LiveWorkoutRules.MaxDropsPerSet} drops after a set.");
         else
             ordered.Add(set);
 
@@ -222,7 +226,8 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
         var after = await GetOpenAsync(userId);
         if (after is null) return new LiveSaveResult(false, "This workout has ended.");
         var filledNow = after.Plan.First(e => e.ExerciseId == exerciseId).IsFilled;
-        await UpdateAsync(userId, l => { if (replaceIndex is null && filledNow) l.CurrentExerciseId = null; });
+        // A drop never moves the card on: it stays on the exercise until "Done"
+        await UpdateAsync(userId, l => { if (replaceIndex is null && filledNow && set.Kind != SetKind.Drop) l.CurrentExerciseId = null; });
 
         if (!after.Logged && after.Status.CanLog)
         {
@@ -290,11 +295,12 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
         return new LiveEndResult(true, null, outcome, live.Status.Filled, live.Status.Total, 0, 0, null);
     }
 
-    /// <summary>Warm-ups first, then working sets, each in the order logged: the card's chips.</summary>
+    /// <summary>Warm-ups first, then working sets with their drops after them, each in the order logged: the card's
+    /// chips.</summary>
     public static IReadOnlyList<SetEntry> Ordered(IEnumerable<SetEntry> sets)
     {
         var list = sets.OrderBy(s => s.SetNumber).ToList();
-        return list.Where(s => s.Kind == SetKind.Warmup).Concat(list.Where(s => s.Kind == SetKind.Working)).ToList();
+        return list.Where(s => s.Kind == SetKind.Warmup).Concat(list.Where(s => s.Kind != SetKind.Warmup)).ToList();
     }
 
     private async Task UpdateAsync(int userId, Action<LiveWorkout> change)

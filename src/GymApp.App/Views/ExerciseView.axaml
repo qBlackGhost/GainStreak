@@ -420,7 +420,10 @@
                                                 <v:PhoneGrid ColumnDefinitions="32,190,*,*,40" ColumnSpacing="10" PhoneColumns="14,124,*,*,44" PhoneColumnSpacing="8">
                                                     <TextBlock Text="{Binding Number}" Classes="mono soft" FontSize="14" FontWeight="Bold"
                                                                VerticalAlignment="Center"/>
-                                                    <Border Grid.Column="1" Padding="3" CornerRadius="10" Background="{DynamicResource Fill}">
+                                                    <TextBlock Grid.Column="1" Text="↓ Drop" FontSize="14" FontWeight="SemiBold" Classes="soft"
+                                                               Margin="10,0,0,0" VerticalAlignment="Center" IsVisible="{Binding IsDrop}"/>
+                                                    <Border Grid.Column="1" Padding="3" CornerRadius="10" Background="{DynamicResource Fill}"
+                                                            IsVisible="{Binding ShowKindPill}">
                                                         <v:SegmentedPill SelectedIndex="{Binding KindIndex}" PillInset="0" PillCornerRadius="8">
                                                             <Button Classes="seg" Classes.on="{Binding IsWarmup}" MinHeight="36" Padding="0"
                                                                     CornerRadius="8" Content="Warm-up" Command="{Binding SetWarmupCommand}"/>

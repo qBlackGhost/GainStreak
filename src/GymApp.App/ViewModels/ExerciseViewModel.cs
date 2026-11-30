@@ -21,6 +21,7 @@ public partial class SetRowViewModel : ObservableObject
         _owner = owner;
         Number = number;
         IsWarmup = kind == SetKind.Warmup;
+        IsDrop = kind == SetKind.Drop;
         WeightText = weightText;
         RepsText = repsText;
     }
@@ -33,7 +34,13 @@ public partial class SetRowViewModel : ObservableObject
 
     /// <summary>For the Warm-up / Working pill: 0 = warm-up, 1 = working.</summary>
     public int KindIndex => IsWarmup ? 0 : 1;
-    public bool IsWorking => !IsWarmup;
+    public bool IsWorking => !IsWarmup && !IsDrop;
+
+    /// <summary>A drop set (0.28.0, logged in the live workout): it keeps its kind, so its row shows "↓ Drop" instead of
+    /// the Warm-up / Working pill.</summary>
+    public bool IsDrop { get; }
+    public bool ShowKindPill => !IsDrop;
+    public SetKind Kind => IsDrop ? SetKind.Drop : IsWarmup ? SetKind.Warmup : SetKind.Working;
 
     // Last session's matching set (same kind, same order), shown as placeholders
     [ObservableProperty] public partial string WeightPlaceholder { get; set; } = "kg";
@@ -52,14 +59,14 @@ public partial class SetRowViewModel : ObservableObject
     [ObservableProperty] public partial string TotalDetail { get; set; } = "";
     public bool HasTotalHint => TotalHint.Length > 0;
 
-    public string KindLabel => IsWarmup ? "Warm-up" : "Working";
+    public string KindLabel => IsDrop ? "Drop" : IsWarmup ? "Warm-up" : "Working";
 
     partial void OnIsWarmupChanged(bool value) => _owner.RowChanged();
     partial void OnWeightTextChanged(string value) => _owner.RowChanged();
     partial void OnRepsTextChanged(string value) => _owner.RowChanged();
 
     public DraftSet ToDraft() => new(
-        IsWarmup ? SetKind.Warmup : SetKind.Working,
+        Kind,
         _owner.TryReadTotal(WeightText, out var kg) ? kg : (double?)null,
         NumberParsing.TryParseReps(RepsText, out var reps) ? reps : (int?)null);
 
@@ -248,8 +255,8 @@ public partial class ExerciseViewModel : ViewModelBase
         HasLast = _last.Count > 0;
         LastDateText = HasLast ? _last[0].Date.ToString("ddd d MMM", CultureInfo.InvariantCulture) : "";
         LastSets = _last.Select((x, i) => new LastSetRow((i + 1).ToString(CultureInfo.InvariantCulture),
-            x.Kind == SetKind.Warmup ? "Warm-up" : "Working",
-            $"{NumberParsing.FormatKg(x.WeightKg)} kg × {x.Reps}", x.Kind == SetKind.Warmup)).ToList();
+            x.Kind switch { SetKind.Warmup => "Warm-up", SetKind.Drop => "↓ Drop", _ => "Working" },
+            $"{NumberParsing.FormatKg(x.WeightKg)} kg × {x.Reps}", x.Kind != SetKind.Working)).ToList();
     }
 
     /// <summary>Each row's placeholders are the last session's set of the same kind and position.</summary>
@@ -260,6 +267,7 @@ public partial class ExerciseViewModel : ViewModelBase
         var lastWork = _last.Where(x => x.Kind == SetKind.Working).ToList();
         foreach (var r in Rows)
         {
+            if (r.IsDrop) { r.WeightPlaceholder = "kg"; r.RepsPlaceholder = "reps"; continue; }
             var match = r.IsWarmup ? lastWarm.ElementAtOrDefault(warm++) : lastWork.ElementAtOrDefault(work++);
             r.WeightPlaceholder = match is null ? "kg" : ShowWeight(match.WeightKg);
             r.RepsPlaceholder = match is null ? "reps" : match.Reps.ToString(CultureInfo.InvariantCulture);
@@ -312,7 +320,7 @@ public partial class ExerciseViewModel : ViewModelBase
     private void CountRows()
     {
         WarmupSets = Rows.Count(r => r.IsWarmup);
-        WorkingSets = Rows.Count - WarmupSets;
+        WorkingSets = Rows.Count(r => r.IsWorking);   // drops aren't planned sets
     }
 
     /// <summary>After you add, remove or switch a row: update the counters and save them as the plan.</summary>
@@ -432,6 +440,10 @@ public partial class ExerciseViewModel : ViewModelBase
 
     internal void RemoveRow(SetRowViewModel row)
     {
+        // A working set takes its drops with it, so a drop never ends up after a warm-up
+        var at = Rows.IndexOf(row);
+        if (row.IsWorking)
+            while (at + 1 < Rows.Count && Rows[at + 1].IsDrop) Rows.RemoveAt(at + 1);
         Rows.Remove(row);
         for (var i = 0; i < Rows.Count; i++) Rows[i].Number = i + 1;
         Info = null;
@@ -444,7 +456,7 @@ public partial class ExerciseViewModel : ViewModelBase
     private void AddRow()
     {
         if (!HasRoomForARow()) return;
-        var last = Rows.LastOrDefault(r => !r.IsWarmup);
+        var last = Rows.LastOrDefault(r => r.IsWorking);
         InsertRow(Rows.Count, SetKind.Working, last?.WeightText ?? "", last?.RepsText ?? "");
     }
 
@@ -511,7 +523,7 @@ public partial class ExerciseViewModel : ViewModelBase
                 Info = null;
                 return;
             }
-            inputs.Add(new SetInput(row.IsWarmup ? SetKind.Warmup : SetKind.Working, reps, kg));
+            inputs.Add(new SetInput(row.Kind, reps, kg));
         }
 
         var before = _history.Pr.Current;
@@ -576,7 +588,7 @@ public partial class ExerciseViewModel : ViewModelBase
 
     private void RemoveLastOfKind(bool warmup)
     {
-        var ofKind = Rows.Where(r => r.IsWarmup == warmup).ToList();
+        var ofKind = Rows.Where(r => warmup ? r.IsWarmup : r.IsWorking).ToList();
         var row = ofKind.LastOrDefault(r => string.IsNullOrWhiteSpace(r.WeightText) && string.IsNullOrWhiteSpace(r.RepsText))
                   ?? ofKind.LastOrDefault();
         if (row is null) return;

@@ -133,6 +133,10 @@
 
     <StackPanel Spacing="14">
 
+        <!-- 0.28.0: the last set moved the card on; a drop can still follow it -->
+        <Button Classes="link" HorizontalAlignment="Left" MinHeight="40" FontSize="13" FontWeight="Bold"
+                Content="{Binding DropLinkText}" Command="{Binding StartDropCommand}" IsVisible="{Binding ShowDropLinkTop}"/>
+
         <!-- The exercise on the card -->
         <StackPanel Spacing="14" IsVisible="{Binding HasCurrent}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
@@ -142,6 +146,8 @@
                     <TextBlock FontSize="13" Classes="soft">
                         <Run Text="{Binding SetLabel}" FontWeight="Bold" Foreground="{DynamicResource Ink}"/>
                     </TextBlock>
+                    <TextBlock Text="Lighter, no rest. Counts for volume, not PRs." FontSize="13" Classes="soft"
+                               IsVisible="{Binding IsDropping}"/>
                     <TextBlock FontSize="13" Classes="soft"
                                IsVisible="{Binding LastTimeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                         <Run Text="Last time "/><Run Text="{Binding LastTimeText}" FontFamily="{StaticResource Mono}"/>
@@ -168,6 +174,9 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock Text="Tap a logged set to change it." FontSize="12" Classes="muted" IsVisible="{Binding ShowChipHint}"/>
+                <!-- 0.28.0: a drop after the working set just logged -->
+                <Button Classes="link" HorizontalAlignment="Left" MinHeight="40" FontSize="13" FontWeight="Bold"
+                        Content="{Binding DropLinkText}" Command="{Binding StartDropCommand}" IsVisible="{Binding ShowDropLinkUnderChips}"/>
             </StackPanel>
 
             <!-- A finished exercise opened from the list -->
@@ -241,8 +250,16 @@
                         Command="{Binding CancelEditCommand}" IsVisible="{Binding EditUnchanged}"
                         AutomationProperties.Name="Logged. Back to the current set"/>
 
+                <!-- Drops (0.28.0): Cancel before the first, Done after it -->
+                <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10" IsVisible="{Binding IsDropping}">
+                    <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="54" FontSize="15"
+                            Content="{Binding DropBackLabel}" Command="{Binding EndDropCommand}"/>
+                    <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="54" FontSize="16"
+                            Content="Log drop" Command="{Binding LogDropCommand}" IsEnabled="{Binding CanLogDrop}"/>
+                </Grid>
+
                 <!-- Finish moved to the bottom (0.27.1), so it isn't the easy tap beside Next -->
-                <Grid IsVisible="{Binding NotEditing}">
+                <Grid IsVisible="{Binding ShowNext}">
                     <Button Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="54" FontSize="16"
                             Command="{Binding NextCommand}" IsEnabled="{Binding CanNext}">
                         <StackPanel Orientation="Horizontal" Spacing="8">

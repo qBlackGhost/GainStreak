@@ -1,6 +1,9 @@
 namespace GymApp.Core;
 
-public enum SetKind { Warmup, Working }
+/// <summary>A set's kind. <see cref="Drop"/> (0.28.0) is a lighter set right after a working set (or another drop) with
+/// no rest: it counts for volume like a working set, never toward PRs or an exercise's planned sets. Stored as an int;
+/// a drop belongs to the working set before it in the day's order (<c>SetNumber</c>).</summary>
+public enum SetKind { Warmup, Working, Drop }
 
 public record SetEntry(DateOnly Date, int SetNumber, SetKind Kind, int Reps, double WeightKg);
 

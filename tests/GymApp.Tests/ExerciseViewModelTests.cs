@@ -115,4 +115,22 @@ public class ExerciseViewModelTests : IDisposable
         Assert.NotNull(vm.Error);
         Assert.Empty(await _sets.GetDayAsync(_alice, Deadlift));
     }
+
+    // 0.28.0: a drop logged in the live workout stays a drop when the day is saved here
+    [Fact] public async Task Drops_KeepTheirKind_AndGoWithTheirSet()
+    {
+        Assert.True((await _sets.SaveDayAsync(_alice, DumbbellBench,
+            [new(SetKind.Working, 8, 30), new(SetKind.Drop, 10, 24), new(SetKind.Working, 8, 30)])).Success);
+        var vm = await Open(DumbbellBench);
+        await Until(() => vm.Rows.Count == 3);
+        Assert.Equal([false, true, false], vm.Rows.Select(r => r.IsDrop));
+        Assert.Equal(2, vm.WorkingSets);   // drops aren't planned sets
+
+        vm.Rows[2].RepsText = "9";
+        await vm.SaveCommand.ExecuteAsync(null);
+        Assert.Equal([SetKind.Working, SetKind.Drop, SetKind.Working], (await _sets.GetDayAsync(_alice, DumbbellBench)).Select(s => s.Kind));
+
+        vm.Rows[0].RemoveCommand.Execute(null);   // set 1 takes its drop with it
+        Assert.Equal([SetKind.Working], vm.Rows.Select(r => r.Kind));
+    }
 }
