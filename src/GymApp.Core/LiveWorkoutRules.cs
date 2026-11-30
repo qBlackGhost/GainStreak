@@ -133,4 +133,18 @@ public static class LiveWorkoutRules
             .Select(p => int.TryParse(p, out var id) ? id : (int?)null).OfType<int>().Distinct().ToList();
 
     public static string FormatIds(IEnumerable<int> ids) => string.Join(",", ids.Distinct());
+
+    /// <summary>Quick swap (0.28.0): "5:9,7:12" as planned exercise → its replacement for the session.</summary>
+    public static IReadOnlyDictionary<int, int> ParseSwaps(string? text)
+    {
+        var swaps = new Dictionary<int, int>();
+        foreach (var pair in (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            if (pair.Split(':') is [var a, var b] && int.TryParse(a, out var planned) && int.TryParse(b, out var replacement)
+                && planned != replacement)
+                swaps[planned] = replacement;
+        return swaps;
+    }
+
+    public static string FormatSwaps(IReadOnlyDictionary<int, int> swaps) =>
+        string.Join(",", swaps.Where(p => p.Key != p.Value).Select(p => $"{p.Key}:{p.Value}"));
 }

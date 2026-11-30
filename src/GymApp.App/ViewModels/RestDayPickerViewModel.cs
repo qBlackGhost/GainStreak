@@ -21,6 +21,12 @@ public partial class RestDayPickItem(PickableExercise exercise, RestDayPickerVie
     public bool HasLast => Exercise.LastText is not null;
 
     [ObservableProperty] public partial bool IsSelected { get; set; }
+    /// <summary>Quick swap (0.28.0): exercises already in today's workout are shown dimmed and can't be picked.</summary>
+    public bool IsAvailable { get; init; } = true;
+    public string? UnavailableNote => IsAvailable ? null : "in today's workout";
+    /// <summary>The tick box, only when picking several; last time's set only when it can be picked.</summary>
+    public bool ShowBox => owner.IsMultiPick;
+    public bool ShowLast => HasLast && IsAvailable;
 
     [RelayCommand] private void Toggle() => owner.Toggle(this);
 }
@@ -57,10 +63,25 @@ public partial class RestDayPickerViewModel : ObservableObject
     private readonly Action _cancel;
 
     public RestDayPickerViewModel(IReadOnlyList<PickableExercise> choices, Func<IReadOnlyList<int>, Task> start, Action cancel)
+        : this(choices, start, cancel, null, null, new HashSet<int>()) { }
+
+    /// <summary>Quick swap (0.28.0, backlog 2d): one pick at a time. It opens on the swapped exercise's muscle group,
+    /// exercises already in the workout are dimmed, and tapping one calls <paramref name="pick"/> straight away.</summary>
+    public static RestDayPickerViewModel ForSwap(IReadOnlyList<PickableExercise> choices, string swappedName, string? group,
+        IReadOnlySet<int> inWorkout, Func<int, Task> pick, Action cancel) =>
+        new(choices, _ => Task.CompletedTask, cancel, pick, group, inWorkout)
+        {
+            Title = $"Swap {swappedName}",
+            Subtitle = "For today only. Your split stays the same.",
+        };
+
+    private RestDayPickerViewModel(IReadOnlyList<PickableExercise> choices, Func<IReadOnlyList<int>, Task> start, Action cancel,
+        Func<int, Task>? pickOne, string? startGroup, IReadOnlySet<int> unavailable)
     {
-        _all = choices.Select(c => new RestDayPickItem(c, this)).ToList();
+        _all = choices.Select(c => new RestDayPickItem(c, this) { IsAvailable = !unavailable.Contains(c.ExerciseId) }).ToList();
         _start = start;
         _cancel = cancel;
+        _pickOne = pickOne;
 
         var hasRecent = _all.Any(i => i.HasLast);
         Filters = (hasRecent ? new[] { new RestDayPickFilter("Recent", null, recent: true) } : [])
@@ -69,8 +90,15 @@ public partial class RestDayPickerViewModel : ObservableObject
                 .OrderBy(g => g == "Custom" ? 1 : 0).ThenBy(g => Order(g))
                 .Select(g => new RestDayPickFilter(g, g)))
             .ToList();
-        SelectFilter(Filters[0]);
+        SelectFilter(Filters.FirstOrDefault(f => startGroup is not null && f.Group == startGroup) ?? Filters[0]);
     }
+
+    private readonly Func<int, Task>? _pickOne;
+    /// <summary>One pick at a time (quick swap): no tray and no Start, just the list and Cancel.</summary>
+    public bool IsSinglePick => _pickOne is not null;
+    public bool IsMultiPick => !IsSinglePick;
+    public string Title { get; private init; } = "Pick exercises";
+    public string Subtitle { get; private init; } = "It's a rest day, so train whatever you like.";
 
     public IReadOnlyList<RestDayPickFilter> Filters { get; }
     public ObservableCollection<RestDayPickGroup> Groups { get; } = new();
@@ -142,6 +170,12 @@ public partial class RestDayPickerViewModel : ObservableObject
     internal void Toggle(RestDayPickItem item)
     {
         Error = null;
+        if (_pickOne is { } pickOne)
+        {
+            if (!item.IsAvailable || IsBusy) return;
+            _ = PickOneAsync(pickOne, item);
+            return;
+        }
         if (item.IsSelected)
         {
             item.IsSelected = false;
@@ -167,6 +201,13 @@ public partial class RestDayPickerViewModel : ObservableObject
         if (!HasPicks || IsBusy) { Error = HasPicks ? null : "Pick at least one exercise."; return; }
         IsBusy = true;
         try { await _start(_picked.Select(i => i.ExerciseId).ToList()); }
+        finally { IsBusy = false; }
+    }
+
+    private async Task PickOneAsync(Func<int, Task> pick, RestDayPickItem item)
+    {
+        IsBusy = true;
+        try { await pick(item.ExerciseId); }
         finally { IsBusy = false; }
     }
 

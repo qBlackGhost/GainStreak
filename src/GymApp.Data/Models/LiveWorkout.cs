@@ -23,6 +23,9 @@ public class LiveWorkout
     public int? CurrentExerciseId { get; set; }
     /// <summary>"Skip for now", in the order skipped: exercise ids separated by commas.</summary>
     public string SkippedExerciseIds { get; set; } = "";
+    /// <summary>Quick swap (0.28.0, backlog 2d), for this session only: "planned:replacement" pairs separated by commas,
+    /// e.g. "5:9". The split is unchanged; the replacement takes the planned exercise's place and sets.</summary>
+    public string SwappedExerciseIds { get; set; } = "";
     public DateTime? EndedAt { get; set; }
     /// <summary>The gym the phone was near during the workout (18c), once found; never checked again after that. Only
     /// the result is kept, never a position.</summary>

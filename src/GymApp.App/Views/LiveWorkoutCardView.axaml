@@ -157,14 +157,34 @@
                     </TextBlock>
                     <TextBlock Text="Lighter, no rest. Counts for volume, not PRs." FontSize="13" Classes="soft"
                                IsVisible="{Binding IsDropping}"/>
+                    <!-- Quick swap: what this replaces today, with Undo until its first set -->
+                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Height="28" Padding="9,0" CornerRadius="8"
+                            Background="{DynamicResource Fill}" Margin="0,4,0,0" IsVisible="{Binding IsSwapped}">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding InsteadOfText}" FontSize="12" Classes="soft" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                            <Button Classes="link" Padding="0" MinHeight="0" Height="20" Background="Transparent" BorderThickness="0"
+                                    VerticalAlignment="Center" VerticalContentAlignment="Center"
+                                    Command="{Binding UndoSwapCommand}" IsVisible="{Binding CanUndoSwap}" AutomationProperties.Name="Undo the swap">
+                                <TextBlock Text="Undo" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentInk}"/>
+                            </Button>
+                        </StackPanel>
+                    </Border>
                     <TextBlock FontSize="13" Classes="soft"
                                IsVisible="{Binding LastTimeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                         <Run Text="{Binding LastTimeLabel}"/><Run Text=" "/><Run Text="{Binding LastTimeText}" FontFamily="{StaticResource Mono}"/>
                     </TextBlock>
                 </StackPanel>
-                <Button Grid.Column="1" Classes="btn outline small" VerticalAlignment="Top" MinHeight="40"
-                        Foreground="{DynamicResource Soft}" Content="Skip for now"
-                        Command="{Binding SkipCommand}" IsVisible="{Binding CanSkip}"/>
+                <!-- 0.28.0: Swap (backlog 2d, option A) sits under Skip for now -->
+                <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Top">
+                    <Button Classes="btn outline small" MinHeight="40" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Foreground="{DynamicResource Soft}" Content="Skip for now"
+                            Command="{Binding SkipCommand}" IsVisible="{Binding CanSkip}"/>
+                    <Button Classes="btn outline small" MinHeight="40" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Foreground="{DynamicResource Soft}" Command="{Binding SwapCommand}" IsVisible="{Binding CanSwap}"
+                            AutomationProperties.Name="Swap this exercise for today">
+                        <TextBlock Text="⇄ Swap"/>
+                    </Button>
+                </StackPanel>
             </Grid>
 
             <StackPanel Spacing="0">
@@ -320,8 +340,12 @@
                                         <v:Icon Data="{StaticResource IcCheck}" Stroke="Black" StrokeThickness="3" Width="11" Height="11"
                                                 IsVisible="{Binding IsFilled}"/>
                                     </Border>
-                                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
-                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                        <TextBlock Text="{Binding InsteadOfText}" FontSize="12" Classes="muted"
+                                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" IsVisible="{Binding HasInsteadOf}"/>
+                                    </StackPanel>
                                     <TextBlock Grid.Column="2" Text="{Binding Status}" Classes="mono exStatus"
                                                Classes.current="{Binding IsCurrent}" Classes.filled="{Binding IsFilled}"
                                                FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>

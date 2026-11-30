@@ -20,7 +20,7 @@ namespace GymApp.Data.CompiledModels
                 "GymApp.Data.Models.LiveWorkout",
                 typeof(LiveWorkout),
                 baseEntityType,
-                propertyCount: 13,
+                propertyCount: 14,
                 navigationCount: 3,
                 foreignKeyCount: 3,
                 unnamedIndexCount: 3,
@@ -106,6 +106,12 @@ namespace GymApp.Data.CompiledModels
                 propertyInfo: typeof(LiveWorkout).GetProperty("StopNoteSeen", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(LiveWorkout).GetField("<StopNoteSeen>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: false);
+
+            var swappedExerciseIds = runtimeEntityType.AddProperty(
+                "SwappedExerciseIds",
+                typeof(string),
+                propertyInfo: typeof(LiveWorkout).GetProperty("SwappedExerciseIds", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(LiveWorkout).GetField("<SwappedExerciseIds>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var userId = runtimeEntityType.AddProperty(
                 "UserId",

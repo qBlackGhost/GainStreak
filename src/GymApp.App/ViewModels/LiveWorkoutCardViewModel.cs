@@ -30,9 +30,13 @@ public partial class LiveSetChipViewModel(string text, bool isLogged, bool isNow
 }
 
 /// <summary>One exercise in the card's list: tap it to do it now.</summary>
-public partial class LiveExerciseRowViewModel(string name, string status, bool isFilled, bool isCurrent, Action pick) : ObservableObject
+public partial class LiveExerciseRowViewModel(string name, string status, bool isFilled, bool isCurrent, Action pick,
+    string? insteadOf = null) : ObservableObject
 {
     public string Name { get; } = name;
+    /// <summary>Quick swap (0.28.0): "instead of Cable Fly" under a swapped-in exercise.</summary>
+    public string? InsteadOfText { get; } = insteadOf is null ? null : $"instead of {insteadOf}";
+    public bool HasInsteadOf => InsteadOfText is not null;
     /// <summary>"Now", "Editing", "Done", "Skipped", "2 / 3 sets" or "3 sets".</summary>
     public string Status { get; } = status;
     public bool IsFilled { get; } = isFilled;
@@ -59,9 +63,11 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     private readonly Func<LiveEndResult, Task> _ended;
 
     public LiveWorkoutCardViewModel(LiveWorkoutService service, SetService sets, ILocationProvider location, int userId,
-        LiveWorkoutInfo info, Action<LiveWorkoutInfo> changed, Func<LiveEndResult, Task> ended, Action addGym)
+        LiveWorkoutInfo info, Action<LiveWorkoutInfo> changed, Func<LiveEndResult, Task> ended, Action addGym,
+        Action<int, string>? swap = null)
     {
         _service = service;
+        _swap = swap;
         _sets = sets;
         _location = location;
         _addGym = addGym;
@@ -306,6 +312,49 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     /// <summary>The exercise on the card, for "Bench press is next."; null when every exercise is done.</summary>
     public string? NextExerciseName => CurrentInfo?.Name;
 
+    // ===== Quick swap (0.28.0, backlog 2d) =====
+
+    /// <summary>Opens the picker for the exercise on the card (its id and name); null where the head has no picker.</summary>
+    private readonly Action<int, string>? _swap;
+    [ObservableProperty] public partial bool CanSwap { get; set; }
+    /// <summary>"Instead of Cable Fly" on a swapped-in exercise, with Undo until its first set.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSwapped))]
+    public partial string? InsteadOfText { get; set; }
+    public bool IsSwapped => InsteadOfText is not null;
+    [ObservableProperty] public partial bool CanUndoSwap { get; set; }
+
+    [RelayCommand]
+    private void Swap()
+    {
+        if (CurrentInfo is { } info) _swap?.Invoke(info.ExerciseId, info.Name);
+    }
+
+    /// <summary>The picker's choice: <paramref name="exerciseId"/> is done as <paramref name="replacementId"/> today.</summary>
+    public async Task SwapToAsync(int exerciseId, int replacementId)
+    {
+        try
+        {
+            if (await _service.SwapAsync(_userId, exerciseId, replacementId) is { } info)
+            {
+                EditingIndex = null;
+                _editOriginal = null;
+                IsDropping = false;
+                _dropOffer = null;
+                Error = null;
+                Apply(info);
+                _ = LoadBarsAsync();
+                _ = LoadOneSidedAsync();
+            }
+            else Error = "Could not swap the exercise.";
+        }
+        catch (Exception) { Error = "Could not swap the exercise."; }
+    }
+
+    [RelayCommand]
+    private Task UndoSwapAsync() =>
+        CurrentInfo is { InsteadOfId: { } planned } info ? SwapToAsync(info.ExerciseId, planned) : Task.CompletedTask;
+
     private LiveExercise? Current => LiveWorkoutRules.Current(Info.Plan, Info.CurrentExerciseId, Info.SkippedExerciseIds);
 
     private CheckInExerciseInfo? CurrentInfo => Current is { } c ? Info.Exercises.First(e => e.ExerciseId == c.ExerciseId) : null;
@@ -363,6 +412,9 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         ShowInputs = current is not null && (next is not null || EditingIndex is not null || dropping);
         ShowChipHint = next is not null && EditingIndex is null && !dropping && current!.TodaySets.Count > 0;
         CanSkip = next is not null && EditingIndex is null && !dropping && order.Count(x => !x.IsFilled) > 1;
+        CanSwap = _swap is not null && current is not null && next is not null && EditingIndex is null && !dropping;
+        InsteadOfText = info?.InsteadOf is { } instead ? $"Instead of {instead}" : null;
+        CanUndoSwap = info is { InsteadOfId: not null } && current is { TodaySets.Count: 0 };
         IsEditing = EditingIndex is not null;
         NotEditing = !IsEditing;
         ShowNext = NotEditing && !dropping;
@@ -397,7 +449,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
                 : x.TodaySets.Count > 0 ? $"{done} / {x.PlannedWorking} sets"
                 : $"{x.PlannedWorking} sets";
             var id = x.ExerciseId;
-            Rows.Add(new LiveExerciseRowViewModel(NameOf(id), status, x.IsFilled, isCurrent, () => _ = PickAsync(id)));
+            Rows.Add(new LiveExerciseRowViewModel(NameOf(id), status, x.IsFilled, isCurrent, () => _ = PickAsync(id),
+                Info.Exercises.FirstOrDefault(e => e.ExerciseId == id)?.InsteadOf));
         }
 
         CanFinish = current is not null && Info.Status.CanLog;

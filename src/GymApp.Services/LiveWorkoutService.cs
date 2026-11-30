@@ -260,6 +260,40 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
     }
 
     /// <summary>
+    /// Quick swap (0.28.0, backlog 2d): <paramref name="exerciseId"/> (a planned exercise, or one already swapped in) is
+    /// replaced by <paramref name="replacementId"/> for this session only; the split doesn't change. The replacement takes
+    /// the planned exercise's place, planned sets and count toward the workout; sets already logged on the one swapped
+    /// out stay in its history. Swapping back to the planned exercise undoes the swap. Refused (null) for an exercise
+    /// that isn't in the workout, a replacement already in it, or one the user can't see.
+    /// </summary>
+    public async Task<LiveWorkoutInfo?> SwapAsync(int userId, int exerciseId, int replacementId)
+    {
+        if (await GetOpenAsync(userId) is not { } live) return null;
+        var slot = live.Exercises.FirstOrDefault(e => e.ExerciseId == exerciseId);
+        if (slot is null || exerciseId == replacementId) return null;
+        var planned = slot.InsteadOfId ?? exerciseId;
+        if (replacementId != planned && live.Exercises.Any(e => e.ExerciseId == replacementId)) return null;
+        await using (var db = await dbFactory.CreateDbContextAsync())
+        {
+            if (!await db.Exercises.AnyAsync(e => e.Id == replacementId && (e.OwnerUserId == null || e.OwnerUserId == userId)))
+                return null;
+        }
+        await UpdateAsync(userId, l =>
+        {
+            var swaps = LiveWorkoutRules.ParseSwaps(l.SwappedExerciseIds).ToDictionary();
+            if (replacementId == planned) swaps.Remove(planned);
+            else swaps[planned] = replacementId;
+            l.SwappedExerciseIds = LiveWorkoutRules.FormatSwaps(swaps);
+            if (l.CurrentExerciseId == exerciseId) l.CurrentExerciseId = replacementId;
+            var skipped = LiveWorkoutRules.ParseIds(l.SkippedExerciseIds);
+            if (skipped.Contains(exerciseId))
+                l.SkippedExerciseIds = LiveWorkoutRules.FormatIds(skipped.Select(id => id == exerciseId ? replacementId : id));
+        });
+        await workouts.RefreshCompletionAsync(userId, live.Date);   // a logged workout counts the replacement now
+        return await GetOpenAsync(userId);
+    }
+
+    /// <summary>
     /// Finish: half or more of the exercises filled, so today is logged (it already is, silently); saves the cardio
     /// onto the log and ends the session. Refused below half; that's <see cref="EndAsync"/>.
     /// </summary>

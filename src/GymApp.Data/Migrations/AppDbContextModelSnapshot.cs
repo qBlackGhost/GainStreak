@@ -1047,6 +1047,10 @@ namespace GymApp.Data.Migrations
                     b.Property<bool>("StopNoteSeen")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("SwappedExerciseIds")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("UserId")
                         .HasColumnType("INTEGER");
 

@@ -563,7 +563,29 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         {
             UpdateHero();
             _watcher.ShowActivity(changed);   // each set moves the island's percent
-        }, LiveEndedAsync, () => _shell().ShowGyms(addGym: true));
+        }, LiveEndedAsync, () => _shell().ShowGyms(addGym: true), (id, name) => _ = OpenSwapAsync(userId, id, name));
+
+    /// <summary>Quick swap (0.28.0, backlog 2d): the rest day's picker, one pick at a time, opened on the swapped
+    /// exercise's muscle group; the pick replaces it on the card for today.</summary>
+    private async Task OpenSwapAsync(int userId, int exerciseId, string name)
+    {
+        try
+        {
+            var choices = await _workouts.GetPickerChoicesAsync(userId);
+            if (Live is not { } card) return;
+            var inWorkout = card.Info.Exercises.Select(e => e.ExerciseId).ToHashSet();
+            Picker = RestDayPickerViewModel.ForSwap(choices, name, choices.FirstOrDefault(c => c.ExerciseId == exerciseId)?.Group,
+                inWorkout, async pick =>
+                {
+                    Picker = null;
+                    if (Live is { } live) await live.SwapToAsync(exerciseId, pick);
+                }, () => Picker = null);
+        }
+        catch (Exception)
+        {
+            Error = "Could not open the exercises.";
+        }
+    }
 
     /// <summary>Phones: whether Start workout can start, and the result line after a workout. The same messages and
     /// buttons as the check-in when there's nothing to start.</summary>
