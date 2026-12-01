@@ -17,6 +17,8 @@ public sealed class AndroidPlatform(Context context) : PhonePlatform(BuiltSettin
 
     public override INotificationScheduler CreateNotificationScheduler() => new AndroidNotificationScheduler(context);
 
+    public override ILiveActivity CreateLiveActivity() => new AndroidLiveActivity(context);   // the ongoing workout notification (2f)
+
     public override ILocationProvider CreateLocationProvider() => new AndroidLocationProvider(context);
 
     public override IBarcodeScanner CreateBarcodeScanner() => new AndroidBarcodeScanner(context);   // food barcodes (Phase 26)

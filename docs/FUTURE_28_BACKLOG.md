@@ -257,6 +257,14 @@ The original notes follow.
 - iOS (`GymApp.iOS.LiveActivity`, Swift) and Android (the ongoing workout notification) both change; the app side is
   `LiveWorkoutWatcher` and `LiveWorkoutRules`.
 
+- **Built in 0.28.0:** `LiveWorkoutRules.SetProgress` counts planned warm-ups and unplanned logged ones; a filled exercise
+  counts its whole plan. Shared code, so the iOS Live Activity follows with no Swift change. **Home arc (decided, option C of
+  `docs/mockups/PHASE_28_set_ring.html`):** it counts sets, warm-ups included; the line under it keeps counting
+  exercises. **Android:** `AndroidLiveActivity` (an
+  ongoing notification, channel `workout_live`) is the counterpart of the Live Activity, drawn in
+  `docs/mockups/PHASE_28_live_notification.html`, fed by the same `LiveActivityState`. **Not done:** the mockup's
+  "Finish workout" action (finishing needs the app's own flow, so tapping opens the app instead).
+
 ### 2g. Live Activity ring: cut off, and a little more visible (iOS bug fix)
 
 - On the full (expanded) Dynamic Island the progress circle is slightly cut off. Fix the layout in the widget

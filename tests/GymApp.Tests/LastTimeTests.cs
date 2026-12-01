@@ -161,4 +161,12 @@ public class LastTimeCardTests : IDisposable
         card.RepsText = "15";   // lighter never beats it, whatever the reps
         Assert.False(card.HasBeat);
     }
+
+    [Fact] public async Task TheHomeArc_MovesWithEverySet_WhileTheTextCountsExercises()
+    {
+        var card = await Card();
+        Assert.Equal(0, card.Progress);
+        await Log(card, "80", "10");
+        Assert.Equal((0.25, "0 of 1 exercise"), (card.Progress, card.ProgressText));   // 1 of the 4 planned sets
+    }
 }

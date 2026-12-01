@@ -27,12 +27,23 @@ public class LiveWorkoutRulesTests
     [Fact] public void NextSet_FilledWithoutItsWarmups_IsDone() =>
         Assert.Null(LiveWorkoutRules.NextSet(Ex(1, 1, 3, loggedWorking: 3)));
 
-    [Fact] public void SetProgress_CountsWorkingSets_UpToThePlan()
+    [Fact] public void SetProgress_CountsWarmupsAndWorkingSets_UpToThePlan()
     {
-        // 3 + 1 (of 3) + 0 (of 2, warm-ups only) + 1 (of 1, an extra set ignored) = 5 of 9
+        // 4 of 4 (filled) + 1 of 3 + 2 of 4 (warm-ups only) + 1 of 1 (an extra set ignored) = 8 of 12
         var plan = new[] { Ex(1, 1, 3, 1, 3), Ex(2, 0, 3, loggedWorking: 1), Ex(3, 2, 2, loggedWarmups: 2), Ex(4, 0, 1, loggedWorking: 2) };
-        Assert.Equal((5, 9), LiveWorkoutRules.SetProgress(plan));
-        Assert.Equal(55, LiveWorkoutRules.Percent(5, 9));
+        Assert.Equal((8, 12), LiveWorkoutRules.SetProgress(plan));
+        Assert.Equal(66, LiveWorkoutRules.Percent(8, 12));
+    }
+
+    [Fact] public void SetProgress_AnUnplannedWarmup_CountsInBoth()
+    {
+        Assert.Equal((1, 3), LiveWorkoutRules.SetProgress([Ex(1, 0, 2, loggedWarmups: 1)]));
+        Assert.Equal((2, 4), LiveWorkoutRules.SetProgress([Ex(1, 1, 2, loggedWarmups: 2)]));   // 2 warm-ups beat the 1 planned
+    }
+
+    [Fact] public void SetProgress_AFilledExercise_CountsItsWholePlan_EvenWithAWarmupLeftOut()
+    {
+        Assert.Equal((4, 4), LiveWorkoutRules.SetProgress([Ex(1, 1, 3, loggedWorking: 3)]));
     }
 
     [Fact] public void SetProgress_SetWithoutReps_DoesNotCount_LikeIsFilled()

@@ -110,13 +110,27 @@ public static class LiveWorkoutRules
         StopAt(startedAt, date) == date.AddDays(1).ToDateTime(TimeOnly.MinValue);
 
     /// <summary>
-    /// Working sets done out of the planned ones, for the iPhone's Live Activity (0.20.0): each exercise counts up to
-    /// its planned working sets, counted the way <see cref="CheckInRule.IsFilled"/> does (a rep or more). Warm-ups and
-    /// extra sets don't count, so a filled exercise counts exactly its plan.
+    /// Sets done out of the planned ones, for the Live Activity (0.20.0; warm-ups count since 0.28.0): each exercise
+    /// counts its planned working sets and planned warm-ups, a set counted the way <see cref="CheckInRule.IsFilled"/>
+    /// does (a rep or more). A warm-up logged beyond the plan counts too, in both numbers. Extra working sets and drops
+    /// don't, and an exercise that is filled counts its whole plan, even when a planned warm-up was left out.
     /// </summary>
-    public static (int Done, int Planned) SetProgress(IReadOnlyList<LiveExercise> plan) => (
-        plan.Sum(e => Math.Min(e.TodaySets.Count(s => s.Kind == SetKind.Working && s.Reps >= 1), e.PlannedWorking)),
-        plan.Sum(e => e.PlannedWorking));
+    public static (int Done, int Planned) SetProgress(IReadOnlyList<LiveExercise> plan)
+    {
+        var done = 0;
+        var planned = 0;
+        foreach (var e in plan)
+        {
+            var warmups = Math.Max(e.WarmupSets, e.TodaySets.Count(s => s.Kind == SetKind.Warmup && s.Reps >= 1));
+            var total = warmups + e.PlannedWorking;
+            planned += total;
+            done += e.IsFilled
+                ? total
+                : Math.Min(e.TodaySets.Count(s => s.Kind == SetKind.Warmup && s.Reps >= 1), warmups)
+                  + Math.Min(e.TodaySets.Count(s => s.Kind == SetKind.Working && s.Reps >= 1), e.PlannedWorking);
+        }
+        return (done, planned);
+    }
 
     /// <summary>The whole percent of <paramref name="done"/> out of <paramref name="planned"/>, rounded down, so 100 means
     /// every set is done.</summary>

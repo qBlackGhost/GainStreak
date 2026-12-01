@@ -301,8 +301,9 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     public int Total => Info.Status.Total;
     /// <summary>"2 of 4 exercises", under the arc.</summary>
     public string ProgressText => $"{Filled} of {Total} exercise{(Total == 1 ? "" : "s")}";
-    /// <summary>The share of exercises filled, for the arc.</summary>
-    public double Progress => Total == 0 ? 0 : (double)Filled / Total;
+    /// <summary>The share of planned sets done, warm-ups included (0.28.0), for the arc on Home: it moves with every set,
+    /// like the Live Activity's. The text under it still counts exercises.</summary>
+    public double Progress => LiveWorkoutRules.SetProgress(Info.Plan) is var (done, planned) && planned > 0 ? (double)done / planned : 0;
 
     /// <summary>Back closes a sheet, then a set being changed.</summary>
     public bool CloseOnBack()

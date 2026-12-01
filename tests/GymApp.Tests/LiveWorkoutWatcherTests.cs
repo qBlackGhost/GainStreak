@@ -288,20 +288,20 @@ public sealed class LiveWorkoutWatcherTests : IDisposable
     private async Task<string> NameOf(int user, int exercise) =>
         (await _live.GetOpenAsync(user))!.Exercises.First(e => e.ExerciseId == exercise).Name;
 
-    [Fact] public async Task Activity_JustStarted_ShowsNoSetsOfNine_AndTheFirstExercise()
+    [Fact] public async Task Activity_JustStarted_ShowsNoSetsOfTwelve_AndTheFirstExercise()
     {
         var (w, bob, ex) = await StartBob();
         var s = await Locked(w);
-        Assert.Equal((0, 0, 9), (s.Percent, s.DoneSets, s.PlannedSets));
+        Assert.Equal((0, 0, 12), (s.Percent, s.DoneSets, s.PlannedSets));
         Assert.Equal(await NameOf(bob, ex[0]), s.NextExercise);
     }
 
-    [Fact] public async Task Activity_AfterAWarmup_StillCountsNoWorkingSets()
+    [Fact] public async Task Activity_AWarmup_Counts()
     {
         var (w, bob, ex) = await StartBob();
         await _live.SaveSetAsync(bob, ex[0], new SetInput(SetKind.Warmup, 10, 40));
         var s = await Locked(w);
-        Assert.Equal((0, 9), (s.DoneSets, s.PlannedSets));
+        Assert.Equal((1, 12), (s.DoneSets, s.PlannedSets));
         Assert.Equal(await NameOf(bob, ex[0]), s.NextExercise);
     }
 
@@ -310,11 +310,11 @@ public sealed class LiveWorkoutWatcherTests : IDisposable
         var (w, bob, ex) = await StartBob();
         await _live.SaveSetAsync(bob, ex[0], new SetInput(SetKind.Warmup, 10, 40));
         await _live.SaveSetAsync(bob, ex[0], new SetInput(SetKind.Working, 8, 60));
-        Assert.Equal((11, 1, 9), ((await Locked(w)).Percent, _activity.Shown!.DoneSets, _activity.Shown.PlannedSets));
+        Assert.Equal((16, 2, 12), ((await Locked(w)).Percent, _activity.Shown!.DoneSets, _activity.Shown.PlannedSets));
         await _live.SaveSetAsync(bob, ex[0], new SetInput(SetKind.Working, 8, 60));
         await _live.SaveSetAsync(bob, ex[0], new SetInput(SetKind.Working, 8, 60));
         var s = await Locked(w);
-        Assert.Equal((33, 3), (s.Percent, s.DoneSets));
+        Assert.Equal((33, 4), (s.Percent, s.DoneSets));   // a filled exercise counts its whole plan
         Assert.Equal(await NameOf(bob, ex[1]), s.NextExercise);   // the first exercise is filled
     }
 
