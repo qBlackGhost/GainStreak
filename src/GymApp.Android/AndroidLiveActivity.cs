@@ -23,6 +23,7 @@ public sealed class AndroidLiveActivity(Context context) : ILiveActivity
             EnsureChannel(manager);
 
             var open = new Intent(context, typeof(MainActivity))
+                .PutExtra(MainActivity.FromLiveWorkoutExtra, true)
                 .AddFlags(ActivityFlags.NewTask | ActivityFlags.SingleTop | ActivityFlags.ClearTop);
             var tap = PendingIntent.GetActivity(context, NotificationId, open, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
 

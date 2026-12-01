@@ -26,7 +26,13 @@ struct GainStreakWidgets: WidgetBundle {
 /// The app's accent and its dark page (GainStreakResources' Accent and PageBg).
 private let accent = Color(red: 0xC6 / 255, green: 0xF4 / 255, blue: 0x32 / 255)
 private let track = Color.white.opacity(0.18)
+/// The ring's own track (0.28.0): stronger than the progress bars', so the unfilled part reads on the black island.
+private let ringTrack = Color.white.opacity(0.34)
 private let page = Color.black
+
+/// A tap on the Live Activity opens the live workout on Home (0.28.0): the same gainstreak://open/<target> links as the
+/// widgets (WidgetLink.cs).
+private let liveLink = URL(string: "gainstreak://open/live")!
 
 struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
@@ -34,11 +40,12 @@ struct WorkoutLiveActivity: Widget {
             LockScreenView(attributes: context.attributes, state: context.state)
                 .activityBackgroundTint(page)
                 .activitySystemActionForegroundColor(accent)
+                .widgetURL(liveLink)
         } dynamicIsland: { context in
             let state = context.state
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Ring(percent: state.percent, lineWidth: 5) { Dumbbell(size: 18) }
+                    Ring(percent: state.percent, lineWidth: 6) { Dumbbell(size: 18) }
                     .frame(width: 48, height: 48)
                     .padding(.leading, 4)
                 }
@@ -58,7 +65,7 @@ struct WorkoutLiveActivity: Widget {
                     IslandProgress(state: state).padding(.horizontal, 4)
                 }
             } compactLeading: {
-                Ring(percent: state.percent, lineWidth: 2.5) { Dumbbell(size: 9) }
+                Ring(percent: state.percent, lineWidth: 3) { Dumbbell(size: 9) }
                     .frame(width: 22, height: 22)
             } compactTrailing: {
                 Text("\(state.percent)%")
@@ -67,10 +74,11 @@ struct WorkoutLiveActivity: Widget {
                     .foregroundStyle(accent)
             } minimal: {
                 // Sharing the island with another app (music, a timer): the same ring and dumbbell, on one side
-                Ring(percent: state.percent, lineWidth: 2.5) { Dumbbell(size: 10) }
+                Ring(percent: state.percent, lineWidth: 3) { Dumbbell(size: 10) }
                 .frame(width: 24, height: 24)
             }
             .keylineTint(accent)
+            .widgetURL(liveLink)
         }
     }
 }
@@ -131,8 +139,10 @@ struct Ring<Label: View>: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(track, lineWidth: lineWidth)
-            Circle()
+            // Inset by half the stroke, so the whole stroke stays inside the frame (0.28.0): centred on the edge, half of
+            // it was clipped by the island
+            Circle().inset(by: lineWidth / 2).stroke(ringTrack, lineWidth: lineWidth)
+            Circle().inset(by: lineWidth / 2)
                 .trim(from: 0, to: CGFloat(min(max(percent, 0), 100)) / 100)
                 .stroke(accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
@@ -180,7 +190,7 @@ struct LockScreenView: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Ring(percent: state.percent, lineWidth: 6) {
+            Ring(percent: state.percent, lineWidth: 7) {
                 Text("\(state.percent)%").font(.system(size: 15, weight: .bold)).monospacedDigit()
             }
             .frame(width: 58, height: 58)

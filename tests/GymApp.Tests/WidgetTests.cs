@@ -17,6 +17,7 @@ public class WidgetLinkTests
     [InlineData("gainstreak://open/points", WidgetTarget.Points)]
     [InlineData("gainstreak://open/body", WidgetTarget.Body)]
     [InlineData("gainstreak://open/start", WidgetTarget.StartWorkout)]
+    [InlineData("gainstreak://open/live", WidgetTarget.LiveWorkout)]
     [InlineData("GainStreak://Open/Plan/", WidgetTarget.Plan)]
     public void TryParse_KnownTargets(string link, WidgetTarget target) =>
         Assert.Equal(target, WidgetLink.TryParse(new Uri(link)));
@@ -275,6 +276,16 @@ public sealed class OpenWidgetLinkTests : IAsyncLifetime
         shell.OpenLink(WidgetLink.For(WidgetTarget.Points));
 
         Assert.True(Assert.IsType<HomeViewModel>(shell.Current).IsPointsHistoryOpen);
+    }
+
+    [Fact] public async Task LiveWorkout_OpensHome_WhereTheCardIs()
+    {
+        var shell = await SignedInAsync();
+        shell.ShowSplits();
+
+        Assert.True(shell.OpenLink(WidgetLink.For(WidgetTarget.LiveWorkout)));
+
+        Assert.IsType<HomeViewModel>(shell.Current);
     }
 
     [Fact] public async Task Plan_WithoutASplit_OpensSplits()

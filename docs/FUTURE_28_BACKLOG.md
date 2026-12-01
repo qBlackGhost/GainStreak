@@ -275,6 +275,12 @@ The original notes follow.
   Give it more contrast against its track or a slightly thicker stroke, in light and dark, in the same pass as the
   cut-off fix since it's the same view. Draft it first.
 - Android: check the ongoing workout notification's progress for the same cut-off and the same faintness, and match it.
+- **Built in 0.28.0** (draft: `docs/mockups/PHASE_28_activity_ring.html`): the ring is inset by half its stroke so nothing is
+  clipped, the stroke is 6 pt expanded, 3 pt compact and minimal, 7 pt on the Lock Screen, and the ring's track is 34%
+  white. Checked only as a rendered ring and a Swift build; the island itself, a phone without a Dynamic Island and the
+  largest text size are in `docs/REAL_PHONE_CHECKS.md`. Android's progress bar is drawn by the system (no ring), so
+  nothing to match there. A tap on the Live Activity or the Android notification opens Home (`gainstreak://open/live`,
+  `WidgetTarget.LiveWorkout`).
 
 ### 2h. Starting a workout opens at the top
 

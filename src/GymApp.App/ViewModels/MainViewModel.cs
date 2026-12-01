@@ -214,6 +214,7 @@ public partial class MainViewModel : ViewModelBase
         switch (target)
         {
             case WidgetTarget.Home:
+            case WidgetTarget.LiveWorkout:   // the live card is on Home
                 ShowHome();
                 break;
             case WidgetTarget.Points:

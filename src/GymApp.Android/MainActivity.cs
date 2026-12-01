@@ -23,6 +23,8 @@ public class MainActivity : AvaloniaMainActivity
 {
     /// <summary>On the intent a tapped reminder opens (16g): go to Home.</summary>
     public const string FromReminderExtra = "fromReminder";
+    /// <summary>The ongoing workout notification was tapped (0.28.0): open the live workout on Home.</summary>
+    public const string FromLiveWorkoutExtra = "fromLiveWorkout";
 
     private const int NotificationPermissionRequest = 1601;
     private const int LocationPermissionRequest = 1801;
@@ -57,7 +59,8 @@ public class MainActivity : AvaloniaMainActivity
     private static void Opened(Intent? intent)
     {
         if (intent is null) return;
-        if (intent.GetBooleanExtra(FromReminderExtra, false)) GymApplication.OpenFromReminder();
+        if (intent.GetBooleanExtra(FromLiveWorkoutExtra, false)) GymApplication.OpenLink(GymApp.Core.WidgetLink.For(GymApp.Core.WidgetTarget.LiveWorkout));
+        else if (intent.GetBooleanExtra(FromReminderExtra, false)) GymApplication.OpenFromReminder();
         else if (intent.GetStringExtra(GymApp.Contracts.PushPayload.Kind) is { Length: > 0 } kind) GymApplication.OpenFromPush(kind);
     }
 

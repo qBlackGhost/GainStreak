@@ -13,6 +13,9 @@ public enum WidgetTarget
     Body,
     /// <summary>Home, starting today's workout when it can (the "Start workout" control).</summary>
     StartWorkout,
+    /// <summary>The open live workout (0.28.0): Home, where its card is. Opened by a tap on the Live Activity or the
+    /// Android ongoing notification.</summary>
+    LiveWorkout,
 }
 
 /// <summary>
@@ -31,6 +34,7 @@ public static class WidgetLink
         ("points", WidgetTarget.Points),
         ("body", WidgetTarget.Body),
         ("start", WidgetTarget.StartWorkout),
+        ("live", WidgetTarget.LiveWorkout),
     ];
 
     /// <summary>The target of a widget link, or null for any other link (an invite link, an unknown target).</summary>
