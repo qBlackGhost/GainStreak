@@ -29,16 +29,23 @@ public partial class HomeView : UserControl
         if (_vm is not null)
         {
             _vm.PropertyChanged -= OnVmChanged;
+            _vm.LiveStarted -= OnLiveStarted;
             _vm.RecentPrs.PropertyChanged -= OnPrsChanged;
         }
         _vm = DataContext as HomeViewModel;
         if (_vm is not null)
         {
             _vm.PropertyChanged += OnVmChanged;
+            _vm.LiveStarted += OnLiveStarted;
             _vm.RecentPrs.PropertyChanged += OnPrsChanged;
         }
         PlaceTodayCard();
     }
+
+    /// <summary>A workout started (0.28.0): show the top of the page. Posted after layout, so the new card is measured
+    /// before the offset is set and the scroll isn't clamped to the old height.</summary>
+    private void OnLiveStarted(object? sender, System.EventArgs e) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => MainScroll.Offset = new Vector(0, 0), Avalonia.Threading.DispatcherPriority.Loaded);
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {

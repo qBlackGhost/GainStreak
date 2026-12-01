@@ -62,4 +62,19 @@ public sealed class HomeStartTests : IAsyncLifetime
         Assert.True(home.ShowStartRow);
         Assert.True(home.CanStart);
     }
+
+    [Fact] public async Task StartingAWorkout_TellsTheViewToScrollToTheTop()
+    {
+        var shell = _sp.GetRequiredService<MainViewModel>();
+        shell.ShowHome();
+        var home = Assert.IsType<HomeViewModel>(shell.Current);
+        await Until(() => home.CanStart);
+        var scrolled = 0;
+        home.LiveStarted += (_, _) => scrolled++;
+
+        await home.StartWorkoutCommand.ExecuteAsync(null);
+
+        Assert.NotNull(home.Live);
+        Assert.Equal(1, scrolled);
+    }
 }

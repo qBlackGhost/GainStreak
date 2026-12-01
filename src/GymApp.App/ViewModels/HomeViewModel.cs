@@ -639,6 +639,10 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     [RelayCommand]
     private Task StartWorkoutAsync() => StartAsync(null);
 
+    /// <summary>A live workout just started (0.28.0): the view scrolls Home to the top, where its arc and card begin,
+    /// instead of leaving the page wherever the Start button was.</summary>
+    public event EventHandler? LiveStarted;
+
     private async Task StartAsync(IReadOnlyList<int>? exerciseIds)
     {
         if (_session.CurrentUser is not { } user) return;
@@ -672,6 +676,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             }
             Live = Card(user.Id, r.Workout);
             UpdateHero();
+            LiveStarted?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception)
         {

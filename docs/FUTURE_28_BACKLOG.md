@@ -286,6 +286,9 @@ The original notes follow.
 
 - When a workout starts, the live card's page shows its top (scroll position reset to the top), not wherever the
   previous screen was left. Applies to both phones; shared view code in `GymApp.App`.
+- **Built in 0.28.0:** `HomeViewModel.LiveStarted` fires once the card is up (every start goes through `StartAsync`: the button,
+  the day picker and the widget's Start control); `HomeView` scrolls `MainScroll` to the top after layout. Checked on
+  the Android emulator from a scrolled-down Home; the iOS Simulator wasn't run.
 
 ### 2i. No streak line during a live workout
 
