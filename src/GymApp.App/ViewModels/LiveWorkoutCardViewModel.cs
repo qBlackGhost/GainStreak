@@ -301,9 +301,9 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     public int Total => Info.Status.Total;
     /// <summary>"2 of 4 exercises", under the arc.</summary>
     public string ProgressText => $"{Filled} of {Total} exercise{(Total == 1 ? "" : "s")}";
-    /// <summary>The share of planned sets done, warm-ups included (0.28.0), for the arc on Home: it moves with every set,
-    /// like the Live Activity's. The text under it still counts exercises.</summary>
-    public double Progress => LiveWorkoutRules.SetProgress(Info.Plan) is var (done, planned) && planned > 0 ? (double)done / planned : 0;
+    /// <summary>The share of exercises filled, for the arc on Home. It moves only when an exercise is completed (0.28.0),
+    /// after the page has scrolled to the top.</summary>
+    public double Progress => Total == 0 ? 0 : (double)Filled / Total;
 
     /// <summary>Back closes a sheet, then a set being changed.</summary>
     public bool CloseOnBack()
@@ -397,6 +397,13 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     private LiveExercise? Current => LiveWorkoutRules.Current(Info.Plan, Info.CurrentExerciseId, Info.SkippedExerciseIds);
 
     private CheckInExerciseInfo? CurrentInfo => Current is { } c ? Info.Exercises.First(e => e.ExerciseId == c.ExerciseId) : null;
+
+    /// <summary>A set (or a drop) was just saved (0.28.0): Home scrolls up to show the progress ring filling.</summary>
+    public event EventHandler? SetLogged;
+
+    /// <summary>The set being saved completes its exercise; raised just before the new numbers apply, so Home can hold
+    /// the ring's fill until the page has scrolled to the top.</summary>
+    public event EventHandler? ExerciseCompleting;
 
     private void Apply(LiveWorkoutInfo info, bool keepFields = false)
     {
@@ -837,7 +844,10 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             _editOriginal = null;
             // A working set just logged can get drops after it
             _dropOffer = replaceIndex is null && k == SetKind.Working ? current.ExerciseId : null;
+            // This set finished its exercise (0.28.0): Home scrolls to the top first, then fills the ring
+            if (r.Workout.Status.Filled > Info.Status.Filled) ExerciseCompleting?.Invoke(this, EventArgs.Empty);
             Apply(r.Workout);
+            SetLogged?.Invoke(this, EventArgs.Empty);
             if (!Info.IsVerified) _ = CheckLocationAsync();
         }
         catch (Exception)
@@ -947,6 +957,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             if (!r.Success || r.Workout is null) { Error = r.Error ?? "Could not save the drop."; return; }
             _dropOffer = current.ExerciseId;
             Apply(r.Workout);
+            SetLogged?.Invoke(this, EventArgs.Empty);
             if (!IsDropping) await EndDropAsync();   // the third drop: Render already ended the chain
         }
         catch (Exception)

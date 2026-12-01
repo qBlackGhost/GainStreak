@@ -22,6 +22,8 @@ public sealed class IosPlatform() : PhonePlatform(BuiltSettings.ServerUrl)
 
     public override ILocationProvider CreateLocationProvider() => new IosLocationProvider();
 
+    public override bool ReduceMotion => UIAccessibility.IsReduceMotionEnabled;
+
     public override ILiveActivity CreateLiveActivity() => new IosLiveActivity();
 
     public override IHealthStore CreateHealthStore() => new IosHealthStore();   // Apple Health (Phase 20)

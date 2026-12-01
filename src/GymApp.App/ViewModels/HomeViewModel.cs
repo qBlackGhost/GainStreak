@@ -79,6 +79,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             _ = CheckAwayAsync();   // back in front: maybe on a trip now (19c)
         }));
         HasLiveWorkout = platform.HasLiveWorkout;
+        _reduceMotion = () => platform.ReduceMotion;
         HasFoodLog = platform.HasFoodLog;
         PointsHistory = pointsHistory;
         _session = session;
@@ -150,7 +151,11 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     public partial LiveWorkoutCardViewModel? Live { get; set; }
 
     /// <summary>The iPhone's Live Activity follows the card: shown while it's open, ended when it goes (0.20.0).</summary>
-    partial void OnLiveChanged(LiveWorkoutCardViewModel? value) => _watcher.ShowActivity(value?.Info);
+    partial void OnLiveChanged(LiveWorkoutCardViewModel? value)
+    {
+        if (value is null) _holdSweep = false;
+        _watcher.ShowActivity(value?.Info);
+    }
 
     public bool IsLive => Live is not null;
     public bool ShowDashboard => !IsLive;
@@ -203,6 +208,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     {
         if (Cardio is null) return;
         Cardio = null;
+        _ = _shell().PresentBadgeNewsAfterSessionAsync();   // badges that waited for the session (0.28.0)
         if (result is { Log.Points: { } points }) ApplyPoints(points);
         await RefreshAsync();
     }
@@ -212,6 +218,12 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     [ObservableProperty] public partial double ProgressSweep { get; set; }
     /// <summary>Some of the arc is on fire: the cold dashes go and the day's name glows.</summary>
     [ObservableProperty] public partial bool IsArcHot { get; set; }
+
+    /// <summary>The fire arc is in the tree for the whole live workout (0.28.0), but only drawn once it has a sweep: it is
+    /// built, with its glow, before the first fill, so the first fill is animated instead of stalling while the arc is
+    /// first created.</summary>
+    [ObservableProperty] public partial bool ArcVisible { get; set; }
+    [ObservableProperty] public partial double ArcOpacity { get; set; }
     [ObservableProperty] public partial bool ShowColdArc { get; set; }
     [ObservableProperty] public partial bool ShowFireArc { get; set; }
     [ObservableProperty] public partial bool IsTitleHot { get; set; }
@@ -563,13 +575,50 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         else await card.EndCommand.ExecuteAsync(null);
     }
 
-    private LiveWorkoutCardViewModel Card(int userId, LiveWorkoutInfo info) =>
-        new(_liveWorkouts, _sets, _location, userId, info, changed =>
+    private LiveWorkoutCardViewModel Card(int userId, LiveWorkoutInfo info)
+    {
+        var card = new LiveWorkoutCardViewModel(_liveWorkouts, _sets, _location, userId, info, changed =>
         {
             UpdateHero();
             _watcher.ShowActivity(changed);   // each set moves the island's percent
         }, LiveEndedAsync, () => _shell().ShowGyms(addGym: true), (id, name) => _ = OpenSwapAsync(userId, id, name),
             () => _ = OpenAddAsync(userId));
+        card.ExerciseCompleting += (_, _) => { if (RingChanged is not null) _holdSweep = true; };   // the view releases it
+        card.SetLogged += (_, _) => { if (_holdSweep) RingChanged?.Invoke(this, EventArgs.Empty); };   // only an exercise completing moves the ring
+        return card;
+    }
+
+    /// <summary>An exercise was just completed (0.28.0, backlog 2j): the view scrolls to the top, then releases the fill.</summary>
+    public event EventHandler? RingChanged;
+
+    /// <summary>An exercise was just completed (0.28.0): the ring keeps its old fill until the view has scrolled to the
+    /// top and calls <see cref="ReleaseFill"/>, so the fill plays where it can be seen.</summary>
+    private bool _holdSweep;
+    public bool HoldingFill => _holdSweep;
+
+    /// <summary>The page is at the top: the ring fills to its new value. When the arc wasn't showing yet (the first exercise
+    /// of the workout), it is shown empty first and <see cref="FillPending"/> is true: the view calls
+    /// <see cref="ApplyFill"/> a moment later, so there is a sweep to animate instead of the arc just appearing.</summary>
+    public void ReleaseFill()
+    {
+        if (!_holdSweep) return;
+        _holdSweep = false;
+        UpdateHero();
+    }
+
+    private bool _stageFill;
+    public bool FillPending => _stageFill;
+
+    public void ApplyFill()
+    {
+        if (!_stageFill) return;
+        _stageFill = false;
+        UpdateHero();
+    }
+
+    /// <summary>The phone's reduce-motion setting: no scroll animation, the ring just updates.</summary>
+    public bool ReduceMotion => _reduceMotion();
+    private readonly Func<bool> _reduceMotion;
 
     /// <summary>Add to today (0.28.0, backlog 2e): the rest day's picker, several at a time; the picks join the end of
     /// the live workout.</summary>
@@ -728,10 +777,12 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         {
             await CheckedInAsync(log);
             await RefreshStartAsync(user.Id);
+            await _shell().PresentBadgeNewsAfterSessionAsync();   // badges earned during the workout (0.28.0)
             return;
         }
         ShowEndedNote = result.Outcome == LiveOutcome.NotCounted;
         await RefreshAsync();
+        await _shell().PresentBadgeNewsAfterSessionAsync();
     }
 
     /// <summary>Today's workout, this week's row and recent PRs. They change with a check-in, an undo or a missed-day
@@ -1038,9 +1089,12 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             : logged ? (today is { FilledExercises: { } f, TotalExercises: > 0 and var t } ? Math.Min(1, (double)f / t) : 1)
             : 0;
         ShowProgressArc = HasLiveWorkout && (live is not null || logged);
-        ProgressSweep = 180 * share;
+        if (!_holdSweep && !_stageFill) ProgressSweep = 180 * share;
         IsStreakStale = streak.Stale && live is null;
-        IsArcHot = ShowProgressArc && share > 0 && !IsStreakStale;
+        var armed = ShowProgressArc && share > 0 && !IsStreakStale;
+        IsArcHot = _holdSweep ? IsArcHot && armed : armed;   // held: the arc doesn't turn "hot" before the page is at the top
+        ArcVisible = ShowProgressArc && !IsStreakStale;
+        ArcOpacity = ProgressSweep > 0 ? 1 : 0;
         ShowRestArc = IsRestOpen && !IsStreakStale;
         ShowColdArc = !IsRestOpen && !IsArcHot && !IsStreakStale;
         ShowFireArc = HasCheckIn && logged && !IsStreakStale;

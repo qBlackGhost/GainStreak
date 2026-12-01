@@ -2,6 +2,7 @@ using GymApp.App;
 using GymApp.App.ViewModels;
 using GymApp.Core;
 using GymApp.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests;
@@ -78,6 +79,39 @@ public sealed class HomeStartTests : IAsyncLifetime
         Assert.Equal(1, scrolled);
     }
 
+    [Fact] public async Task CompletingAnExercise_HoldsTheRing_UntilTheViewReleasesIt()
+    {
+        var shell = _sp.GetRequiredService<MainViewModel>();
+        shell.ShowHome();
+        var home = Assert.IsType<HomeViewModel>(shell.Current);
+        await Until(() => home.CanStart);
+        await home.StartWorkoutCommand.ExecuteAsync(null);
+        home.RingChanged += (_, _) => { };   // a view is listening: it will release the fill
+        var exercise = home.Live!.Info.CurrentExerciseId ?? home.Live.Info.Plan[0].ExerciseId;
+
+        var heldAt = -1.0;
+        var shown = 0;
+        home.RingChanged += (_, _) => shown++;
+        var start = home.ProgressSweep;
+        for (var i = 0; i < 12 && !home.HoldingFill; i++)
+        {
+            var before = home.ProgressSweep;
+            home.Live!.WeightText = "40";
+            home.Live.RepsText = "8";
+            await home.Live.NextCommand.ExecuteAsync(null);
+            if (home.HoldingFill) heldAt = before;
+            else Assert.Equal(start, home.ProgressSweep);   // a set that doesn't finish the exercise moves nothing
+        }
+        Assert.Equal(1, shown);   // told once: when the exercise completed
+
+        Assert.True(home.HoldingFill);   // the last set of the first exercise
+        Assert.Equal(heldAt, home.ProgressSweep);   // the ring still shows the old fill
+        home.ReleaseFill();
+        home.ApplyFill();   // the view does this a moment later when the arc first appears
+        Assert.False(home.HoldingFill);
+        Assert.True(home.ProgressSweep > heldAt);
+    }
+
     [Fact] public async Task TheStreakLine_IsHiddenWhileAWorkoutIsOpen_AndTheCountStays()
     {
         var shell = _sp.GetRequiredService<MainViewModel>();
@@ -91,5 +125,75 @@ public sealed class HomeStartTests : IAsyncLifetime
         Assert.False(home.ShowStreakNote);
         Assert.NotEmpty(home.StreakNote);   // the text is still there for when the session ends
         Assert.False(string.IsNullOrEmpty(home.StreakText));
+    }
+
+}
+
+/// <summary>Badges earned during a workout (0.28.0): their unlock sheet waits for the workout to end, then shows them one
+/// after another with Next.</summary>
+[Collection(DataDirectoryCollection.Name)]
+public sealed class BadgesAfterWorkoutTests : IAsyncLifetime
+{
+    private readonly TempDataDirectory _data = new();
+    private ServiceProvider _sp = null!;
+    private int _userId;
+
+    public async Task InitializeAsync()
+    {
+        _sp = AppServices.Create(localSocial: true, new FakePlatform { HasLiveWorkout = true, HasBadges = true }).BuildServiceProvider();
+        Assert.Null(await AppStartup.PrepareAsync(_sp, localSocial: true));
+        Assert.True((await _sp.GetRequiredService<IAccountService>().RegisterAsync("alice", "alice@example.com", "correct horse 1")).Success);
+        _userId = _sp.GetRequiredService<SessionService>().CurrentUser!.Id;
+        var splits = _sp.GetRequiredService<SplitService>();
+        var preset = (await splits.GetPresetsAsync())[0];
+        Assert.True(await splits.SelectAsync(_userId, preset.Id, preset.Variants.FirstOrDefault()?.Id, AppClock.Today.DayOfWeek));
+        var workouts = _sp.GetRequiredService<WorkoutService>();
+        var day = (await workouts.GetCheckInAsync(_userId)).PlannedDay;
+        Assert.NotNull(day);
+        if ((await workouts.GetCheckInAsync(_userId)).Exercises.Count == 0)
+            Assert.True((await _sp.GetRequiredService<DayExerciseService>().AddAsync(_userId, day.SplitDayId, 3)).Success);
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _sp.DisposeAsync();
+        _data.Dispose();
+    }
+
+    private void TwoUnseenBadges()
+    {
+        using var db = _sp.GetRequiredService<IDbContextFactory<GymApp.Data.AppDbContext>>().CreateDbContext();
+        db.EarnedBadges.Add(new GymApp.Data.Models.EarnedBadge { UserId = _userId, BadgeId = "streak", Tier = 1, EarnedOn = AppClock.Today });
+        db.EarnedBadges.Add(new GymApp.Data.Models.EarnedBadge { UserId = _userId, BadgeId = "pr-breaker", Tier = 1, EarnedOn = AppClock.Today });
+        db.SaveChanges();
+    }
+
+    [Fact] public async Task TheSheetWaits_WhileAWorkoutIsOpen_ThenShowsEveryBadgeWithNext()
+    {
+        var shell = _sp.GetRequiredService<MainViewModel>();
+        shell.ShowHome();
+        var home = Assert.IsType<HomeViewModel>(shell.Current);
+        for (var i = 0; i < 300 && !home.CanStart; i++) await Task.Delay(10);
+        await home.StartWorkoutCommand.ExecuteAsync(null);
+        TwoUnseenBadges();
+
+        await shell.PresentBadgeNewsAsync();
+        Assert.Null(shell.Popup);   // held: the workout is still open
+
+        Assert.True((await _sp.GetRequiredService<LiveWorkoutService>().EndAsync(_userId)).Success);
+        await shell.PresentBadgeNewsAfterSessionAsync();
+
+        var sheet = Assert.IsType<BadgeUnlockViewModel>(shell.Popup);
+        Assert.StartsWith("1 of ", sheet.CountText);   // the two we added, plus any the workout's own log earned
+        Assert.Equal("Next", sheet.NextLabel);
+        var seen = new List<string> { sheet.Current!.Id };
+        while (sheet.HasMore)
+        {
+            sheet.NextCommand.Execute(null);
+            seen.Add(sheet.Current!.Id);
+        }
+        Assert.Equal("Done", sheet.NextLabel);
+        Assert.Contains("streak", seen);
+        Assert.Contains("pr-breaker", seen);
     }
 }

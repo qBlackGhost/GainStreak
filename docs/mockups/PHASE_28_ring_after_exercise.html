@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ring after an exercise Mockup</title>
+<!-- 0.28.0 mockup: after the last set of an exercise, the page scrolls to the top, then the ring fills (backlog 2j).
+     Animated, for review only (Replay restarts it). Colors follow GainStreakResources.axaml. -->
+<style>
+:root{--pg:#e9e9e4;--pgInk:#1b1b1b;--pgMuted:#5d5d58}@media(prefers-color-scheme:dark){:root{--pg:#121212;--pgInk:#eee;--pgMuted:#a3a39e}}
+*{box-sizing:border-box}body{margin:0;background:var(--pg);color:var(--pgInk);font-family:Inter,-apple-system,sans-serif;font-size:14px}
+header{max-width:1100px;margin:0 auto;padding:30px 16px 6px}h1{font-size:26px;margin:0 0 6px}p.i{color:var(--pgMuted);max-width:860px;line-height:1.5;margin:0 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:30px 40px;justify-content:center;padding:18px 16px;max-width:1300px;margin:0 auto}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px}figcaption{max-width:340px;font-size:13px;line-height:1.45;color:var(--pgMuted);text-align:center}figcaption b{color:var(--pgInk)}
+.ttl{font-weight:800;font-size:15px}
+.phone{width:300px;height:560px;border-radius:38px;border:9px solid #161616;overflow:hidden;background:#000;position:relative;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.page{position:absolute;left:0;right:0;top:0;padding:14px 12px;display:flex;flex-direction:column;gap:12px;will-change:transform}
+.card{background:#0B0B0B;border:1px solid #222;border-radius:18px;padding:14px;color:#fff}
+.k{font-size:10px;letter-spacing:1.6px;color:#9a9a9a;font-weight:600}.sm{font-size:12px;color:#b5b5b5}.big{font-size:22px;font-weight:800}
+.streak{display:flex;justify-content:space-between;align-items:flex-end}.n{font-size:54px;font-weight:900;color:#C6F432;line-height:1}
+.gauge{display:flex;justify-content:center;margin-top:4px;position:relative;height:96px}
+.gauge svg{position:absolute;top:0}
+.gt{position:absolute;bottom:0;text-align:center}.gt b{display:block;font-size:26px;color:#FF7A1A;font-weight:900;line-height:1}
+.chips{display:flex;gap:6px}.chip{padding:10px 8px;border-radius:9px;border:1px solid #2E3A12;background:#10140A;font:700 11px Menlo,monospace}
+.chip.now{border:1.5px solid #C6F432;background:transparent}
+.f{height:40px;border-radius:10px;border:1px solid #333;background:#000;display:flex;align-items:center;padding:0 10px;font:700 15px Menlo,monospace}
+.btn{height:42px;border-radius:12px;background:#C6F432;color:#000;font-weight:700;display:flex;align-items:center;justify-content:center}
+.btn.tap{animation:tap .5s ease 1.0s 1 both}
+@keyframes tap{50%{transform:scale(.96);filter:brightness(.8)}}
+.list{display:flex;flex-direction:column;gap:8px;font-size:13px}
+.step{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(255,255,255,.1);backdrop-filter:blur(6px);border-radius:12px;padding:7px 10px;color:#fff;font-size:12px;text-align:center;z-index:3}
+.arc{stroke-dasharray:var(--len);transition:none}
+</style></head><body>
+<header><h1>After an exercise: scroll to the top, then the ring fills (2j)</h1>
+<p class="i">When the <b>last set of an exercise</b> is saved (the exercise becomes "done"), the page eases up to the very top of the live screen (about 0.4 s), and only <b>then</b> does the ring fill to its new value (0.7 s), so the fill is always seen. Sets that don't finish an exercise keep today's behavior: the page scrolls up only if the ring is out of view, and the ring fills while it moves.</p>
+<p class="i">Reduce motion on: no scroll animation and no waiting, the page jumps to the top and the ring updates at once. Both phones, shared code. Press Replay to watch the sequence again.</p></header>
+<div class="row">
+<figure><div class="ttl">The sequence</div>
+<div class="phone" id="ph"><div class="page" id="pg">
+  <div class="card"><div class="k">GYM STREAK</div><div class="streak"><div class="n">3</div><div class="sm" style="text-align:right">BEST 5 days<br>THIS MONTH 4</div></div></div>
+  <div class="card"><div class="gauge">
+    <svg width="240" height="96" viewBox="0 0 240 96"><path d="M16 92 A104 104 0 0 1 224 92" stroke="#222" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path id="arc" class="arc" d="M16 92 A104 104 0 0 1 224 92" stroke="#FF5A00" stroke-width="14" fill="none" stroke-linecap="round"/></svg>
+    <div class="gt"><div class="k">WORKOUT IN PROGRESS</div><b>PUSH</b><div class="sm">1 of 3 exercises</div></div></div></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="k">EXERCISE 1 OF 3</div><div class="big">Bench Press</div><div class="sm">Set 3 of 3</div>
+    <div class="chips"><div class="chip">1: 80×10</div><div class="chip">2: 80×8</div><div class="chip now">3: —×—</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="f">75</div><div class="f">8</div></div>
+    <div class="btn tap" id="next">Next →</div>
+    <div class="list"><div>✓ Bench Press</div><div>○ Cable Fly</div><div>○ Dumbbell Fly</div></div></div>
+</div><div class="step" id="st">Last set typed, page scrolled down</div></div>
+<figcaption><b>1</b> tap Next on the last set → <b>2</b> page eases to the top → <b>3</b> ring fills.</figcaption><button onclick="play()" style="padding:8px 16px;border-radius:10px;border:1px solid #888;background:transparent;color:inherit;font-weight:700;cursor:pointer">Replay</button></figure>
+<figure><div class="ttl">Timeline</div>
+<svg width="320" height="200" viewBox="0 0 320 200" font-family="Inter,sans-serif" font-size="12" fill="currentColor">
+<line x1="10" y1="170" x2="310" y2="170" stroke="currentColor" opacity=".4"/>
+<text x="10" y="190">0</text><text x="70" y="190">0.5 s</text><text x="150" y="190">1.0 s</text><text x="230" y="190">1.5 s</text>
+<rect x="10" y="20" width="12" height="26" rx="4" fill="#888"/><text x="30" y="38">Next tapped, set saved (ring holds its old fill)</text>
+<rect x="22" y="60" width="64" height="26" rx="4" fill="#4D7C0F"/><text x="94" y="78">scroll to top, ease-out, ~0.4 s</text>
+<rect x="86" y="100" width="105" height="26" rx="4" fill="#FF5A00"/><text x="198" y="118">ring fills, 0.7 s</text>
+</svg>
+<figcaption>The fill starts only when the scroll has finished. If the page is already at the top, the fill starts at once.</figcaption></figure>
+</div>
+<script>
+const arcLen=330, arc=document.getElementById('arc'), pg=document.getElementById('pg'), st=document.getElementById('st');
+arc.style.setProperty('--len',arcLen);
+function set(f){arc.style.strokeDasharray=arcLen; arc.style.strokeDashoffset=arcLen*(1-f);}
+function anim(el,prop,from,to,ms,ease,done){const t0=performance.now();(function f(t){let k=Math.min(1,(t-t0)/ms);k=ease(k);el(from+(to-from)*k);k<1?requestAnimationFrame(f):done&&done();})(t0)}
+function play(){
+  const scrolled=190; set(1/3); pg.style.transform='translateY('+(-scrolled)+'px)'; st.textContent='1 · Last set saved. The ring still shows 1 of 3.';
+  document.getElementById('next').classList.remove('tap'); void document.getElementById('next').offsetWidth; document.getElementById('next').classList.add('tap');
+  setTimeout(()=>{st.textContent='2 · Page eases to the top…';
+    anim(v=>pg.style.transform='translateY('+(-v)+'px)',0,scrolled,0,420,k=>1-Math.pow(1-k,3),()=>{
+      st.textContent='3 · …then the ring fills to 2 of 3.';
+      anim(v=>set(v),0,1/3,2/3,700,k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,()=>{st.textContent='Done. 2 of 3 exercises.'});
+    });
+  },1300);
+}
+play();
+</script></body></html>

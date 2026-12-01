@@ -36,6 +36,8 @@ public abstract class PhonePlatform(string? serverUrl) : IPlatform
 
     public bool HasLiveWorkout => true;
 
+    public virtual bool ReduceMotion => false;
+
     public bool HasBadges => true;
 
     public bool HasFoodLog => true;

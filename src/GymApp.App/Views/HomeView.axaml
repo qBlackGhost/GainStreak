@@ -819,7 +819,7 @@
                                              as IcArc (radius 200 around 240,240); Arc insets its box by half the stroke -->
                                         <Arc Canvas.Left="26" Canvas.Top="26" Width="428" Height="428" StartAngle="180"
                                              SweepAngle="{Binding ProgressSweep}" Stroke="{StaticResource FireBrush}"
-                                             StrokeThickness="28" StrokeLineCap="Round" IsVisible="{Binding IsArcHot}">
+                                             StrokeThickness="28" StrokeLineCap="Round" IsVisible="{Binding ArcVisible}" Opacity="{Binding ArcOpacity}">
                                             <Arc.Transitions>
                                                 <Transitions>
                                                     <DoubleTransition Property="SweepAngle" Duration="0:0:0.7" Easing="CubicEaseInOut"/>

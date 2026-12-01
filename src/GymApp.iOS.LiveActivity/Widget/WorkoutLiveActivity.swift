@@ -191,9 +191,13 @@ struct LockScreenView: View {
     var body: some View {
         HStack(spacing: 14) {
             Ring(percent: state.percent, lineWidth: 7) {
-                Text("\(state.percent)%").font(.system(size: 15, weight: .bold)).monospacedDigit()
+                // 100% has to fit inside the inset ring (48 pt across) with room to spare: one line, scales down if needed
+                Text("\(state.percent)%")
+                    .font(.system(size: 12, weight: .bold)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .padding(.horizontal, 6)
             }
-            .frame(width: 58, height: 58)
+            .frame(width: 62, height: 62)
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     DayTitle(dayName: attributes.dayName).font(.system(size: 16, weight: .semibold)).lineLimit(1)

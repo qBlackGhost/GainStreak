@@ -17,6 +17,10 @@ public sealed class AndroidPlatform(Context context) : PhonePlatform(BuiltSettin
 
     public override INotificationScheduler CreateNotificationScheduler() => new AndroidNotificationScheduler(context);
 
+    /// <summary>Android's "Remove animations" (or animator duration scale 0) setting.</summary>
+    public override bool ReduceMotion =>
+        global::Android.Provider.Settings.Global.GetFloat(context.ContentResolver, global::Android.Provider.Settings.Global.AnimatorDurationScale, 1f) == 0f;
+
     public override ILiveActivity CreateLiveActivity() => new AndroidLiveActivity(context);   // the ongoing workout notification (2f)
 
     public override ILocationProvider CreateLocationProvider() => new AndroidLocationProvider(context);

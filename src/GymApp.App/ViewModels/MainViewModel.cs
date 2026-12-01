@@ -483,6 +483,19 @@ public partial class MainViewModel : ViewModelBase
 
     private bool _badgeNewsBusy;
 
+    /// <summary>A workout or cardio session just ended (0.28.0): the badges it earned, and any that came up while it was
+    /// open, show one after another (Next / Done). Checks for new badges first, so a badge that the workout's own log
+    /// earned joins the same sheet instead of coming up after it.</summary>
+    public async Task PresentBadgeNewsAfterSessionAsync()
+    {
+        try
+        {
+            if (_sp.GetService<BadgeSync>() is { } sync) await sync.RefreshAsync();
+        }
+        catch (Exception e) { _sp.GetRequiredService<ErrorLog>().Write(e, "Badge news"); }
+        await PresentBadgeNewsAsync();
+    }
+
     /// <summary>Shows what's new in badges, when nothing else is open: the one "from your history" sheet after the
     /// first check, else the unlocks not shown yet. Called on badge events and on every signed-in screen.</summary>
     public async Task PresentBadgeNewsAsync()
@@ -492,6 +505,10 @@ public partial class MainViewModel : ViewModelBase
         _badgeNewsBusy = true;
         try
         {
+            // A live workout or cardio session is open (0.28.0): the unlocks wait, still unseen, and come up together,
+            // with Next between them, when it ends (<see cref="PresentBadgeNewsAfterSessionAsync"/>)
+            if (await _sp.GetRequiredService<LiveWorkoutService>().IsOpenAsync(user.Id)
+                || await _sp.GetRequiredService<CardioService>().GetOpenAsync(user.Id) is not null) return;
             var badges = _sp.GetRequiredService<BadgeService>();
             var unseen = await badges.GetUnseenAsync(user.Id);
             var settings = await badges.GetSettingsAsync(user.Id);

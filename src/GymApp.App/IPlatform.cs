@@ -79,6 +79,10 @@ public interface IPlatform
     /// <summary>The position for "verified at gym" (18c); the desktop's has none (the TestBench's is a fake).</summary>
     ILocationProvider CreateLocationProvider();
 
+    /// <summary>The phone's "reduce motion" setting (0.28.0): animations that move the page (the scroll up to the progress
+    /// ring) are skipped and the ring just updates. False where there is no such setting.</summary>
+    bool ReduceMotion => false;
+
     /// <summary>The workout's Live Activity on iOS (0.20.0); every other head shows none.</summary>
     ILiveActivity CreateLiveActivity() => new NoLiveActivity();
 

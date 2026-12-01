@@ -258,9 +258,9 @@ The original notes follow.
   `LiveWorkoutWatcher` and `LiveWorkoutRules`.
 
 - **Built in 0.28.0:** `LiveWorkoutRules.SetProgress` counts planned warm-ups and unplanned logged ones; a filled exercise
-  counts its whole plan. Shared code, so the iOS Live Activity follows with no Swift change. **Home arc (decided, option C of
-  `docs/mockups/PHASE_28_set_ring.html`):** it counts sets, warm-ups included; the line under it keeps counting
-  exercises. **Android:** `AndroidLiveActivity` (an
+  counts its whole plan. Shared code, so the iOS Live Activity follows with no Swift change. **Home arc (changed 2 December, replaces option C of
+  `docs/mockups/PHASE_28_set_ring.html`):** it counts exercises again and fills only when an exercise is completed
+  (see 2j); the Live Activity and the Android notification keep counting sets, warm-ups included. **Android:** `AndroidLiveActivity` (an
   ongoing notification, channel `workout_live`) is the counterpart of the Live Activity, drawn in
   `docs/mockups/PHASE_28_live_notification.html`, fed by the same `LiveActivityState`. **Not done:** the mockup's
   "Finish workout" action (finishing needs the app's own flow, so tapping opens the app instead).
@@ -311,6 +311,35 @@ The original notes follow.
 - Respect the phone's "reduce motion" setting (no scroll animation, the ring just updates). Keep it short and smooth:
   see the scrolling check in the ground rules. Both phones; shared view code, with the platform's reduce-motion flag
   read through `IPlatform`.
+- **Built in 0.28.0 (draft: `docs/mockups/PHASE_28_ring_after_exercise.html`, approved 2 December):** the ring counts
+  exercises and only an exercise completing moves it. `LiveWorkoutCardViewModel.ExerciseCompleting` (the saved set raises
+  the filled count) makes `HomeViewModel` hold the arc (`HoldingFill`); `HomeView` eases the page to the top (420 ms
+  ease-out), then `ReleaseFill` lets the arc's 0.7 s transition play. Reduce motion (`IPlatform.ReduceMotion`: iOS
+  `UIAccessibility.IsReduceMotionEnabled`, Android animator duration scale 0) jumps instead. Other sets move nothing.
+
+### 2j-b. Badge unlocks wait for the workout to end (1 December request)
+
+- **Built in 0.28.0:** `MainViewModel.PresentBadgeNewsAsync` holds while a live workout or a cardio session is open (the
+  unlocks stay unseen in `EarnedBadge.SeenAt`). `HomeViewModel` calls `PresentBadgeNewsAfterSessionAsync` when the workout
+  or the cardio ends: it runs the badge check first, so the workout's own badges join the same sheet, then shows the
+  existing unlock sheet (`BadgeUnlockViewModel`: Next between badges, Done on the last). Any other screen change also
+  retries, so nothing is lost if an end path is missed. Both phones, shared code. Not checked on a phone yet.
+
+### 2n. Workouts across midnight (2 December request, needs rethinking)
+
+- **Today:** a live workout can't run across midnight. `LiveWorkoutRules.StopAt` ends a session at 4 hours or at midnight,
+  whichever is first (`MustStop`, `StopsAtMidnight`; `LiveWorkout.AutoStop` is "Midnight" or "FourHours"), and the stop
+  note says so. A workout started at 23:00 therefore ends at 00:00 (an hour in), not at 03:00, and a session that ends at
+  midnight is saved on the day it started. Real use: a late session that starts at 23:00 and ends at 01:00 is cut in two
+  or cut short.
+- **Needs rethinking, nothing decided.** Things to settle first: which day the workout belongs to (the day it started, the
+  day it ended, or the day most of its sets fall on); how that fits the streak and rest-day rules (`StreakCalculator`),
+  the 2-day client date check (`ClientDates`), points and `PointsCalculator`, the daily check-in log (`WorkoutLog.Date`
+  and `SetLog.Date` are one date each, today's sets are found by date), the same-day "last time" and the swap and add
+  rules that read "that date's" live workout, the Live Activity and Android notification end time
+  (`LiveActivityState.EndsAt`), the cardio timer (same stop rule), reminders at night, and a workout that spans a
+  split day change (Push at 23:30, Pull from 00:00). Draft the options before any code.
+- Both phones; shared rules in `GymApp.Core`, plus the stop note in `HomeViewModel`.
 
 ### 2k. Cardio as its own live session
 
@@ -517,6 +546,15 @@ notification, not only after the user has opened the Inbox once.
   flame logo pulsing or filling, instead of a still logo. The native splash (iOS launch screen, Android splash
   screen) can't animate, so it goes on the app's first view, which matches the native splash so the handover doesn't
   flash. Respect reduce-motion. Draft it first (a visual before UI work). Both phones.
+- **Points animation that fills the level bar** (1 December). When a workout or a cardio session earns points, a small
+  animation shows them landing: "+N pts" and the level bar (Home's level card: "Beginner · 2 pts", "98 points to
+  Novice") filling to its new value, and rolling over into the next level when the points cross one. Where it plays is
+  still open, so draft both and pick: (a) **on the finished-workout screen** (the "Workout logged" state after Finish)
+  and again **after a cardio session ends**, on that screen, each showing the points it just gave; or (b) **once, at the
+  end, on the main screen** (Home), when the user is back on it after the workout and any cardio. Points come from
+  `PointsCalculator` through the existing points notice (`PointsNotice` and `PointsLostNotice` in `HomeViewModel`), so
+  the animation reads what is already computed and changes no rule. Respect reduce-motion (the bar just updates), and
+  keep it short. Draft it first (a visual before UI work). Both phones; shared view code.
 
 **The 27 November list, sorted:** the feedback and report cooldown, drag to reorder and the vacation prompt shipped in
 0.28.0. The rest now sits where it fits: encryption in **1**, the same-day prefill in **2c**, the ring in **2g**, the
@@ -542,7 +580,7 @@ Everything below ships as **0.28.0** (one version, one changelog entry); the ord
 6. Beginner help: build a workout, tips and form tips, the weight increase hint.
 7. Weekly and monthly recap (and the image-drawing control it shares with the PR card).
 8. Training-day reminder body (a few lines in `ReminderPlanner`).
-9. Look and feel: the lime checkboxes, a shorter loading screen and its animation.
+9. Look and feel: the lime checkboxes, a shorter loading screen and its animation, the points animation.
 10. PR card, then reactions and weekly challenges (server work, last).
 
 Each item still gets its design reviewed and drafted before it's built, and the server stays compatible with 0.21.0.

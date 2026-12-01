@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using GymApp.App.ViewModels;
 
 namespace GymApp.App.Views;
@@ -30,6 +31,7 @@ public partial class HomeView : UserControl
         {
             _vm.PropertyChanged -= OnVmChanged;
             _vm.LiveStarted -= OnLiveStarted;
+            _vm.RingChanged -= OnRingChanged;
             _vm.RecentPrs.PropertyChanged -= OnPrsChanged;
         }
         _vm = DataContext as HomeViewModel;
@@ -37,6 +39,7 @@ public partial class HomeView : UserControl
         {
             _vm.PropertyChanged += OnVmChanged;
             _vm.LiveStarted += OnLiveStarted;
+            _vm.RingChanged += OnRingChanged;
             _vm.RecentPrs.PropertyChanged += OnPrsChanged;
         }
         PlaceTodayCard();
@@ -46,6 +49,51 @@ public partial class HomeView : UserControl
     /// before the offset is set and the scroll isn't clamped to the old height.</summary>
     private void OnLiveStarted(object? sender, System.EventArgs e) =>
         Avalonia.Threading.Dispatcher.UIThread.Post(() => MainScroll.Offset = new Vector(0, 0), Avalonia.Threading.DispatcherPriority.Loaded);
+
+    private int _scrollRun;
+
+    /// <summary>An exercise was just completed (0.28.0, 2j): the page eases to the very top (about 0.4 s), and only then
+    /// does the ring fill to its new value, so the fill is always seen. With reduce motion on, the page jumps to the top
+    /// and the ring updates at once. Sets that don't finish an exercise move nothing.</summary>
+    /// <summary>Releases the held fill; the first one of a workout shows the empty arc, then fills on the next tick.</summary>
+    private void Fill()
+    {
+        if (_vm is not { } vm) return;
+        vm.ReleaseFill();
+        if (vm.FillPending) DispatcherTimer.RunOnce(vm.ApplyFill, System.TimeSpan.FromMilliseconds(90));
+    }
+
+    private void OnRingChanged(object? sender, System.EventArgs e) =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_vm?.HoldingFill != true) return;
+            var from = MainScroll.Offset.Y;
+            _scrollRun++;
+            if (from < 1) { Fill(); return; }
+            if (_vm.ReduceMotion)
+            {
+                MainScroll.Offset = new Vector(0, 0);
+                Fill();
+                return;
+            }
+            // One step per screen refresh (the frame callback), not a timer: smooth, and it never queues extra work
+            var top = TopLevel.GetTopLevel(this);
+            if (top is null) { MainScroll.Offset = new Vector(0, 0); Fill(); return; }
+            var id = ++_scrollRun;
+            System.TimeSpan? t0 = null;
+            const double ms = 420;
+            void Step(System.TimeSpan now)
+            {
+                if (id != _scrollRun) return;   // a newer run took over
+                t0 ??= now;
+                var k = System.Math.Min(1, (now - t0.Value).TotalMilliseconds / ms);
+                var eased = 1 - System.Math.Pow(1 - k, 3);   // ease-out
+                MainScroll.Offset = new Vector(0, from * (1 - eased));
+                if (k < 1) top.RequestAnimationFrame(Step);
+                else Fill();
+            }
+            top.RequestAnimationFrame(Step);
+        }, DispatcherPriority.Loaded);
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
