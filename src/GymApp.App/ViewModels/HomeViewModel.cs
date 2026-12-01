@@ -146,7 +146,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
     /// <summary>The open session's card. While it's open Home is in focus mode: only the streak card and the card.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLive), nameof(ShowDashboard))]
+    [NotifyPropertyChangedFor(nameof(IsLive), nameof(ShowDashboard), nameof(ShowStreakNote))]
     public partial LiveWorkoutCardViewModel? Live { get; set; }
 
     /// <summary>The iPhone's Live Activity follows the card: shown while it's open, ended when it goes (0.20.0).</summary>
@@ -159,7 +159,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
     /// <summary>The open cardio timer's card, under the streak card. Home stays as it is around it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCardio))]
+    [NotifyPropertyChangedFor(nameof(IsCardio), nameof(ShowStreakNote))]
     public partial CardioCardViewModel? Cardio { get; set; }
 
     public bool IsCardio => Cardio is not null;
@@ -309,7 +309,12 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     /// <summary>What the last undo took away, e.g. "−5 Workout · −50 Week complete".</summary>
     [ObservableProperty] public partial string? PointsLostNotice { get; set; }
     [ObservableProperty] public partial string StreakText { get; set; } = "";
-    [ObservableProperty] public partial string StreakNote { get; set; } = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowStreakNote))]
+    public partial string StreakNote { get; set; } = "";
+
+    /// <summary>The line under the streak (0.28.0): hidden while a live workout or a cardio session is open, where "log a
+    /// workout to keep your streak" makes no sense. The streak count stays; the line is back when the session ends.</summary>
+    public bool ShowStreakNote => !string.IsNullOrEmpty(StreakNote) && !IsLive && !IsCardio;
 
     /// <summary>Something is owed today (a workout, or a choice about a missed one): the note shows as a lime strip.</summary>
     [ObservableProperty] public partial bool StreakNoteIsUrgent { get; set; }

@@ -299,6 +299,9 @@ The original notes follow.
 - While a live workout is open (and during a live cardio session, 2k), **hide that line** (`StreakNote`); it comes back
   when the session ends. The streak count itself stays. Both phones, shared view code.
 - The text under the set chips ("Tap a logged set to change it.") is **not** part of this and stays.
+- **Built in 0.28.0:** `HomeViewModel.ShowStreakNote` (note set, no live workout, no cardio card) drives the line's visibility in
+  `HomeView.axaml`. Checked on the Android emulator during a live workout; the iOS Simulator wasn't run, and the
+  cardio case is covered by the same property but wasn't seen on screen.
 
 ### 2j. Ring animation after logging a set
 

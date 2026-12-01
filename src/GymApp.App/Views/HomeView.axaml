@@ -710,7 +710,7 @@
                                 </StackPanel>
                             </WrapPanel>
                             <Border Classes="streakNote" Classes.urgent="{Binding StreakNoteIsUrgent}" Classes.ice="{Binding IsStreakStale}"
-                                    IsVisible="{Binding StreakNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    IsVisible="{Binding ShowStreakNote}">
                                 <TextBlock Text="{Binding StreakNote}" FontSize="14"/>
                             </Border>
                         </StackPanel>

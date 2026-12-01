@@ -77,4 +77,19 @@ public sealed class HomeStartTests : IAsyncLifetime
         Assert.NotNull(home.Live);
         Assert.Equal(1, scrolled);
     }
+
+    [Fact] public async Task TheStreakLine_IsHiddenWhileAWorkoutIsOpen_AndTheCountStays()
+    {
+        var shell = _sp.GetRequiredService<MainViewModel>();
+        shell.ShowHome();
+        var home = Assert.IsType<HomeViewModel>(shell.Current);
+        await Until(() => home.CanStart);
+        Assert.True(home.ShowStreakNote);   // "Log today's workout to keep your streak." before starting
+
+        await home.StartWorkoutCommand.ExecuteAsync(null);
+
+        Assert.False(home.ShowStreakNote);
+        Assert.NotEmpty(home.StreakNote);   // the text is still there for when the session ends
+        Assert.False(string.IsNullOrEmpty(home.StreakText));
+    }
 }
