@@ -377,6 +377,15 @@
             </StackPanel>
         </Border>
 
+        <!-- Cardio from inside the workout (0.28.0, option A2a): finish first, then the timer -->
+        <Button Classes="btn outline" HorizontalAlignment="Center" MinHeight="40" Padding="16,0" FontSize="13"
+                Command="{Binding OpenStartCardioCommand}" IsVisible="{Binding CanStartCardio}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <v:Icon Data="{StaticResource IcRun}" Width="16" Height="16" StrokeThickness="2.4" VerticalAlignment="Center"/>
+                <TextBlock Text="Start cardio" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Button>
+
         <!-- One quiet link at the bottom: End workout below half (nothing is logged), Finish workout from half on -->
         <Button Classes="link" HorizontalAlignment="Center" MinHeight="40" FontSize="13" Foreground="{DynamicResource Muted}"
                 Content="End workout" Command="{Binding OpenEndCommand}" IsVisible="{Binding CanEnd}"/>

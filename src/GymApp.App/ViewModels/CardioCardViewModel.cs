@@ -22,12 +22,15 @@ public partial class CardioCardViewModel : ViewModelBase
     private readonly Func<DateTime> _now;
     private DateTime _lastCheck;
     private bool _checking;
+    private readonly Action<CardioActivityState>? _activity;
+    private (int Minutes, bool Running, bool Left)? _shown;
 
     /// <param name="ended">Finish, or the timer stopped by itself (null).</param>
     /// <param name="now">For tests; the app uses <see cref="AppClock"/>.</param>
     public CardioCardViewModel(CardioService service, ILocationProvider location, int userId, CardioInfo info,
-        Func<CardioEndResult?, Task> ended, Func<DateTime>? now = null)
+        Func<CardioEndResult?, Task> ended, Func<DateTime>? now = null, Action<CardioActivityState>? activity = null)
     {
+        _activity = activity;
         _service = service;
         _location = location;
         _userId = userId;
@@ -48,6 +51,14 @@ public partial class CardioCardViewModel : ViewModelBase
     /// <summary>"+1 pt earned", or "No points yet".</summary>
     [ObservableProperty] public partial string EarnedText { get; set; } = "";
     [ObservableProperty] public partial bool HasEarned { get; set; }
+    /// <summary>The line under the time: "+1 pt earned · +2 at 20 min", "No points yet · +1 at 10 min".</summary>
+    [ObservableProperty] public partial string SubText { get; set; } = "";
+    /// <summary>The three bar segments, 10, 20 and 30 minutes, each filling over its own ten minutes.</summary>
+    /// <summary>The chip under the bar: "Next point in 5:33", "Goes on when you're back", "Timer paused".</summary>
+    [ObservableProperty] public partial string ChipText { get; set; } = "";
+    /// <summary>The chip is sky (running) rather than grey (paused or away).</summary>
+    [ObservableProperty] public partial bool ChipSky { get; set; }
+    [ObservableProperty] public partial CardioSegment[] Segments { get; set; } = Array.Empty<CardioSegment>();
     /// <summary>"At Iron Gym", or "Not checked at a gym".</summary>
     [ObservableProperty] public partial string PlaceText { get; set; } = "";
     [ObservableProperty] public partial bool IsChecked { get; set; }
@@ -144,6 +155,15 @@ public partial class CardioCardViewModel : ViewModelBase
         Sweep = 360 * CardioRules.ProgressToNextPoint(seconds);
         NextText = CardioRules.NextPointAt(minutes) is { } at ? $"+{PointsCalculator.CardioPoints(at)} at {at}:00" : "The most cardio earns";
         HasEarned = points > 0;
+        Segments = BuildSegments(seconds, Info.Pause == CardioPause.LeftGym);
+        var earned = points > 0 ? $"+{points} pt{(points == 1 ? "" : "s")} earned" : "No points yet";
+        var nextPoint = CardioRules.NextPointAt(minutes);
+        SubText = !Info.IsRunning ? $"Paused · {earned}"
+            : nextPoint is { } nextAt ? $"{earned} · +{PointsCalculator.CardioPoints(nextAt)} at {nextAt} min" : earned;
+        ChipSky = Info.IsRunning;
+        ChipText = Info.Pause == CardioPause.LeftGym ? "Goes on when you're back"
+            : Info.Pause == CardioPause.User ? "Timer paused"
+            : nextPoint is { } nextIn ? $"Next point in {FormatTime(nextIn * 60 - seconds)}" : "The most cardio earns";
         EarnedText = points > 0 ? $"+{points} pt{(points == 1 ? "" : "s")} earned" : "No points yet";
         IsChecked = Info.IsChecked;
         PlaceText = Info.IsChecked ? $"At {Info.GymName}" : "Not checked at a gym";
@@ -152,6 +172,33 @@ public partial class CardioCardViewModel : ViewModelBase
         HasLeftGym = Info.Pause == CardioPause.LeftGym;
         LeftText = $"The timer paused. Head back to keep going, or save the {minutes} minute{(minutes == 1 ? "" : "s")} you did.";
         SaveText = SaveLabel(minutes);
+        PublishActivity(seconds, minutes, points);
+    }
+
+    /// <summary>The Live Activity / notification (0.28.0): sent when the minute, the pause or the gym check changes, not
+    /// every second.</summary>
+    private void PublishActivity(int seconds, int minutes, int points)
+    {
+        if (_activity is null) return;
+        var key = (minutes, Info.IsRunning, HasLeftGym);
+        if (_shown == key) return;
+        _shown = key;
+        var now = _now();
+        _activity(new CardioActivityState(seconds, Info.IsRunning ? now : null, points, HasLeftGym,
+            Info.Date.AddDays(1).ToDateTime(TimeOnly.MinValue)));
+    }
+
+    /// <summary>The bar: one segment per point, each filled for its own ten minutes; its label turns sky once reached.</summary>
+    public static CardioSegment[] BuildSegments(int seconds, bool dim = false)
+    {
+        var per = PointsCalculator.CardioMinutesPerPoint;
+        var segments = new CardioSegment[PointsCalculator.MaxCardioPoints];
+        for (var i = 0; i < segments.Length; i++)
+        {
+            var fill = Math.Clamp((Math.Max(0, seconds) - i * per * 60) / (per * 60.0), 0, 1);
+            segments[i] = new CardioSegment(fill, $"{(i + 1) * per} · +{i + 1}", fill >= 1, dim);
+        }
+        return segments;
     }
 
     /// <summary>"14:07", or "1:02:05" from an hour.</summary>
@@ -167,4 +214,12 @@ public partial class CardioCardViewModel : ViewModelBase
         var points = PointsCalculator.CardioPoints(minutes);
         return points > 0 ? $"Save {minutes} min · +{points}" : $"Save {minutes} min";
     }
+}
+
+/// <summary>One bar segment of the cardio timer: how full it is (0 to 1), its label and whether it was reached.</summary>
+public record CardioSegment(double Fill, string Label, bool Reached, bool Dim = false)
+{
+    /// <summary>The filled part and the rest, as star widths for a two-column grid.</summary>
+    public Avalonia.Controls.GridLength FillWidth => new(Fill, Avalonia.Controls.GridUnitType.Star);
+    public Avalonia.Controls.GridLength RestWidth => new(1 - Fill, Avalonia.Controls.GridUnitType.Star);
 }

@@ -483,6 +483,9 @@ public partial class MainViewModel : ViewModelBase
 
     private bool _badgeNewsBusy;
 
+    /// <summary>Home holds the badge sheets while "Add a cardio session?" is up (0.28.0).</summary>
+    public bool BadgeNewsHeld { get; set; }
+
     /// <summary>A workout or cardio session just ended (0.28.0): the badges it earned, and any that came up while it was
     /// open, show one after another (Next / Done). Checks for new badges first, so a badge that the workout's own log
     /// earned joins the same sheet instead of coming up after it.</summary>
@@ -500,7 +503,7 @@ public partial class MainViewModel : ViewModelBase
     /// first check, else the unlocks not shown yet. Called on badge events and on every signed-in screen.</summary>
     public async Task PresentBadgeNewsAsync()
     {
-        if (_badgeNewsBusy || !_sp.GetRequiredService<IPlatform>().HasBadges || !IsSignedInScreen || IsPopupOpen
+        if (_badgeNewsBusy || BadgeNewsHeld || !_sp.GetRequiredService<IPlatform>().HasBadges || !IsSignedInScreen || IsPopupOpen
             || IsFeedbackOpen || _session.CurrentUser is not { } user) return;
         _badgeNewsBusy = true;
         try

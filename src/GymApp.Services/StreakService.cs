@@ -135,7 +135,7 @@ public class StreakService(IDbContextFactory<AppDbContext> dbFactory)
     internal static async Task<RestDayRule> LoadRestRuleAsync(AppDbContext db, int userId, DateOnly today)
     {
         var from = await db.Users.Where(u => u.Id == userId).Select(u => u.StreakRestRuleFrom).FirstOrDefaultAsync() ?? today;
-        var verified = await db.WorkoutLogs.Where(w => w.UserId == userId && w.Verified == true).Select(w => w.Date).ToListAsync();
+        var verified = await db.WorkoutLogs.Where(w => w.UserId == userId && (w.Verified == true || w.CardioOnly)).Select(w => w.Date).ToListAsync();
         var vacations = await LoadVacationsAsync(db, userId);
         return new RestDayRule(from, verified.ToHashSet(), vacations.Count == 0 ? null : VacationRules.FrozenDays(vacations));
     }

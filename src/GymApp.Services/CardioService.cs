@@ -40,8 +40,8 @@ public class CardioService(IDbContextFactory<AppDbContext> dbFactory, WorkoutSer
         if (await GetOpenAsync(userId) is { } open) return (open, null);
         await using (var db = await dbFactory.CreateDbContextAsync())
         {
+            // Without a logged workout (cardio on its own, 0.28.0) there is no verified gym: the timer runs unchecked
             var log = await db.WorkoutLogs.AsNoTracking().FirstOrDefaultAsync(w => w.UserId == userId && w.Date == Today);
-            if (log is null) return (null, "Log the workout first.");
             int? gymId = null;
             if (log is { Verified: true, GymId: { } id }
                 && await db.Gyms.AnyAsync(g => g.Id == id && g.Latitude != null && g.Longitude != null))
@@ -73,7 +73,7 @@ public class CardioService(IDbContextFactory<AppDbContext> dbFactory, WorkoutSer
     /// <summary>Saves and ends a timer past 4 hours or midnight. True when it did.</summary>
     public async Task<bool> StopIfDueAsync(int userId)
     {
-        int minutes;
+        int minutes, id;
         DateOnly date;
         await using (var db = await dbFactory.CreateDbContextAsync())
         {
@@ -86,9 +86,10 @@ public class CardioService(IDbContextFactory<AppDbContext> dbFactory, WorkoutSer
             open.EndedAt = stopAt;
             open.SavedMinutes = minutes;
             date = open.Date;
+            id = open.Id;
             await db.SaveChangesAsync();
         }
-        if (minutes > 0) await workouts.SetCardioForTodayAsync(userId, minutes, date);
+        await SaveMinutesAsync(userId, id, minutes, date);
         return true;
     }
 
@@ -136,12 +137,8 @@ public class CardioService(IDbContextFactory<AppDbContext> dbFactory, WorkoutSer
     {
         if (await GetOpenAsync(userId) is not { } open) return new CardioEndResult(false, "This cardio session has ended.");
         var minutes = CardioRules.Minutes(open.Seconds(Now));
-        LogResult? log = null;
-        if (minutes > 0)
-        {
-            log = await workouts.SetCardioForTodayAsync(userId, minutes, open.Date);
-            if (!log.Success) return new CardioEndResult(false, log.Error);
-        }
+        var (log, points) = await SaveMinutesAsync(userId, open.Id, minutes, open.Date);
+        if (log is { Success: false }) return new CardioEndResult(false, log.Error);
         await UpdateAsync(userId, c =>
         {
             c.CountedSeconds = CardioRules.Seconds(ClockOf(c), Now);
@@ -149,7 +146,35 @@ public class CardioService(IDbContextFactory<AppDbContext> dbFactory, WorkoutSer
             c.EndedAt = Now;
             c.SavedMinutes = minutes;
         });
-        return new CardioEndResult(true, null, minutes, PointsCalculator.CardioPoints(minutes), log);
+        return new CardioEndResult(true, null, minutes, points, log);
+    }
+
+    /// <summary>Where a finished session's minutes go (0.28.0): onto today's log when there is one; else, as the day's own
+    /// log when cardio alone counts (a rest day, long enough); else nowhere but the session, and nothing is earned. A
+    /// day's sessions add up on its log. The total is set rather than added, so saving a session twice counts it once.
+    /// Also returns the points this session added.</summary>
+    private async Task<(LogResult? Log, int Points)> SaveMinutesAsync(int userId, int sessionId, int minutes, DateOnly date)
+    {
+        if (minutes <= 0) return (null, 0);
+        bool hasLog;
+        int logged, total;
+        await using (var db = await dbFactory.CreateDbContextAsync())
+        {
+            var log = await db.WorkoutLogs.AsNoTracking().FirstOrDefaultAsync(w => w.UserId == userId && w.Date == date);
+            hasLog = log is not null;
+            logged = log?.CardioMinutes ?? 0;
+            var earlier = hasLog
+                ? await db.CardioSessions.Where(c => c.UserId == userId && c.Date == date && c.Id != sessionId && c.EndedAt != null)
+                    .SumAsync(c => c.SavedMinutes ?? 0)
+                : 0;
+            // The log can hold more than the sessions do (minutes typed at Finish): it never goes down
+            total = Math.Min(Math.Max(logged, earlier + minutes), PointsCalculator.MaxCardioMinutes);
+        }
+        var saved = hasLog
+            ? await workouts.SetCardioForTodayAsync(userId, total, date)
+            : await workouts.LogCardioOnlyAsync(userId, total, date);
+        if (!hasLog && !saved.Success) return (null, 0);   // a training day, or too short: the minutes stay on the session
+        return (saved, saved.Success ? PointsCalculator.CardioPoints(total) - PointsCalculator.CardioPoints(logged) : 0);
     }
 
     private async Task<CardioInfo?> UpdateAsync(int userId, Action<CardioSession> change)

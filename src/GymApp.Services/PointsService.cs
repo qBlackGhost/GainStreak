@@ -127,7 +127,7 @@ public class PointsService(IDbContextFactory<AppDbContext> dbFactory, ISocialSyn
     /// <summary>Completion and verification of the workout logs from <paramref name="from"/> on.</summary>
     internal static Task<List<WorkoutRecord>> WorkoutRecordsAsync(AppDbContext db, int userId, DateOnly from) =>
         db.WorkoutLogs.Where(w => w.UserId == userId && w.Date >= from)
-            .Select(w => new WorkoutRecord(w.Date, w.FilledExercises, w.TotalExercises, w.Verified))
+            .Select(w => new WorkoutRecord(w.Date, w.FilledExercises, w.TotalExercises, w.Verified, w.CardioOnly))
             .ToListAsync();
 
     internal static Task<List<CardioRecord>> CardioAsync(AppDbContext db, int userId, DateOnly from) =>

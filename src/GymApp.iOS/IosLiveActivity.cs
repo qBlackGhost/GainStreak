@@ -17,6 +17,7 @@ public sealed unsafe class IosLiveActivity : ILiveActivity
 
     private readonly delegate* unmanaged[Cdecl]<byte*, int, int, int, byte*, double, double, void> _show;
     private readonly delegate* unmanaged[Cdecl]<void> _end;
+    private readonly delegate* unmanaged[Cdecl]<int, double, int, int, double, double, void> _showCardio;
 
     public IosLiveActivity()
     {
@@ -29,6 +30,8 @@ public sealed unsafe class IosLiveActivity : ILiveActivity
             _show = (delegate* unmanaged[Cdecl]<byte*, int, int, int, byte*, double, double, void>)show;
             _end = (delegate* unmanaged[Cdecl]<void>)end;
         }
+        if (NativeLibrary.TryGetExport(library, "gs_live_activity_show_cardio", out var cardio))
+            _showCardio = (delegate* unmanaged[Cdecl]<int, double, int, int, double, double, void>)cardio;
     }
 
     public void Show(LiveActivityState state)
@@ -39,6 +42,14 @@ public sealed unsafe class IosLiveActivity : ILiveActivity
         fixed (byte* d = day)
         fixed (byte* n = next)
             _show(d, state.Percent, state.DoneSets, state.PlannedSets, n, UnixSeconds(state.StartedAt), UnixSeconds(state.EndsAt));
+    }
+
+    public void ShowCardio(CardioActivityState state)
+    {
+        if (_showCardio == null) return;
+        var running = state.RunningSince is { } since ? UnixSeconds(since) : 0;
+        var started = state.RunningSince ?? state.EndsAt;
+        _showCardio(state.Seconds, running, state.Points, state.LeftGym ? 1 : 0, UnixSeconds(started), UnixSeconds(state.EndsAt));
     }
 
     public void End()

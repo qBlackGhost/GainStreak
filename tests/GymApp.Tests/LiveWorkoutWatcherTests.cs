@@ -48,6 +48,7 @@ public sealed class LiveWorkoutWatcherTests : IDisposable
         public List<string> Calls { get; } = [];
         public LiveActivityState? Shown { get; private set; }
         public void Show(LiveActivityState state) { Calls.Add("show"); Shown = state; }
+        public void ShowCardio(CardioActivityState state) { Calls.Add("cardio"); }
         public void End() { Calls.Add("end"); Shown = null; }
     }
 
@@ -80,6 +81,18 @@ public sealed class LiveWorkoutWatcherTests : IDisposable
             _activity);
         w.Listen(() => _heard++);
         return w;
+    }
+
+    [Fact]
+    public void TheCardioActivityStaysWhenNoWorkoutIsOpen_AndEndsWithTheSession()
+    {
+        var w = Watcher();
+        var state = new CardioActivityState(60, null, 0, false, DateTime.Today.AddDays(1));
+        w.ShowCardioActivity(state);
+        w.ShowActivity(null);   // coming back to the front with no workout must not take the cardio activity down
+        Assert.Equal(["cardio"], _activity.Calls);
+        w.ShowCardioActivity(null);
+        Assert.Equal(["cardio", "end"], _activity.Calls);
     }
 
     private async Task Start() => Assert.True((await _live.StartAsync(_alice)).Success);

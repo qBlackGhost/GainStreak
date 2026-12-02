@@ -502,6 +502,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         }
 
         CanFinish = current is not null && Info.Status.CanLog;
+        CanStartCardio = Info.Status.CanLog;
         CanEnd = !Info.Status.CanLog;
         OnPropertyChanged(nameof(Filled));
         OnPropertyChanged(nameof(Total));
@@ -1005,9 +1006,40 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
 
     [RelayCommand] private void OpenEnd() => IsEndOpen = true;
 
+    // ===== Start cardio from inside the workout (0.28.0, backlog 2k, option A2a) =====
+
+    /// <summary>The finish sheet was opened by "Start cardio": finishing it starts the timer.</summary>
+    [ObservableProperty] public partial bool StartCardioAfter { get; set; }
+
+    /// <summary>The workout just finished through "Start cardio"; Home reads it while the card is still open.</summary>
+    public bool StartCardioWhenEnded { get; private set; }
+
+    [ObservableProperty] public partial string FinishButtonText { get; set; } = "Finish workout";
+
+    /// <summary>One live session at a time: cardio starts once the workout is finished, so the button needs a workout that
+    /// can be finished, also on "Every exercise done".</summary>
+    [ObservableProperty] public partial bool CanStartCardio { get; set; }
+
+    [RelayCommand]
+    private void OpenStartCardio()
+    {
+        SheetError = null;
+        var left = Total - Filled;
+        StartCardioAfter = true;
+        FinishPartial = left > 0;
+        FinishButtonText = "Finish and start";
+        FinishTitle = $"Finish {Info.DayName} and start cardio?";
+        FinishText = left == 0
+            ? "Your workout is saved first, then the cardio timer starts."
+            : $"{left} exercise{(left == 1 ? "" : "s")} left. Your workout is saved as it is, then the cardio timer starts.";
+        IsFinishOpen = true;
+    }
+
     [RelayCommand]
     private void CloseSheet()
     {
+        StartCardioAfter = false;
+        FinishButtonText = "Finish workout";
         IsFinishOpen = false;
         IsEndOpen = false;
         SheetError = null;
@@ -1022,6 +1054,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             // Cardio is timed after the workout (0.18.2): Home asks once it's finished
             var r = await _service.FinishAsync(_userId);
             if (!r.Success) { SheetError = r.Error; return; }
+            StartCardioWhenEnded = StartCardioAfter;
             CloseSheet();
             await _ended(r);
         }

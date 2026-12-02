@@ -78,6 +78,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             if (Cardio is { } c) _ = c.CheckNowAsync();
             _ = CheckAwayAsync();   // back in front: maybe on a trip now (19c)
         }));
+        CardioNotificationActions.Listen(action => Avalonia.Threading.Dispatcher.UIThread.Post(() => OnCardioNotificationAction(action)));
         HasLiveWorkout = platform.HasLiveWorkout;
         _reduceMotion = () => platform.ReduceMotion;
         HasFoodLog = platform.HasFoodLog;
@@ -147,7 +148,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
     /// <summary>The open session's card. While it's open Home is in focus mode: only the streak card and the card.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLive), nameof(ShowDashboard), nameof(ShowStreakNote))]
+    [NotifyPropertyChangedFor(nameof(IsLive), nameof(ShowDashboard), nameof(ShowStreakNote), nameof(ShowStartCardio))]
     public partial LiveWorkoutCardViewModel? Live { get; set; }
 
     /// <summary>The iPhone's Live Activity follows the card: shown while it's open, ended when it goes (0.20.0).</summary>
@@ -158,24 +159,46 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     }
 
     public bool IsLive => Live is not null;
-    public bool ShowDashboard => !IsLive;
+    /// <summary>The rest of Home (setup, week, today's workout, cards) shows only with no live workout and no cardio session
+    /// open: both have their own screen, with the streak and the timer (0.28.0).</summary>
+    public bool ShowDashboard => !IsLive && !IsCardio;
 
     // ===== Cardio after a workout (0.18.2, phones): the prompt after Finish, then the timer card =====
 
     /// <summary>The open cardio timer's card, under the streak card. Home stays as it is around it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCardio), nameof(ShowStreakNote))]
+    [NotifyPropertyChangedFor(nameof(IsCardio), nameof(ShowDashboard), nameof(ShowEndedNoteCard), nameof(ShowStreakNote), nameof(ShowStartCardio), nameof(ShowGauge), nameof(GymPromptOnScreen), nameof(ShareQuestionOnScreen))]
     public partial CardioCardViewModel? Cardio { get; set; }
 
     public bool IsCardio => Cardio is not null;
 
+    /// <summary>A cardio session is open (0.28.0): the streak card keeps its counter but not the gauge, and the timer screen
+    /// follows it; the Start and Logged rows wait.</summary>
+    partial void OnCardioChanged(CardioCardViewModel? value) => UpdateHero();
+
+    /// <summary>The gauge on the streak card: not while a missed day needs a choice, nor while cardio is running.</summary>
+    public bool ShowGauge => !HasMissedDay && !IsCardio;
+
+    /// <summary>"Start cardio" on Home (0.28.0, backlog 2k): phones, with no workout, cardio or prompt open and no missed
+    /// day waiting. It sits under Start workout, and under Logged after a workout; on a rest day it leads.</summary>
+    public bool ShowStartCardio => HasLiveWorkout && !IsLive && !IsCardio && !IsCardioPromptOpen && !HasMissedDay;
+    public bool StartCardioLeads => IsRestOpen;
+
     /// <summary>"Continue with a cardio session?", right after Finish.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(GymPromptOnScreen), nameof(ShareQuestionOnScreen))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GymPromptOnScreen), nameof(ShareQuestionOnScreen), nameof(ShowStartCardio))]
     public partial bool IsCardioPromptOpen { get; set; }
+
+    /// <summary>Badges wait while the cardio prompt is up (0.28.0): they come after the cardio, or when it is skipped.</summary>
+    partial void OnIsCardioPromptOpenChanged(bool value) => HoldBadgeNews(value);
+
+    private void HoldBadgeNews(bool held)
+    {
+        try { _shell().BadgeNewsHeld = held; } catch (Exception) { /* no shell (tests) */ }
+    }
     [ObservableProperty] public partial string? CardioPromptError { get; set; }
 
     private CardioCardViewModel CardioCard(int userId, CardioInfo info) =>
-        new(_cardio, _location, userId, info, CardioEndedAsync);
+        new(_cardio, _location, userId, info, CardioEndedAsync, activity: _watcher.ShowCardioActivity);
 
     [RelayCommand]
     private async Task StartCardioAsync()
@@ -185,15 +208,33 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         try
         {
             var (info, error) = await _cardio.StartAsync(user.Id);
-            if (info is null) { CardioPromptError = error ?? "Could not start the timer."; return; }
+            if (info is null) { ReportCardioError(error ?? "Could not start the timer."); return; }
             IsCardioPromptOpen = false;
             Cardio = CardioCard(user.Id, info);
             CanUndo = false;   // the minutes go onto today's log
         }
         catch (Exception)
         {
-            CardioPromptError = "Could not start the timer.";
+            ReportCardioError("Could not start the timer.");
         }
+    }
+
+    /// <summary>Pause, Resume or Finish cardio from the Android notification (0.28.0).</summary>
+    private void OnCardioNotificationAction(string action)
+    {
+        if (Cardio is not { } card) { CardioNotificationActions.Clear(); return; }
+        switch (action)
+        {
+            case CardioNotificationActions.Pause when card.IsRunning: card.PauseCommand.Execute(null); break;
+            case CardioNotificationActions.Resume when !card.IsRunning && !card.HasLeftGym: card.ResumeCommand.Execute(null); break;
+            case CardioNotificationActions.Finish: card.FinishCommand.Execute(null); break;
+        }
+    }
+
+    /// <summary>The prompt shows the error under its chips; the buttons elsewhere on Home use the page's error line.</summary>
+    private void ReportCardioError(string text)
+    {
+        if (IsCardioPromptOpen) CardioPromptError = text; else Error = text;
     }
 
     [RelayCommand]
@@ -201,6 +242,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     {
         IsCardioPromptOpen = false;
         CardioPromptError = null;
+        _ = _shell().PresentBadgeNewsAfterSessionAsync();   // no cardio: the badges that waited show now
     }
 
     /// <summary>Finish cardio, or the timer stopped by itself: the card goes and Home shows the day's points with it.</summary>
@@ -208,9 +250,11 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     {
         if (Cardio is null) return;
         Cardio = null;
+        _watcher.ShowCardioActivity(null);
         _ = _shell().PresentBadgeNewsAfterSessionAsync();   // badges that waited for the session (0.28.0)
         if (result is { Log.Points: { } points }) ApplyPoints(points);
         await RefreshAsync();
+        RefreshAppBarStreak();   // cardio on its own can add a streak day
     }
 
     /// <summary>The arc fills with the share of exercises done (phones, during and after a live workout).</summary>
@@ -242,7 +286,9 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     [ObservableProperty] public partial string? ResultText { get; set; }
 
     /// <summary>"Workout ended without logging": after End workout below half, until the next workout starts.</summary>
-    [ObservableProperty] public partial bool ShowEndedNote { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowEndedNoteCard))] public partial bool ShowEndedNote { get; set; }
+    /// <summary>The red "Workout ended without logging" note: not while a cardio session has the screen.</summary>
+    public bool ShowEndedNoteCard => ShowEndedNote && !IsCardio;
 
     /// <summary>"Continue your workout?" after 12 minutes or more away (18b).</summary>
     [ObservableProperty] public partial bool IsReturnOpen { get; set; }
@@ -333,7 +379,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
     /// <summary>The missed-day card, while yesterday's missed workout needs a choice. Check-in waits for it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasMissedDay))]
+    [NotifyPropertyChangedFor(nameof(HasMissedDay), nameof(ShowStartCardio), nameof(ShowGauge))]
     public partial MissedDayViewModel? MissedDay { get; set; }
 
     public bool HasMissedDay => MissedDay is not null;
@@ -365,8 +411,8 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     public partial bool ShowGymPrompt { get; set; }
 
     /// <summary>0.27.1: the toasts wait while "Continue with a cardio session?" covers Home, so they don't sit over it.</summary>
-    public bool GymPromptOnScreen => ShowGymPrompt && !IsCardioPromptOpen;
-    public bool ShareQuestionOnScreen => ShowShareQuestion && !IsCardioPromptOpen;
+    public bool GymPromptOnScreen => ShowGymPrompt && !IsCardioPromptOpen && !IsCardio;
+    public bool ShareQuestionOnScreen => ShowShareQuestion && !IsCardioPromptOpen && !IsCardio;
     [ObservableProperty] public partial bool HasLastGym { get; set; }
     [ObservableProperty] public partial string LastGymLabel { get; set; } = "";
     [ObservableProperty] public partial bool ShowGymLink { get; set; }
@@ -478,7 +524,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         if (_session.CurrentUser is { } u && Vacation.HasVacation) { _away.Clear(u.Id); ApplyAway(null); }
         VacationNote = Vacation.LastChange;
         await RefreshAsync();
-        await _shell().RefreshStreakAsync();
+        RefreshAppBarStreak();
     }
 
     private async Task RefreshAsync()
@@ -502,6 +548,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             else Live = live is null ? null : Card(user.Id, live);
             var cardio = HasLiveWorkout && live is null ? await _cardio.GetOpenAsync(user.Id) : null;
             Cardio = cardio is null ? null : CardioCard(user.Id, cardio);
+            CardioNotificationActions.Drain();   // a button tapped while the app was closed
             // Logged silently at half: the streak card shows the streak without today's log until the workout ends
             Apply(today, live is { Logged: true } ? await _streaks.GetAsync(user.Id, today.Date, beforeTodaysLog: true) : streak);
             await RefreshStreakEndedAsync(user.Id, cached, streak);
@@ -765,6 +812,21 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     /// half, the note that nothing was logged.</summary>
     private async Task LiveEndedAsync(LiveEndResult result)
     {
+        // "Start cardio" from inside the workout (0.28.0): finish first, then the timer starts without the prompt
+        var startCardio = Live?.StartCardioWhenEnded == true && result.Log is not null && result.Success;
+        if (startCardio)
+        {
+            HoldBadgeNews(true);   // until the cardio is open, which holds them itself
+            Live = null;
+            if (_session.CurrentUser is not null)
+            {
+                if (result.Log is { } l) await CheckedInAsync(l);
+                await StartCardioAsync();
+            }
+            HoldBadgeNews(false);
+            if (!IsCardio) await _shell().PresentBadgeNewsAfterSessionAsync();
+            return;
+        }
         if (result.Log is not null && result.Success)
         {
             // "Continue with a cardio session?" goes up before the card goes (0.27.1), so Home doesn't flash between
@@ -777,7 +839,8 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         {
             await CheckedInAsync(log);
             await RefreshStartAsync(user.Id);
-            await _shell().PresentBadgeNewsAfterSessionAsync();   // badges earned during the workout (0.28.0)
+            // Badges earned during the workout wait for the cardio question: they show when it is skipped or the cardio ends
+            if (!IsCardioPromptOpen) await _shell().PresentBadgeNewsAfterSessionAsync();
             return;
         }
         ShowEndedNote = result.Outcome == LiveOutcome.NotCounted;
@@ -842,6 +905,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             _makeUpFor = await _streaks.MakeUpDayAsync(user.Id, AppClock.Today);
             Apply(await _workouts.GetTodayAsync(user.Id), result.Streak!);
             ApplyPoints(result.Points);
+            RefreshAppBarStreak();
             await RefreshDashboardAsync(user.Id);
             await RefreshFriendsAsync(user.Id);
 
@@ -1072,6 +1136,14 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         }
     }
 
+    /// <summary>The app bar's streak, after something here changed it. Only after the user's own actions, never while
+    /// Home loads: the shell may still be being built then.</summary>
+    private void RefreshAppBarStreak()
+    {
+        try { _ = _shell().RefreshStreakAsync(); }
+        catch (Exception) { /* no shell (tests) */ }
+    }
+
     /// <summary>The gauge and the line under it, from today's plan, the streak and the make-up day.</summary>
     private void UpdateHero()
     {
@@ -1099,8 +1171,9 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         ShowColdArc = !IsRestOpen && !IsArcHot && !IsStreakStale;
         ShowFireArc = HasCheckIn && logged && !IsStreakStale;
         IsTitleHot = !IsStreakStale && (HasLiveWorkout ? IsArcHot : logged);
-        ShowStartRow = HasLiveWorkout && live is null && !logged;
-        ShowDoneRow = HasLiveWorkout && live is null && logged;
+        ShowStartRow = HasLiveWorkout && live is null && !logged && !IsCardio;
+        ShowDoneRow = HasLiveWorkout && live is null && logged && !IsCardio;
+        OnPropertyChanged(nameof(StartCardioLeads));
         TodayWorkout.Collapsible = ShowDoneRow;
         if (live is not null)
         {
@@ -1193,6 +1266,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             PointsLostNotice = null;
             Apply(await _workouts.GetTodayAsync(user.Id), result.Streak!);
             ApplyPoints(result.Points);
+            RefreshAppBarStreak();
 
             // The workout is saved; now (optionally) ask for the gym
             var gym = await RefreshGymAsync(user.Id);
@@ -1265,6 +1339,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             Apply(await _workouts.GetTodayAsync(user.Id), result.Streak!);
             user.LongestStreak = result.Streak!.Longest;   // undo may lower the best streak
             ApplyPoints(result.Points);
+            RefreshAppBarStreak();
             await RefreshGymAsync(user.Id);
             await RefreshDashboardAsync(user.Id);
             await RefreshStartAsync(user.Id);   // phones: Start workout comes back (0.28.0)

@@ -21,6 +21,10 @@ public record CardioClock(int CountedSeconds, DateTime? RunningSince, DateTime? 
 /// </summary>
 public static class CardioRules
 {
+    /// <summary>Cardio on its own counts as a rest day's workout (a streak day, and its points) from this many minutes: the
+    /// first point's worth. Shorter than that it is saved on the session and nothing else (0.28.0).</summary>
+    public const int MinRestDayMinutes = PointsCalculator.CardioMinutesPerPoint;
+
     /// <summary>How often the open app checks the position while the timer runs.</summary>
     public static readonly TimeSpan CheckEvery = TimeSpan.FromMinutes(1);
 

@@ -26,6 +26,9 @@ public class MainActivity : AvaloniaMainActivity
     /// <summary>The ongoing workout notification was tapped (0.28.0): open the live workout on Home.</summary>
     public const string FromLiveWorkoutExtra = "fromLiveWorkout";
 
+    /// <summary>A button on the ongoing cardio notification was tapped (0.28.0): "pause", "resume" or "finish".</summary>
+    public const string CardioActionExtra = "cardioAction";
+
     private const int NotificationPermissionRequest = 1601;
     private const int LocationPermissionRequest = 1801;
     private static WeakReference<MainActivity>? _current;
@@ -59,7 +62,12 @@ public class MainActivity : AvaloniaMainActivity
     private static void Opened(Intent? intent)
     {
         if (intent is null) return;
-        if (intent.GetBooleanExtra(FromLiveWorkoutExtra, false)) GymApplication.OpenLink(GymApp.Core.WidgetLink.For(GymApp.Core.WidgetTarget.LiveWorkout));
+        if (intent.GetStringExtra(CardioActionExtra) is { Length: > 0 } cardioAction)
+        {
+            intent.RemoveExtra(CardioActionExtra);   // not again when the activity is recreated
+            CardioNotificationActions.Request(cardioAction);
+        }
+        else if (intent.GetBooleanExtra(FromLiveWorkoutExtra, false)) GymApplication.OpenLink(GymApp.Core.WidgetLink.For(GymApp.Core.WidgetTarget.LiveWorkout));
         else if (intent.GetBooleanExtra(FromReminderExtra, false)) GymApplication.OpenFromReminder();
         else if (intent.GetStringExtra(GymApp.Contracts.PushPayload.Kind) is { Length: > 0 } kind) GymApplication.OpenFromPush(kind);
     }

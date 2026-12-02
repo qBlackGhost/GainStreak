@@ -271,6 +271,50 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
         return new LogResult(true, Points: await points.SyncAsync(userId, date));
     }
 
+    /// <summary>
+    /// A cardio session on its own (0.28.0, backlog 2k): on a rest day, or with no split, it becomes the day's log
+    /// (<see cref="WorkoutLog.CardioOnly"/>), which adds a streak day like a verified rest-day workout and earns its cardio
+    /// points but no workout points. It needs <see cref="CardioRules.MinRestDayMinutes"/>. On a training day with no
+    /// workout logged nothing is written: the minutes stay on the session (<see cref="AttachEarlierCardioAsync"/> adds them
+    /// to the workout's log if it is logged later that day). When a log exists already, the minutes go onto it.
+    /// </summary>
+    public async Task<LogResult> LogCardioOnlyAsync(int userId, int minutes, DateOnly? today = null)
+    {
+        var date = today ?? Today();
+        if (minutes is < CardioRules.MinRestDayMinutes or > PointsCalculator.MaxCardioMinutes)
+            return new LogResult(false, $"Cardio on its own counts from {CardioRules.MinRestDayMinutes} minutes.");
+        await using (var db = await dbFactory.CreateDbContextAsync())
+        {
+            if (await db.WorkoutLogs.AnyAsync(w => w.UserId == userId && w.Date == date))
+                return await SetCardioForTodayAsync(userId, minutes, date);
+            if ((await streaks.GetAsync(userId, date)).Status == StreakStatus.NeedsChoice)
+                return new LogResult(false, NeedsChoiceError);
+            var plan = await PlanTodayAsync(db, userId, date);
+            if (plan?.Day is not null) return new LogResult(false, "Cardio on its own counts on a rest day.");
+            db.WorkoutLogs.Add(new WorkoutLog { UserId = userId, Date = date, CardioMinutes = minutes, CardioOnly = true });
+            if (!await TrySaveLogAsync(db, userId, date)) return new LogResult(false, "Could not save your cardio.");
+        }
+        return await RefreshAsync(userId, date);
+    }
+
+    /// <summary>The workout was logged after cardio that same day (0.28.0): the day's finished cardio sessions that no log
+    /// has taken yet go onto the new log, so cardio first and the workout after counts like the other way round.</summary>
+    public async Task<PointsSync?> AttachEarlierCardioAsync(int userId, DateOnly? today = null)
+    {
+        var date = today ?? Today();
+        await using (var db = await dbFactory.CreateDbContextAsync())
+        {
+            var log = await db.WorkoutLogs.FirstOrDefaultAsync(w => w.UserId == userId && w.Date == date);
+            if (log is null || log.CardioOnly || log.CardioMinutes is > 0) return null;
+            var minutes = await db.CardioSessions.Where(c => c.UserId == userId && c.Date == date && c.EndedAt != null)
+                .SumAsync(c => c.SavedMinutes ?? 0);
+            if (minutes <= 0) return null;
+            log.CardioMinutes = Math.Min(minutes, PointsCalculator.MaxCardioMinutes);
+            await db.SaveChangesAsync();
+        }
+        return await points.SyncAsync(userId, date);
+    }
+
     /// <summary>The gym a new check-in gets by itself: the user's gym when "Ask for gym" is off, as long as it's still
     /// pickable. Otherwise none; with "Ask for gym" on, Home asks with that gym preselected.</summary>
     private static async Task<int?> AutomaticGymAsync(AppDbContext db, int userId)

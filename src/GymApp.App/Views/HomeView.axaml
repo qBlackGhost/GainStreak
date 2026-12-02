@@ -498,7 +498,7 @@
 
             <!-- Phones: after End workout below half -->
             <Border Padding="14" CornerRadius="14" BorderBrush="{DynamicResource RedTintLine}" BorderThickness="1"
-                    Background="{DynamicResource RedTint}" IsVisible="{Binding ShowEndedNote}">
+                    Background="{DynamicResource RedTint}" IsVisible="{Binding ShowEndedNoteCard}">
                 <StackPanel Spacing="4">
                     <TextBlock Text="Workout ended without logging" FontSize="14" FontWeight="Bold"/>
                     <TextBlock Text="Your sets are kept. Finish a workout today or tomorrow to keep your streak." FontSize="13" Classes="soft"/>
@@ -787,7 +787,7 @@
                         </Panel>
 
                         <!-- Today's gauge and check-in -->
-                        <StackPanel x:Name="GaugeStack" Spacing="14" IsVisible="{Binding !HasMissedDay}" HorizontalAlignment="Center"
+                        <StackPanel x:Name="GaugeStack" Spacing="14" IsVisible="{Binding ShowGauge}" HorizontalAlignment="Center"
                                     MaxWidth="400">
                             <Viewbox x:Name="GaugeBox" Stretch="Uniform" HorizontalAlignment="Center">
                                 <Grid Width="480" Height="260">
@@ -933,6 +933,15 @@
                                 <Button Classes="btn" Classes.primary="{Binding !ShowNearbyGyms}" Classes.outline="{Binding ShowNearbyGyms}"
                                         Classes.strong="{Binding ShowNearbyGyms}" HorizontalAlignment="Stretch" MinHeight="52" FontSize="16"
                                         Content="{Binding StartLabel}" Command="{Binding StartWorkoutCommand}" IsVisible="{Binding CanStart}"/>
+                                <!-- Cardio on its own (0.28.0, option A3a): outline under Start workout, lime and leading on a rest day -->
+                                <Button Classes="btn" Classes.primary="{Binding StartCardioLeads}" Classes.outline="{Binding !StartCardioLeads}"
+                                        HorizontalAlignment="Stretch" MinHeight="48" FontSize="15" Command="{Binding StartCardioCommand}"
+                                        IsVisible="{Binding ShowStartCardio}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                        <v:Icon Data="{StaticResource IcRun}" Width="19" Height="19" StrokeThickness="2.4" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Start cardio" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
                                 <!-- No "Pick a split" here: with no split the Get set up card above is showing, and its first step is that button -->
                                 <Button Classes="btn outline strong" HorizontalAlignment="Stretch" MinHeight="52" FontSize="16"
                                         Content="Build a workout" Command="{Binding ShowWorkoutsCommand}" IsVisible="{Binding ShowBuildWorkout}"/>
@@ -962,6 +971,14 @@
                                             Foreground="{DynamicResource Soft}" Content="Undo" Command="{Binding StartUndoCommand}"
                                             IsVisible="{Binding CanUndo}"/>
                                 </Grid>
+                                <!-- Cardio after a workout (0.28.0, option A1a): outline, so Logged stays the result -->
+                                <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="48" FontSize="15"
+                                        Command="{Binding StartCardioCommand}" IsVisible="{Binding ShowStartCardio}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                        <v:Icon Data="{StaticResource IcRun}" Width="19" Height="19" StrokeThickness="2.4" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Start cardio" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
 
                             <TextBlock Text="{Binding GymNotice}" FontSize="12" Classes="muted"
@@ -985,8 +1002,8 @@
                        IsVisible="{Binding IsLive}"/>
 
             <!-- ===== The cardio timer after a workout (0.18.2, phones): under the streak card ===== -->
-            <Border Classes="card" Padding="16" BorderBrush="{DynamicResource LimeTintLineStrong}" IsVisible="{Binding IsCardio}">
-                <ContentControl Content="{Binding Cardio}"/>
+            <Border x:Name="CardioBox" Classes="card" Padding="16" BorderBrush="{DynamicResource SkyTintLine}" IsVisible="{Binding IsCardio}">
+                <ContentControl Content="{Binding Cardio}" VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch"/>
             </Border>
 
             <!-- ===== This week ===== -->
@@ -1387,22 +1404,24 @@
                     <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15" Content="Back"
                             Command="{Binding CloseSheetCommand}"/>
                     <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15"
-                            Content="Finish workout" Command="{Binding FinishCommand}" IsEnabled="{Binding !IsSaving}"/>
+                            Content="{Binding FinishButtonText}" Command="{Binding FinishCommand}" IsEnabled="{Binding !IsSaving}"/>
                 </Grid>
             </StackPanel>
         </v:Sheet>
     </Border>
 
-    <!-- Cardio after a workout (0.18.2): right after Finish, over the whole page -->
+    <!-- Cardio after a workout (0.18.2, restyled 0.28.0, option A of docs/mockups/PHASE_28_cardio_after_workout.html): right
+         after Finish, over the whole page. The runner sits in a ring of three steps, 10, 20 and 30 minutes, all empty -->
     <Border Background="{DynamicResource PageBg}" Padding="24" IsVisible="{Binding IsCardioPromptOpen}">
         <StackPanel Width="360" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
-            <Border Width="76" Height="76" CornerRadius="38" HorizontalAlignment="Center"
-                    Background="{DynamicResource LimeTint}" BorderBrush="{DynamicResource LimeTintLineStrong}" BorderThickness="1">
-                <v:Icon Data="{StaticResource IcHeart}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.2" Width="34" Height="34"
-                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <TextBlock Text="Nice work" FontSize="26" FontWeight="ExtraBold" HorizontalAlignment="Center" Margin="0,18,0,6"/>
-            <TextBlock Text="Continue with a cardio session?" FontSize="15" Classes="soft" HorizontalAlignment="Center"
+            <Panel Width="96" Height="96" HorizontalAlignment="Center">
+                <Arc Width="90" Height="90" StartAngle="-85" SweepAngle="110" StrokeThickness="6" StrokeLineCap="Round" Stroke="{DynamicResource SkyTrack}"/>
+                <Arc Width="90" Height="90" StartAngle="35" SweepAngle="110" StrokeThickness="6" StrokeLineCap="Round" Stroke="{DynamicResource SkyTrack}"/>
+                <Arc Width="90" Height="90" StartAngle="155" SweepAngle="110" StrokeThickness="6" StrokeLineCap="Round" Stroke="{DynamicResource SkyTrack}"/>
+                <v:Icon Data="{StaticResource IcRun}" Width="44" Height="44" StrokeThickness="2.4" VerticalAlignment="Center" HorizontalAlignment="Center" Stroke="{DynamicResource Sky}"/>
+            </Panel>
+            <TextBlock Text="Nice work" FontSize="26" FontWeight="ExtraBold" HorizontalAlignment="Center" Margin="0,20,0,6"/>
+            <TextBlock Text="Add a cardio session?" FontSize="15" Classes="soft" HorizontalAlignment="Center"
                        TextAlignment="Center" TextWrapping="Wrap"/>
             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,18,0,8">
                 <StackPanel.Styles>
@@ -1410,25 +1429,30 @@
                         <Setter Property="CornerRadius" Value="99"/>
                         <Setter Property="Padding" Value="10,5"/>
                         <Setter Property="BorderThickness" Value="1"/>
-                        <Setter Property="BorderBrush" Value="{DynamicResource LimeTintLine}"/>
+                        <Setter Property="Background" Value="{DynamicResource SkyTint}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource SkyTintLine}"/>
                     </Style>
                     <Style Selector="Border.pts > TextBlock">
                         <Setter Property="FontSize" Value="12"/>
                         <Setter Property="FontWeight" Value="Bold"/>
-                        <Setter Property="Foreground" Value="{DynamicResource AccentInk}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource SkyInk}"/>
                     </Style>
                 </StackPanel.Styles>
                 <Border Classes="pts"><TextBlock Classes="mono" Text="10 min +1"/></Border>
                 <Border Classes="pts"><TextBlock Classes="mono" Text="20 +2"/></Border>
                 <Border Classes="pts"><TextBlock Classes="mono" Text="30 +3"/></Border>
             </StackPanel>
-            <TextBlock Text="A timer runs on Home. At your gym, it pauses if you leave." FontSize="12" Classes="muted"
+            <TextBlock Text="The timer runs on Home. At your gym, it pauses if you leave." FontSize="12" Classes="muted"
                        HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,22"/>
             <TextBlock Classes="error" Text="{Binding CardioPromptError}" Margin="0,0,0,10"
                        IsVisible="{Binding CardioPromptError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-            <Button Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="54" FontSize="16"
-                    Content="Continue with cardio" Command="{Binding StartCardioCommand}"/>
-            <Button Classes="btn link" HorizontalAlignment="Center" Margin="0,14,0,0" Content="Skip"
+            <Button Classes="btn sky" HorizontalAlignment="Stretch" MinHeight="54" FontSize="16" Command="{Binding StartCardioCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <v:Icon Data="{StaticResource IcRun}" Width="21" Height="21" StrokeThickness="2.4" VerticalAlignment="Center"/>
+                    <TextBlock Text="Start cardio" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Classes="btn link" HorizontalAlignment="Center" Margin="0,14,0,0" Content="Skip" Foreground="{DynamicResource Muted}"
                     Command="{Binding SkipCardioCommand}"/>
         </StackPanel>
     </Border>

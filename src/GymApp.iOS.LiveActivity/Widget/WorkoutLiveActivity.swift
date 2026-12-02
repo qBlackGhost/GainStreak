@@ -37,7 +37,13 @@ private let liveLink = URL(string: "gainstreak://open/live")!
 struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
-            LockScreenView(attributes: context.attributes, state: context.state)
+            Group {
+                if context.state.isCardio {
+                    CardioLockScreenView(attributes: context.attributes, state: context.state)
+                } else {
+                    LockScreenView(attributes: context.attributes, state: context.state)
+                }
+            }
                 .activityBackgroundTint(page)
                 .activitySystemActionForegroundColor(accent)
                 .widgetURL(liveLink)
@@ -45,39 +51,80 @@ struct WorkoutLiveActivity: Widget {
             let state = context.state
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Ring(percent: state.percent, lineWidth: 6) { Dumbbell(size: 18) }
-                    .frame(width: 48, height: 48)
-                    .padding(.leading, 4)
+                    if state.isCardio {
+                        CardioRing(state: state, lineWidth: 6) { Runner(size: 20) }
+                            .frame(width: 48, height: 48)
+                            .padding(.leading, 4)
+                    } else {
+                        Ring(percent: state.percent, lineWidth: 6) { Dumbbell(size: 18) }
+                        .frame(width: 48, height: 48)
+                        .padding(.leading, 4)
+                    }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    WorkoutTimer(attributes: context.attributes)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(maxHeight: .infinity)
-                        .padding(.trailing, 4)
+                    if state.isCardio {
+                        CardioTimer(attributes: context.attributes, state: state)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(maxHeight: .infinity)
+                            .padding(.trailing, 4)
+                    } else {
+                        WorkoutTimer(attributes: context.attributes)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(maxHeight: .infinity)
+                            .padding(.trailing, 4)
+                    }
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    DayTitle(dayName: context.attributes.dayName)
-                        .font(.system(size: 15, weight: .semibold))
-                        .lineLimit(1)
+                    if state.isCardio {
+                        Text("Cardio")
+                            .font(.system(size: 15, weight: .semibold))
+                            .lineLimit(1)
+                    } else {
+                        DayTitle(dayName: context.attributes.dayName)
+                            .font(.system(size: 15, weight: .semibold))
+                            .lineLimit(1)
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    IslandProgress(state: state).padding(.horizontal, 4)
+                    if state.isCardio {
+                        CardioDetails(state: state).padding(.horizontal, 4)
+                    } else {
+                        IslandProgress(state: state).padding(.horizontal, 4)
+                    }
                 }
             } compactLeading: {
-                Ring(percent: state.percent, lineWidth: 3) { Dumbbell(size: 9) }
-                    .frame(width: 22, height: 22)
+                if state.isCardio {
+                    CardioRing(state: state, lineWidth: 3) { Runner(size: 10) }
+                        .frame(width: 22, height: 22)
+                } else {
+                    Ring(percent: state.percent, lineWidth: 3) { Dumbbell(size: 9) }
+                        .frame(width: 22, height: 22)
+                }
             } compactTrailing: {
-                Text("\(state.percent)%")
-                    .font(.system(size: 14, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(accent)
+                if state.isCardio {
+                    Text("+\(state.cardioPoints ?? 0)")
+                        .font(.system(size: 14, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(sky)
+                } else {
+                    Text("\(state.percent)%")
+                        .font(.system(size: 14, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(accent)
+                }
             } minimal: {
                 // Sharing the island with another app (music, a timer): the same ring and dumbbell, on one side
-                Ring(percent: state.percent, lineWidth: 3) { Dumbbell(size: 10) }
-                .frame(width: 24, height: 24)
+                if state.isCardio {
+                    CardioRing(state: state, lineWidth: 3) { Runner(size: 11) }
+                        .frame(width: 24, height: 24)
+                } else {
+                    Ring(percent: state.percent, lineWidth: 3) { Dumbbell(size: 10) }
+                    .frame(width: 24, height: 24)
+                }
             }
-            .keylineTint(accent)
+            .keylineTint(state.isCardio ? sky : accent)
             .widgetURL(liveLink)
         }
     }
@@ -208,6 +255,122 @@ struct LockScreenView: View {
                         .frame(width: 70, alignment: .trailing)
                 }
                 Details(state: state)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(16)
+    }
+}
+
+
+// ===== Cardio (0.28.0, C2): a runner in a ring that fills over the three steps, 10, 20 and 30 minutes =====
+
+/// Cardio's accent (GainStreakResources' Sky).
+private let sky = Color(red: 0x4C / 255, green: 0xC9 / 255, blue: 0xF0 / 255)
+
+struct Runner: View {
+    let size: CGFloat
+
+    var body: some View {
+        // The cardio drafts' runner: SF Symbol figure.run, in cardio's sky
+        Image(systemName: "figure.run")
+            .font(.system(size: size, weight: .bold))
+            .foregroundStyle(sky)
+    }
+}
+
+/// Three arcs with small gaps; each fills over its own ten minutes. Inset by half the stroke, like `Ring`.
+struct CardioRing<Label: View>: View {
+    let state: WorkoutActivityAttributes.ContentState
+    let lineWidth: CGFloat
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        let seconds = Double(state.cardioSeconds ?? 0)
+        let gap = 0.03
+        ZStack {
+            ForEach(0..<3, id: \.self) { i in
+                let from = Double(i) / 3 + gap / 2
+                let to = Double(i + 1) / 3 - gap / 2
+                let fill = min(max((seconds - Double(i) * 600) / 600, 0), 1)
+                Circle().inset(by: lineWidth / 2)
+                    .trim(from: from, to: to)
+                    .stroke(ringTrack, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                if fill > 0 {
+                    Circle().inset(by: lineWidth / 2)
+                        .trim(from: from, to: from + (to - from) * fill)
+                        .stroke(sky, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+            }
+            label()
+        }
+    }
+}
+
+/// Counts up while running; the frozen time while paused or away from the gym.
+struct CardioTimer: View {
+    let attributes: WorkoutActivityAttributes
+    let state: WorkoutActivityAttributes.ContentState
+
+    var body: some View {
+        if let since = state.runningSince {
+            let origin = since.addingTimeInterval(-Double(state.cardioSeconds ?? 0))
+            Text(timerInterval: origin...max(origin, attributes.endsAt), countsDown: false)
+                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
+        } else {
+            let total = state.cardioSeconds ?? 0
+            Text(total >= 3600
+                 ? String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
+                 : String(format: "%d:%02d", total / 60, total % 60))
+                .monospacedDigit()
+        }
+    }
+}
+
+/// "+1 pt · +2 at 20 min", or why it is paused.
+struct CardioDetails: View {
+    let state: WorkoutActivityAttributes.ContentState
+
+    var body: some View {
+        let points = state.cardioPoints ?? 0
+        let minutes = (state.cardioSeconds ?? 0) / 60
+        HStack {
+            Text(state.leftGym == true ? "Left the gym" : (state.runningSince == nil ? "Paused" : (points > 0 ? "+\(points) pt\(points == 1 ? "" : "s") earned" : "No points yet")))
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(state.leftGym == true ? flameOrange : Color.white)
+                .lineLimit(1)
+            Spacer()
+            if points < 3 {
+                Text("+\(points + 1) at \((minutes / 10 + 1) * 10) min")
+                    .font(.system(size: 13))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+struct CardioLockScreenView: View {
+    let attributes: WorkoutActivityAttributes
+    let state: WorkoutActivityAttributes.ContentState
+
+    var body: some View {
+        HStack(spacing: 14) {
+            CardioRing(state: state, lineWidth: 7) { Runner(size: 24) }
+                .frame(width: 62, height: 62)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Cardio").font(.system(size: 16, weight: .semibold)).foregroundStyle(sky).lineLimit(1)
+                    Spacer()
+                    CardioTimer(attributes: attributes, state: state)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 70, alignment: .trailing)
+                }
+                CardioDetails(state: state)
             }
         }
         .foregroundStyle(.white)

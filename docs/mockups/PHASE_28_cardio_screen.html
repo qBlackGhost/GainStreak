@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cardio Live Screen</title>
+<!-- 0.28.0 mockup: the live cardio screen on Home, filling the empty space under the timer, and the live workout's
+     semi-circle gauge reused for cardio in sky. Drafts for review only, no app code.
+     Tokens copied from src/GymApp.App/Views/GainStreakResources.axaml (dark and light). The streak card follows the phone
+     layout in HomeView.axaml (gauge hidden), the timer card follows CardioCardView.axaml, the arc follows the gauge
+     (IcArc: radius 200 around 240,240, stroke 28, round caps). Phone screen 390 x 844. -->
+<style>
+  .t-dark {
+    --Accent:#C6F432; --AccentInk:#C6F432; --PageBg:#000000; --Surface:#0B0B0B; --Surface2:#111111; --Fill:#161616;
+    --Ink:#FFFFFF; --Soft:#B5B5B5; --Muted:#9A9A9A; --Faint:#6E6E6E; --Divider:#1C1C1C; --Line:#222222; --Control:#333333;
+    --Track:#222222; --Tone4:#474747; --LimeTint:#10140A; --LimeTintLineStrong:#3E4E14;
+    --OrangeTint:#1E1408; --OrangeTintLine:#5A3A1A; --FlameText:#FFB066;
+    --Sky:#4CC9F0; --SkyInk:#4CC9F0; --SkyTint:#07161B; --SkyTintLine:#16485A; --SkyTrack:#0F2B35;
+  }
+  .t-light {
+    --Accent:#C6F432; --AccentInk:#4D7C0F; --PageBg:#F4F4F1; --Surface:#FFFFFF; --Surface2:#F7F7F4; --Fill:#ECECE8;
+    --Ink:#0B0B0B; --Soft:#4A4A47; --Muted:#62625E; --Faint:#8A8A86; --Divider:#EAEAE6; --Line:#E2E2DD; --Control:#D0D0CB;
+    --Track:#E2E2DD; --Tone4:#BDBDB8; --LimeTint:#EFF7D6; --LimeTintLineStrong:#B4CC6A;
+    --OrangeTint:#FFF0E0; --OrangeTintLine:#F3C9A0; --FlameText:#B35300;
+    --Sky:#4CC9F0; --SkyInk:#0A7EA4; --SkyTint:#E4F6FC; --SkyTintLine:#9FD8EB; --SkyTrack:#D3EEF7;
+  }
+  :root { --pg:#e9e9e4; --pgInk:#1b1b1b; --pgMuted:#5d5d58; }
+  @media (prefers-color-scheme: dark) { :root { --pg:#121212; --pgInk:#eee; --pgMuted:#a3a39e; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--pg); color:var(--pgInk); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:14px; }
+  header.doc { max-width:1240px; margin:0 auto; padding:32px 16px 8px; }
+  header.doc h1 { font-size:26px; margin:0 0 6px; font-weight:800; }
+  header.doc p { margin:0 0 6px; color:var(--pgMuted); max-width:860px; line-height:1.5; }
+  header.doc p b { color:var(--pgInk); }
+  nav.toc { max-width:1240px; margin:6px auto 0; padding:0 16px; display:flex; flex-wrap:wrap; gap:8px; }
+  nav.toc a { color:var(--pgInk); text-decoration:none; border:1px solid var(--pgMuted); border-radius:99px; padding:5px 12px; font-size:13px; font-weight:600; }
+  h2.sec { max-width:1240px; margin:40px auto 0; padding:0 16px; font-size:22px; font-weight:800; }
+  h3.opt { max-width:1240px; margin:24px auto 0; padding:0 16px; font-size:17px; font-weight:800; }
+  p.lead { max-width:1240px; margin:6px auto 0; padding:0 16px; color:var(--pgMuted); line-height:1.5; }
+  p.lead b { color:var(--pgInk); }
+  .note { max-width:860px; margin:14px auto 0; padding:12px 16px; border-left:3px solid #4CC9F0; color:var(--pgMuted); line-height:1.5; }
+  .note b { color:var(--pgInk); }
+  .rec { display:inline-block; background:#C6F432; color:#000; font-size:11px; font-weight:800; letter-spacing:.6px; padding:3px 8px; border-radius:99px; margin-left:8px; vertical-align:2px; }
+  .frames { display:flex; flex-wrap:wrap; gap:32px 26px; justify-content:center; padding:20px 16px; max-width:1760px; margin:0 auto; }
+  figure { margin:0; display:flex; flex-direction:column; align-items:center; gap:12px; max-width:100%; }
+  figcaption { max-width:380px; font-size:13px; line-height:1.45; color:var(--pgMuted); text-align:center; }
+  figcaption b { color:var(--pgInk); }
+  .ttl { font-weight:800; font-size:15px; text-align:center; }
+
+  /* ---------- Phone: a 390 x 844 screen in a 10 px bezel ---------- */
+  .phone { width:410px; height:864px; max-width:100%; border-radius:50px; border:10px solid #161616; box-shadow:0 0 0 1px #3a3a3a,0 18px 50px rgba(0,0,0,.22);
+           overflow:hidden; background:var(--PageBg); color:var(--Ink); display:flex; flex-direction:column; position:relative; }
+  .t-light.phone { border-color:#d9d9d4; box-shadow:0 0 0 1px #bdbdb8,0 18px 50px rgba(0,0,0,.12); }
+  .sbar { height:47px; flex:none; display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:700; padding:6px 30px 0; }
+  .island { position:absolute; top:11px; left:50%; transform:translateX(-50%); width:120px; height:34px; border-radius:20px; background:#000; }
+  .content { flex:1; min-height:0; display:flex; flex-direction:column; gap:14px; padding:6px 16px 14px; }
+  .tabs { height:83px; flex:none; border-top:1px solid var(--Divider); display:grid; grid-template-columns:repeat(5,1fr); padding:8px 0 0; background:var(--PageBg); position:relative; }
+  .tabs div { text-align:center; font-size:10px; color:var(--Faint); font-weight:600; }
+  .tabs div::before { content:""; display:block; width:22px; height:22px; border-radius:6px; border:1.6px solid currentColor; margin:0 auto 4px; }
+  .tabs .on { color:var(--AccentInk); }
+  .tabs::after { content:""; position:absolute; bottom:8px; left:50%; transform:translateX(-50%); width:134px; height:5px; border-radius:3px; background:var(--Ink); opacity:.9; }
+
+  .card { background:var(--Surface); border:1px solid var(--Line); border-radius:20px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+  .card.sky { border-color:var(--SkyTintLine); }
+  .grow { flex:1; min-height:0; }
+  .mono { font-family:"Cascadia Mono",Menlo,Consolas,monospace; }
+
+  /* Streak card, phone layout, gauge hidden */
+  .hero { padding:12px 14px; gap:8px; flex:none; }
+  .hero .lbl { display:flex; align-items:center; gap:10px; font-size:12px; font-weight:700; letter-spacing:1.6px; color:var(--Muted); }
+  .srow { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; }
+  .srow .num { font-size:64px; font-weight:900; letter-spacing:-2.5px; line-height:64px; color:var(--AccentInk); margin:-4px 0 -6px; }
+  .srow .dw b { display:block; font-size:20px; font-weight:700; }
+  .srow .dw span { font-size:14px; font-weight:500; color:var(--Muted); }
+  .srow .st { display:flex; flex-direction:column; gap:8px; }
+  .srow .st i { display:block; font-style:normal; font-size:10px; font-weight:600; letter-spacing:1.2px; color:var(--Muted); }
+  .srow .st b { font:700 16px "Cascadia Mono",Menlo,monospace; }
+
+  /* Timer card pieces (CardioCardView) */
+  .chead { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .kick { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; letter-spacing:1.6px; color:var(--SkyInk); }
+  .place { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:600; color:var(--AccentInk); }
+  .place.off { color:var(--Muted); font-weight:400; }
+  .time { font:700 72px "Cascadia Mono",Menlo,monospace; text-align:center; letter-spacing:-2px; line-height:80px; }
+  .time.xl { font-size:84px; line-height:92px; }
+  .time.paused { color:var(--Faint); }
+  .sub { text-align:center; font-size:13px; color:var(--Soft); }
+  .sub.muted { color:var(--Muted); }
+  .seg { display:grid; grid-template-columns:repeat(3,1fr); }
+  .seg > div { margin:0 3px; display:flex; flex-direction:column; gap:6px; align-items:center; }
+  .seg .tr { width:100%; height:8px; border-radius:4px; background:var(--SkyTrack); overflow:hidden; }
+  .seg .tr i { display:block; height:100%; background:var(--Sky); }
+  .seg.big .tr { height:14px; border-radius:7px; }
+  .seg.grey .tr i { background:var(--Tone4); }
+  .seg span { font:400 12px "Cascadia Mono",Menlo,monospace; color:var(--Faint); }
+  .seg.big span { font-size:13px; }
+  .seg span.on { color:var(--SkyInk); font-weight:700; }
+  .seg.grey span.on { color:var(--Muted); }
+  .btn { min-height:54px; border-radius:14px; font-size:15px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:8px; text-align:center; }
+  .btn.sky { background:var(--Sky); color:#000; }
+  .btn.primary { background:var(--Accent); color:#000; }
+  .btn.outline { border:1px solid var(--Control); color:var(--Ink); }
+  .row2 { display:grid; grid-template-columns:1fr 1.4fr; gap:10px; }
+  .left { background:var(--OrangeTint); border:1px solid var(--OrangeTintLine); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .left .h { color:var(--FlameText); font-weight:700; font-size:14px; display:flex; align-items:center; gap:6px; }
+  .soft { font-size:13px; color:var(--Soft); line-height:1.4; }
+  .chip { align-self:center; display:flex; align-items:center; gap:6px; background:var(--SkyTint); border:1px solid var(--SkyTintLine); color:var(--SkyInk);
+          border-radius:99px; padding:6px 14px; font-size:13px; font-weight:700; }
+  .chip.grey { background:var(--Fill); border-color:var(--Line); color:var(--Muted); }
+  .motive { text-align:center; font-size:15px; font-weight:600; color:var(--Ink); }
+  .motive.dim { color:var(--Muted); font-weight:500; }
+  .center { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:14px; }
+  .bottom { margin-top:auto; display:flex; flex-direction:column; gap:10px; }
+
+  /* 1B: points ladder */
+  .ladder { display:flex; flex-direction:column; gap:0; border-top:1px solid var(--Divider); }
+  .lr { display:grid; grid-template-columns:28px 64px 1fr 40px; gap:10px; align-items:center; padding:12px 2px; border-bottom:1px solid var(--Divider); }
+  .lr .dot { width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:2px solid var(--Control); }
+  .lr.done .dot { background:var(--Sky); border-color:var(--Sky); }
+  .lr.now .dot { border-color:var(--Sky); }
+  .lr .m { font:700 14px "Cascadia Mono",Menlo,monospace; }
+  .lr .m small { display:block; font:500 11px Inter,-apple-system,sans-serif; color:var(--Muted); margin-top:2px; }
+  .lr .tr { height:8px; border-radius:4px; background:var(--SkyTrack); overflow:hidden; }
+  .lr .tr i { display:block; height:100%; background:var(--Sky); }
+  .lr .p { font:700 15px "Cascadia Mono",Menlo,monospace; text-align:right; color:var(--Faint); }
+  .lr.done .p, .lr.now .p { color:var(--SkyInk); }
+  .lr.fut .m { color:var(--Faint); }
+  .ladder.grey .lr .tr i { background:var(--Tone4); }
+  .ladder.grey .lr.done .dot { background:var(--Tone4); border-color:var(--Tone4); }
+  .ladder.grey .lr.now .dot { border-color:var(--Tone4); }
+  .ladder.grey .lr .p { color:var(--Muted); }
+
+  /* 1C: session card */
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .tile { background:var(--Surface2); border:1px solid var(--Line); border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:4px; }
+  .tile i { font-style:normal; font-size:10px; font-weight:600; letter-spacing:1.2px; color:var(--Muted); }
+  .tile b { font:700 17px "Cascadia Mono",Menlo,monospace; }
+  .tile b.sky { color:var(--SkyInk); }
+  .tile small { font-size:11px; color:var(--Muted); }
+  .k { font-size:11px; font-weight:600; letter-spacing:1.5px; color:var(--Muted); }
+
+  /* Section 2: the arc */
+  .arcBox { width:100%; max-width:358px; margin:0 auto; }
+  .arcBox svg { display:block; width:100%; height:auto; overflow:visible; }
+  .placePill { align-self:center; display:flex; align-items:center; gap:6px; background:var(--LimeTint); border:1px solid var(--LimeTintLineStrong); border-radius:99px; padding:6px 12px; font-size:13px; font-weight:600; }
+  .placePill.off { background:var(--Fill); border-color:var(--Line); color:var(--Muted); font-weight:500; }
+  .hint { text-align:center; font-size:14px; color:var(--Soft); }
+  .hint b { color:var(--SkyInk); }
+</style>
+</head>
+<body>
+
+<header class="doc">
+  <h1>Cardio live screen: fill the screen, and the arc in sky</h1>
+  <p>While cardio runs, Home shows only the streak card and the cardio timer. On a 390 x 844 phone about 40% of the screen under the timer is empty. <b>Section 1</b> tries three ways to use that space. <b>Section 2</b> reuses the live workout's semi-circle gauge for cardio, in sky, split into the three point steps.</p>
+  <p>Example values: streak <b>12 days</b> (best 14, 9 this month), cardio at <b>Iron Gym</b>, started <b>18:02</b>, now <b>14:27</b>, +1 pt earned, +2 at 20 min. The streak card stays exactly as on a live workout (gauge hidden). Drafts only.</p>
+</header>
+<nav class="toc"><a href="#s1">1. Fill the screen</a><a href="#s2">2. Semi-circle in blue</a></nav>
+
+<!-- ============================================================ 1 ============================================================ -->
+<h2 class="sec" id="s1">1. Fill the screen</h2>
+<p class="lead">Each option: running in dark and light, and the left-the-gym state. Buttons stay pinned just above the tab bar, where the thumb is.</p>
+
+<h3 class="opt">1A. Tall card, timer centered<span class="rec">RECOMMENDED</span></h3>
+<div class="frames" id="f1a"></div>
+
+<h3 class="opt">1B. Points ladder</h3>
+<div class="frames" id="f1b"></div>
+
+<h3 class="opt">1C. Timer card plus a session card</h3>
+<div class="frames" id="f1c"></div>
+
+<!-- ============================================================ 2 ============================================================ -->
+<h2 class="sec" id="s2">2. Semi-circle in blue</h2>
+<p class="lead">The workout gauge's arc (same circle, same 28 stroke, round ends), split into three segments for 10, 20 and 30 minutes with a small gap between them. Each segment fills over its own ten minutes: SkyTrack under, Sky on top. Inside the arc, where the workout shows the day name: the runner and CARDIO, the time, and the points. The labels sit just inside each segment's end, where its point lands.</p>
+<div class="note"><b>How it combines with section 1:</b> the arc replaces the three-step bar inside the 1A tall card, so the frames below are 1A with the arc. The card's CARDIO header moves into the arc, the place goes into the pill the live workout uses under its gauge, and the bar goes away. With 1B the arc could sit on top and the ladder go; the two say the same thing twice. Grey arc and the orange box for left the gym, as today.</div>
+
+<h3 class="opt">Dark</h3>
+<div class="frames" id="f2d"></div>
+<h3 class="opt">Light</h3>
+<div class="frames" id="f2l" style="margin-bottom:48px"></div>
+
+<script>
+(function () {
+  // ---------- Glyphs (runner and pin as in PHASE_28_cardio_session.html; flame as on the streak card) ----------
+  var G = {
+    run: function (c) {
+      return '<circle cx="15" cy="3.8" r="2.3" style="fill:' + c + '"/>' +
+        '<path d="M6 11.5l3.2-3.4h5l2.6 3.6 3.2.9M12.6 8.3l-1.8 6 3.6 2.6v5M10.8 14.3l-2.4 3.4H4" style="fill:none;stroke:' + c + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+    },
+    pin: function (c) { return '<path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12zM9.5 10a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0" style="fill:none;stroke:' + c + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'; },
+    flame: function (c) { return '<path d="M12 22c4 0 7-2.7 7-6.6 0-3.9-3-6.4-4.3-9.4-.9 2-2 3-3.2 3.4C11.9 6.4 10.6 4 8.7 2 9 6.3 5 9.2 5 15.4 5 19.3 8 22 12 22z" style="fill:none;stroke:' + c + '" stroke-width="2.2" stroke-linejoin="round"/>'; },
+    check: function (c) { return '<path d="M5 12.5l4.5 4.5L19 7.5" style="fill:none;stroke:' + c + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  };
+  function g(name, size, color) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" style="display:block;flex:none">' + G[name](color) + '</svg>';
+  }
+
+  // ---------- Shared pieces ----------
+  var streak =
+    '<div class="card hero">' +
+      '<div class="lbl">' + g('flame', 22, 'var(--AccentInk)') + 'GYM STREAK</div>' +
+      '<div class="srow"><div class="num">12</div><div class="dw"><b>days</b><span>in a row</span></div>' +
+      '<div class="st"><div><i>BEST STREAK</i><b>14 days</b></div><div><i>GYMS THIS MONTH</i><b>9</b></div></div></div>' +
+    '</div>';
+  var tabs = '<div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>';
+  function phone(theme, inner, clock) {
+    return '<div class="phone t-' + theme + '"><span class="island"></span><div class="sbar"><span>' + (clock || '18:16') + '</span><span>●●● 5G</span></div>' +
+      '<div class="content">' + streak + inner + '</div>' + tabs + '</div>';
+  }
+  function fig(title, html, cap) {
+    return '<figure><div class="ttl">' + title + '</div>' + html + '<figcaption>' + cap + '</figcaption></figure>';
+  }
+  function head(left) {
+    return '<div class="chead"><span class="kick">' + g('run', 15, 'var(--SkyInk)') + 'CARDIO</span>' +
+      (left ? '<span class="place off">Iron Gym</span>' : '<span class="place">' + g('pin', 13, 'var(--AccentInk)') + 'At Iron Gym</span>') + '</div>';
+  }
+  // fills in percent per segment; reached = how many labels are reached
+  function seg(f, reached, cls) {
+    var lab = ['10 · +1', '20 · +2', '30 · +3'], s = '<div class="seg ' + (cls || '') + '">';
+    for (var i = 0; i < 3; i++) s += '<div><div class="tr"><i style="width:' + f[i] + '%"></i></div><span' + (i < reached ? ' class="on"' : '') + '>' + lab[i] + '</span></div>';
+    return s + '</div>';
+  }
+  var runBtns = '<div class="row2"><div class="btn outline">Pause</div><div class="btn sky">Finish cardio</div></div>';
+  var leftBox =
+    '<div class="left"><div class="h">' + g('pin', 14, 'var(--FlameText)') + 'You\'ve left the gym</div>' +
+    '<div class="soft">Paused at 14:27. Back at Iron Gym it goes on by itself.</div>' +
+    '<div class="btn primary">Save 14 min of cardio</div></div>';
+
+  // ---------- 1A: tall card, timer centered, bigger bar, next-point chip, buttons pinned ----------
+  function a(left) {
+    return '<div class="card sky grow">' + head(left) +
+      '<div class="center">' +
+        '<div><div class="time xl' + (left ? ' paused' : '') + '">14:27</div>' +
+        '<div class="sub' + (left ? ' muted' : '') + '">' + (left ? 'Paused · +1 pt earned' : '+1 pt earned · +2 at 20 min') + '</div></div>' +
+        seg([100, 44, 0], 1, 'big' + (left ? ' grey' : '')) +
+        (left ? '<div class="chip grey">Goes on when you\'re back</div>'
+              : '<div class="chip">' + g('run', 14, 'var(--SkyInk)') + 'Next point in 5:33</div>') +
+      '</div>' +
+      '<div class="bottom">' + (left ? leftBox : runBtns) + '</div></div>';
+  }
+  var f1a = document.getElementById('f1a');
+  f1a.innerHTML =
+    fig('Running · dark', phone('dark', a(false)), '<b>The card grows to the tab bar.</b> The time goes up to 84 pt and sits in the middle, the bar gets thicker, and one chip says when the next point lands. Pause and Finish cardio stay low.') +
+    fig('Running · light', phone('light', a(false)), 'Same in light: SkyInk text, SkyTrack under the bar, the sky button with black text.') +
+    fig('Left the gym · dark', phone('dark', a(true), '18:24'), 'Time faint, bar grey, the chip says it goes on by itself, and the orange box takes the buttons\' place at the bottom.');
+
+  // ---------- 1B: timer on top, a points ladder fills the middle ----------
+  function ladder(left) {
+    return '<div class="ladder' + (left ? ' grey' : '') + '">' +
+      '<div class="lr done"><span class="dot">' + g('check', 14, '#000') + '</span><span class="m">10 min<small>Earned</small></span><div class="tr"><i style="width:100%"></i></div><span class="p">+1</span></div>' +
+      '<div class="lr now"><span class="dot"></span><span class="m">20 min<small>' + (left ? 'Paused' : '5:33 to go') + '</small></span><div class="tr"><i style="width:44%"></i></div><span class="p">+2</span></div>' +
+      '<div class="lr fut"><span class="dot"></span><span class="m">30 min<small>15:33 to go</small></span><div class="tr"><i style="width:0"></i></div><span class="p">+3</span></div>' +
+    '</div>';
+  }
+  function b(left) {
+    return '<div class="card sky grow">' + head(left) +
+      '<div><div class="time' + (left ? ' paused' : '') + '">14:27</div>' +
+      '<div class="sub' + (left ? ' muted' : '') + '">' + (left ? 'Paused' : 'Started 18:02') + '</div></div>' +
+      ladder(left) +
+      '<div class="motive' + (left ? ' dim' : '') + '">' + (left ? '+1 pt is safe. Back at the gym for +2.' : 'Under six minutes to +2. Keep going.') + '</div>' +
+      '<div class="bottom">' + (left ? leftBox : runBtns) + '</div></div>';
+  }
+  document.getElementById('f1b').innerHTML =
+    fig('Running · dark', phone('dark', b(false)), '<b>The bar turns into three rows.</b> Each step gets its own line with the time to go, a tick when it\'s earned, and one short line to keep you moving.') +
+    fig('Running · light', phone('light', b(false)), 'The sub line under the time shows the start time, since the ladder now carries the points.') +
+    fig('Left the gym · dark', phone('dark', b(true), '18:24'), 'Ladder greys out, the line says what is kept, the orange box at the bottom. Busier than 1A; the ladder repeats what the time says.');
+
+  // ---------- 1C: today's timer card as it is, a session card fills the rest ----------
+  function c(left) {
+    var timer = '<div class="card sky" style="flex:none">' + head(left) +
+      '<div style="margin:4px 0 0"><div class="time' + (left ? ' paused' : '') + '">14:27</div>' +
+      '<div class="sub' + (left ? ' muted' : '') + '">' + (left ? 'Paused' : '+1 pt earned · +2 at 20 min') + '</div></div>' +
+      seg([100, 44, 0], 1, left ? 'grey' : '') + (left ? leftBox : runBtns) + '</div>';
+    var session = '<div class="card grow" style="justify-content:center;gap:14px;overflow:hidden">' +
+      '<div class="k">THIS SESSION</div>' +
+      '<div class="tiles">' +
+        '<div class="tile"><i>EARNED</i><b class="sky">+1 pt</b><small>at 10 min</small></div>' +
+        '<div class="tile"><i>NEXT</i><b>+2</b><small>' + (left ? 'paused' : 'in 5:33') + '</small></div>' +
+        '<div class="tile"><i>STARTED</i><b>18:02</b><small>Iron Gym</small></div>' +
+      '</div>' +
+      (left ? '' : '<div class="motive">Under six minutes to +2.</div>') +
+    '</div>';
+    return timer + session;
+  }
+  document.getElementById('f1c').innerHTML =
+    fig('Running · dark', phone('dark', c(false)), '<b>The timer card stays as built.</b> A plain second card under it holds the points earned, the next one and when you started, plus one line.') +
+    fig('Running · light', phone('light', c(false)), 'Least work: the timer view doesn\'t change. But the controls sit mid-screen, not low.') +
+    fig('Left the gym · dark', phone('dark', c(true), '18:24'), 'The orange box grows the timer card, the session card shrinks to fit. The tiles repeat the sub line.');
+
+  // ---------- Section 2: the arc ----------
+  // Same circle as IcArc: centre 240,240, radius 200, stroke 28, round caps. Angle 0 = left end, 180 = right end, over the top.
+  var CX = 240, CY = 240, R = 200, SW = 28, SWEEP = 52, GAP = 12; // 12 degrees between segments leaves ~4 degrees of air after the round caps
+  function pt(deg, r) { var t = deg * Math.PI / 180; return [(CX - r * Math.cos(t)).toFixed(1), (CY - r * Math.sin(t)).toFixed(1)]; }
+  function arcPath(a1, a2) { var p1 = pt(a1, R), p2 = pt(a2, R); return 'M' + p1[0] + ' ' + p1[1] + ' A' + R + ' ' + R + ' 0 0 1 ' + p2[0] + ' ' + p2[1]; }
+  function arcSvg(o) {
+    var fill = o.mode === 'left' ? 'var(--Tone4)' : 'var(--Sky)', fop = o.mode === 'paused' ? 0.45 : 1, s = '';
+    var lab = ['10 · +1', '20 · +2', '30 · +3'];
+    for (var i = 0; i < 3; i++) {
+      var a1 = i * (SWEEP + GAP), a2 = a1 + SWEEP;
+      s += '<path d="' + arcPath(a1, a2) + '" style="fill:none;stroke:var(--SkyTrack)" stroke-width="' + SW + '" stroke-linecap="round"/>';
+      if (o.f[i] > 0) s += '<path d="' + arcPath(a1, a1 + SWEEP * o.f[i] / 100) + '" style="fill:none;stroke:' + fill + ';opacity:' + fop + '" stroke-width="' + SW + '" stroke-linecap="round"/>';
+      var lp = pt(a2, 156), on = i < o.reached;
+      var anchor = i === 2 ? 'end' : 'middle', lx = i === 2 ? +lp[0] + 26 : lp[0];
+      s += '<text x="' + lx + '" y="' + (+lp[1] + 6) + '" text-anchor="' + anchor + '" style="font:' + (on ? 700 : 400) + ' 18px \'Cascadia Mono\',Menlo,monospace;fill:' +
+        (on ? (o.mode === 'left' ? 'var(--Muted)' : 'var(--SkyInk)') : 'var(--Faint)') + '">' + lab[i] + '</text>';
+    }
+    var kc = o.mode === 'left' ? 'var(--Muted)' : 'var(--SkyInk)';
+    s += '<g transform="translate(183,128)"><svg width="22" height="22" viewBox="0 0 24 24">' + G.run(kc) + '</svg></g>' +
+      '<text x="213" y="146" style="font:600 19px Inter,-apple-system,sans-serif;letter-spacing:2.4px;fill:' + kc + '">CARDIO</text>' +
+      '<text x="240" y="214" text-anchor="middle" style="font:700 76px \'Cascadia Mono\',Menlo,monospace;letter-spacing:-2px;fill:' + (o.mode === 'run' ? 'var(--Ink)' : 'var(--Faint)') + '">' + o.time + '</text>' +
+      '<text x="240" y="252" text-anchor="middle" style="font:' + (o.subStrong ? 700 : 500) + ' 21px ' + (o.subStrong ? '\'Cascadia Mono\',Menlo,monospace' : 'Inter,-apple-system,sans-serif') +
+        ';fill:' + (o.subStrong ? 'var(--SkyInk)' : 'var(--Muted)') + '">' + o.sub + '</text>';
+    return '<div class="arcBox"><svg viewBox="0 0 480 262">' + s + '</svg></div>';
+  }
+  function arcCard(o) {
+    var left = o.mode === 'left';
+    var pill = left ? '<div class="placePill off">' + g('pin', 14, 'var(--Muted)') + 'Iron Gym</div>'
+                    : '<div class="placePill">' + g('pin', 14, 'var(--AccentInk)') + 'At Iron Gym</div>';
+    var btns = left ? leftBox : '<div class="row2"><div class="btn outline">' + (o.mode === 'paused' ? 'Resume' : 'Pause') + '</div><div class="btn sky">Finish cardio</div></div>';
+    return '<div class="card sky grow"><div class="center" style="gap:16px">' + arcSvg(o) + '<div class="hint">' + o.hint + '</div>' + pill + '</div>' +
+      '<div class="bottom">' + btns + '</div></div>';
+  }
+  var states = [
+    { t: 'Just started', clock: '18:02', o: { f: [2, 0, 0], reached: 0, mode: 'run', time: '00:12', sub: 'No points yet', subStrong: false, hint: '<b>+1</b> at 10 min' },
+      cap: 'A dot of sky at the left end. No label lit.' },
+    { t: '14 min', clock: '18:16', o: { f: [100, 44, 0], reached: 1, mode: 'run', time: '14:27', sub: '+1 pt', subStrong: true, hint: '<b>+2</b> at 20 min · 5:33 to go' },
+      cap: '<b>First segment full, second at 44%.</b> "10 · +1" lights up in SkyInk once reached.' },
+    { t: '30+ min', clock: '18:34', o: { f: [100, 100, 100], reached: 3, mode: 'run', time: '32:08', sub: '+3 pts', subStrong: true, hint: 'All points earned. Finish when you\'re ready.' },
+      cap: 'All three full, all labels lit. The time keeps counting.' },
+    { t: 'Paused', clock: '18:19', o: { f: [100, 44, 0], reached: 1, mode: 'paused', time: '14:27', sub: 'Paused', subStrong: false, hint: '<b>+1 pt</b> earned · +2 at 20 min' },
+      cap: 'Time goes faint, the fill dims, "Paused" in the arc, Resume in Pause\'s place.' },
+    { t: 'Left the gym', clock: '18:24', o: { f: [100, 44, 0], reached: 1, mode: 'left', time: '14:27', sub: 'Paused', subStrong: false, hint: '+1 pt is kept' },
+      cap: 'Grey fill, grey runner, muted place pill, the orange box at the bottom.' }
+  ];
+  ['dark', 'light'].forEach(function (theme) {
+    var html = '';
+    states.forEach(function (s) { html += fig(s.t + ' · ' + theme, phone(theme, arcCard(s.o), s.clock), s.cap); });
+    document.getElementById(theme === 'dark' ? 'f2d' : 'f2l').innerHTML = html;
+  });
+})();
+</script>
+</body>
+</html>

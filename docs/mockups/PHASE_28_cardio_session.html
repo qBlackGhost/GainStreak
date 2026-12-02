@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cardio Session Mockup</title>
+<!-- 0.28.0 mockup: backlog 2k, cardio as its own live session. Static drafts for review only, no app code.
+     Tokens copied from src/GymApp.App/Views/GainStreakResources.axaml (dark). The cardio card follows CardioCardView.axaml,
+     the Live Activity follows WorkoutLiveActivity.swift, the Android notification follows AndroidLiveActivity.cs. -->
+<style>
+  .t-dark {
+    --Accent:#C6F432; --AccentInk:#C6F432; --PageBg:#000000; --Surface:#0B0B0B; --Surface2:#111111; --Fill:#161616;
+    --Ink:#FFFFFF; --Soft:#B5B5B5; --Muted:#9A9A9A; --Faint:#6E6E6E; --Divider:#1C1C1C; --Line:#222222; --Control:#333333;
+    --Track:#222222; --Tone4:#474747; --LimeTint:#10140A; --LimeTintLine:#2E3A12; --LimeTintLineStrong:#3E4E14;
+    --Flame:#FF8A2A; --FlameText:#FFB066; --OrangeTint:#1E1408; --OrangeTintLine:#5A3A1A; --Gauge:#FF5A00;
+  }
+  :root { --pg:#e9e9e4; --pgInk:#1b1b1b; --pgMuted:#5d5d58; --rose:#FF4D6D; --sky:#4CC9F0; }
+  @media (prefers-color-scheme: dark) { :root { --pg:#121212; --pgInk:#eee; --pgMuted:#a3a39e; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--pg); color:var(--pgInk); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:14px; }
+  header.doc { max-width:1240px; margin:0 auto; padding:32px 16px 8px; }
+  header.doc h1 { font-size:26px; margin:0 0 6px; font-weight:800; }
+  header.doc p { margin:0 0 6px; color:var(--pgMuted); max-width:860px; line-height:1.5; }
+  header.doc p b { color:var(--pgInk); }
+  nav.toc { max-width:1240px; margin:6px auto 0; padding:0 16px; display:flex; flex-wrap:wrap; gap:8px; }
+  nav.toc a { color:var(--pgInk); text-decoration:none; border:1px solid var(--pgMuted); border-radius:99px; padding:5px 12px; font-size:13px; font-weight:600; }
+  h2.sec { max-width:1240px; margin:40px auto 0; padding:0 16px; font-size:22px; font-weight:800; }
+  h3.opt { max-width:1240px; margin:24px auto 0; padding:0 16px; font-size:17px; font-weight:800; }
+  h3.opt small, h2.sec small { font-weight:500; color:var(--pgMuted); font-size:14px; margin-left:8px; }
+  p.lead { max-width:1240px; margin:6px auto 0; padding:0 16px; color:var(--pgMuted); line-height:1.5; }
+  p.lead b { color:var(--pgInk); }
+  .rec { display:inline-block; background:#C6F432; color:#000; font-size:11px; font-weight:800; letter-spacing:.6px; padding:3px 8px; border-radius:99px; margin-left:8px; vertical-align:2px; }
+  .frames { display:flex; flex-wrap:wrap; gap:32px 26px; justify-content:center; padding:20px 16px; max-width:1680px; margin:0 auto; }
+  figure { margin:0; display:flex; flex-direction:column; align-items:center; gap:12px; max-width:100%; }
+  figcaption { max-width:360px; font-size:13px; line-height:1.45; color:var(--pgMuted); text-align:center; }
+  figcaption b { color:var(--pgInk); }
+  .ttl { font-weight:800; font-size:15px; text-align:center; }
+
+  /* ---------- Phone frame and app pieces ---------- */
+  .phone { width:360px; max-width:100%; min-height:720px; border-radius:40px; border:10px solid #161616; box-shadow:0 0 0 1px #3a3a3a,0 18px 50px rgba(0,0,0,.22);
+           overflow:hidden; background:var(--PageBg); color:var(--Ink); padding:14px 12px 0; display:flex; flex-direction:column; gap:12px; position:relative; }
+  .sbar { display:flex; justify-content:space-between; font-size:12px; font-weight:700; padding:0 10px; color:var(--Ink); }
+  .tabs { margin:auto -12px 0; border-top:1px solid var(--Divider); display:grid; grid-template-columns:repeat(5,1fr); padding:8px 0 16px; background:var(--PageBg); }
+  .tabs div { text-align:center; font-size:10px; color:var(--Faint); font-weight:600; }
+  .tabs div::before { content:""; display:block; width:20px; height:20px; border-radius:6px; border:1.6px solid currentColor; margin:0 auto 3px; }
+  .tabs .on { color:var(--Accent); }
+  .card { background:var(--Surface); border:1px solid var(--Line); border-radius:20px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+  .card.cardio { border-color:var(--LimeTintLineStrong); }
+  .k { font-size:11px; font-weight:600; letter-spacing:1.5px; color:var(--Muted); }
+  .streak { display:flex; align-items:flex-end; justify-content:space-between; }
+  .streak .n { font-size:44px; font-weight:800; line-height:44px; display:flex; align-items:flex-end; gap:6px; }
+  .streak .n span { font-size:14px; font-weight:600; color:var(--Soft); line-height:20px; }
+  .sm { font-size:12px; color:var(--Muted); }
+  .soft { font-size:13px; color:var(--Soft); line-height:1.4; }
+  .status { font-size:14px; font-weight:600; text-align:center; }
+  .mono { font-family:"Cascadia Mono",Menlo,Consolas,monospace; }
+  .btn { min-height:52px; border-radius:14px; font-size:16px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:8px; text-align:center; }
+  .btn.primary { background:var(--Accent); color:#000; }
+  .btn.outline { border:1px solid var(--Control); color:var(--Ink); font-size:15px; }
+  .btn.strong { border-color:#555; }
+  .btn.logged { color:var(--AccentInk); border-color:var(--LimeTintLineStrong); }
+  .btn.small { min-height:40px; font-size:13px; border-radius:11px; padding:0 12px; }
+  .btn.ghost { color:var(--Soft); font-size:15px; padding:0 18px; }
+  .link { color:var(--AccentInk); font-size:13px; font-weight:700; text-align:center; }
+  .row2 { display:grid; grid-template-columns:1fr 1.4fr; gap:10px; }
+  .row2r { display:grid; grid-template-columns:1.4fr 1fr; gap:10px; }
+  .rowUndo { display:grid; grid-template-columns:1fr auto; gap:10px; }
+  .pill { align-self:center; background:var(--Fill); border-radius:99px; padding:4px 12px; font:700 13px "Cascadia Mono",Menlo,monospace; color:var(--AccentInk); }
+  .pts { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
+  .pts span { border:1px solid var(--LimeTintLine); border-radius:99px; padding:3px 9px; font:700 11px "Cascadia Mono",Menlo,monospace; color:var(--AccentInk); }
+  .place { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .place b { font-size:12px; color:var(--AccentInk); display:flex; align-items:center; gap:5px; font-weight:600; }
+  .ringBox { position:relative; width:180px; height:180px; margin:0 auto; }
+  .ringBox .mid { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+  .time { font:700 34px "Cascadia Mono",Menlo,monospace; }
+  .time.paused { color:var(--Faint); }
+  .earned { text-align:center; font:700 13px "Cascadia Mono",Menlo,monospace; color:var(--AccentInk); }
+  .left { background:var(--OrangeTint); border:1px solid var(--OrangeTintLine); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .left .h { color:var(--FlameText); font-weight:700; font-size:14px; display:flex; align-items:center; gap:6px; }
+  .faintNote { font-size:12px; color:var(--Faint); text-align:center; }
+  .gauge { display:flex; justify-content:center; position:relative; height:100px; }
+  .gauge svg { position:absolute; top:0; }
+  .gauge .gt { position:absolute; bottom:0; text-align:center; display:flex; flex-direction:column; gap:2px; }
+  .gauge .gt b { font-size:20px; }
+  .ex { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--Soft); border-top:1px solid var(--Divider); padding-top:10px; }
+  .scrim { position:absolute; inset:0; background:rgba(0,0,0,.62); display:flex; align-items:flex-end; }
+  .sheet { background:var(--Surface2); border-top:1px solid var(--Control); border-radius:20px 20px 0 0; padding:20px 18px 28px; width:100%; display:flex; flex-direction:column; gap:12px; }
+  .sheet h4 { margin:0; font-size:19px; font-weight:800; }
+  .dimmed { opacity:.4; }
+  .miniCardio { display:flex; align-items:center; gap:12px; }
+  .miniCardio .t { font:700 26px "Cascadia Mono",Menlo,monospace; flex:1; }
+  /* B2: calm full-screen timer */
+  .calm { flex:1; display:flex; flex-direction:column; gap:14px; padding:6px 6px 14px; }
+  .calm .top { display:flex; justify-content:space-between; align-items:center; }
+  .calm .big { font:700 72px "Cascadia Mono",Menlo,monospace; text-align:center; letter-spacing:-2px; margin-top:70px; }
+  .calm .big.paused { color:var(--Faint); }
+  .calm .sub { text-align:center; font-size:13px; color:var(--Muted); }
+  .seg3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:18px 8px 0; }
+  .seg3 div { height:8px; border-radius:4px; background:var(--Track); overflow:hidden; }
+  .seg3 div i { display:block; height:100%; background:var(--Accent); }
+  .seg3.grey div i { background:var(--Tone4); }
+  .seg3l { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:0 8px; font:700 11px "Cascadia Mono",Menlo,monospace; color:var(--Muted); }
+  .seg3l span { text-align:right; }
+  .seg3l .on { color:var(--AccentInk); }
+  .calm .bottom { margin-top:auto; display:flex; flex-direction:column; gap:10px; }
+
+  /* ---------- iPhone Live Activity ---------- */
+  .lock { width:360px; max-width:100%; border-radius:22px; padding:14px 16px; background:#1c1c1e; color:#fff; }
+  .lrow { display:flex; gap:14px; align-items:center; }
+  .lcol { flex:1; display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .lt { display:flex; justify-content:space-between; align-items:center; font-size:15px; gap:8px; }
+  .lt .lbl { display:flex; align-items:center; gap:5px; font-weight:800; letter-spacing:.4px; }
+  .dim { color:#9a9a9e; font-weight:500; font-size:13px; }
+  .lime { color:#C6F432; }
+  .roseT { color:var(--rose); }
+  .skyT { color:var(--sky); }
+  .flameT { color:#FF7A1A; }
+  .bigT { font-size:34px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.5px; line-height:38px; }
+  .bigT.paused { color:#8e8e93; }
+  .lb { display:flex; justify-content:space-between; font-size:13px; font-weight:600; }
+  .bar { height:5px; border-radius:3px; background:rgba(255,255,255,.18); overflow:hidden; }
+  .bar i { display:block; height:100%; background:#C6F432; }
+  .lseg { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
+  .lseg div { height:5px; border-radius:3px; background:rgba(255,255,255,.18); overflow:hidden; }
+  .lseg div i { display:block; height:100%; background:var(--sky); }
+  .isl { width:360px; max-width:100%; border-radius:38px; padding:16px 20px; display:flex; flex-direction:column; gap:8px; background:#000; color:#fff; }
+  .itop { display:flex; align-items:center; gap:10px; }
+  .itop .c { flex:1; text-align:center; font-size:15px; font-weight:700; display:flex; justify-content:center; align-items:center; gap:5px; }
+  .ibot { display:flex; justify-content:space-between; align-items:flex-end; padding:0 4px; }
+  .islandRow { display:flex; align-items:center; gap:8px; }
+  .cmp { background:#000; border-radius:20px; height:37px; padding:0 12px; display:flex; align-items:center; justify-content:space-between; width:230px; color:#fff; }
+  .cmp .cam { width:120px; }
+  .cmp b { font-size:14px; font-variant-numeric:tabular-nums; }
+  .mini { background:#000; border-radius:20px; height:37px; width:37px; display:flex; align-items:center; justify-content:center; }
+  .mainPill { background:#000; border-radius:20px; height:37px; width:150px; display:flex; align-items:center; padding:0 12px; gap:6px; color:#fff; font-size:12px; font-weight:700; }
+  .zoom { transform:scale(1.45); transform-origin:center; margin:16px 56px; }
+  @media (max-width:700px) { .zoom { transform:none; margin:0; } }
+  .glyphDisc { width:58px; height:58px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none; }
+  .stack { display:flex; flex-direction:column; gap:14px; align-items:center; }
+
+  /* ---------- Android notification ---------- */
+  .an { width:360px; max-width:100%; border-radius:22px; background:#2a2a2d; color:#eee; padding:14px 16px; display:flex; flex-direction:column; gap:4px; }
+  .ah { display:flex; gap:7px; align-items:center; font-size:12px; color:#b9b9bd; }
+  .ah .ic { width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .an .at { font-size:15px; font-weight:600; color:#fff; margin-top:4px; }
+  .an .ad { font-size:13.5px; color:#c9c9cd; line-height:1.35; }
+  .abar { height:4px; border-radius:2px; background:#4a4a4e; overflow:hidden; margin-top:8px; }
+  .abar i { display:block; height:100%; background:var(--rose); }
+  .aact { display:flex; gap:10px; margin-top:12px; }
+  .aact span { background:#3a3a3e; border-radius:99px; padding:8px 16px; font-size:13px; font-weight:600; color:#fff; }
+  .shade { background:#111214; border-radius:28px; padding:14px; display:flex; flex-direction:column; gap:8px; max-width:100%; }
+
+  /* ---------- Animation (A3a) ---------- */
+  .anim .startRow, .anim .cardioIn { transition:opacity .35s ease, transform .35s ease, max-height .35s ease; }
+  .anim .cardioIn { opacity:0; transform:translateY(12px); max-height:0; overflow:hidden; padding-top:0; padding-bottom:0; border-width:0; }
+  .anim.go .cardioIn { opacity:1; transform:none; max-height:520px; padding:16px; border-width:1px; }
+  .anim.go .startRow { opacity:0; max-height:0; overflow:hidden; }
+  .anim .startRow { max-height:200px; }
+  .anim .dash { transition:opacity .3s ease; }
+  .anim.go .dash { opacity:0; }
+  .tap { position:relative; }
+  .tap.pressed { transform:scale(.97); background:var(--Fill); }
+  .tap.pressed::after { content:""; position:absolute; inset:-4px; border-radius:16px; border:2px solid var(--Accent); animation:ring .5s ease-out forwards; }
+  @keyframes ring { from { opacity:1; transform:scale(.95); } to { opacity:0; transform:scale(1.06); } }
+  .replay { padding:8px 16px; border-radius:10px; border:1px solid #888; background:transparent; color:inherit; font-weight:700; cursor:pointer; font:inherit; }
+  .step { font-size:12px; color:var(--pgMuted); min-height:16px; }
+  @media (prefers-reduced-motion: reduce) {
+    .anim .startRow, .anim .cardioIn, .anim .dash { transition:none; }
+    .tap.pressed::after { animation:none; opacity:0; }
+  }
+  @media (max-width:420px) {
+    .bigT { font-size:30px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="doc">
+  <h1>Cardio as its own live session (2k)</h1>
+  <p>Finishing a workout no longer opens the "Continue with a cardio session?" page. <b>Start cardio</b> becomes a button you tap when you want it, and cardio can run <b>without a strength workout</b>. The live cardio session shows only the timer and keeps today's rules: gym check, pause when you leave the gym, go on when you're back, <b>+1 at 10 min, +2 at 20, +3 at 30</b>.</p>
+  <p>Example values throughout: <b>Push</b> day at <b>Iron Gym</b>, cardio at <b>14:27</b>, +1 pt earned, next point at 20 min. Dark theme, phone width 360. Drafts only; pick one option per section.</p>
+  <p><b>New colour:</b> the iPhone and Android drafts use a cardio accent that isn't in GainStreakResources yet: rose <b>#FF4D6D</b> (option C1) or sky <b>#4CC9F0</b> (option C2). The app's own screens keep lime.</p>
+</header>
+<nav class="toc"><a href="#a">A. Where Start cardio lives</a><a href="#b">B. Live cardio screen</a><a href="#c">C. iPhone Live Activity</a><a href="#d">D. Android notification</a></nav>
+
+<!-- ============================================================ A ============================================================ -->
+<h2 class="sec" id="a">A. Where Start cardio lives</h2>
+<p class="lead">Three places: after Finish (the "logged" state of the streak card), inside an open live workout, and on Home with no workout open.</p>
+
+<h3 class="opt">A1. Finished-workout screen</h3>
+<div class="frames">
+  <figure>
+    <div class="ttl">A1a · Outline button under Logged<span class="rec">RECOMMENDED</span></div>
+    <div class="phone t-dark">
+      <div class="sbar"><span>18:42</span><span>●●● 5G</span></div>
+      <div class="card">
+        <div class="k">GYM STREAK</div>
+        <div class="streak"><div class="n">12<span>days</span></div><div class="sm" style="text-align:right">BEST 14 days<br>THIS MONTH 9</div></div>
+        <div class="status">Push logged</div>
+        <div class="pill">+3 pts</div>
+        <div class="sm" style="text-align:center">at Iron Gym · <span class="link" style="font-size:12px">Change gym</span></div>
+        <div class="rowUndo"><div class="btn outline logged">Logged ✓</div><div class="btn outline ghost">Undo</div></div>
+        <div class="btn outline strong"><i data-g="heart" data-s="18" data-c="#C6F432"></i>Start cardio</div>
+        <div class="pts"><span>10 min +1</span><span>20 +2</span><span>30 +3</span></div>
+      </div>
+      <div class="card"><div class="k">THIS WEEK</div><div class="sm">Mon · Tue · <b style="color:#C6F432">Wed</b> · Thu · Fri</div></div>
+      <div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>
+    </div>
+    <figcaption><b>Outline, full width, heart icon, the point chips under it.</b> Logged ✓ stays the result; cardio is an extra, so it doesn't take the lime button. Replaces the full-page prompt.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="ttl">A1b · Lime button above Logged</div>
+    <div class="phone t-dark">
+      <div class="sbar"><span>18:42</span><span>●●● 5G</span></div>
+      <div class="card">
+        <div class="k">GYM STREAK</div>
+        <div class="streak"><div class="n">12<span>days</span></div><div class="sm" style="text-align:right">BEST 14 days<br>THIS MONTH 9</div></div>
+        <div class="status">Push logged</div>
+        <div class="pill">+3 pts</div>
+        <div class="sm" style="text-align:center">at Iron Gym · <span class="link" style="font-size:12px">Change gym</span></div>
+        <div class="btn primary"><i data-g="heart" data-s="18" data-c="#000"></i>Start cardio</div>
+        <div class="rowUndo"><div class="btn outline logged">Logged ✓</div><div class="btn outline ghost">Undo</div></div>
+      </div>
+      <div class="card"><div class="k">THIS WEEK</div><div class="sm">Mon · Tue · <b style="color:#C6F432">Wed</b> · Thu · Fri</div></div>
+      <div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>
+    </div>
+    <figcaption>Cardio as the next main step. Pushes harder toward Double Up, but the lime button then stays on Home all evening for people who don't do cardio.</figcaption>
+  </figure>
+</div>
+
+<h3 class="opt">A2. Inside an open live workout</h3>
+<div class="frames">
+  <figure>
+    <div class="ttl">A2a · Finish the workout first<span class="rec">RECOMMENDED</span></div>
+    <div class="phone t-dark">
+      <div class="sbar"><span>18:21</span><span>●●● 5G</span></div>
+      <div class="card">
+        <div class="gauge">
+          <svg width="240" height="100" viewBox="0 0 240 100"><path d="M16 94 A104 104 0 0 1 224 94" stroke="#222" stroke-width="14" fill="none" stroke-linecap="round"/>
+          <path d="M16 94 A104 104 0 0 1 224 94" stroke="#FF5A00" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="217.8 326.7"/></svg>
+          <div class="gt"><div class="k">WORKOUT IN PROGRESS</div><b>PUSH</b><div class="sm">2 of 3 exercises</div></div>
+        </div>
+        <div style="display:flex;justify-content:center"><div class="btn outline small"><i data-g="heart" data-s="15" data-c="#C6F432"></i>Start cardio</div></div>
+      </div>
+      <div class="card dimmed"><div class="k">EXERCISE 3 OF 3</div><div style="font-size:22px;font-weight:800">Dumbbell Fly</div><div class="sm">Set 1 of 3</div></div>
+      <div class="scrim">
+        <div class="sheet">
+          <h4>Finish Push and start cardio?</h4>
+          <div class="soft">2 of 3 exercises done. The workout is saved first, then the cardio timer starts at Iron Gym.</div>
+          <div class="row2"><div class="btn outline">Keep training</div><div class="btn primary">Finish and start</div></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>One live session at a time.</b> Start cardio in the ring card asks to finish the workout, then cardio starts. Keeps one Live Activity, one location check and today's Double Up path.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="ttl">A2b · Cardio runs beside the workout</div>
+    <div class="phone t-dark">
+      <div class="sbar"><span>18:21</span><span>●●● 5G</span></div>
+      <div class="card cardio">
+        <div class="place"><span class="k">CARDIO</span><b><i data-g="pin" data-s="13" data-c="#C6F432"></i>At Iron Gym</b></div>
+        <div class="miniCardio"><i class="rg" data-s="54" data-w="6" data-p="44" data-c="#C6F432" data-t="#222"></i><div class="t">14:27</div></div>
+        <div class="row2"><div class="btn outline">Pause</div><div class="btn primary">Finish cardio</div></div>
+      </div>
+      <div class="card">
+        <div class="gauge">
+          <svg width="240" height="100" viewBox="0 0 240 100"><path d="M16 94 A104 104 0 0 1 224 94" stroke="#222" stroke-width="14" fill="none" stroke-linecap="round"/>
+          <path d="M16 94 A104 104 0 0 1 224 94" stroke="#FF5A00" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="217.8 326.7"/></svg>
+          <div class="gt"><div class="k">WORKOUT IN PROGRESS</div><b>PUSH</b><div class="sm">2 of 3 exercises</div></div>
+        </div>
+      </div>
+      <div class="card"><div class="k">EXERCISE 3 OF 3</div><div style="font-size:22px;font-weight:800">Dumbbell Fly</div><div class="sm">Set 1 of 3</div></div>
+      <div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>
+    </div>
+    <figcaption>Both open: cardio on top, the workout under it. Two timers, two notifications or a merged one, and the 4-hour and leave-the-gym rules apply to both. More to build and test.</figcaption>
+  </figure>
+</div>
+
+<h3 class="opt">A3. Home with no workout open</h3>
+<div class="frames">
+  <figure>
+    <div class="ttl">A3a · Outline row under Start workout<span class="rec">RECOMMENDED</span></div>
+    <div class="phone t-dark anim" id="animPhone">
+      <div class="sbar"><span>18:02</span><span>●●● 5G</span></div>
+      <div class="card">
+        <div class="k">GYM STREAK</div>
+        <div class="streak"><div class="n">12<span>days</span></div><div class="sm" style="text-align:right">BEST 14 days<br>THIS MONTH 9</div></div>
+        <div class="startRow" style="display:flex;flex-direction:column;gap:12px">
+          <div class="status">Today: Push · 3 exercises</div>
+          <div class="btn primary">Start Push</div>
+          <div class="btn outline strong tap" id="tapBtn"><i data-g="heart" data-s="18" data-c="#C6F432"></i>Start cardio</div>
+        </div>
+      </div>
+      <div class="card cardio cardioIn">
+        <div class="place"><span class="k">CARDIO</span><b><i data-g="pin" data-s="13" data-c="#C6F432"></i>At Iron Gym</b></div>
+        <div class="ringBox"><i class="rg" id="animRing" data-s="180" data-w="10" data-p="0" data-c="#C6F432" data-t="#222"></i>
+          <div class="mid"><div class="time" id="animTime">00:00</div><div class="sm">+1 pt at 10 min</div></div></div>
+        <div class="earned" style="color:var(--Muted);font-weight:400">No points yet</div>
+        <div class="row2"><div class="btn outline">Pause</div><div class="btn primary">Finish cardio</div></div>
+      </div>
+      <div class="card dash"><div class="k">THIS WEEK</div><div class="sm">Mon · Tue · <b style="color:#C6F432">Wed</b> · Thu · Fri</div></div>
+      <div class="card dash"><div class="k">CALORIES</div><div class="sm">1,240 of 2,600 kcal</div></div>
+      <div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>
+    </div>
+    <div class="step" id="animStep">Home, no workout open</div>
+    <button class="replay" id="replayBtn" type="button">Replay</button>
+    <figcaption><b>Start cardio sits under the day's Start button, outline.</b> Tapping it hides the start row and the rest of Home, like a live workout, and the cardio card takes over.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="ttl">A3a · same, on a rest day</div>
+    <div class="phone t-dark">
+      <div class="sbar"><span>18:02</span><span>●●● 5G</span></div>
+      <div class="card">
+        <div class="k">GYM STREAK</div>
+        <div class="streak"><div class="n">12<span>days</span></div><div class="sm" style="text-align:right">BEST 14 days<br>THIS MONTH 9</div></div>
+        <div class="status">Rest day</div>
+        <div class="soft" style="text-align:center">Cardio today adds a streak day and cardio points.</div>
+        <div class="btn primary"><i data-g="heart" data-s="18" data-c="#000"></i>Start cardio</div>
+        <div class="btn outline strong">Start workout anyway</div>
+      </div>
+      <div class="card"><div class="k">THIS WEEK</div><div class="sm">Mon · Tue · <b style="color:#C6F432">Wed</b> · Thu · Fri</div></div>
+      <div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>
+    </div>
+    <figcaption>On a rest day cardio counts (2k, decided), so it leads in lime and the workout drops to outline. One line says why.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="ttl">A3b · Split row</div>
+    <div class="phone t-dark">
+      <div class="sbar"><span>18:02</span><span>●●● 5G</span></div>
+      <div class="card">
+        <div class="k">GYM STREAK</div>
+        <div class="streak"><div class="n">12<span>days</span></div><div class="sm" style="text-align:right">BEST 14 days<br>THIS MONTH 9</div></div>
+        <div class="status">Today: Push · 3 exercises</div>
+        <div class="row2r"><div class="btn primary">Start Push</div><div class="btn outline strong"><i data-g="heart" data-s="16" data-c="#C6F432"></i>Cardio</div></div>
+      </div>
+      <div class="card"><div class="k">THIS WEEK</div><div class="sm">Mon · Tue · <b style="color:#C6F432">Wed</b> · Thu · Fri</div></div>
+      <div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>
+    </div>
+    <figcaption>One row, shorter card. "Cardio" alone is less clear than "Start cardio", and long day names ("Start Upper Body A") get tight.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="ttl">A3c · Text link</div>
+    <div class="phone t-dark">
+      <div class="sbar"><span>18:02</span><span>●●● 5G</span></div>
+      <div class="card">
+        <div class="k">GYM STREAK</div>
+        <div class="streak"><div class="n">12<span>days</span></div><div class="sm" style="text-align:right">BEST 14 days<br>THIS MONTH 9</div></div>
+        <div class="status">Today: Push · 3 exercises</div>
+        <div class="btn primary">Start Push</div>
+        <div class="link">Just cardio today</div>
+      </div>
+      <div class="card"><div class="k">THIS WEEK</div><div class="sm">Mon · Tue · <b style="color:#C6F432">Wed</b> · Thu · Fri</div></div>
+      <div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>
+    </div>
+    <figcaption>Quietest. Easy to miss, and a link is a small tap target at the gym.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ B ============================================================ -->
+<h2 class="sec" id="b">B. The live cardio screen</h2>
+<p class="lead">Only the timer: no exercises, no exercise ring. Each option in three states: running, paused by you, and paused because you left the gym (it goes on by itself when you're back). <b>Points line:</b> on a training day with no workout, cardio alone earns nothing (2k), so the line under the timer would read "Doesn't count on a training day" instead of "+1 pt earned" (wording to settle).</p>
+
+<h3 class="opt">B1. Today's ring card, as the live screen<span class="rec">RECOMMENDED</span></h3>
+<div class="frames">
+  <figure>
+    <div class="ttl">Running</div>
+    <div class="phone t-dark">
+      <div class="sbar"><span>18:16</span><span>●●● 5G</span></div>
+      <div class="card"><div class="k">GYM STREAK</div><div class="streak"><div class="n">12<span>days</span></div></div></div>
+      <div class="card cardio">
+        <div class="place"><span class="k">CARDIO</span><b><i data-g="pin" data-s="13" data-c="#C6F432"></i>At Iron Gym</b></div>
+        <div class="ringBox"><i class="rg" data-s="180" data-w="10" data-p="44" data-c="#C6F432" data-t="#222"></i>
+          <div class="mid"><div class="time">14:27</div><div class="sm">+2 pts at 20 min</div></div></div>
+        <div class="earned">+1 pt earned</div>
+        <div class="row2"><div class="btn outline">Pause</div><div class="btn primary">Finish cardio</div></div>
+      </div>
+      <div class="faintNote">Calories, PRs and friends come back when cardio ends.</div>
+      <div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>
+    </div>
+    <figcaption>Same card as 0.18.2, now the only thing under the streak card. Finish cardio is lime, where Finish workout sits on a live workout.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">Paused by you</div>
+    <div class="phone t-dark">
+      <div class="sbar"><span>18:19</span><span>●●● 5G</span></div>
+      <div class="card"><div class="k">GYM STREAK</div><div class="streak"><div class="n">12<span>days</span></div></div></div>
+      <div class="card cardio">
+        <div class="place"><span class="k">CARDIO</span><b><i data-g="pin" data-s="13" data-c="#C6F432"></i>At Iron Gym</b></div>
+        <div class="ringBox"><i class="rg" data-s="180" data-w="10" data-p="44" data-c="#C6F432" data-t="#222"></i>
+          <div class="mid"><div class="time paused">14:27</div><div class="sm">Paused</div></div></div>
+        <div class="earned">+1 pt earned</div>
+        <div class="row2"><div class="btn outline">Resume</div><div class="btn primary">Finish cardio</div></div>
+      </div>
+      <div class="faintNote">Calories, PRs and friends come back when cardio ends.</div>
+      <div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>
+    </div>
+    <figcaption>Time goes faint, "Paused" under it, Pause turns into Resume.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">You've left the gym</div>
+    <div class="phone t-dark">
+      <div class="sbar"><span>18:24</span><span>●●● 5G</span></div>
+      <div class="card"><div class="k">GYM STREAK</div><div class="streak"><div class="n">12<span>days</span></div></div></div>
+      <div class="card cardio">
+        <div class="place"><span class="k">CARDIO</span><b style="color:var(--Muted)">Iron Gym</b></div>
+        <div class="ringBox"><i class="rg" data-s="180" data-w="10" data-p="44" data-c="#474747" data-t="#222"></i>
+          <div class="mid"><div class="time paused">14:27</div><div class="sm">Paused</div></div></div>
+        <div class="earned">+1 pt earned</div>
+        <div class="left">
+          <div class="h"><i data-g="pin" data-s="14" data-c="#FFB066"></i>You've left the gym</div>
+          <div class="soft">Paused at 14:27. Back at Iron Gym it goes on by itself.</div>
+          <div class="btn primary">Save 14 min of cardio</div>
+        </div>
+      </div>
+      <div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>
+    </div>
+    <figcaption>As today: grey ring, the orange box, and the save button takes Finish's place.</figcaption>
+  </figure>
+</div>
+
+<h3 class="opt">B2. Calm full-screen timer</h3>
+<div class="frames">
+  <figure>
+    <div class="ttl">Running</div>
+    <div class="phone t-dark">
+      <div class="sbar"><span>18:16</span><span>●●● 5G</span></div>
+      <div class="calm">
+        <div class="top"><span class="k">CARDIO</span><span class="place"><b><i data-g="pin" data-s="13" data-c="#C6F432"></i>At Iron Gym</b></span></div>
+        <div class="big">14:27</div>
+        <div class="sub">+1 pt earned · +2 at 20 min</div>
+        <div class="seg3"><div><i style="width:100%"></i></div><div><i style="width:44%"></i></div><div><i style="width:0"></i></div></div>
+        <div class="seg3l"><span class="on">10 · +1</span><span>20 · +2</span><span>30 · +3</span></div>
+        <div class="bottom"><div class="row2"><div class="btn outline">Pause</div><div class="btn primary">Finish cardio</div></div></div>
+      </div>
+      <div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>
+    </div>
+    <figcaption>No card, no streak card: a 72 pt timer, a three-step bar for the points, buttons pinned above the tab bar. New layout to build.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">Paused by you</div>
+    <div class="phone t-dark">
+      <div class="sbar"><span>18:19</span><span>●●● 5G</span></div>
+      <div class="calm">
+        <div class="top"><span class="k">CARDIO</span><span class="place"><b><i data-g="pin" data-s="13" data-c="#C6F432"></i>At Iron Gym</b></span></div>
+        <div class="big paused">14:27</div>
+        <div class="sub">Paused · +1 pt earned</div>
+        <div class="seg3"><div><i style="width:100%"></i></div><div><i style="width:44%"></i></div><div><i style="width:0"></i></div></div>
+        <div class="seg3l"><span class="on">10 · +1</span><span>20 · +2</span><span>30 · +3</span></div>
+        <div class="bottom"><div class="row2"><div class="btn outline">Resume</div><div class="btn primary">Finish cardio</div></div></div>
+      </div>
+      <div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>
+    </div>
+    <figcaption>Faint timer, Resume in Pause's place.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">You've left the gym</div>
+    <div class="phone t-dark">
+      <div class="sbar"><span>18:24</span><span>●●● 5G</span></div>
+      <div class="calm">
+        <div class="top"><span class="k">CARDIO</span><span class="sm">Iron Gym</span></div>
+        <div class="big paused">14:27</div>
+        <div class="sub">Paused · +1 pt earned</div>
+        <div class="seg3 grey"><div><i style="width:100%"></i></div><div><i style="width:44%"></i></div><div><i style="width:0"></i></div></div>
+        <div class="seg3l"><span class="on">10 · +1</span><span>20 · +2</span><span>30 · +3</span></div>
+        <div class="bottom">
+          <div class="left">
+            <div class="h"><i data-g="pin" data-s="14" data-c="#FFB066"></i>You've left the gym</div>
+            <div class="soft">Paused at 14:27. Back at Iron Gym it goes on by itself.</div>
+            <div class="btn primary">Save 14 min of cardio</div>
+          </div>
+        </div>
+      </div>
+      <div class="tabs"><div class="on">Home</div><div>Workouts</div><div>Friends</div><div>Calories</div><div>Profile</div></div>
+    </div>
+    <figcaption>The orange box replaces the button row at the bottom.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ C ============================================================ -->
+<h2 class="sec" id="c">C. iPhone Live Activity for cardio</h2>
+<p class="lead">Same black island, same type and spacing as the workout one, but no percent, no sets and no bar: a cardio label, a cardio glyph in its own colour, and a big running timer (<code>Text(timerInterval:)</code>, so it ticks without updates; paused shows a fixed time). The workout layout stays as it is.</p>
+
+<h3 class="opt">For comparison: the workout Live Activity today</h3>
+<div class="frames">
+  <figure>
+    <div class="lock"><div class="lrow"><i class="rg" data-s="58" data-w="7" data-p="50" data-c="#C6F432" data-t="rgba(255,255,255,.34)" data-txt="50%"></i>
+      <div class="lcol"><div class="lt"><span class="lbl"><i data-g="flame" data-s="14" data-c="#FF7A1A"></i>PUSH</span><span class="dim" style="font-size:14px">41:07</span></div>
+      <div class="lb" style="font-weight:500;font-size:14px"><span>Now: Incline Dumbbell Press</span><span class="dim">6 of 12 sets</span></div><div class="bar"><i style="width:50%"></i></div></div></div></div>
+    <figcaption>Lime ring with a percent, the day with an orange flame, sets and a bar.</figcaption>
+  </figure>
+</div>
+
+<h3 class="opt">C1. Rose heart, ring toward the next point<span class="rec">RECOMMENDED</span></h3>
+<div class="frames">
+  <figure>
+    <div class="ttl">Lock Screen · running</div>
+    <div class="lock"><div class="lrow"><i class="rg" data-s="58" data-w="7" data-p="44" data-c="#FF4D6D" data-t="rgba(255,255,255,.34)" data-g="heart" data-gs="20"></i>
+      <div class="lcol"><div class="lt"><span class="lbl roseT">CARDIO</span><span class="dim">At Iron Gym</span></div>
+      <div class="bigT">14:27</div>
+      <div class="lb"><span class="lime">+1 pt</span><span class="dim">+2 at 20 min</span></div></div></div></div>
+    <figcaption>Ring in rose fills toward the next point, as the app's cardio ring does. Big timer in place of the exercise row.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">Lock Screen · left the gym</div>
+    <div class="lock"><div class="lrow"><i class="rg" data-s="58" data-w="7" data-p="44" data-c="#636366" data-t="rgba(255,255,255,.2)" data-g="heart" data-gs="20" data-gc="#8e8e93"></i>
+      <div class="lcol"><div class="lt"><span class="lbl roseT">CARDIO</span><span class="dim flameT" style="color:#FF7A1A">Left the gym</span></div>
+      <div class="bigT paused">14:27</div>
+      <div class="lb"><span class="lime">+1 pt</span><span class="dim">Paused · goes on at the gym</span></div></div></div></div>
+    <figcaption>Grey ring, fixed time, orange "Left the gym". Paused by you reads "Paused" in grey instead.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">Expanded island</div>
+    <div class="isl">
+      <div class="itop"><i class="rg" data-s="48" data-w="6" data-p="44" data-c="#FF4D6D" data-t="rgba(255,255,255,.34)" data-g="heart" data-gs="18"></i>
+        <div class="c"><span class="roseT">CARDIO</span></div><b class="lime" style="font-size:15px">+1 pt</b></div>
+      <div class="ibot"><span class="bigT" style="font-size:36px">14:27</span><span class="dim" style="padding-bottom:6px">+2 at 20 min · Iron Gym</span></div>
+    </div>
+    <figcaption>Ring with the heart on the left like the workout's dumbbell; the bottom row is the timer, not a bar.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">Compact (leading + trailing)</div>
+    <div class="zoom"><div class="cmp"><i class="rg" data-s="22" data-w="3" data-p="44" data-c="#FF4D6D" data-t="rgba(255,255,255,.34)" data-g="heart" data-gs="9"></i><span class="cam"></span><b class="roseT">14:27</b></div></div>
+    <figcaption>Small rose ring with a heart, the timer on the right in rose (the workout shows a lime percent there).</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">Minimal (sharing the island)</div>
+    <div class="zoom"><div class="islandRow"><div class="mainPill">♪ Music</div><div class="mini"><i class="rg" data-s="24" data-w="3" data-p="44" data-c="#FF4D6D" data-t="rgba(255,255,255,.34)" data-g="heart" data-gs="10"></i></div></div></div>
+    <figcaption>The ring and heart alone, in rose.</figcaption>
+  </figure>
+</div>
+
+<h3 class="opt">C2. Sky runner, three-step points bar</h3>
+<div class="frames">
+  <figure>
+    <div class="ttl">Lock Screen · running</div>
+    <div class="lock"><div class="lrow"><div class="glyphDisc" style="background:rgba(76,201,240,.16)"><i data-g="run" data-s="28" data-c="#4CC9F0"></i></div>
+      <div class="lcol"><div class="lt"><span class="lbl skyT">CARDIO</span><span class="dim">At Iron Gym</span></div>
+      <div class="bigT">14:27</div>
+      <div class="lseg"><div><i style="width:100%"></i></div><div><i style="width:44%"></i></div><div><i style="width:0"></i></div></div></div></div></div>
+    <figcaption>A runner glyph (SF <code>figure.run</code>) on a tinted disc, no ring; a 10/20/30 bar shows the points.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">Expanded island</div>
+    <div class="isl">
+      <div class="itop"><div class="glyphDisc" style="width:44px;height:44px;background:rgba(76,201,240,.16)"><i data-g="run" data-s="22" data-c="#4CC9F0"></i></div>
+        <div class="c"><span class="skyT">CARDIO</span></div><span class="dim" style="font-size:14px">Iron Gym</span></div>
+      <div class="ibot"><span class="bigT" style="font-size:36px">14:27</span><b class="lime" style="padding-bottom:6px">+1 pt</b></div>
+      <div class="lseg" style="padding:0 4px"><div><i style="width:100%"></i></div><div><i style="width:44%"></i></div><div><i style="width:0"></i></div></div>
+    </div>
+    <figcaption>Timer and points on one row, the bar under it.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">Compact (leading + trailing)</div>
+    <div class="zoom"><div class="cmp"><i data-g="run" data-s="18" data-c="#4CC9F0"></i><span class="cam"></span><b class="skyT">14:27</b></div></div>
+    <figcaption>Runner on the left, timer on the right.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">Minimal (sharing the island)</div>
+    <div class="zoom"><div class="islandRow"><div class="mainPill">♪ Music</div><div class="mini"><i data-g="run" data-s="18" data-c="#4CC9F0"></i></div></div></div>
+    <figcaption>The runner alone. Further from the workout look; the ring language is lost.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ D ============================================================ -->
+<h2 class="sec" id="d">D. Android ongoing notification for cardio</h2>
+<p class="lead">A standard silent ongoing notification, like the workout one: small icon (a heart, tinted with the cardio colour through <code>setColor</code>), title, text, the running chronometer in the header (<code>setUsesChronometer</code>), and up to three actions. Android can't freeze a chronometer, so a paused session turns it off and puts the time in the text.</p>
+
+<h3 class="opt">D1. With a progress bar toward the next point<span class="rec">RECOMMENDED</span></h3>
+<div class="frames">
+  <figure>
+    <div class="ttl">Collapsed · running</div>
+    <div class="shade"><div class="an">
+      <div class="ah"><span class="ic" style="background:var(--rose)"><i data-g="heart" data-s="11" data-c="#fff"></i></span><span>GainStreak · Cardio · 14:27</span></div>
+      <div class="at">Cardio · +1 pt</div><div class="ad">+2 at 20 min · Iron Gym</div>
+      <div class="abar"><i style="width:44%"></i></div>
+    </div></div>
+    <figcaption>Same shape as the workout notification ("Push · 50%"), with points in the title and the bar filling to the next point.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">Expanded · running</div>
+    <div class="shade"><div class="an">
+      <div class="ah"><span class="ic" style="background:var(--rose)"><i data-g="heart" data-s="11" data-c="#fff"></i></span><span>GainStreak · Cardio · 14:27</span></div>
+      <div class="at">Cardio · +1 pt</div><div class="ad">+2 at 20 min · Iron Gym</div>
+      <div class="abar"><i style="width:44%"></i></div>
+      <div class="aact"><span>Pause</span><span>Finish cardio</span></div>
+    </div></div>
+    <figcaption>Adds Pause and Finish cardio. Tap opens the live cardio screen.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">Expanded · left the gym</div>
+    <div class="shade"><div class="an">
+      <div class="ah"><span class="ic" style="background:#8e8e93"><i data-g="heart" data-s="11" data-c="#fff"></i></span><span>GainStreak · Cardio</span></div>
+      <div class="at">Cardio paused · 14:27</div><div class="ad">You've left the gym. Back at Iron Gym it goes on by itself.</div>
+      <div class="abar"><i style="width:44%;background:#8e8e93"></i></div>
+      <div class="aact"><span>Save 14 min</span><span>Open</span></div>
+    </div></div>
+    <figcaption>Chronometer off, time in the title, grey bar, Save in place of Finish.</figcaption>
+  </figure>
+</div>
+
+<h3 class="opt">D2. Text only</h3>
+<div class="frames">
+  <figure>
+    <div class="ttl">Collapsed · running</div>
+    <div class="shade"><div class="an">
+      <div class="ah"><span class="ic" style="background:var(--rose)"><i data-g="heart" data-s="11" data-c="#fff"></i></span><span>GainStreak · 14:27</span></div>
+      <div class="at">Cardio at Iron Gym</div><div class="ad">+1 pt earned</div>
+    </div></div>
+    <figcaption>Shorter: no bar, the chronometer carries it.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">Expanded · running</div>
+    <div class="shade"><div class="an">
+      <div class="ah"><span class="ic" style="background:var(--rose)"><i data-g="heart" data-s="11" data-c="#fff"></i></span><span>GainStreak · 14:27</span></div>
+      <div class="at">Cardio at Iron Gym</div><div class="ad">+1 pt earned. +2 at 20 min, +3 at 30. Pauses if you leave the gym.</div>
+      <div class="aact"><span>Pause</span><span>Finish cardio</span></div>
+    </div></div>
+    <figcaption>Big text with the point steps written out. Clearly different from the workout one, but the next point is less visible at a glance.</figcaption>
+  </figure>
+</div>
+<p class="lead" style="margin-bottom:48px">Later, on Android 16: a promoted "Live Update" (<code>ProgressStyle</code>) could show 10/20/30 as segments with points on the bar. Not drawn; the drafts above work on every supported version.</p>
+
+<script>
+(function () {
+  var glyphs = {
+    heart: function (c) { return '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z" fill="' + c + '"/>'; },
+    pin: function (c) { return '<path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12zM9.5 10a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0" fill="none" stroke="' + c + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'; },
+    flame: function (c) { return '<path d="M12 22c4 0 7-2.7 7-6.6 0-3.9-3-6.4-4.3-9.4-.9 2-2 3-3.2 3.4C11.9 6.4 10.6 4 8.7 2 9 6.3 5 9.2 5 15.4 5 19.3 8 22 12 22z" fill="none" stroke="' + c + '" stroke-width="2.2" stroke-linejoin="round"/>'; },
+    run: function (c) {
+      return '<circle cx="15" cy="3.8" r="2.3" fill="' + c + '"/>' +
+        '<path d="M6 11.5l3.2-3.4h5l2.6 3.6 3.2.9M12.6 8.3l-1.8 6 3.6 2.6v5M10.8 14.3l-2.4 3.4H4" fill="none" stroke="' + c + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+  };
+  function glyph(name, size, color) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" style="display:block;flex:none">' + glyphs[name](color) + '</svg>';
+  }
+  function ring(el) {
+    var s = +el.dataset.s, w = +el.dataset.w, p = +el.dataset.p, r = (s - w) / 2, c = 2 * Math.PI * r;
+    var svg = '<svg width="' + s + '" height="' + s + '" style="position:absolute;inset:0;transform:rotate(-90deg)">' +
+      '<circle cx="' + s / 2 + '" cy="' + s / 2 + '" r="' + r + '" fill="none" stroke="' + el.dataset.t + '" stroke-width="' + w + '"/>' +
+      '<circle class="arc" cx="' + s / 2 + '" cy="' + s / 2 + '" r="' + r + '" fill="none" stroke="' + el.dataset.c + '" stroke-width="' + w +
+      '" stroke-linecap="round" stroke-dasharray="' + (c * p / 100) + ' ' + c + '"' + (p === 0 ? ' opacity="0"' : '') + '/></svg>';
+    var inner = el.dataset.g ? glyph(el.dataset.g, +el.dataset.gs, el.dataset.gc || el.dataset.c) :
+      (el.dataset.txt ? '<span style="font:700 15px Inter,sans-serif;color:#fff">' + el.dataset.txt + '</span>' : '');
+    el.style.cssText = 'position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:' + s + 'px;height:' + s + 'px';
+    el.innerHTML = svg + '<span style="position:relative;display:flex">' + inner + '</span>';
+    el._c = c;
+  }
+  document.querySelectorAll('i[data-g]:not(.rg)').forEach(function (el) {
+    el.outerHTML = glyph(el.dataset.g, +el.dataset.s, el.dataset.c);
+  });
+  document.querySelectorAll('i.rg').forEach(ring);
+
+  // A3a: tap Start cardio, the start row and the rest of Home go, the cardio card comes in and starts counting
+  var phone = document.getElementById('animPhone'), btn = document.getElementById('tapBtn'),
+      step = document.getElementById('animStep'), time = document.getElementById('animTime'),
+      arc = document.querySelector('#animRing .arc'), c = document.getElementById('animRing')._c, timers = [];
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function later(fn, ms) { timers.push(setTimeout(fn, reduce ? 0 : ms)); }
+  function play() {
+    timers.forEach(clearTimeout); timers = [];
+    phone.classList.remove('go'); btn.classList.remove('pressed');
+    time.textContent = '00:00'; arc.setAttribute('opacity', '0'); step.textContent = '1 · Home, no workout open';
+    later(function () { btn.classList.add('pressed'); step.textContent = '2 · Tap Start cardio'; }, 900);
+    later(function () { btn.classList.remove('pressed'); phone.classList.add('go'); step.textContent = '3 · Home becomes the live cardio session'; }, 1500);
+    var sec = 0;
+    function tick() {
+      sec += reduce ? 0 : 7; // sped up so the ring visibly moves
+      if (sec > 290) return;
+      var m = Math.floor(sec / 60), s = sec % 60;
+      time.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+      arc.setAttribute('opacity', '1');
+      arc.setAttribute('stroke-dasharray', (c * sec / 600) + ' ' + c);
+      if (!reduce) later(tick, 100);
+    }
+    later(tick, 2000);
+  }
+  document.getElementById('replayBtn').addEventListener('click', play);
+  play();
+})();
+</script>
+</body>
+</html>

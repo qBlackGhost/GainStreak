@@ -57,6 +57,38 @@ public func gs_live_activity_show(_ dayName: UnsafePointer<CChar>, _ percent: In
     }
 }
 
+/// The cardio session's activity (0.28.0, C2): the same activity type, drawn as a runner in a ring. `runningSince` is 0
+/// while the timer is paused or the phone is away from the gym. Any cardio activity already showing is updated, whatever
+/// its start; a workout's activity ends.
+@_cdecl("gs_live_activity_show_cardio")
+public func gs_live_activity_show_cardio(_ seconds: Int32, _ runningSince: Double, _ points: Int32, _ leftGym: Int32,
+                                         _ startedAt: Double, _ endsAt: Double) {
+    guard #available(iOS 16.2, *) else { return }
+    let attributes = WorkoutActivityAttributes(dayName: "Cardio", startedAt: Date(timeIntervalSince1970: startedAt),
+                                               endsAt: Date(timeIntervalSince1970: endsAt))
+    let state = WorkoutActivityAttributes.ContentState(
+        percent: 0, doneSets: 0, plannedSets: 0, nextExercise: nil, kind: "cardio", cardioSeconds: Int(seconds),
+        runningSince: runningSince > 0 ? Date(timeIntervalSince1970: runningSince) : nil, cardioPoints: Int(points),
+        leftGym: leftGym != 0)
+    enqueue {
+        let content = ActivityContent(state: state, staleDate: attributes.endsAt)
+        var mine: Activity<WorkoutActivityAttributes>?
+        for activity in Activity<WorkoutActivityAttributes>.activities {
+            let live = activity.activityState != .ended && activity.activityState != .dismissed
+            if mine == nil, live, activity.content.state.isCardio {
+                mine = activity
+            } else {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+        if let mine {
+            if mine.content.state != state { await mine.update(content) }
+        } else if ActivityAuthorizationInfo().areActivitiesEnabled {
+            _ = try? Activity.request(attributes: attributes, content: content, pushType: nil)
+        }
+    }
+}
+
 /// The Home Screen widgets (Phase 24): the app has just saved a new widget.json in the App Group, so they redraw.
 @_cdecl("gs_widgets_reload")
 public func gs_widgets_reload() {

@@ -17,7 +17,7 @@ public record CardioRecord(DateOnly Date, int Minutes);
 
 /// <summary>How much of a day's workout was done, and whether it was done at one of the user's gyms. Nulls are
 /// workouts logged before 0.18.0, which earn the full points.</summary>
-public record WorkoutRecord(DateOnly Date, int? FilledExercises, int? TotalExercises, bool? Verified);
+public record WorkoutRecord(DateOnly Date, int? FilledExercises, int? TotalExercises, bool? Verified, bool CardioOnly = false);
 
 /// <summary>Points rules. Points come only from "I went today" logs (and the cardio logged with them), full weeks
 /// and calorie targets, never from sets or PRs.</summary>
@@ -95,8 +95,12 @@ public static class PointsCalculator
         var records = (workouts ?? []).DistinctBy(w => w.Date).ToDictionary(w => w.Date);
 
         foreach (var d in workoutDates.Where(InWindow).Distinct().Order())
+        {
+            // Cardio on its own earns cardio points only, no workout points (0.28.0)
+            if (records.TryGetValue(d, out var w) && w.CardioOnly) continue;
             awards.Add(new(PointsReason.Workout,
-                records.TryGetValue(d, out var w) ? WorkoutPointsFor(w) : WorkoutPoints, d, $"workout:{Key(d)}"));
+                records.TryGetValue(d, out w) ? WorkoutPointsFor(w) : WorkoutPoints, d, $"workout:{Key(d)}"));
+        }
 
         foreach (var c in (cardio ?? []).Where(c => InWindow(c.Date)).DistinctBy(c => c.Date).OrderBy(c => c.Date))
             if (CardioPoints(c.Minutes) is var p and > 0)

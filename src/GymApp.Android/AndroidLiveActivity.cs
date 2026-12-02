@@ -50,6 +50,70 @@ public sealed class AndroidLiveActivity(Context context) : ILiveActivity
         catch (Exception) { /* notifications off or no permission: nothing to show */ }
     }
 
+    /// <summary>Cardio's ongoing notification (0.28.0, D1): "Cardio · +1 pt", a bar toward the next point, the running
+    /// time, and Pause / Resume and Finish cardio. Away from the gym the clock stops and it offers "Save 14 min". The
+    /// buttons open the app with <see cref="MainActivity.CardioActionExtra"/>, which Home answers (CardioNotificationActions);
+    /// the app has to be started for the timer to change, as the timer lives in the app.</summary>
+    public void ShowCardio(CardioActivityState state)
+    {
+        try
+        {
+            var manager = (NotificationManager)context.GetSystemService(Context.NotificationService)!;
+            EnsureChannel(manager);
+
+            var minutes = state.Seconds / 60;
+            var per = GymApp.Core.PointsCalculator.CardioMinutesPerPoint;
+            var running = state.RunningSince is not null;
+            var earned = state.Points == 0 ? "" : $" · +{state.Points} pt{(state.Points == 1 ? "" : "s")}";
+            var title = state.LeftGym ? "Cardio paused · left the gym" : $"Cardio{earned}{(running ? "" : " · paused")}";
+            var next = state.Points < GymApp.Core.PointsCalculator.MaxCardioPoints ? $"+{state.Points + 1} at {(minutes / per + 1) * per} min" : "The most cardio earns";
+            var text = state.LeftGym ? $"Head back to keep going, or save {minutes} min." : next;
+            var inStep = state.Points >= GymApp.Core.PointsCalculator.MaxCardioPoints ? per * 60 : state.Seconds % (per * 60);
+
+            var builder = new Notification.Builder(context, ChannelId)
+                .SetSmallIcon(Resource.Drawable.ic_notification)
+                .SetContentTitle(title)
+                .SetContentText(text)
+                .SetColor(unchecked((int)0xFF4CC9F0))
+                .SetProgress(per * 60, inStep, false)
+                .SetOngoing(true)
+                .SetOnlyAlertOnce(true)
+                .SetCategory(Notification.CategoryProgress)
+                .SetContentIntent(ActionIntent(null, 0));
+            if (state.RunningSince is { } since)
+            {
+                // The chronometer counts from "now minus what was counted"
+                var origin = since.AddSeconds(-state.Seconds);
+                builder.SetUsesChronometer(true).SetShowWhen(true)
+                    .SetWhen(new DateTimeOffset(origin, TimeZoneInfo.Local.GetUtcOffset(origin)).ToUnixTimeMilliseconds());
+            }
+            else builder.SetUsesChronometer(false).SetShowWhen(false);
+
+            if (state.LeftGym)
+                builder.AddAction(new Notification.Action.Builder(null, GymApp.App.ViewModels.CardioCardViewModel.SaveLabel(minutes),
+                    ActionIntent(CardioNotificationActions.Finish, 1)).Build());
+            else
+            {
+                builder.AddAction(new Notification.Action.Builder(null, running ? "Pause" : "Resume",
+                    ActionIntent(running ? CardioNotificationActions.Pause : CardioNotificationActions.Resume, 2)).Build());
+                builder.AddAction(new Notification.Action.Builder(null, "Finish cardio",
+                    ActionIntent(CardioNotificationActions.Finish, 3)).Build());
+            }
+            var left = state.EndsAt - DateTime.Now;
+            if (left > TimeSpan.Zero) builder.SetTimeoutAfter((long)left.TotalMilliseconds);
+            manager.Notify(NotificationId, builder.Build());
+        }
+        catch (Exception) { /* notifications off or no permission: nothing to show */ }
+    }
+
+    private PendingIntent? ActionIntent(string? action, int request)
+    {
+        var intent = new Intent(context, typeof(MainActivity)).PutExtra(MainActivity.FromLiveWorkoutExtra, action is null)
+            .AddFlags(ActivityFlags.NewTask | ActivityFlags.SingleTop | ActivityFlags.ClearTop);
+        if (action is not null) intent.PutExtra(MainActivity.CardioActionExtra, action);
+        return PendingIntent.GetActivity(context, NotificationId * 10 + request, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
+    }
+
     public void End()
     {
         try { ((NotificationManager)context.GetSystemService(Context.NotificationService)!).Cancel(NotificationId); }

@@ -78,6 +78,19 @@
             <Setter Property="Background" Value="#AEDB1F"/>
             <Setter Property="Foreground" Value="Black"/>
         </Style>
+        <!-- Cardio's button (0.28.0): the sky accent with black text -->
+        <Style Selector="Button.sky">
+            <Setter Property="Background" Value="{DynamicResource Sky}"/>
+            <Setter Property="Foreground" Value="Black"/>
+        </Style>
+        <Style Selector="Button.sky:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#7ADAF5"/>
+            <Setter Property="Foreground" Value="Black"/>
+        </Style>
+        <Style Selector="Button.sky:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#33B3DB"/>
+            <Setter Property="Foreground" Value="Black"/>
+        </Style>
         <Style Selector="Button.light">
             <Setter Property="Background" Value="{DynamicResource Inverse}"/>
             <Setter Property="Foreground" Value="{DynamicResource OnInverse}"/>

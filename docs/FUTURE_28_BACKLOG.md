@@ -360,6 +360,35 @@ The original notes follow.
   and test: cardio on a rest day adds one streak day and cardio points; cardio on a training day with no workout adds
   neither; cardio after a workout behaves as today.
 - Cardio after a strength workout (the "Double Up" badge, Health export of both sessions) must still work.
+- **What the code does today (read 2 December, before building):**
+  - `CardioService.StartAsync` refuses without today's `WorkoutLog` ("Log the workout first."), copies the gym only when
+    that log was `Verified`, and `FinishAsync` saves the minutes onto the log (`WorkoutService.SetCardioForTodayAsync`).
+    Points come from the log's minutes (`CardioRecord`, `PointsCalculator.CardioPoints`: +1 per 10 minutes, at most +3),
+    and the `CardioSession` itself keeps `SavedMinutes`.
+  - So a cardio-only session needs a decision on **where its minutes live**: a rest day's session would create the day's
+    log (an "extra workout" log, as "Log extra workout" does today, which is what adds the streak day), while on a
+    training day with no workout the minutes can stay on the `CardioSession` only (no log, no streak day, no points) and
+    attach to the day's log if the workout is logged later that day. Without a workout there is also no verified gym to
+    check against, so a cardio-only session starts **unchecked** unless the phone is at a known gym (decide: check the
+    position once at the start, or leave it unchecked).
+  - `LiveWorkoutRules.MustStop` (4 hours or midnight) applies to cardio as it does to workouts; see 2n.
+- Drafts for the screens, the Live Activity and the Android notification: `docs/mockups/PHASE_28_cardio_session.html`
+  (made 2 December; pick one option per section before building).
+
+**Built in 0.28.0 (2k):** counting rules (`WorkoutLog.CardioOnly`, migration `CardioOnlyLog`, rest-day rule, no workout
+points, 10-minute minimum, earlier cardio attached to the workout's log); the three Start cardio buttons (A1a, A2a, A3a);
+the kept after-workout prompt in sky blue; the B2 timer (streak above, 10/20/30 bar, centered labels); iPhone Live
+Activity C2 (`gs_live_activity_show_cardio`, sky runner in a three-step ring); Android D1 notification with Pause /
+Resume / Finish cardio buttons (`CardioNotificationActions`, `MainActivity.CardioActionExtra`).
+**Not done / not verified:**
+- Android (emulator, 2 December): the notification's Pause, Resume and Finish cardio work, Finish also with the app's
+  process killed. iPhone Simulator: Skip on the after-workout prompt then shows the waiting badges.
+- A day's sessions add up on its log (a second session used to replace the first one's minutes).
+- Not seen: the left-the-gym state, a session over 1 hour, the rest-day lime button, scroll checks.
+- The Live Activity ring and points only update while the app runs (each minute); in the background they stay at the last
+  state, the timer keeps counting. No island layouts seen (the simulator is an iPhone 17e): only the Lock Screen.
+- Android buttons open the app to act (the timer lives in the app); from a closed app the action waits for Home to load.
+- Left-the-gym Live Activity wording is simple ("Left the gym" / "Paused"); no separate Save button on iPhone.
 
 ### 2l. Estimated time left (27 November list)
 

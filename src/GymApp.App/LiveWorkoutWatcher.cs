@@ -107,10 +107,27 @@ public sealed class LiveWorkoutWatcher(LiveWorkoutService live, INotificationSch
     {
         try
         {
+            if (open is null && _cardioShowing) return;   // the cardio session's activity stays (0.28.0)
             if (open is null || !platform.HasLiveWorkout) { _activity.End(); return; }
+            _cardioShowing = false;
             _activity.Show(ActivityState(open));
         }
         catch (Exception e) { log.Write(e, "Live workout (Live Activity)"); }
+    }
+
+    private bool _cardioShowing;
+
+    /// <summary>The Live Activity shows the open cardio session (0.28.0), or ends when there is none. Home's timer card
+    /// calls it as the minute, the pause or the gym check changes.</summary>
+    public void ShowCardioActivity(CardioActivityState? state)
+    {
+        try
+        {
+            _cardioShowing = state is not null && platform.HasLiveWorkout;
+            if (!_cardioShowing) { _activity.End(); return; }
+            _activity.ShowCardio(state!);
+        }
+        catch (Exception e) { log.Write(e, "Cardio (Live Activity)"); }
     }
 
     public static LiveActivityState ActivityState(LiveWorkoutInfo open)

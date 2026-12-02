@@ -57,6 +57,24 @@ public class CardioRulesTests
     [Theory]
     [InlineData(0, "End cardio")] [InlineData(4, "Save 4 min")] [InlineData(14, "Save 14 min · +1")] [InlineData(40, "Save 40 min · +3")]
     public void TheSaveLabel(int minutes, string text) => Assert.Equal(text, CardioCardViewModel.SaveLabel(minutes));
+
+    [Theory]
+    [InlineData(0, 0.0, 0.0, 0.0, 0)]
+    [InlineData(300, 0.5, 0.0, 0.0, 0)]
+    [InlineData(600, 1.0, 0.0, 0.0, 1)]
+    [InlineData(900, 1.0, 0.5, 0.0, 1)]
+    [InlineData(1800, 1.0, 1.0, 1.0, 3)]
+    [InlineData(5000, 1.0, 1.0, 1.0, 3)]
+    public void TheBarFillsEachSegmentOverItsOwnTenMinutes(int seconds, double one, double two, double three, int reached)
+    {
+        var segments = CardioCardViewModel.BuildSegments(seconds);
+        Assert.Equal([one, two, three], segments.Select(s => s.Fill));
+        Assert.Equal(reached, segments.Count(s => s.Reached));
+    }
+
+    [Fact]
+    public void TheSegmentsAreLabelledWithTheirPoints() =>
+        Assert.Equal(["10 · +1", "20 · +2", "30 · +3"], CardioCardViewModel.BuildSegments(0).Select(s => s.Label));
 }
 
 /// <summary>The cardio timer over the database: start after a logged workout, the gym checks, pause, finish and the
@@ -134,11 +152,47 @@ public class CardioServiceTests : IDisposable
         return db.PointsEntries.Where(p => p.UserId == _alice && p.Reason == PointsReason.Cardio && p.Date == Mon).Sum(p => p.Amount);
     }
 
-    [Fact] public async Task Start_NeedsTodaysLog()
+    private async Task<CardioEndResult> Timed(int minutes)
     {
-        var (info, error) = await _svc.StartAsync(_alice);
-        Assert.Null(info);
-        Assert.Equal("Log the workout first.", error);
+        await Start();
+        Wait(minutes);
+        return await _svc.FinishAsync(_alice);
+    }
+
+    [Fact] public async Task ASecondSession_AddsToTheDaysCardio()
+    {
+        _clock.Now = new DateTime(2026, 11, 9, 18, 0, 0);
+        await Log();
+
+        var first = await Timed(12);
+        var second = await Timed(9);
+
+        Assert.Equal((1, 1), (first.Points, second.Points));   // 12 min is 1 point, 21 min is 2
+        Assert.Equal(21, LoggedMinutes());
+        Assert.Equal(2, CardioPoints());
+    }
+
+    [Fact] public async Task CardioAfterUndoAndLoggingAgain_CountsEverySessionOnce()
+    {
+        _clock.Now = new DateTime(2026, 11, 9, 18, 0, 0);
+        await Log();
+        await Timed(12);
+        await _workouts.UndoTodayAsync(_alice, Mon);
+        await Log();
+        await _workouts.AttachEarlierCardioAsync(_alice, Mon);
+
+        var next = await Timed(9);
+
+        Assert.Equal(1, next.Points);
+        Assert.Equal(21, LoggedMinutes());
+        Assert.Equal(2, CardioPoints());
+    }
+
+    [Fact] public async Task Start_WorksWithoutALoggedWorkout_AndRunsUnchecked()
+    {
+        var info = await Start();   // cardio on its own (0.28.0)
+        Assert.False(info.IsChecked);
+        Assert.Null(info.GymId);
     }
 
     [Fact] public async Task AnUnverifiedWorkout_RunsUnchecked_AndSavesItsMinutes()
@@ -279,3 +333,110 @@ public class CardioServiceTests : IDisposable
         Assert.Equal(15, LoggedMinutes());
     }
 }
+
+/// <summary>Cardio on its own (0.28.0, backlog 2k): on a rest day it is the day's log, a streak day and its cardio points;
+/// on a training day with no workout it earns nothing; after a workout it is as before.</summary>
+public class CardioAloneTests : IDisposable
+{
+    private sealed class Clock(DateTime now) : TimeProvider
+    {
+        public DateTime Now { get; set; } = now;
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+        public override DateTimeOffset GetUtcNow() => new(Now, TimeSpan.Zero);
+    }
+
+    private static readonly DateOnly Mon = new(2026, 11, 9), Tue = new(2026, 11, 10);
+    private readonly TestDb _db = new();
+    private readonly Clock _clock = new(new DateTime(2026, 11, 10, 18, 0, 0));   // a Tuesday: the split only trains on Monday
+    private readonly WorkoutService _workouts;
+    private readonly CardioService _svc;
+    private readonly int _alice, _legs;
+
+    public CardioAloneTests()
+    {
+        _alice = _db.AddUser("alice");
+        _legs = _db.AddSplit(_alice, ("Legs", DayOfWeek.Monday))[0];
+        _db.AddDayExercises(_alice, _legs, 2);
+        _workouts = new WorkoutService(_db, new StreakService(_db), new PointsService(_db));
+        _svc = new CardioService(_db, _workouts, _clock);
+    }
+
+    public void Dispose() => _db.Dispose();
+
+    private async Task<CardioEndResult> Session(int minutes)
+    {
+        var (info, error) = await _svc.StartAsync(_alice);
+        Assert.True(info is not null, error);
+        _clock.Now = _clock.Now.AddMinutes(minutes);
+        return await _svc.FinishAsync(_alice);
+    }
+
+    private List<WorkoutLog> Logs()
+    {
+        using var db = _db.CreateDbContext();
+        return db.WorkoutLogs.AsNoTracking().Where(w => w.UserId == _alice).ToList();
+    }
+
+    private int Points(PointsReason reason)
+    {
+        using var db = _db.CreateDbContext();
+        return db.PointsEntries.Where(p => p.UserId == _alice && p.Reason == reason).Sum(p => p.Amount);
+    }
+
+    [Fact] public async Task OnARestDay_CardioAlone_IsTheDaysLog_AStreakDay_AndEarnsCardioPointsOnly()
+    {
+        var end = await Session(12);
+
+        Assert.Equal((true, 12, 1), (end.Success, end.Minutes, end.Points));
+        var log = Assert.Single(Logs());
+        Assert.Equal((Tue, 12, true), (log.Date, log.CardioMinutes, log.CardioOnly));
+        Assert.Equal(1, Points(PointsReason.Cardio));
+        Assert.Equal(0, Points(PointsReason.Workout));   // no workout points
+        Assert.Equal(1, (await new StreakService(_db).GetAsync(_alice, Tue)).Current);   // a rest day that counts
+    }
+
+    [Fact] public async Task OnARestDay_UnderTenMinutes_SavesOnTheSessionOnly()
+    {
+        var end = await Session(7);
+
+        Assert.Equal((true, 7, 0), (end.Success, end.Minutes, end.Points));
+        Assert.Empty(Logs());
+        Assert.Equal(0, (await new StreakService(_db).GetAsync(_alice, Tue)).Current);
+    }
+
+    [Fact] public async Task OnATrainingDay_WithNoWorkout_NothingIsEarned_AndTheMinutesWaitForTheWorkout()
+    {
+        _clock.Now = new DateTime(2026, 11, 9, 18, 0, 0);   // Monday: Legs
+        var end = await Session(25);
+
+        Assert.Equal((true, 25, 0), (end.Success, end.Minutes, end.Points));
+        Assert.Empty(Logs());
+        Assert.Equal(0, Points(PointsReason.Cardio));
+
+        // The workout is logged later that day: the cardio done before it goes onto its log
+        using (var db = _db.CreateDbContext())
+        {
+            db.WorkoutLogs.Add(new WorkoutLog { UserId = _alice, Date = Mon, SplitDayId = _legs, FilledExercises = 2, TotalExercises = 2 });
+            db.SaveChanges();
+        }
+        await _workouts.AttachEarlierCardioAsync(_alice, Mon);
+
+        Assert.Equal(25, Assert.Single(Logs()).CardioMinutes);
+        Assert.Equal(2, Points(PointsReason.Cardio));
+    }
+
+    [Fact] public async Task AfterAWorkout_CardioBehavesAsBefore()
+    {
+        using (var db = _db.CreateDbContext())
+        {
+            db.WorkoutLogs.Add(new WorkoutLog { UserId = _alice, Date = Tue, SplitDayId = _legs, FilledExercises = 2, TotalExercises = 2 });
+            db.SaveChanges();
+        }
+        var end = await Session(31);
+
+        Assert.Equal((31, 3), (end.Minutes, end.Points));
+        var log = Assert.Single(Logs());
+        Assert.Equal((31, false), (log.CardioMinutes, log.CardioOnly));
+    }
+}
+

@@ -12,6 +12,18 @@ struct WorkoutActivityAttributes: ActivityAttributes {
         var plannedSets: Int
         /// The exercise to do next; nil once every exercise is done.
         var nextExercise: String?
+
+        // Cardio (0.28.0): the same activity draws a cardio session when `kind` is "cardio". The optional fields keep an
+        // activity from before 0.28.0 decodable and leave the workout layout as it was.
+        var kind: String?
+        /// The seconds counted when this state was sent.
+        var cardioSeconds: Int?
+        /// When the timer last started running; nil while it is paused or the phone is away from the gym.
+        var runningSince: Date?
+        var cardioPoints: Int?
+        var leftGym: Bool?
+
+        var isCardio: Bool { kind == "cardio" }
     }
 
     /// "Push", or "Extra workout" on a rest day.

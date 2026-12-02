@@ -1851,6 +1851,9 @@ namespace GymApp.Data.Migrations
                     b.Property<int?>("CardioMinutes")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("CardioOnly")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateOnly>("Date")
                         .HasColumnType("TEXT");
 

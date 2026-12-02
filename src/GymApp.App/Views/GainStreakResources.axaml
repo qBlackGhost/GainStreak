@@ -87,6 +87,12 @@
                 <SolidColorBrush x:Key="RedTintLine" Color="#5A2A24"/>
                 <SolidColorBrush x:Key="OrangeTintLine" Color="#5A3A1A"/>
                 <SolidColorBrush x:Key="ColdTint" Color="#0E1113"/>
+                <!-- Cardio's sky accent (0.28.0, backlog 2k) -->
+                <SolidColorBrush x:Key="Sky" Color="#4CC9F0"/>
+                <SolidColorBrush x:Key="SkyInk" Color="#4CC9F0"/>
+                <SolidColorBrush x:Key="SkyTint" Color="#07161B"/>
+                <SolidColorBrush x:Key="SkyTintLine" Color="#16485A"/>
+                <SolidColorBrush x:Key="SkyTrack" Color="#0F2B35"/>
                 <!-- Behind popups -->
                 <SolidColorBrush x:Key="Scrim" Color="#B8000000"/>
                 <!-- Panels floating over the map -->
@@ -163,6 +169,12 @@
                 <SolidColorBrush x:Key="RedTintLine" Color="#F2B8B0"/>
                 <SolidColorBrush x:Key="OrangeTintLine" Color="#F3C9A0"/>
                 <SolidColorBrush x:Key="ColdTint" Color="#E9EEF2"/>
+                <!-- Cardio's sky accent (0.28.0, backlog 2k) -->
+                <SolidColorBrush x:Key="Sky" Color="#4CC9F0"/>
+                <SolidColorBrush x:Key="SkyInk" Color="#0A7EA4"/>
+                <SolidColorBrush x:Key="SkyTint" Color="#E4F6FC"/>
+                <SolidColorBrush x:Key="SkyTintLine" Color="#9FD8EB"/>
+                <SolidColorBrush x:Key="SkyTrack" Color="#D3EEF7"/>
                 <SolidColorBrush x:Key="Scrim" Color="#66141412"/>
                 <SolidColorBrush x:Key="Glass" Color="#EBFFFFFF"/>
                 <!-- Switches that are on: the lime fill with a black knob, not the system's blue -->
@@ -248,6 +260,8 @@
         <StreamGeometry x:Key="IcX">M6 6l12 12M18 6L6 18</StreamGeometry>
         <StreamGeometry x:Key="IcClock">M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 2</StreamGeometry>
         <StreamGeometry x:Key="IcTrophy">M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4</StreamGeometry>
+        <!-- The runner (SF figure.run in the cardio drafts, 0.28.0): a head and a stroked body -->
+        <StreamGeometry x:Key="IcRun">M12.7 3.8a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0M6 11.5l3.2-3.4h5l2.6 3.6 3.2.9M12.6 8.3l-1.8 6 3.6 2.6v5M10.8 14.3l-2.4 3.4H4</StreamGeometry>
         <StreamGeometry x:Key="IcPin">M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12zM9.5 10a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0</StreamGeometry>
         <StreamGeometry x:Key="IcPlus">M12 5v14M5 12h14</StreamGeometry>
         <StreamGeometry x:Key="IcBack">M19 12H5M11 6l-6 6 6 6</StreamGeometry>

@@ -22,6 +22,25 @@ public partial class HomeView : UserControl
         InitializeComponent();
         Main.SizeChanged += (_, e) => Main.Classes.Set("compact", e.NewSize.Width < CompactMaxWidth);
         Cards.SizeChanged += (_, e) => LayOutCards(e.NewSize.Width);
+        MainScroll.SizeChanged += (_, _) => FitCardio();
+    }
+
+    /// <summary>While cardio runs (0.28.0, draft 1A) its card grows to the bottom of the screen: the time and bar sit in the
+    /// middle, the buttons low. The streak card above it changes height as the gauge goes, so this runs after layout and
+    /// again a moment later.</summary>
+    private void FitCardio()
+    {
+        if (!CardioBox.IsVisible) { CardioBox.MinHeight = 0; return; }
+        if (CardioBox.TranslatePoint(new Point(0, 0), Main) is not { } top) return;
+        var room = MainScroll.Bounds.Height - top.Y - Main.Margin.Bottom - 16;
+        var min = System.Math.Max(380, room);
+        if (System.Math.Abs(CardioBox.MinHeight - min) > 1) CardioBox.MinHeight = min;
+    }
+
+    private void FitCardioSoon()
+    {
+        Dispatcher.UIThread.Post(FitCardio, DispatcherPriority.Loaded);
+        DispatcherTimer.RunOnce(FitCardio, System.TimeSpan.FromMilliseconds(150));
     }
 
     protected override void OnDataContextChanged(System.EventArgs e)
@@ -98,6 +117,7 @@ public partial class HomeView : UserControl
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(HomeViewModel.ShowDoneRow) or nameof(HomeViewModel.HasFoodLog)) PlaceTodayCard();
+        if (e.PropertyName is nameof(HomeViewModel.IsCardio) or nameof(HomeViewModel.ShowGauge)) FitCardioSoon();
     }
 
     private bool _twoColumns;

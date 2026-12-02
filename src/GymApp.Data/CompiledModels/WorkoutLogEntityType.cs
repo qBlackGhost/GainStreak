@@ -21,7 +21,7 @@ namespace GymApp.Data.CompiledModels
                 "GymApp.Data.Models.WorkoutLog",
                 typeof(WorkoutLog),
                 baseEntityType,
-                propertyCount: 10,
+                propertyCount: 11,
                 navigationCount: 3,
                 foreignKeyCount: 3,
                 unnamedIndexCount: 3,
@@ -42,6 +42,13 @@ namespace GymApp.Data.CompiledModels
                 propertyInfo: typeof(WorkoutLog).GetProperty("CardioMinutes", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(WorkoutLog).GetField("<CardioMinutes>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 nullable: true);
+
+            var cardioOnly = runtimeEntityType.AddProperty(
+                "CardioOnly",
+                typeof(bool),
+                propertyInfo: typeof(WorkoutLog).GetProperty("CardioOnly", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(WorkoutLog).GetField("<CardioOnly>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                sentinel: false);
 
             var date = runtimeEntityType.AddProperty(
                 "Date",

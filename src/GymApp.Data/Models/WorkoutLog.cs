@@ -23,4 +23,7 @@ public class WorkoutLog
     /// logged before 0.18.0, which keep their full points.</summary>
     public int? FilledExercises { get; set; }
     public int? TotalExercises { get; set; }
+    /// <summary>A rest day's cardio session on its own (0.28.0): no strength workout behind it. The day counts for the
+    /// streak like a verified rest-day workout, and earns its cardio points, but no workout points.</summary>
+    public bool CardioOnly { get; set; }
 }

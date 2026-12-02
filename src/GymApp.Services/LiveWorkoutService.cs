@@ -360,6 +360,9 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
         if (!log.Success) return new LiveEndResult(false, log.Error, LiveOutcome.NotCounted, filled, total, 0, 0, null);
         var cardio = await workouts.SetCardioForTodayAsync(userId, cardioMinutes, live.Date);
         if (!cardio.Success) return new LiveEndResult(false, cardio.Error, LiveOutcome.NotCounted, filled, total, 0, 0, null);
+        // Cardio done earlier the same day, on its own, goes onto this log (0.28.0)
+        if (cardioMinutes is null or 0 && await workouts.AttachEarlierCardioAsync(userId, live.Date) is { } attached)
+            cardio = cardio with { Points = attached };
 
         await UpdateAsync(userId, l => l.EndedAt = Now);
         var points = PointsCalculator.WorkoutPointsFor(new WorkoutRecord(live.Date, filled, total, live.IsVerified));

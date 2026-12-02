@@ -4,7 +4,7 @@
              xmlns:v="using:GymApp.App.Views"
              x:Class="GymApp.App.Views.CardioCardView"
              x:DataType="vm:CardioCardViewModel">
-    <!-- The cardio timer on Home (0.18.2): the ring fills toward the next point; Pause / Resume and Finish cardio. Away
+    <!-- The cardio timer on Home (0.18.2, B2 in 0.28.0): the time, and a three-segment bar toward 10, 20 and 30 minutes; Pause / Resume and Finish cardio. Away
          from the gym it pauses and offers to save what was done. -->
 
     <UserControl.Styles>
@@ -14,11 +14,14 @@
         </Style>
     </UserControl.Styles>
 
-    <StackPanel Spacing="12">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
         <!-- Cardio, and where it's checked -->
         <!-- The place gets the rest of the row, so a long gym name wraps instead of running off the card -->
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-            <TextBlock Text="CARDIO" FontSize="12" FontWeight="SemiBold" LetterSpacing="1.6" Classes="muted" VerticalAlignment="Center"/>
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <v:Icon Data="{StaticResource IcRun}" Width="15" Height="15" StrokeThickness="2.4" Stroke="{DynamicResource SkyInk}" VerticalAlignment="Center"/>
+                <TextBlock Text="CARDIO" FontSize="12" FontWeight="SemiBold" LetterSpacing="1.6" Foreground="{DynamicResource SkyInk}" VerticalAlignment="Center"/>
+            </StackPanel>
             <DockPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <v:Icon DockPanel.Dock="Left" Margin="0,0,5,0" Data="{StaticResource IcPin}" Width="13" Height="13" StrokeThickness="2.2"
                         Stroke="{DynamicResource AccentInk}" IsVisible="{Binding IsChecked}"/>
@@ -30,31 +33,71 @@
             </DockPanel>
         </Grid>
 
-        <!-- The ring: the track, then the share of the way to the next point; the time in the middle -->
-        <Panel Width="180" Height="180" HorizontalAlignment="Center">
-            <Ellipse Stroke="{DynamicResource Track}" StrokeThickness="10"/>
-            <Arc Width="180" Height="180" StartAngle="-90" SweepAngle="{Binding Sweep}" StrokeThickness="10"
-                 StrokeLineCap="Round" Stroke="{DynamicResource Accent}" IsVisible="{Binding !HasLeftGym}"/>
-            <Arc Width="180" Height="180" StartAngle="-90" SweepAngle="{Binding Sweep}" StrokeThickness="10"
-                 StrokeLineCap="Round" Stroke="{DynamicResource Tone4}" IsVisible="{Binding HasLeftGym}"/>
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="2">
-                <TextBlock Text="{Binding TimeText}" Classes="mono" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center"
-                           Classes.paused="{Binding !IsRunning}">
-                    <TextBlock.Styles>
-                        <Style Selector="TextBlock.paused"><Setter Property="Foreground" Value="{DynamicResource Faint}"/></Style>
-                    </TextBlock.Styles>
-                </TextBlock>
-                <TextBlock Text="Paused" FontSize="12" Classes="muted" HorizontalAlignment="Center" IsVisible="{Binding !IsRunning}"/>
-                <TextBlock Text="{Binding NextText}" FontSize="12" Classes="muted" HorizontalAlignment="Center"
-                           TextAlignment="Center" IsVisible="{Binding IsRunning}"/>
+        <!-- 1A (0.28.0): the card grows to the tab bar; the time, the bar and the next-point chip sit in the middle, the buttons
+             stay low. The time shrinks to fit when it passes an hour. -->
+        <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="22">
+            <StackPanel Spacing="6">
+                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="100" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding TimeText}" Classes="mono" FontSize="84" FontWeight="Bold"
+                               Classes.paused="{Binding !IsRunning}">
+                        <TextBlock.Styles>
+                            <Style Selector="TextBlock.paused"><Setter Property="Foreground" Value="{DynamicResource Faint}"/></Style>
+                        </TextBlock.Styles>
+                    </TextBlock>
+                </Viewbox>
+                <TextBlock Text="{Binding SubText}" FontSize="14" Classes="soft" HorizontalAlignment="Center" TextAlignment="Center"/>
             </StackPanel>
-        </Panel>
 
-        <TextBlock Text="{Binding EarnedText}" Classes="mono" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center"
-                   Foreground="{DynamicResource AccentInk}" IsVisible="{Binding HasEarned}"/>
-        <TextBlock Text="{Binding EarnedText}" Classes="mono muted" FontSize="13" HorizontalAlignment="Center"
-                   IsVisible="{Binding !HasEarned}"/>
+            <!-- Three segments, 10, 20 and 30 minutes; each fills over its own ten minutes, its label centered under it -->
+            <ItemsControl ItemsSource="{Binding Segments}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CardioSegment">
+                        <StackPanel Spacing="8" Margin="3,0">
+                            <Border Height="12" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource SkyTrack}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="{Binding FillWidth}"/>
+                                        <ColumnDefinition Width="{Binding RestWidth}"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Classes.dim="{Binding Dim}" Background="{DynamicResource Sky}">
+                                        <Border.Styles>
+                                            <Style Selector="Border.dim"><Setter Property="Background" Value="{DynamicResource Faint}"/></Style>
+                                        </Border.Styles>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="{Binding Label}" Classes="mono" FontSize="12" HorizontalAlignment="Center"
+                                       Classes.reached="{Binding Reached}" Classes.pending="{Binding !Reached}">
+                                <TextBlock.Styles>
+                                    <Style Selector="TextBlock.reached"><Setter Property="Foreground" Value="{DynamicResource SkyInk}"/><Setter Property="FontWeight" Value="Bold"/></Style>
+                                    <Style Selector="TextBlock.pending"><Setter Property="Foreground" Value="{DynamicResource Faint}"/></Style>
+                                </TextBlock.Styles>
+                            </TextBlock>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
+            <!-- When the next point lands, or why the clock stopped -->
+            <Panel HorizontalAlignment="Center">
+                <Border Padding="12,6" CornerRadius="999" Background="{DynamicResource SkyTint}" BorderBrush="{DynamicResource SkyTintLine}"
+                        BorderThickness="1" IsVisible="{Binding ChipSky}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <v:Icon Data="{StaticResource IcRun}" Width="14" Height="14" StrokeThickness="2.4" Stroke="{DynamicResource SkyInk}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding ChipText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource SkyInk}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <Border Padding="12,6" CornerRadius="999" Background="{DynamicResource Track}" IsVisible="{Binding !ChipSky}">
+                    <TextBlock Text="{Binding ChipText}" FontSize="13" FontWeight="SemiBold" Classes="muted" VerticalAlignment="Center"/>
+                </Border>
+            </Panel>
+        </StackPanel>
+
+        <!-- Low on the card: the error, Pause / Resume and Finish cardio, or the left-the-gym box -->
+        <StackPanel Grid.Row="2" Spacing="12">
         <TextBlock Classes="error" Text="{Binding Error}"
                    IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
@@ -64,7 +107,7 @@
                     Command="{Binding PauseCommand}" IsVisible="{Binding IsRunning}"/>
             <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15" Content="Resume"
                     Command="{Binding ResumeCommand}" IsVisible="{Binding !IsRunning}"/>
-            <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15"
+            <Button Grid.Column="1" Classes="btn sky" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15"
                     Content="Finish cardio" Command="{Binding FinishCommand}" IsEnabled="{Binding !IsSaving}"/>
         </Grid>
 
@@ -78,9 +121,10 @@
                     <TextBlock Text="You've left the gym" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource FlameText}"/>
                 </StackPanel>
                 <TextBlock Text="{Binding LeftText}" FontSize="13" Classes="soft"/>
-                <Button Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15"
+                <Button Classes="btn sky" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15"
                         Content="{Binding SaveText}" Command="{Binding FinishCommand}" IsEnabled="{Binding !IsSaving}"/>
             </StackPanel>
         </Border>
-    </StackPanel>
+        </StackPanel>
+    </Grid>
 </UserControl>
