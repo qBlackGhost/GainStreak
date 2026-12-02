@@ -790,8 +790,8 @@
                         <StackPanel x:Name="GaugeStack" Spacing="14" IsVisible="{Binding ShowGauge}" HorizontalAlignment="Center"
                                     MaxWidth="400">
                             <Viewbox x:Name="GaugeBox" Stretch="Uniform" HorizontalAlignment="Center">
-                                <Grid Width="480" Height="260">
-                                    <Canvas Width="480" Height="260">
+                                <Grid Width="480" Height="{Binding GaugeHeight}">
+                                    <Canvas Width="480" Height="260" VerticalAlignment="Top">
                                         <Path Data="{StaticResource IcArc}" Stroke="{DynamicResource Fill2}" StrokeThickness="28" StrokeLineCap="Round"/>
                                         <!-- Rest day: a plain grey arc -->
                                         <Path Data="{StaticResource IcArc}" Stroke="{DynamicResource TrackStrong}" StrokeThickness="28" StrokeLineCap="Round"
@@ -845,6 +845,13 @@
                                         </Viewbox>
                                         <TextBlock x:Name="GaugeSub" Text="{Binding GaugeSub}" Classes="soft" HorizontalAlignment="Center"
                                                    TextAlignment="Center" MaxWidth="420"/>
+                                        <!-- Phones, during a live workout (0.28.0): about how long is left -->
+                                        <Border IsVisible="{Binding HasTimeLeft}" HorizontalAlignment="Center" CornerRadius="19"
+                                                Padding="16,6" Margin="0,4,0,0" BorderThickness="1.5"
+                                                Background="{DynamicResource LimeTint}" BorderBrush="{DynamicResource LimeTintLine}">
+                                            <TextBlock Text="{Binding GaugeTimeLeft}" FontSize="19" FontWeight="Bold"
+                                                       Foreground="{DynamicResource AccentInk}"/>
+                                        </Border>
                                     </StackPanel>
                                 </Grid>
                             </Viewbox>

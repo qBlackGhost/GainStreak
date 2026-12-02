@@ -140,7 +140,7 @@ public sealed class LiveWorkoutWatcher(LiveWorkoutService live, INotificationSch
             : LiveWorkoutRules.Order(plan, open.SkippedExerciseIds).FirstOrDefault(e => !e.IsFilled);
         var next = current is null ? null : open.Exercises.First(e => e.ExerciseId == current.ExerciseId).Name;
         return new LiveActivityState(open.DayName, LiveWorkoutRules.Percent(done, planned), done, planned, next,
-            open.StartedAt, LiveWorkoutRules.StopAt(open.StartedAt, open.Date));
+            open.StartedAt, LiveWorkoutRules.StopAt(open.StartedAt, open.Date), open.TimeLeft);
     }
 
     private static TimeSpan? DebugNudgeAfter()

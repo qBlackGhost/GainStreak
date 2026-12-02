@@ -12,6 +12,8 @@ struct WorkoutActivityAttributes: ActivityAttributes {
         var plannedSets: Int
         /// The exercise to do next; nil once every exercise is done.
         var nextExercise: String?
+        /// "≈ 20 min left" (0.28.0); nil once every set is done.
+        var timeLeft: String?
 
         // Cardio (0.28.0): the same activity draws a cardio session when `kind` is "cardio". The optional fields keep an
         // activity from before 0.28.0 decodable and leave the workout layout as it was.

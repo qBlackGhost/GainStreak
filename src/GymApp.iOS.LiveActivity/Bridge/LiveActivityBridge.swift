@@ -26,14 +26,17 @@ private func enqueue(_ work: @escaping @Sendable () async -> Void) {
 @_cdecl("gs_live_activity_show")
 public func gs_live_activity_show(_ dayName: UnsafePointer<CChar>, _ percent: Int32, _ doneSets: Int32,
                                   _ plannedSets: Int32, _ nextExercise: UnsafePointer<CChar>?,
-                                  _ startedAt: Double, _ endsAt: Double) {
+                                  _ startedAt: Double, _ endsAt: Double, _ timeLeft: UnsafePointer<CChar>?) {
     let day = String(cString: dayName)
+    let left = timeLeft.map { String(cString: $0) }
     let next = nextExercise.map { String(cString: $0) }
     guard #available(iOS 16.2, *) else { return }
     let attributes = WorkoutActivityAttributes(dayName: day, startedAt: Date(timeIntervalSince1970: startedAt),
                                                endsAt: Date(timeIntervalSince1970: endsAt))
-    let state = WorkoutActivityAttributes.ContentState(percent: Int(percent), doneSets: Int(doneSets),
-                                                       plannedSets: Int(plannedSets), nextExercise: next)
+    var newState = WorkoutActivityAttributes.ContentState(percent: Int(percent), doneSets: Int(doneSets),
+                                                          plannedSets: Int(plannedSets), nextExercise: next)
+    newState.timeLeft = left
+    let state = newState
     enqueue {
         let content = ActivityContent(state: state, staleDate: attributes.endsAt)
         var mine: Activity<WorkoutActivityAttributes>?

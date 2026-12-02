@@ -246,13 +246,22 @@ struct LockScreenView: View {
             }
             .frame(width: 62, height: 62)
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
+                HStack(alignment: .top) {
                     DayTitle(dayName: attributes.dayName).font(.system(size: 16, weight: .semibold)).lineLimit(1)
                     Spacer()
-                    WorkoutTimer(attributes: attributes)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 70, alignment: .trailing)
+                    // The time left sits under the running timer (0.28.0)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        WorkoutTimer(attributes: attributes)
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 70, alignment: .trailing)
+                        if let left = state.timeLeft {
+                            Text(left)
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(accent)
+                                .lineLimit(1)
+                        }
+                    }
                 }
                 Details(state: state)
             }

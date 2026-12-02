@@ -135,6 +135,11 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     [ObservableProperty] public partial bool IsMakeUpDay { get; set; }
     [ObservableProperty] public partial string GaugeTitle { get; set; } = "";
     [ObservableProperty] public partial string GaugeSub { get; set; } = "";
+    /// <summary>The live workout's time left (0.28.0), a pill under the exercise count. The gauge grows to hold it.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasTimeLeft), nameof(GaugeHeight))]
+    public partial string? GaugeTimeLeft { get; set; }
+    public bool HasTimeLeft => GaugeTimeLeft is not null;
+    public double GaugeHeight => HasTimeLeft ? 300 : 260;
     [ObservableProperty] public partial string StatusText { get; set; } = "";
 
     /// <summary>Sets were logged today, but no check-in yet.</summary>
@@ -1148,6 +1153,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     private void UpdateHero()
     {
         if (_today is not { } today || _streak is not { } streak) return;
+        GaugeTimeLeft = Live?.TimeLeft;
         var rest = today is { HasSplit: true, IsTraining: false };
         var live = Live;
         var logged = today.Logged && live is null;   // logged silently during a live workout: not done yet on screen

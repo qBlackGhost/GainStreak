@@ -399,6 +399,9 @@ Resume / Finish cardio buttons (`CardioNotificationActions`, `MainActivity.Cardi
   the options first.
 - No schema change expected. Both phones; the Live Activity and the notification are each head's own code.
 
+**Built in 0.28.0** (draft `docs/mockups/PHASE_28_time_left.html`, chosen 2 December: the pill in the ring, the
+user's own pace, also on the Lock Screen under the timer and in the Android notification; `TimeLeftRules`).
+
 ### 2m. Live workout: both-phones and checks
 
 - Every item from 2e to 2l is checked on both phones (CLAUDE.md "Both phones, every change"); the iOS-only ones are

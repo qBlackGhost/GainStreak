@@ -19,8 +19,18 @@ namespace GymApp.Services;
 public record LiveWorkoutInfo(int Id, DateOnly Date, int? SplitDayId, string DayName, DateTime StartedAt, DateTime LastActiveAt,
     int? CurrentExerciseId, IReadOnlyList<int> SkippedExerciseIds, IReadOnlyList<CheckInExerciseInfo> Exercises,
     CheckInStatus Status, bool Logged, int? VerifiedGymId = null, string? VerifiedGymName = null,
-    IReadOnlyList<int>? PickedExerciseIds = null)
+    IReadOnlyList<int>? PickedExerciseIds = null, double MinutesPerSet = TimeLeftRules.DefaultMinutesPerSet)
 {
+    /// <summary>"≈ 20 min left" (0.28.0); null once every set is done.</summary>
+    public string? TimeLeft
+    {
+        get
+        {
+            var (done, planned) = LiveWorkoutRules.SetProgress(Plan);
+            return TimeLeftRules.Text(planned - done, MinutesPerSet);
+        }
+    }
+
     /// <summary>The phone was found at one of the user's gyms during this workout (18c).</summary>
     public bool IsVerified => VerifiedGymId is not null;
 
@@ -416,7 +426,29 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
         var status = CheckInRule.Evaluate(exercises.Select(e => new CheckInExercise(e.ExerciseId, e.WorkingSets, e.TodaySets)));
         return new LiveWorkoutInfo(l.Id, l.Date, l.SplitDayId, dayName, l.StartedAt, l.LastActiveAt, l.CurrentExerciseId,
             LiveWorkoutRules.ParseIds(l.SkippedExerciseIds), exercises, status, logged, gymName is null ? null : l.VerifiedGymId, gymName,
-            picked);
+            picked, await MinutesPerSetAsync(l));
+    }
+
+    /// <summary>The user's minutes per set from their earlier live workouts, for the time left (0.28.0). Workouts that
+    /// stopped by themselves say nothing about the pace.</summary>
+    private async Task<double> MinutesPerSetAsync(LiveWorkout current)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var past = await db.LiveWorkouts.AsNoTracking()
+            .Where(w => w.UserId == current.UserId && w.Date != current.Date && w.EndedAt != null && w.AutoStop == null)
+            .OrderByDescending(w => w.StartedAt).Take(3 * TimeLeftRules.WorkoutsUsed).ToListAsync();
+        if (past.Count < TimeLeftRules.WorkoutsNeeded) return TimeLeftRules.DefaultMinutesPerSet;
+        var dates = past.Select(w => w.Date).Distinct().ToList();
+        // A day with a session that stopped by itself is left out whole: its sets can't be told apart from the others'
+        var stopped = await db.LiveWorkouts.Where(w => w.UserId == current.UserId && w.AutoStop != null && dates.Contains(w.Date))
+            .Select(w => w.Date).ToListAsync();
+        var sets = (await db.SetLogs.AsNoTracking()
+                .Where(s => s.UserId == current.UserId && dates.Contains(s.Date) && s.Kind != SetKind.Drop && s.Reps >= 1)
+                .Select(s => s.Date).ToListAsync())
+            .GroupBy(d => d).ToDictionary(g => g.Key, g => g.Count());
+        // One entry a day: a day's sets are shared by all its sessions
+        return TimeLeftRules.MinutesPerSet(past.Where(w => !stopped.Contains(w.Date)).GroupBy(w => w.Date).Select(g => (
+            TimeSpan.FromTicks(g.Sum(w => (w.EndedAt!.Value - w.StartedAt).Ticks)), sets.GetValueOrDefault(g.Key))));
     }
 
     /// <summary>The session's exercises with today's sets: its split day's, or the hand-picked ones (0.18.1).</summary>

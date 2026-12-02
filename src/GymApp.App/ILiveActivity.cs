@@ -8,8 +8,9 @@ namespace GymApp.App;
 /// <param name="NextExercise">The exercise on the card; null once every exercise is done.</param>
 /// <param name="StartedAt">Local time, for the running workout timer.</param>
 /// <param name="EndsAt">Local time the session stops by itself (4 hours, or midnight): the activity goes stale then.</param>
+/// <param name="TimeLeft">"≈ 20 min left" (0.28.0); null once every set is done.</param>
 public record LiveActivityState(string DayName, int Percent, int DoneSets, int PlannedSets, string? NextExercise,
-    DateTime StartedAt, DateTime EndsAt);
+    DateTime StartedAt, DateTime EndsAt, string? TimeLeft = null);
 
 /// <summary>What the Live Activity / ongoing notification shows of an open cardio session (0.28.0): a runner in a ring over
 /// the three 10 / 20 / 30 minute steps.</summary>

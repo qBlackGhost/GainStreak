@@ -301,6 +301,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     public int Total => Info.Status.Total;
     /// <summary>"2 of 4 exercises", under the arc.</summary>
     public string ProgressText => $"{Filled} of {Total} exercise{(Total == 1 ? "" : "s")}";
+    /// <summary>"≈ 20 min left", in a pill under the arc (0.28.0); null once every set is done.</summary>
+    public string? TimeLeft => Info.TimeLeft;
     /// <summary>The share of exercises filled, for the arc on Home. It moves only when an exercise is completed (0.28.0),
     /// after the page has scrolled to the top.</summary>
     public double Progress => Total == 0 ? 0 : (double)Filled / Total;
@@ -508,6 +510,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         OnPropertyChanged(nameof(Total));
         OnPropertyChanged(nameof(ProgressText));
         OnPropertyChanged(nameof(Progress));
+        OnPropertyChanged(nameof(TimeLeft));
         Validate();
     }
 

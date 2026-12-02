@@ -244,6 +244,41 @@ public class LiveWorkoutServiceTests : IDisposable
         Assert.False(live.Logged);
     }
 
+    /// <summary>A finished live workout on an earlier day with that many working sets, and one drop that isn't counted.</summary>
+    private void Past(int daysAgo, int minutes, int sets, string? autoStop = null)
+    {
+        var date = Mon.AddDays(-daysAgo);
+        var start = date.ToDateTime(new TimeOnly(18, 0));
+        using var db = _db.CreateDbContext();
+        db.LiveWorkouts.Add(new LiveWorkout { UserId = _alice, Date = date, SplitDayId = _legs, StartedAt = start,
+            LastActiveAt = start.AddMinutes(minutes), EndedAt = start.AddMinutes(minutes), AutoStop = autoStop });
+        for (var i = 1; i <= sets + 1; i++)
+            db.SetLogs.Add(new SetLog { UserId = _alice, ExerciseId = _ex[0], Date = date, SetNumber = i,
+                Kind = i > sets ? SetKind.Drop : SetKind.Working, Reps = 8, WeightKg = 60 });
+        db.SaveChanges();
+    }
+
+    [Fact] public async Task TimeLeft_UsesThePaceOfPastWorkouts_NotOnesThatStoppedByThemselves()
+    {
+        Past(7, minutes: 40, sets: 10);
+        Past(14, minutes: 40, sets: 10);
+        Past(21, minutes: 240, sets: 2, autoStop: LiveWorkout.FourHours);
+        Assert.Equal(TimeLeftRules.DefaultMinutesPerSet, (await Start()).MinutesPerSet);   // only two that tell a pace
+
+        Past(28, minutes: 40, sets: 10);
+        Assert.Equal(4, (await _svc.GetOpenAsync(_alice))!.MinutesPerSet);
+
+        // A second session that day which stopped by itself: the day's sets are no longer one pace, so it's left out
+        using (var db = _db.CreateDbContext())
+        {
+            var start = Mon.AddDays(-7).ToDateTime(new TimeOnly(8, 0));
+            db.LiveWorkouts.Add(new LiveWorkout { UserId = _alice, Date = Mon.AddDays(-7), SplitDayId = _legs, StartedAt = start,
+                LastActiveAt = start, EndedAt = start.AddHours(4), AutoStop = LiveWorkout.FourHours });
+            db.SaveChanges();
+        }
+        Assert.Equal(TimeLeftRules.DefaultMinutesPerSet, (await _svc.GetOpenAsync(_alice))!.MinutesPerSet);
+    }
+
     [Fact] public async Task Start_Twice_KeepsOneOpenSession()
     {
         var first = await Start();

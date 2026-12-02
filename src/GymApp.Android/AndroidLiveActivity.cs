@@ -29,6 +29,7 @@ public sealed class AndroidLiveActivity(Context context) : ILiveActivity
 
             var now = state.NextExercise is { } next ? $"Now: {next}" : "All sets done";
             var sets = $"{state.DoneSets} of {state.PlannedSets} sets";
+            if (state.TimeLeft is { } rest) sets += $" · {rest.Replace("≈", "about").Replace("Almost", "almost")}";
             var startedAt = new DateTimeOffset(state.StartedAt, TimeZoneInfo.Local.GetUtcOffset(state.StartedAt));
             var builder = new Notification.Builder(context, ChannelId)
                 .SetSmallIcon(Resource.Drawable.ic_notification)

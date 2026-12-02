@@ -15,7 +15,7 @@ public sealed unsafe class IosLiveActivity : ILiveActivity
 {
     private const string Bridge = "GainStreakLiveActivityBridge";
 
-    private readonly delegate* unmanaged[Cdecl]<byte*, int, int, int, byte*, double, double, void> _show;
+    private readonly delegate* unmanaged[Cdecl]<byte*, int, int, int, byte*, double, double, byte*, void> _show;
     private readonly delegate* unmanaged[Cdecl]<void> _end;
     private readonly delegate* unmanaged[Cdecl]<int, double, int, int, double, double, void> _showCardio;
 
@@ -27,7 +27,7 @@ public sealed unsafe class IosLiveActivity : ILiveActivity
         if (NativeLibrary.TryGetExport(library, "gs_live_activity_show", out var show) &&
             NativeLibrary.TryGetExport(library, "gs_live_activity_end", out var end))
         {
-            _show = (delegate* unmanaged[Cdecl]<byte*, int, int, int, byte*, double, double, void>)show;
+            _show = (delegate* unmanaged[Cdecl]<byte*, int, int, int, byte*, double, double, byte*, void>)show;
             _end = (delegate* unmanaged[Cdecl]<void>)end;
         }
         if (NativeLibrary.TryGetExport(library, "gs_live_activity_show_cardio", out var cardio))
@@ -39,9 +39,11 @@ public sealed unsafe class IosLiveActivity : ILiveActivity
         if (_show == null) return;
         var day = Utf8(state.DayName);
         var next = state.NextExercise is null ? null : Utf8(state.NextExercise);
+        var left = state.TimeLeft is null ? null : Utf8(state.TimeLeft);
         fixed (byte* d = day)
         fixed (byte* n = next)
-            _show(d, state.Percent, state.DoneSets, state.PlannedSets, n, UnixSeconds(state.StartedAt), UnixSeconds(state.EndsAt));
+        fixed (byte* l = left)
+            _show(d, state.Percent, state.DoneSets, state.PlannedSets, n, UnixSeconds(state.StartedAt), UnixSeconds(state.EndsAt), l);
     }
 
     public void ShowCardio(CardioActivityState state)
