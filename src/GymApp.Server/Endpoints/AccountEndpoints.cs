@@ -323,5 +323,5 @@ public static class AccountEndpoints
         given is { Length: <= Credentials.MaxPasswordLength } && PasswordHasher.Verify(given, user.PasswordHash);
 
     private static MeResponse ToMe(User user, DateTime now) => new(user.Id, user.Username, user.Email, user.ShareGymCheckIns,
-        user.Avatar, user.EmailConfirmedAt is not null, AllowedAt(user, now));
+        user.Avatar, user.EmailConfirmedAt is not null, AllowedAt(user, now), DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc));
 }

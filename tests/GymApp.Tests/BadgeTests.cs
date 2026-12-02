@@ -25,11 +25,11 @@ internal static class Badges
 
 public class BadgeCatalogTests
 {
-    [Fact] public void Counts_21Visible_18Hidden()
+    [Fact] public void Counts_23Visible_19Hidden()
     {
-        Assert.Equal(38, BadgeCatalog.All.Count);
-        Assert.Equal(20, BadgeCatalog.All.Count(b => !b.Hidden));     // + Monthly Challenge = 21 visible
-        Assert.Equal(18, BadgeCatalog.All.Count(b => b.Hidden));
+        Assert.Equal(41, BadgeCatalog.All.Count);
+        Assert.Equal(22, BadgeCatalog.All.Count(b => !b.Hidden));     // + Monthly Challenge = 23 visible
+        Assert.Equal(19, BadgeCatalog.All.Count(b => b.Hidden));
     }
 
     [Fact] public void Ids_AreUniqueKebabCase()
@@ -303,6 +303,59 @@ public class BadgeBodyTests
             WeighIns = [new(Badges.D(3), 80), new(Badges.D(7), 80), new(Badges.D(15), 80, FromHealth: true), new(Badges.D(22), 80)],
         });
         Assert.Equal(0, p.Tier);
+    }
+
+    [Theory]
+    [InlineData(13, 0)]                                                // the day before the cutoff: only three weeks
+    [InlineData(0, 1)]                                                 // from the first one on: four
+    public void WeighInHabit_CountsHealthFromTheCutoffOn(int cutoff, int tier) =>
+        Assert.Equal(tier, Badges.One("weigh-in-habit", new BadgeInputs
+        {
+            UsingSince = Badges.D(cutoff),
+            WeighIns = [new(Badges.D(0), 80, FromHealth: true), new(Badges.D(14), 80, FromHealth: true),
+                        new(Badges.D(7), 80, FromHealth: true), new(Badges.D(21), 80)],
+        }).Tier);
+
+    [Fact] public void WeighInHabit_AHealthWeighInOnTheCutoffDay_Counts_AndATypedOneBeforeItToo() =>
+        Assert.Equal(4, Badges.One("weigh-in-habit", new BadgeInputs
+        {
+            UsingSince = Badges.D(7),
+            WeighIns = [new(Badges.D(0), 80), new(Badges.D(7), 80, FromHealth: true), new(Badges.D(15), 80, FromHealth: true),
+                        new(Badges.D(22), 80)],
+        }).Value);
+
+    [Fact] public void LegsAndUpperBody_HaveTheirOwnWeightBadges()
+    {
+        var all = Badges.Eval(new BadgeInputs
+        {
+            WeighIns = [new(Badges.D(0), 80)],
+            Sets = [Badges.Working(Badges.D(1), 240, reps: 40, exercise: 28, legs: true), Badges.Working(Badges.D(1), 80, reps: 20)],
+        });
+        Assert.Equal((1, 1_600.0), (all["heavy-lifter"].Tier, all["heavy-lifter"].Value));
+        Assert.Equal((1, 9_600.0), (all["leg-heavy-lifter"].Tier, all["leg-heavy-lifter"].Value));
+        Assert.Equal(1, all["bodyweight-club"].Tier);                  // 1×, not the leg press's 3×
+        Assert.Equal(2, all["leg-bodyweight-club"].Tier);              // 3×
+        Assert.True(all["leg-triple-digits"].Earned);
+        Assert.False(all["triple-digits"].Earned);
+        Assert.False(all["light-weight-baby"].Earned);
+    }
+
+    [Theory]
+    [InlineData(199.5, false)]
+    [InlineData(200, true)]
+    public void Quadzilla_Needs200OnLegs(double kg, bool earned) =>
+        Assert.Equal(earned, Badges.One("leg-triple-digits",
+            new BadgeInputs { Sets = [Badges.Working(Badges.D(0), kg, legs: true)] }).Earned);
+
+    [Fact] public void TheDeadlift_WeighsAsALegLift_ButIsNoLegDay()
+    {
+        var all = Badges.Eval(new BadgeInputs
+        {
+            Sets = [Badges.Working(Badges.D(0), 200, exercise: BadgeSet.DeadliftExerciseId)],
+        });
+        Assert.True(all["leg-triple-digits"].Earned);
+        Assert.False(all["triple-digits"].Earned);
+        Assert.Equal(0, all["never-skip-leg-day"].Value);
     }
 
     [Fact] public void BodyweightClub_StillUsesAWeightFromAppleHealth()

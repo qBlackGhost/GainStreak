@@ -9,9 +9,10 @@ public sealed record LoginRequest(string Login, string Password, string DeviceNa
 public sealed record AuthResponse(string Token, MeResponse User);
 
 /// <summary><see cref="ShareGymCheckIns"/> is null until the user has been asked. <see cref="UsernameChangeAllowedAt"/>
-/// (UTC, 0.28.0) is set only while a rename has to wait; older servers never send it.</summary>
+/// (UTC, 0.28.0) is set only while a rename has to wait; <see cref="CreatedAt"/> (UTC, 0.28.0) is when the account was
+/// made. Older servers send neither.</summary>
 public sealed record MeResponse(int Id, string Username, string Email, bool? ShareGymCheckIns, string? Avatar = null,
-    bool EmailConfirmed = false, DateTime? UsernameChangeAllowedAt = null);
+    bool EmailConfirmed = false, DateTime? UsernameChangeAllowedAt = null, DateTime? CreatedAt = null);
 
 /// <summary><c>PUT /v1/me/username</c> (0.28.0). Same rules as register; the current password is asked for, like any
 /// account change. Answers with the new <see cref="MeResponse"/>. A 429 inside the waiting time carries the date as

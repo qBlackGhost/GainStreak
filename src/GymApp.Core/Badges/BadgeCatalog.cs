@@ -55,12 +55,19 @@ public static class BadgeCatalog
 
         // Strength
         new("pr-breaker", "PR Breaker", BadgeGroup.Strength, "Set new personal records.", [1, 10, 50, 100], "bolt"),
-        new("heavy-lifter", "Heavy Lifter", BadgeGroup.Strength, "Lift a total volume over your lifetime.",
+        new("heavy-lifter", "Heavy Lifter", BadgeGroup.Strength, "Lift a total volume with your upper body over your lifetime.",
             [1_500, 6_000, 150_000, 420_000], "car",
             TierGlyphs: ["car", "elephant", "whale", "station"], TierNames: ["Car", "Elephant", "Blue whale", "Space station"]),
+        new("leg-heavy-lifter", "Ground Shaker", BadgeGroup.Strength,
+            "Lift a total volume with your legs over your lifetime. Deadlifts count too.",
+            [8_000, 70_000, 600_000, 2_000_000], "trex",
+            TierGlyphs: ["trex", "titanosaur", "excavator", "colossus"],
+            TierNames: ["T. rex", "Titanosaur", "Walking excavator", "Colossus"]),
         new("century", "Century", BadgeGroup.Strength, "Log workouts.", [10, 50, 100, 500], null, Text: "100"),
-        new("bodyweight-club", "Bodyweight Club", BadgeGroup.Strength, "Lift a multiple of your body weight in one set.",
-            [1, 1.5, 2, 2.5], "bodyweight"),
+        new("bodyweight-club", "Bodyweight Club", BadgeGroup.Strength,
+            "Lift a multiple of your body weight in one upper-body set.", [1, 1.5, 2, 2.5], "bodyweight"),
+        new("leg-bodyweight-club", "Tree Trunks", BadgeGroup.Strength,
+            "Lift a multiple of your body weight in one leg set. Deadlifts count too.", [2, 3, 4, 5], "squat"),
         new("rep-machine", "Rep Machine", BadgeGroup.Strength, "Lifetime reps.", [1_000, 10_000, 50_000, 100_000], "reps"),
         new("exercise-explorer", "Exercise Explorer", BadgeGroup.Strength, "Log different exercises.", [10, 25, 50, 100], "compass"),
         new("pr-week", "PR Week", BadgeGroup.Strength, "Set 3 or more personal records in one week.", [1, 3, 10, 25], null, Text: "×3"),
@@ -68,7 +75,7 @@ public static class BadgeCatalog
         // Body & health
         new("fuel-streak", "Fuel Streak", BadgeGroup.BodyAndHealth, "Stay within your calorie goal, days in a row.",
             [7, 14, 30, 90], "fuel"),
-        new("weigh-in-habit", "Weigh-in Habit", BadgeGroup.BodyAndHealth, "Log your weight in GainStreak every week, weeks in a row.",
+        new("weigh-in-habit", "Weigh-in Habit", BadgeGroup.BodyAndHealth, "Weigh in every week, weeks in a row. Health weigh-ins count from the day you joined.",
             [4, 12, 26, 52], "scale"),
         new("cardio-minutes", "Cardio Minutes", BadgeGroup.BodyAndHealth, "Lifetime cardio minutes.", [60, 600, 3_000, 10_000], "cardio"),
 
@@ -93,8 +100,10 @@ public static class BadgeCatalog
             "double", Hint: "One workout wasn't enough today."),
         new("marathon-session", "Marathon Session", BadgeGroup.Hidden, "Do one live workout of 2 hours or more.", Once, "clock",
             Hint: "Lose track of time at the gym."),
-        new("triple-digits", "Triple Digits", BadgeGroup.Hidden, "Lift 100 kg or more in one set.", Once, "plate",
+        new("triple-digits", "Triple Digits", BadgeGroup.Hidden, "Lift 100 kg or more in one upper-body set.", Once, "plate",
             Hint: "A big round number on the bar."),
+        new("leg-triple-digits", "Quadzilla", BadgeGroup.Hidden, "Lift 200 kg or more in one leg set. Deadlifts count too.",
+            Once, "footprint", Hint: "Something big is walking."),
         new("fresh-start", "Fresh Start", BadgeGroup.Hidden, "Log a workout on January 1.", Once, "sparkle",
             Hint: "Start the year the right way."),
         new("first-of-month", "First of the Month!", BadgeGroup.Hidden,
@@ -115,11 +124,16 @@ public static class BadgeCatalog
             "grass", Hint: "Even lifters need a break."),
         new("completion", "100% Completion", BadgeGroup.Hidden, "Earn every visible badge at least once.", Once, null,
             Text: "100%", Hint: "Collect every one in sight."),
-        new("light-weight-baby", "Light Weight, Baby!", BadgeGroup.Hidden, "Lift 150 kg or more in one set.", Once, null,
+        new("light-weight-baby", "Light Weight, Baby!", BadgeGroup.Hidden, "Lift 150 kg or more in one upper-body set.", Once, null,
             Text: "150", Hint: "Yeah buddy!"),
         new("never-skip-leg-day", "Never Skip Leg Day", BadgeGroup.Hidden, "Train legs every week, weeks in a row.",
             [4, 8, 26, 52], "leg", Hint: "Chicken legs need not apply."),
     ];
+
+    /// <summary>The badges whose rules changed in 0.28.0 (upper body and legs apart, Health weigh-ins, one PR a day): the
+    /// one-time recount clears these and earns them again from the history. Every other badge is only ever raised.</summary>
+    public static readonly IReadOnlyList<string> RecountedIn028 =
+        ["heavy-lifter", "bodyweight-club", "triple-digits", "light-weight-baby", "pr-breaker", "pr-week", "weigh-in-habit"];
 
     private static readonly Dictionary<string, BadgeDefinition> ById = All.ToDictionary(b => b.Id);
 

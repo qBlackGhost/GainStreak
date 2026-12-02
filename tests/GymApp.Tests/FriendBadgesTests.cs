@@ -79,7 +79,7 @@ public class FriendBadgesTests : IDisposable
         var owl = vm.Shown.Single(t => t.Item.Id == "night-owl").Item;
         Assert.True(owl.IsMasked);
         Assert.Equal(BadgeLook.Hidden, owl.Look);
-        Assert.Equal("4 / 39", vm.CountText);
+        Assert.Equal("4 / 42", vm.CountText);
         Assert.Equal("2 in common", vm.CommonText);
         Assert.Equal("streak", vm.Featured!.Id);
     }

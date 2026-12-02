@@ -355,6 +355,28 @@ public class BackupServiceTests : IDisposable
         Assert.NotNull(read.Users.Single(u => u.Id == _alex).SelectedSplitId);
     }
 
+    [Theory]
+    [InlineData(2025, 2027, 2025)]                                     // a new phone: the backup's start comes back
+    [InlineData(2027, 2025, 2025)]                                     // never later than what the phone knows
+    public async Task Restore_KeepsTheEarlierStartOfUsingTheApp(int inBackup, int onPhone, int kept)
+    {
+        void Started(int year)
+        {
+            using var ctx = _db.CreateDbContext();
+            ctx.Users.Single(u => u.Id == _alex).CreatedAt = new DateTime(year, 3, 1, 9, 0, 0, DateTimeKind.Utc);
+            ctx.SaveChanges();
+        }
+        Seed(_db, _alex);
+        Started(inBackup);
+        var file = await BackupAsync(Svc(), _alex);
+        Started(onPhone);
+
+        await Svc().RestoreAsync(_alex, await Svc().ReadAsync(_alex, file));
+
+        using var read = _db.CreateDbContext();
+        Assert.Equal(kept, read.Users.Single(u => u.Id == _alex).CreatedAt.Year);
+    }
+
     [Fact] public async Task AnOlderBackup_WithoutANewerColumn_KeepsItsDefault()
     {
         Seed(_db, _alex);

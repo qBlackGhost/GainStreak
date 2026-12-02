@@ -445,6 +445,14 @@ rule:
 
 ## 4. Leg and upper-body badges (Phase 25 update)
 
+**Built (2 December 2026), phones not yet checked.** Design: `mockups/PHASE_28_leg_badges.html` (all its picks) and
+`mockups/PHASE_28_quadzilla_footprint.html` (F2). Core is upper body; the built-in Deadlift counts as a leg lift in the
+weight badges only. Ground Shaker 8 / 70 / 600 / 2,000 t, Tree Trunks 2 / 3 / 4 / 5×, Quadzilla 200 kg; Light Weight,
+Baby! is upper body only. **Changed from the text below:** the recount clears only the badges whose rules changed
+(`BadgeCatalog.RecountedIn028`), marked done by a `BadgeEvents` row (no migration), and its sheet lists what changed.
+The weigh-in cutoff is `User.CreatedAt`, moved earlier by the server's new `MeResponse.CreatedAt` and by a restored
+backup. Open: real-phone checks, the server deploy.
+
 A person who leg-presses 200 kg would fill most strength badges instantly, so leg lifts get their own badges with much
 higher weight thresholds, and the existing strength badges count the upper body.
 

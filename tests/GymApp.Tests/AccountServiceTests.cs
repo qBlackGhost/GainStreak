@@ -280,6 +280,17 @@ public sealed class AccountServiceTests : IDisposable
         Assert.Equal(stale, db.WorkoutLogs.Single().UserId);
     }
 
+    [Fact] public async Task SignIn_TakesTheAccountsOlderStartDate()
+    {
+        var made = new DateTime(2025, 5, 4, 8, 0, 0, DateTimeKind.Utc);
+        _server.Accepts(Alice with { CreatedAt = made });
+
+        var r = await _accounts.SignInAsync("alice", Pw);
+
+        Assert.True(r.Success, r.Error);
+        Assert.Equal(made, Local(r.User!.Id).CreatedAt);
+    }
+
     // --- Move online ---
 
     [Fact] public async Task MoveOnline_LinksTheAccount_AndKeepsItsWorkoutsAndPoints()

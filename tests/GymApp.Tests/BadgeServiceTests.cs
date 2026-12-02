@@ -54,7 +54,9 @@ public class BadgeServiceTests : IDisposable
         Assert.Equal(D(9), century.EarnedOn);
         Assert.All(Stored(), e => Assert.NotNull(e.SeenAt));
         Assert.Empty(await _svc.GetUnseenAsync(_alice));
-        Assert.Equal(Stored().Count, await _svc.TakeHistorySheetAsync(_alice));
+        var sheet = await _svc.TakeHistorySheetAsync(_alice);
+        Assert.Equal((Stored().Count, false), (sheet!.Count, sheet.Recounted));
+        Assert.Empty(sheet.Changes);
         Assert.Null(await _svc.TakeHistorySheetAsync(_alice));
     }
 
@@ -130,6 +132,104 @@ public class BadgeServiceTests : IDisposable
         Assert.Equal(1, progress["bodyweight-club"].Tier);        // 100 kg at 80 kg body weight
         Assert.True(progress["triple-digits"].Earned);
         Assert.Equal(1, progress["never-skip-leg-day"].Tier);     // four weeks in a row
+    }
+
+    // --- the 0.28.0 recount ---
+
+    /// <summary>A phone that stored badges before 0.28.0: backfilled, no rules marker.</summary>
+    private void OldPhone(params (string Id, int Tier)[] badges) => Seed(db =>
+    {
+        db.Users.Single(u => u.Id == _alice).BadgesBackfilled = true;
+        db.EarnedBadges.AddRange(badges.Select(b => new EarnedBadge
+            { UserId = _alice, BadgeId = b.Id, Tier = b.Tier, EarnedOn = D(1), SeenAt = b.Id == "century" ? null : DateTime.UtcNow }));
+    });
+
+    private void Lift(int exercise, double kg, int reps, int day) => Seed(db => db.SetLogs.Add(new SetLog
+        { UserId = _alice, ExerciseId = exercise, Date = D(day), SetNumber = 1, Kind = SetKind.Working, Reps = reps, WeightKg = kg }));
+
+    private int Exercise(MuscleGroup group)
+    {
+        using var db = _db.CreateDbContext();
+        return db.Exercises.Where(e => e.MuscleGroup == group && e.Id != BadgeSet.DeadliftExerciseId).Min(e => e.Id);
+    }
+
+    [Fact] public async Task TheRecount_ReplaysOnlyTheChangedBadges_AndSaysWhatMoved()
+    {
+        // Heavy Lifter was an Elephant thanks to a leg press, which also gave Triple Digits
+        OldPhone(("heavy-lifter", 2), ("triple-digits", 0), ("century", 1), ("completion", 0));
+        Lift(Exercise(MuscleGroup.Quads), 210, 40, 2);               // 8,400 kg on legs
+        Lift(Exercise(MuscleGroup.Chest), 80, 20, 3);                // 1,600 kg upper
+
+        var check = await _svc.CheckAsync(_alice, D(20));
+
+        Assert.True(check.Backfilled);
+        Assert.Empty(check.Unlocks);
+        var stored = Stored().ToDictionary(e => e.BadgeId);
+        Assert.Equal(1, stored["heavy-lifter"].Tier);
+        Assert.Equal(1, stored["leg-heavy-lifter"].Tier);
+        Assert.True(stored.ContainsKey("leg-triple-digits"));
+        Assert.False(stored.ContainsKey("triple-digits"));
+        Assert.Equal(1, stored["century"].Tier);                     // no logs left for it: kept
+        Assert.True(stored.ContainsKey("completion"));
+        Assert.Empty(await _svc.GetUnseenAsync(_alice));             // no unlock sheets, the pending one included
+
+        var sheet = (await _svc.TakeHistorySheetAsync(_alice))!;
+        Assert.True(sheet.Recounted);
+        Assert.Equal(stored.Count, sheet.Count);
+        Assert.Contains(new BadgeChange("leg-heavy-lifter", null, 1), sheet.Changes);
+        Assert.Contains(new BadgeChange("heavy-lifter", 2, 1), sheet.Changes);
+        Assert.Equal(new BadgeChange("triple-digits", 0, null), sheet.Changes[^1]);
+        Assert.Null(sheet.Changes[0].OldTier);                       // new ones first
+        Assert.DoesNotContain(sheet.Changes, c => c.BadgeId is "century" or "completion");
+        Assert.Null(await _svc.TakeHistorySheetAsync(_alice));
+    }
+
+    [Fact] public async Task TheRecount_RunsOnce_AndTheSameTierKeepsItsDate()
+    {
+        OldPhone(("heavy-lifter", 1));
+        Lift(Exercise(MuscleGroup.Chest), 80, 20, 5);
+
+        await _svc.CheckAsync(_alice, D(20));
+        Assert.Equal(D(1), Assert.Single(Stored(), e => e.BadgeId == "heavy-lifter").EarnedOn);
+        await _svc.TakeHistorySheetAsync(_alice);
+        Seed(db => db.SetLogs.RemoveRange(db.SetLogs.Where(s => s.UserId == _alice)));
+
+        var again = await _svc.CheckAsync(_alice, D(20));
+
+        Assert.False(again.Backfilled);
+        Assert.Single(Stored(), e => e.BadgeId == "heavy-lifter");   // earned badges are kept again
+        Assert.Null(await _svc.TakeHistorySheetAsync(_alice));
+    }
+
+    [Fact] public async Task AFirstCheck_NeverRecountsLater()
+    {
+        Lift(Exercise(MuscleGroup.Chest), 80, 20, 0);
+        await _svc.CheckAsync(_alice, D(1));
+        Seed(db => db.SetLogs.RemoveRange(db.SetLogs.Where(s => s.UserId == _alice)));
+
+        Assert.False((await _svc.CheckAsync(_alice, D(2))).Backfilled);
+        Assert.Single(Stored(), e => e.BadgeId == "heavy-lifter");
+    }
+
+    [Fact] public async Task AnAwardedBadge_IsNotRecountedAway()
+    {
+        await _svc.AwardAsync(_alice, "heavy-lifter", 3);
+        await _svc.CheckAsync(_alice, D(1));
+        Assert.Equal(3, Assert.Single(Stored(), e => e.BadgeId == "heavy-lifter").Tier);
+    }
+
+    [Fact] public async Task HealthWeighIns_CountFromTheDayTheAccountStarted()
+    {
+        Seed(db =>
+        {
+            db.Users.Single(u => u.Id == _alice).CreatedAt = D(14).ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+            db.WeightLogs.AddRange(Enumerable.Range(0, 5)
+                .Select(w => new WeightLog { UserId = _alice, Date = D(w * 7), WeightKg = 80, FromHealth = true }));
+        });
+
+        var habit = (await _svc.GetProgressAsync(_alice, D(40))).Single(p => p.Id == "weigh-in-habit");
+
+        Assert.Equal(3, habit.Value);                                 // weeks 3 to 5; the imported past adds nothing
     }
 
     private (int Mine, int Custom) Gyms()

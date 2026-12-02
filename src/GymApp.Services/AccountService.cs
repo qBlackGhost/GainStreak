@@ -365,6 +365,8 @@ public class AccountService(
         await FreeLocalNamesAsync(db, me.Username, me.Email, user.Id);
         user.Username = me.Username;
         user.Email = me.Email;
+        // The row on a new phone is newer than the account: the date only ever moves back (Weigh-in Habit's cutoff)
+        if (me.CreatedAt is { } created && created.ToUniversalTime() < user.CreatedAt) user.CreatedAt = created.ToUniversalTime();
         if (password is not null && !PasswordHasher.Verify(password, user.PasswordHash))
             user.PasswordHash = PasswordHasher.Hash(password);
 

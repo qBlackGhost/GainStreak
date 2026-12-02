@@ -13,13 +13,21 @@ public sealed record BadgeWorkout(
     int? CardioMinutes = null);
 
 /// <summary>One logged set. <paramref name="IsLegs"/>: the exercise's muscle group is Quads, Hamstrings, Glutes or Calves.</summary>
-public sealed record BadgeSet(DateOnly Date, int ExerciseId, int SetNumber, SetKind Kind, int Reps, double WeightKg, bool IsLegs = false);
+public sealed record BadgeSet(DateOnly Date, int ExerciseId, int SetNumber, SetKind Kind, int Reps, double WeightKg, bool IsLegs = false)
+{
+    /// <summary>The built-in Deadlift. It is filed under Back, but its weight is a leg lift's.</summary>
+    public const int DeadliftExerciseId = 12;
+
+    /// <summary>Counts for the leg versions of the weight badges (0.28.0): a legs exercise, or the Deadlift. Everything
+    /// else, Core included, is upper body. Never Skip Leg Day asks for <see cref="IsLegs"/> only.</summary>
+    public bool IsLegLift => IsLegs || ExerciseId == DeadliftExerciseId;
+}
 
 /// <summary>A day's calories. <paramref name="Goal"/> is the goal that day (<c>CalorieLog.GoalAtTime</c>), null when none was set.</summary>
 public sealed record BadgeCalorieDay(DateOnly Date, int? Goal, int Consumed);
 
-/// <param name="FromHealth">Imported from Apple Health (0.27.1): it gives Bodyweight Club the body weight, but only
-/// weigh-ins logged in the app build the Weigh-in Habit.</param>
+/// <param name="FromHealth">Imported from Apple Health or Health Connect: it always gives the body weight, and builds the
+/// Weigh-in Habit from <see cref="BadgeInputs.UsingSince"/> on (0.28.0).</param>
 public sealed record BadgeWeighIn(DateOnly Date, double WeightKg, bool FromHealth = false);
 
 /// <summary>A live workout, in local time. <paramref name="AutoStopped"/>: the app ended it, not the user.</summary>
@@ -72,6 +80,10 @@ public sealed record BadgeInputs
 
     public IReadOnlyList<BadgeVacation> Vacations { get; init; } = [];
     public DateOnly? BirthDate { get; init; }
+
+    /// <summary>The day the user started using the app on this account. Health weigh-ins before it never count for the
+    /// Weigh-in Habit; with no date, none do.</summary>
+    public DateOnly? UsingSince { get; init; }
 
     /// <summary>People who became friends through the user's invite (from the server).</summary>
     public int AcceptedInvites { get; init; }

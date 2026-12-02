@@ -37,7 +37,7 @@
 
                     <v:BadgeView Width="168" Height="168" HorizontalAlignment="Center" IsVisible="{Binding !IsHistory}"
                                  Glyph="{Binding Current.Glyph}" Text="{Binding Current.Text}" Look="{Binding Current.Look}"/>
-                    <ItemsControl ItemsSource="{Binding Preview}" IsVisible="{Binding IsHistory}" HorizontalAlignment="Center">
+                    <ItemsControl ItemsSource="{Binding Preview}" IsVisible="{Binding ShowsPreview}" HorizontalAlignment="Center">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Center"/></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
@@ -52,6 +52,24 @@
                         <TextBlock Text="{Binding Headline}" FontSize="26" FontWeight="ExtraBold" TextAlignment="Center" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding Line}" FontSize="15" Classes="soft" TextAlignment="Center" TextWrapping="Wrap"/>
                     </StackPanel>
+
+                    <!-- After the 0.28.0 recount: what changed, one line each -->
+                    <ItemsControl ItemsSource="{Binding Changes}" IsVisible="{Binding HasChanges}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BadgeChangeRow">
+                                <Border BorderBrush="{DynamicResource Line2}" BorderThickness="0,1,0,0" Padding="0,8">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <v:BadgeView Width="34" Height="34" Glyph="{Binding Glyph}" Text="{Binding Text}" Look="{Binding Look}"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Detail}" FontFamily="{StaticResource Mono}" FontSize="11"
+                                                   Classes="soft" MaxWidth="140" TextWrapping="Wrap" TextAlignment="Right"
+                                                   VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
                     <ItemsControl ItemsSource="{Binding Current.Tiers}" HorizontalAlignment="Center" IsVisible="{Binding !IsHistory}">
                         <ItemsControl.ItemsPanel>
@@ -79,7 +97,8 @@
                     <StackPanel Spacing="10">
                         <Button Classes="btn primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                 Content="Share with friends" Command="{Binding ShareCommand}" IsVisible="{Binding CanShare}"/>
-                        <Button Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        <Button Classes="btn" Classes.primary="{Binding HasChanges}" Classes.outline="{Binding !HasChanges}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                 Content="{Binding NextLabel}" Command="{Binding NextCommand}" IsDefault="True"/>
                     </StackPanel>
                 </StackPanel>

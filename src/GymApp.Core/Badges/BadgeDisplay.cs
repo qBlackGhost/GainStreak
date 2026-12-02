@@ -4,7 +4,7 @@ namespace GymApp.Core;
 
 /// <summary>
 /// The words and numbers the badge screens show (Phase 25): "61 t / 150 t", "Fire · 100 days", "1.3× / 1.5×".
-/// Weights follow the user's units: Heavy Lifter shows metric tonnes, or US tons (2,000 lb) in imperial.
+/// Weights follow the user's units: the volume badges show metric tonnes, or US tons (2,000 lb) in imperial.
 /// </summary>
 public static class BadgeDisplay
 {
@@ -38,11 +38,11 @@ public static class BadgeDisplay
     {
         switch (id)
         {
-            case "heavy-lifter":
+            case "heavy-lifter" or "leg-heavy-lifter":
                 return imperial
                     ? $"{Number(value / KgPerShortTon)} tons"
                     : $"{Number(value / 1000)} t";
-            case "bodyweight-club":
+            case "bodyweight-club" or "leg-bodyweight-club":
                 return $"{value.ToString(value % 1 == 0 ? "0" : "0.0#", Ci)}×";
             default:
                 var unit = Unit(id);

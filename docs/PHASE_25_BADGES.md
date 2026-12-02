@@ -65,6 +65,9 @@ its own. The canvas's "Option B · Medals" direction was dropped.
 
 ## The badges
 
+**Changed in 0.28.0** (legs apart from the upper body, three new badges, Health weigh-ins):
+see section 4 of `FUTURE_28_BACKLOG.md`; `BadgeCatalog` holds the current rules.
+
 Ids are stable kebab-case strings, sent over the wire: never rename one. The client ignores ids it doesn't know
 (badges from newer clients). Thresholds are in kg; the display follows the user's units.
 

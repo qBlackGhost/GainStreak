@@ -31,9 +31,11 @@ public static class BadgeEvaluator
 
             // Strength
             Counted("pr-breaker", c.PrDates),
-            Running("heavy-lifter", Cumulative(c.Volume.Select(s => (s.Date, s.Reps * s.WeightKg)))),
+            Running("heavy-lifter", Cumulative(c.Volume.Where(s => !s.IsLegLift).Select(s => (s.Date, s.Reps * s.WeightKg)))),
+            Running("leg-heavy-lifter", Cumulative(c.Volume.Where(s => s.IsLegLift).Select(s => (s.Date, s.Reps * s.WeightKg)))),
             Counted("century", c.WorkoutDates),
-            Running("bodyweight-club", BodyweightMultiples(c)),
+            Running("bodyweight-club", BodyweightMultiples(c, c.Working.Where(s => !s.IsLegLift))),
+            Running("leg-bodyweight-club", BodyweightMultiples(c, c.Working.Where(s => s.IsLegLift))),
             Running("rep-machine", Cumulative(c.Volume.Select(s => (s.Date, (double)s.Reps)))),
             Counted("exercise-explorer", c.Working.GroupBy(s => s.ExerciseId).Select(g => g.Min(s => s.Date))),
             Counted("pr-week", c.PrDates.GroupBy(PointsCalculator.MondayOf).Where(g => g.Count() >= 3)
@@ -43,7 +45,9 @@ public static class BadgeEvaluator
             Running("fuel-streak", LongestRun(c.Inputs.Calories
                 .Where(d => d.Date <= today && d.Goal is { } goal && CalorieGoals.HitTarget(goal, d.Consumed))
                 .Select(d => d.Date), 1)),
-            Running("weigh-in-habit", WeeklyRun(c.Inputs.WeighIns.Where(w => w.Date <= today && !w.FromHealth).Select(w => w.Date))),
+            Running("weigh-in-habit", WeeklyRun(c.Inputs.WeighIns
+                .Where(w => w.Date <= today && (!w.FromHealth || w.Date >= c.Inputs.UsingSince))   // no date: false
+                .Select(w => w.Date))),
             Running("cardio-minutes", Cumulative(c.Workouts.Select(w => (w.Date, (double)(w.CardioMinutes ?? 0)))
                 .Concat(c.Cardio.Select(s => (s.Date, (double)s.Minutes))))),
 
@@ -62,7 +66,8 @@ public static class BadgeEvaluator
             Once("double-up", c.Cardio.Select(s => s.Date).Where(d => c.StrengthDays.Contains(d)).FirstOrNull()),
             Once("marathon-session", c.Live.Where(l => l.EndedLocal is { } end && !l.AutoStopped
                 && end - l.StartedLocal >= TimeSpan.FromHours(2)).Select(l => l.Date).FirstOrNull()),
-            Once("triple-digits", c.Working.Where(s => s.WeightKg >= 100).Select(s => s.Date).FirstOrNull()),
+            Once("triple-digits", c.Working.Where(s => !s.IsLegLift && s.WeightKg >= 100).Select(s => s.Date).FirstOrNull()),
+            Once("leg-triple-digits", c.Working.Where(s => s.IsLegLift && s.WeightKg >= 200).Select(s => s.Date).FirstOrNull()),
             Once("fresh-start", c.WorkoutDates.Where(d => d is { Month: 1, Day: 1 }).FirstOrNull()),
             Counted("first-of-month", c.WorkoutDates.Where(d => d.Day == 1 && d.Month != 1)),
             Once("birthday-gains", Birthday(c)),
@@ -74,7 +79,7 @@ public static class BadgeEvaluator
             Once("this-is-fine", inputs.TrainingDays.Where(t => t.Outcome == DayOutcome.Graced && t.Date <= today)
                 .Select(t => t.Date).Order().FirstOrNull()),
             Once("touch-grass", TouchGrass(c)),
-            Once("light-weight-baby", c.Working.Where(s => s.WeightKg >= 150).Select(s => s.Date).FirstOrNull()),
+            Once("light-weight-baby", c.Working.Where(s => !s.IsLegLift && s.WeightKg >= 150).Select(s => s.Date).FirstOrNull()),
             Running("never-skip-leg-day", WeeklyRun(c.Working.Where(s => s.IsLegs).Select(s => s.Date))),
         };
 
@@ -210,11 +215,11 @@ public static class BadgeEvaluator
         }
     }
 
-    private static IEnumerable<(DateOnly, double)> BodyweightMultiples(Context c)
+    private static IEnumerable<(DateOnly, double)> BodyweightMultiples(Context c, IEnumerable<BadgeSet> sets)
     {
         var weighIns = c.Inputs.WeighIns.Where(w => w.WeightKg > 0).OrderBy(w => w.Date).ToList();
         var i = -1;
-        foreach (var s in c.Working)                                            // in date order
+        foreach (var s in sets)                                                 // in date order
         {
             while (i + 1 < weighIns.Count && weighIns[i + 1].Date <= s.Date) i++;
             if (i >= 0) yield return (s.Date, s.WeightKg / weighIns[i].WeightKg);

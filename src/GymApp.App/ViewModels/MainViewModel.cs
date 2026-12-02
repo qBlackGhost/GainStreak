@@ -518,10 +518,10 @@ public partial class MainViewModel : ViewModelBase
             var today = AppClock.Today;
             var items = BadgeItems.From(await badges.GetProgressAsync(user.Id, today), settings.Imperial, today);
             if (IsPopupOpen || IsFeedbackOpen || !IsSignedInScreen) return;
-            if (await badges.TakeHistorySheetAsync(user.Id) is { } count and > 0)
+            if (await badges.TakeHistorySheetAsync(user.Id) is { } sheet && (sheet.Count > 0 || sheet.Changes.Count > 0))
             {
                 var history = _sp.GetRequiredService<BadgeUnlockViewModel>();
-                history.LoadHistory(count, items.Where(i => i.IsEarned).ToList());
+                history.LoadHistory(sheet, items.Where(i => i.IsEarned).ToList());
                 Popup = history;
                 return;
             }

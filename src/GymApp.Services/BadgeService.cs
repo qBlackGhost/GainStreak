@@ -17,20 +17,37 @@ public sealed record BadgeUnlock(string BadgeId, int Tier, DateOnly EarnedOn);
 /// <paramref name="IsAutomatic"/> when the user hasn't picked one (or their pick is no longer earned).</summary>
 public sealed record BadgeSettings(string? FeaturedId, int FeaturedTier, bool IsAutomatic, bool ShowsNone, bool Share, bool Imperial);
 
-/// <summary>What one check did: the new unlocks, newest first, and whether this was the first check (the backfill).</summary>
+/// <summary>One line of the recount sheet (0.28.0): a badge's tier before and after, null where it wasn't earned.</summary>
+public sealed record BadgeChange(string BadgeId, int? OldTier, int? NewTier);
+
+/// <summary>The one sheet after a quiet run over the history: how many badges are earned. <paramref name="Recounted"/>:
+/// it was the 0.28.0 recount, and <paramref name="Changes"/> says what moved (new first, then raised, lowered, gone).</summary>
+public sealed record BadgeHistorySheet(int Count, bool Recounted, IReadOnlyList<BadgeChange> Changes);
+
+/// <summary>What one check did: the new unlocks, newest first, and whether this was a quiet run over the history (the
+/// first check, or the 0.28.0 recount).</summary>
 public sealed record BadgeCheck(IReadOnlyList<BadgeUnlock> Unlocks, bool Backfilled);
 
 /// <summary>
 /// Badges on this phone (Phase 25): builds <see cref="BadgeInputs"/> from the database, runs
 /// <see cref="BadgeEvaluator"/> and stores what was earned. Stored tiers only ever go up, so a badge is kept even when
 /// the logs behind it are edited or deleted. The first check stores the whole history quietly (already seen) and
-/// flags the one "from your history" sheet; later checks return what is new for the unlock sheet.
+/// flags the one "from your history" sheet; later checks return what is new for the unlock sheet. A phone that stored
+/// badges before 0.28.0 recounts once, quietly too: <see cref="BadgeCatalog.RecountedIn028"/> are earned again from the
+/// history under the new rules, and the sheet lists what changed.
 /// </summary>
 public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
 {
     public const string WeGoJimEvent = "we-go-jim";
     public const string WeekResultEvent = "top-of-the-board";
     public const string InvitesEvent = "recruiter";
+
+    /// <summary>The <see cref="BadgeEvent"/> saying the stored badges follow the 0.28.0 rules. It travels in backups.</summary>
+    public const string RulesEvent = "rules";
+    private const int RulesVersion = 28;
+    private const string RecountSheetEvent = "rules-sheet";      // the pending sheet is the recount's
+    private const string WasPrefix = "was:";                     // + badge id: the tier before the recount
+    private const int WasNotEarned = -1;
 
     private static readonly MuscleGroup[] Legs = [MuscleGroup.Quads, MuscleGroup.Hamstrings, MuscleGroup.Glutes, MuscleGroup.Calves];
 
@@ -53,11 +70,32 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
         }
 
         var stored = await db.EarnedBadges.Where(e => e.UserId == userId).ToDictionaryAsync(e => e.BadgeId);
-        var inputs = await BuildInputsAsync(db, user, day, stored.Keys.ToHashSet());
-        var progress = BadgeEvaluator.Evaluate(inputs, day);
-
         var backfill = !user.BadgesBackfilled;
+        var onNewRules = await db.BadgeEvents.AnyAsync(e => e.UserId == userId && e.Kind == RulesEvent);
+        var recount = !backfill && !onNewRules;
+        var before = stored.ToDictionary(e => e.Key, e => e.Value.Tier);
+        var cleared = recount ? BadgeCatalog.RecountedIn028.Where(stored.ContainsKey).ToList() : [];
+
+        // A cleared badge doesn't count as earned already (100% Completion): the history has to earn it again
+        var inputs = await BuildInputsAsync(db, user, day, stored.Keys.Except(cleared).ToHashSet());
+        var progress = BadgeEvaluator.Evaluate(inputs, day);
         var now = AppClock.Now;
+        foreach (var id in cleared)
+        {
+            var row = stored[id];
+            var p = progress.First(x => x.Id == id);
+            if (!p.Earned)
+            {
+                db.EarnedBadges.Remove(row);
+                stored.Remove(id);
+            }
+            else if (p.Tier != row.Tier)                                     // the same tier keeps its date
+            {
+                row.Tier = p.Tier;
+                row.EarnedOn = p.EarnedOn ?? day;
+            }
+        }
+        var quiet = backfill || recount;
         var unlocks = new List<BadgeUnlock>();
         foreach (var p in progress.Where(p => p.Earned))
         {
@@ -65,14 +103,14 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
             if (!stored.TryGetValue(p.Id, out var row))
             {
                 db.EarnedBadges.Add(new EarnedBadge
-                    { UserId = userId, BadgeId = p.Id, Tier = p.Tier, EarnedOn = earnedOn, SeenAt = backfill ? now : null });
+                    { UserId = userId, BadgeId = p.Id, Tier = p.Tier, EarnedOn = earnedOn, SeenAt = quiet ? now : null });
                 unlocks.Add(new BadgeUnlock(p.Id, p.Tier, earnedOn));
             }
             else if (p.Tier > row.Tier)                                      // raise only: never taken away
             {
                 row.Tier = p.Tier;
                 row.EarnedOn = earnedOn;
-                row.SeenAt = backfill ? now : null;
+                row.SeenAt = quiet ? now : null;
                 unlocks.Add(new BadgeUnlock(p.Id, p.Tier, earnedOn));
             }
         }
@@ -82,10 +120,33 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
             user.BadgesBackfilled = true;
             user.BadgeHistorySheetPending = unlocks.Count > 0;
         }
+        if (recount) StoreRecountSheet(db, user, day, before, progress, now, stored.Values);
+        if (!onNewRules) db.BadgeEvents.Add(new BadgeEvent { UserId = userId, Kind = RulesEvent, Date = day, Value = RulesVersion });
         await db.SaveChangesAsync();
-        return backfill
+        return quiet
             ? new BadgeCheck([], true)
             : new BadgeCheck(unlocks.OrderByDescending(u => u.EarnedOn).ToList(), false);
+    }
+
+    /// <summary>Keeps what the recount changed until its sheet is shown, and marks anything still unseen as seen: the one
+    /// sheet replaces the unlock sheets.</summary>
+    private static void StoreRecountSheet(AppDbContext db, User user, DateOnly day, IReadOnlyDictionary<string, int> before,
+        IReadOnlyList<BadgeProgress> progress, DateTime now, IEnumerable<EarnedBadge> kept)
+    {
+        foreach (var row in kept) row.SeenAt ??= now;
+        var after = progress.Where(p => p.Earned).ToDictionary(p => p.Id, p => p.Tier);
+        // A badge kept though the logs no longer show it isn't in "after", and didn't change
+        var changed = after.Where(a => !before.TryGetValue(a.Key, out var old) || a.Value > old
+                                       || (a.Value < old && BadgeCatalog.RecountedIn028.Contains(a.Key)))
+            .Select(a => a.Key)
+            .Concat(BadgeCatalog.RecountedIn028.Where(id => before.ContainsKey(id) && !after.ContainsKey(id)))
+            .ToList();
+        foreach (var id in changed)
+            db.BadgeEvents.Add(new BadgeEvent
+                { UserId = user.Id, Kind = WasPrefix + id, Date = day, Value = before.GetValueOrDefault(id, WasNotEarned) });
+        user.BadgeHistorySheetPending = changed.Count > 0 || before.Count > 0 || after.Count > 0;
+        if (user.BadgeHistorySheetPending)
+            db.BadgeEvents.Add(new BadgeEvent { UserId = user.Id, Kind = RecountSheetEvent, Date = day, Value = 1 });
     }
 
     /// <summary>What the badge screen shows: every badge's progress, with the stored (kept) tiers on top. Nothing is
@@ -143,16 +204,39 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
         await db.SaveChangesAsync();
     }
 
-    /// <summary>How many badges the history earned, once: the "from your history" sheet shows it, then it's cleared.
-    /// Null when there is no sheet to show.</summary>
-    public async Task<int?> TakeHistorySheetAsync(int userId)
+    /// <summary>The sheet after a quiet run over the history, once: it's cleared by this call. Null when there is none to
+    /// show.</summary>
+    public async Task<BadgeHistorySheet?> TakeHistorySheetAsync(int userId)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
         if (user is not { BadgeHistorySheetPending: true }) return null;
         user.BadgeHistorySheetPending = false;
+        var rows = await db.BadgeEvents
+            .Where(e => e.UserId == userId && (e.Kind == RecountSheetEvent || e.Kind.StartsWith(WasPrefix)))
+            .ToListAsync();
+        var earned = await db.EarnedBadges.AsNoTracking().Where(e => e.UserId == userId)
+            .ToDictionaryAsync(e => e.BadgeId, e => e.Tier);
+        var changes = rows.Where(r => r.Kind.StartsWith(WasPrefix, StringComparison.Ordinal))
+            .Select(r =>
+            {
+                var id = r.Kind[WasPrefix.Length..];
+                return new BadgeChange(id, r.Value == WasNotEarned ? null : r.Value,
+                    earned.TryGetValue(id, out var tier) ? tier : null);
+            })
+            .OrderBy(c => c.OldTier is null ? 0 : c.NewTier is null ? 3 : c.NewTier > c.OldTier ? 1 : 2)
+            .ThenBy(c => CatalogIndex(c.BadgeId))
+            .ToList();
+        db.BadgeEvents.RemoveRange(rows);
         await db.SaveChangesAsync();
-        return await db.EarnedBadges.CountAsync(e => e.UserId == userId);
+        return new BadgeHistorySheet(earned.Count, rows.Any(r => r.Kind == RecountSheetEvent), changes);
+    }
+
+    private static int CatalogIndex(string id)
+    {
+        for (var i = 0; i < BadgeCatalog.All.Count; i++)
+            if (BadgeCatalog.All[i].Id == id) return i;
+        return int.MaxValue;
     }
 
     /// <summary>"none" in <see cref="UserProfile.FeaturedBadge"/>: the user chose to show no badge.</summary>
@@ -227,6 +311,8 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
         row.SeenAt = null;
         var user = await db.Users.FirstAsync(u => u.Id == userId);
         user.BadgesBackfilled = true;
+        if (!await db.BadgeEvents.AnyAsync(e => e.UserId == userId && e.Kind == RulesEvent))   // or the recount takes it back
+            db.BadgeEvents.Add(new BadgeEvent { UserId = userId, Kind = RulesEvent, Date = AppClock.Today, Value = RulesVersion });
         await db.SaveChangesAsync();
     }
 
@@ -359,6 +445,7 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
                 .Select(e => new BadgeWeekResult(e.Date, e.Value == 1)).ToList(),
             AcceptedInvites = events.Where(e => e.Kind == InvitesEvent).Select(e => e.Value).DefaultIfEmpty(0).Max(),
             PreviouslyEarned = earned,
+            UsingSince = DateOnly.FromDateTime(DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc).ToLocalTime()),
         };
     }
 }

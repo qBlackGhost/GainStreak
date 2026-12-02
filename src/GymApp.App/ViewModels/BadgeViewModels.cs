@@ -89,6 +89,25 @@ public sealed record FeaturedLook(string Id, string Name, string Glyph, string? 
 
 public sealed record BadgeTierRow(string Name, string Threshold, bool Reached, BadgeLook Look, string Glyph, string? Text);
 
+/// <summary>One line of the recount sheet (0.28.0): the badge as it is now (locked if it's gone) and what moved: "new",
+/// "Blue whale → Elephant", "Fire → none".</summary>
+public sealed record BadgeChangeRow(string Name, string Detail, string Glyph, string? Text, BadgeLook Look)
+{
+    public static BadgeChangeRow? From(BadgeChange change)
+    {
+        if (BadgeCatalog.Find(change.BadgeId) is not { } badge) return null;
+        var detail = change switch
+        {
+            { OldTier: null } => "new",
+            { OldTier: { } old, NewTier: null } => BadgeCatalog.TierName(badge, old) is { } was ? $"{was} → none" : "gone",
+            _ => $"{BadgeCatalog.TierName(badge, change.OldTier!.Value)} → {BadgeCatalog.TierName(badge, change.NewTier!.Value)}",
+        };
+        var tier = change.NewTier ?? change.OldTier ?? 0;
+        return new BadgeChangeRow(badge.Name, detail, BadgeCatalog.GlyphFor(badge, Math.Max(tier, 1)) ?? "", badge.Text,
+            BadgeLooks.For(badge, change.NewTier is not null, tier));
+    }
+}
+
 /// <summary>Builds the screens' badge lists from what <see cref="BadgeService"/> returns.</summary>
 public static class BadgeItems
 {
@@ -195,8 +214,8 @@ public partial class BadgeDetailViewModel(Func<MainViewModel> shell) : ViewModel
 
 /// <summary>
 /// The unlock sheet (Phase 25, "Phone · Unlock moment"): one new badge or tier at a time, newest first, with Share and
-/// Next / Done. In history mode it is the one "You earned N badges from your history" sheet. Closing marks what it
-/// showed as seen.
+/// Next / Done. In history mode it is the one "You earned N badges from your history" sheet; after the 0.28.0 recount
+/// that sheet also lists what changed. Closing marks what it showed as seen.
 /// </summary>
 public partial class BadgeUnlockViewModel : ViewModelBase
 {
@@ -213,6 +232,11 @@ public partial class BadgeUnlockViewModel : ViewModelBase
 
     [ObservableProperty] public partial bool IsHistory { get; set; }
     [ObservableProperty] public partial int HistoryCount { get; set; }
+    [ObservableProperty] public partial bool IsRecount { get; set; }
+
+    public IReadOnlyList<BadgeChangeRow> Changes { get; private set; } = [];
+    public bool HasChanges => Changes.Count > 0;
+    public bool ShowsPreview => IsHistory && !HasChanges;
 
     public IReadOnlyList<BadgeItemViewModel> Preview => _items.Take(6).ToList();
     public BadgeItemViewModel? Current => Index < _items.Count ? _items[Index] : null;
@@ -220,20 +244,23 @@ public partial class BadgeUnlockViewModel : ViewModelBase
     public bool CanShare => _platform.CanShare && !IsHistory && Current is not null;
     public string CountText => _items.Count > 1 && !IsHistory ? $"{Index + 1} of {_items.Count}" : "";
 
-    public string Eyebrow => IsHistory ? "WELCOME TO BADGES"
+    public string Eyebrow => IsHistory ? (IsRecount ? "BADGES UPDATED" : "WELCOME TO BADGES")
         : Current is { Badge.Hidden: true } ? "SECRET BADGE FOUND"
         : Current is { Badge.IsTiered: true, Tier: > 1 } ? "NEW TIER UNLOCKED"
         : "BADGE UNLOCKED";
 
     public string Headline => IsHistory
-        ? $"You earned {HistoryCount} badge{(HistoryCount == 1 ? "" : "s")} from your history"
+        ? IsRecount && HistoryCount == 0 ? "Your badges were counted again" : $"You earned {HistoryCount} badge{(HistoryCount == 1 ? "" : "s")} from your history"
         : Current is null ? "" : Current.Badge.IsTiered && Current.Badge.TierNames is null
             ? $"{Current.Badge.Name} · {BadgeDisplay.Threshold(Current.Badge, Current.Tier, Current.Imperial)}"
             : Current.Badge.IsTiered ? $"{Current.Badge.Name} · {BadgeCatalog.TierName(Current.Badge, Current.Tier)}"
             : Current.Badge.Name;
 
+    public const string RecountLine =
+        "Legs have their own badges now, upper-body badges count the upper body, and a PR counts once per workout day.";
+
     public string Line => IsHistory
-        ? "Everything you logged before badges came along counts. New ones show up here as you earn them."
+        ? IsRecount ? RecountLine : "Everything you logged before badges came along counts. New ones show up here as you earn them."
         : Current is null ? ""
         : Current.Badge.IsTiered && Current.Tier < BadgeCatalog.MaxTier
             ? $"{BadgeCatalog.TierName(Current.Badge, Current.Tier)} reached. Next: {BadgeCatalog.TierName(Current.Badge, Current.Tier + 1)} at {BadgeDisplay.Threshold(Current.Badge, Current.Tier + 1, Current.Imperial)}."
@@ -255,18 +282,25 @@ public partial class BadgeUnlockViewModel : ViewModelBase
     {
         _items = items.ToList();
         IsHistory = false;
+        IsRecount = false;
+        Changes = [];
         Index = 0;
         OnPropertyChanged(nameof(CanShare));
     }
 
     /// <summary>The history sheet: how many, and a few of them to show.</summary>
-    public void LoadHistory(int count, IReadOnlyList<BadgeItemViewModel> earned)
+    public void LoadHistory(BadgeHistorySheet sheet, IReadOnlyList<BadgeItemViewModel> earned)
     {
         _items = earned.OrderByDescending(i => i.Tier).ThenByDescending(i => i.Progress.EarnedOn).ToList();
-        HistoryCount = count;
+        HistoryCount = sheet.Count;
+        IsRecount = sheet.Recounted;
+        Changes = sheet.Changes.Select(BadgeChangeRow.From).OfType<BadgeChangeRow>().ToList();
         IsHistory = true;
         Index = 0;
         OnPropertyChanged(nameof(Preview));
+        OnPropertyChanged(nameof(Changes));
+        OnPropertyChanged(nameof(HasChanges));
+        OnPropertyChanged(nameof(ShowsPreview));
         OnPropertyChanged(nameof(CanShare));
         OnPropertyChanged(nameof(Headline));
         OnPropertyChanged(nameof(Line));

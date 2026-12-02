@@ -177,7 +177,11 @@ public sealed class BackupService(IDbContextFactory<AppDbContext> dbFactory, str
             ["appVersion"] = appVersion,
             ["migration"] = migration,
             ["createdAt"] = createdAt.ToString("O", CultureInfo.InvariantCulture),
-            ["account"] = new JsonObject { ["username"] = user.Username, ["serverUserId"] = user.ServerUserId },
+            ["account"] = new JsonObject
+            {
+                ["username"] = user.Username, ["serverUserId"] = user.ServerUserId,
+                ["createdAt"] = DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture),
+            },
             ["counts"] = new JsonObject { ["workouts"] = counts.Workouts, ["sets"] = counts.Sets, ["weighIns"] = counts.WeighIns },
             ["user"] = Row(db.Model.FindEntityType(typeof(User))!, user, UserIdentity),
             ["references"] = refs,
@@ -249,8 +253,7 @@ public sealed class BackupService(IDbContextFactory<AppDbContext> dbFactory, str
 
         var username = Str(root["account"], "username");
         var serverUserId = Int(root["account"], "serverUserId");
-        DateTime? createdAt = DateTime.TryParse(Str(root, "createdAt"), CultureInfo.InvariantCulture,
-            DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var c) ? c : null;
+        var createdAt = UtcDate(Str(root, "createdAt"));
         var preview = (BackupCheck check, BackupCounts phone, int notInBackup) => new BackupPreview
         {
             Check = check, Username = username, CreatedAtUtc = createdAt, AppVersion = Str(root, "appVersion"),
@@ -364,6 +367,8 @@ public sealed class BackupService(IDbContextFactory<AppDbContext> dbFactory, str
         // 4. The account's settings, with its selected split mapped
         user = await db.Users.SingleAsync(u => u.Id == userId);
         Fill(user, db.Model.FindEntityType(typeof(User))!, (JsonObject)root["user"]!, userId, maps, builtIn, UserIdentity);
+        // The one identity date a restore does take, and only to move it back: the backup's start of using the app
+        if (UtcDate(Str(root["account"], "createdAt")) is { } started && started < user.CreatedAt) user.CreatedAt = started;
         await db.SaveChangesAsync();
         await tx.CommitAsync();
 
@@ -372,6 +377,10 @@ public sealed class BackupService(IDbContextFactory<AppDbContext> dbFactory, str
         sync?.MarkCheckInsDirty(userId);
         return new RestoreResult(preview.Backup.Workouts, preview.CreatedAtUtc ?? AppClock.Now.ToUniversalTime());
     }
+
+    private static DateTime? UtcDate(string? text) =>
+        DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal,
+            out var date) ? date : null;
 
     private static IEnumerable<JsonObject> Rows(JsonObject tables, Type type) =>
         tables[Name(type)] is JsonArray a ? a.OfType<JsonObject>() : [];
