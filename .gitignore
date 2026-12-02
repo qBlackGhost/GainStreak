@@ -500,3 +500,7 @@ publish/
 google-services.json
 *firebase-adminsdk*.json
 firebase-service-account*.json
+
+# Session handoff notes (context restarts); never committed
+.claude/handoff*.md
+.claude/settings.local.json
