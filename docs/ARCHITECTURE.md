@@ -30,7 +30,7 @@ After any change to the app's entities or `OnModelCreating`, regenerate the comp
 dotnet ef dbcontext optimize --project src/GymApp.Data --startup-project src/GymApp.Desktop --output-dir CompiledModels
 ```
 
-The production server never migrates on start: `docker run ... gymapp-server migrate` (or `dotnet GymApp.Server.dll migrate`) must run before deploying a schema change. Desktop releases (`build/release.sh` then `build/upload-github.sh`, see README "Releases for testers") are frozen since 0.21.0; see "Desktop freeze" below.
+The production server never migrates on start: `docker run ... gymapp-server migrate` (or `dotnet GymApp.Server.dll migrate`) must run before deploying a schema change. Desktop releases (`build/release.sh` then `build/upload-github.sh`, see README "Releases for testers") are frozen since 0.21.0; see "Desktop is done" below.
 
 ## Architecture
 
@@ -70,13 +70,14 @@ The version is set only in `Directory.Build.props`. Before 1.0 it is `0.<phase>.
 
 `docs/PHASE_*.md` are specs written for Claude Code; follow the current one when working on its phase. Phase 16 (`docs/PHASE_16_MOBILE_APP.md`) added the iOS and Android heads and the shared `GymApp.App` library. Commit or push only when asked.
 
-## Desktop freeze (from 0.21.0)
+## Desktop is done (from 2 December 2026)
 
-Phones are the product; the desktop app is frozen at 0.21.0, its last release, kept for the developer's uni project presentation. It is slimmed only after that presentation (see `docs/PHASE_16_MOBILE_APP.md`, "Later"); ask before starting the slim-down.
-- **No desktop work:** no new desktop features, layouts or desktop-specific polish, and no more desktop releases (`build/release.sh`, `build/upload-github.sh`). Specs and phase plans target the phones only.
-- **Phone-only features are fine:** a new feature may exist only on the phones (gate it through `IPlatform`, as `HasLiveWorkout` does). On the desktop, hide it; don't build a desktop layout for it. What the desktop gets for free from shared code is fine.
-- **It must keep building and starting:** `GymApp.Desktop` is still the startup project for the EF commands and hosts the TestBench, and the presentation needs it. Don't break the existing desktop branches in shared views; don't remove them before the slim-down.
-- **Keep the server accepting 0.21.0:** don't raise the server's `MinClientVersion` above 0.21.0, and keep `Contracts` and endpoints compatible with it, until the developer says the presentation is over.
+Phones are the product. The desktop app was frozen at 0.21.0, its last release, for the developer's uni project presentation. That presentation is over, and the desktop gets no more updates.
+- **No desktop updates:** no desktop features, fixes, layouts, polish or releases (`build/release.sh`, `build/upload-github.sh`). Touch desktop code only when something the phones need requires it. Specs and phase plans target the phones only.
+- **Phone-only features are fine:** gate them through `IPlatform` (as `HasLiveWorkout` does) and don't build a desktop layout. What the desktop gets for free from shared code is fine.
+- **It must still build:** `GymApp.Desktop` is the startup project for the EF commands, and the TestBench hosts its window. Both serve phone work.
+- **Slimming it down** (see `docs/PHASE_16_MOBILE_APP.md`, "Later") is a separate decision: ask before starting.
+- **Server compatibility:** don't raise `MinClientVersion` without asking, and keep `Contracts` and endpoints compatible with installed builds.
 
 ## Both phones, every change
 
@@ -90,6 +91,6 @@ For iOS, test EF Core changes with a Release build for the Simulator (full AOT).
 
 **Checks, for every phase** (this overrides a spec's own "after each sub-phase" checks, to save time and tokens):
 - After each sub-phase: `dotnet build` and the app tests (`dotnet test tests/GymApp.Tests`, which includes `CompiledModelTests`).
-- At the end of the phase: the full `dotnet test` (server tests, Docker), the Android build, the iOS Release build for the Simulator and running the phone heads. The desktop only needs to build and start (the freeze above); its look is not checked.
+- At the end of the phase: the full `dotnet test` (server tests, Docker), the Android build, the iOS Release build for the Simulator and running the phone heads. The desktop only needs to build (see "Desktop is done" above); its look is not checked.
 - **Scrolling:** at the end of the phase, and after any change to a list, a long screen or a shared style, scroll the main screens (Home, Workouts, Friends, Calories, Body, Profile, the live workout and any screen the phase touched) on both phone heads, in a Release build, and check it is smooth with no stutter, jank or delayed taps. Long lists must be virtualized and nothing heavy may run on the UI thread while scrolling. The Simulator and emulator can hide lag, so note which screens still need a check on a real phone (`docs/REAL_PHONE_CHECKS.md`).
 - Exception: a sub-phase that changes `GymApp.Contracts`, the server, or a head's own code also builds or tests that part right away.

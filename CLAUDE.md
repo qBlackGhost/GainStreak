@@ -21,7 +21,7 @@ Local-first app, social-only server: Core (rules, `AppClock`), Social, Contracts
 ## Conventions
 - `AppClock`, never `DateTime.Now`. `FooViewModel` maps to `FooView`. Style tokens in `Views/GainStreakResources.axaml` / `GainStreakStyles.axaml`; reuse `SegmentedPill` for segmented toggles, and `ResponsiveGrid`.
 - New social features need `Remote*` and `Local*` implementations.
-- Keep Contracts compatible; don't raise `MinClientVersion` above 0.21.0. Desktop is frozen (until the user says it's presented): no desktop work or releases, but it must build and start.
+- Keep Contracts compatible; don't raise `MinClientVersion` without asking. Desktop was presented and is done (2 December 2026): no desktop updates or releases unless the phones need it (it must still build: EF commands and TestBench use it).
 - Every change covers iOS and Android, or says which is missing and where it's tracked.
 - Version only in `Directory.Build.props` (`0.<phase>.<fix>`; features and migrations open a phase). User-visible changes go in `CHANGELOG.md` (tester wording, `**Migration:**` line). Commit subjects start with the version; commit or push only when asked.
 - Phase specs: `docs/PHASE_*.md`; follow the current one.
