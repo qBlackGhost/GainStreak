@@ -88,8 +88,6 @@ public partial class SetRowViewModel : ObservableObject
         _owner.TryReadTotal(WeightText, out var kg) ? kg : (double?)null,
         CountedReps);
 
-    public void ApplyPrompt(PrPrompt? prompt) => IsNewPr = prompt?.Status == PrStatus.NewPr;
-
     [RelayCommand] private void ToggleKind() => IsWarmup = !IsWarmup;
     [RelayCommand] private void SetWarmup() => IsWarmup = true;
     [RelayCommand] private void SetWorking() => IsWarmup = false;
@@ -426,10 +424,10 @@ public partial class ExerciseViewModel : ViewModelBase
     private void RefreshPrompts()
     {
         ApplyPlaceholders();
-        var draft = Rows.Select(r => r.ToDraft()).ToList();
+        var prRow = PrPrompts.NewPrRow(Rows.Select(r => r.ToDraft()).ToList(), _history.Sets, _history.Adjustments, _today);
         for (var i = 0; i < Rows.Count; i++)
         {
-            Rows[i].ApplyPrompt(PrPrompts.ForRow(draft, i, _history.Sets, _history.Adjustments, _today));
+            Rows[i].IsNewPr = i == prRow;
             ApplyTotalHint(Rows[i]);
         }
     }
@@ -601,6 +599,7 @@ public partial class ExerciseViewModel : ViewModelBase
         }
 
         var before = _history.Pr.Current;
+        var hadPrToday = _history.Pr.Entries.Any(e => e.Date == _today && e.Kind == PrEntryKind.Pr);
         var result = await _sets.SaveDayAsync(UserId, _exerciseId, inputs);
         if (!result.Success) { Error = result.Error; Info = null; return; }
 
@@ -614,7 +613,8 @@ public partial class ExerciseViewModel : ViewModelBase
         Error = null;
         IsPrFresh = improved;
         Info = inputs.Count == 0 ? "Cleared today's sets."
-             : improved ? (before is null ? $"Saved. First PR: {BestText}." : $"Saved. New PR: {BestText}!")
+             : improved ? after!.Kind == PrEntryKind.Baseline ? $"Saved. First PR: {BestText}."
+                          : hadPrToday ? $"Saved. Today’s PR is now {BestText}." : $"Saved. New PR: {BestText}!"
              : "Saved.";
         if (JustAdded && _day is not null) _shell().ShowDay(_day, _splitName, openAdd: true);
     }

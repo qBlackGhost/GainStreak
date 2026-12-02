@@ -129,6 +129,14 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Background" Value="{DynamicResource Accent}"/>
         </Style>
+        <Style Selector="Border.prTag">
+            <Setter Property="Background" Value="{DynamicResource PrYellowTint}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource PrYellowLine}"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
         <Style Selector="TextBlock.exStatus">
             <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
         </Style>
@@ -347,6 +355,15 @@
                                                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" IsVisible="{Binding HasInsteadOf}"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                        <!-- 0.28.0 (backlog 3, option Y1): a new PR, once the exercise is finished -->
+                                        <Border Classes="prTag" IsVisible="{Binding IsPr}" AutomationProperties.Name="New personal record">
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <Path Data="{StaticResource IcBolt}" Fill="{DynamicResource PrYellow}" Width="9" Height="13"
+                                                      Stretch="Uniform" VerticalAlignment="Center"/>
+                                                <TextBlock Text="PR" FontSize="11" FontWeight="ExtraBold" Foreground="{DynamicResource PrYellowInk}"
+                                                           VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
                                         <TextBlock Text="{Binding Status}" Classes="mono exStatus"
                                                    Classes.current="{Binding IsCurrent}" Classes.filled="{Binding IsFilled}"
                                                    FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>

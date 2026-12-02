@@ -202,6 +202,23 @@ public class LiveWorkoutServiceTests : IDisposable
     private static SetInput Warm => new(SetKind.Warmup, 10, 20);
     private static SetInput Work(double kg = 60, int reps = 8) => new(SetKind.Working, reps, kg);
 
+    /// <summary>The PR tag's data (0.28.0): the record is what came before today, whatever today's sets are.</summary>
+    [Fact] public async Task DayExercises_CarryTheRecordToBeat()
+    {
+        await _sets.SaveDayAsync(_alice, _ex[0], [Work(60, 8)], Mon.AddDays(-7));
+        await _sets.SaveDayAsync(_alice, _ex[0], [Work(62.5, 8), Work(65, 6)], Mon);
+        await _sets.SaveDayAsync(_alice, _ex[1], [Work(40, 8)], Mon);                  // its first day
+
+        var day = await _workouts.GetDayExercisesAsync(_alice, _legs, Mon);
+        var first = day.Single(e => e.ExerciseId == _ex[0]);
+        Assert.Equal((60.0, 8), (first.RecordBefore!.WeightKg, first.RecordBefore.Reps));
+        Assert.True(first.IsPr);
+        Assert.False(day.Single(e => e.ExerciseId == _ex[1]).IsPr);
+
+        var picked = await _workouts.GetPickedExercisesAsync(_alice, [_ex[0]], Mon);
+        Assert.True(picked.Single().IsPr);
+    }
+
     private async Task<LiveWorkoutInfo> Start()
     {
         var r = await _svc.StartAsync(_alice);

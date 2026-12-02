@@ -28,7 +28,12 @@ public record PickableExercise(int ExerciseId, string Name, string Group, DateOn
 /// <see cref="InsteadOfId"/> and <see cref="InsteadOf"/>: the planned exercise it replaces for today's live workout (quick
 /// swap, 0.28.0), or null. <see cref="IsAdded"/>: added to today's live workout only (0.28.0, backlog 2e).
 public record CheckInExerciseInfo(int ExerciseId, string Name, int WarmupSets, int WorkingSets, IReadOnlyList<SetEntry> TodaySets,
-    IReadOnlyList<SetEntry> LastSession, int? InsteadOfId = null, string? InsteadOf = null, bool IsAdded = false);
+    IReadOnlyList<SetEntry> LastSession, int? InsteadOfId = null, string? InsteadOf = null, bool IsAdded = false,
+    PrEntry? RecordBefore = null)
+{
+    /// <summary>Today's session beats the record. <see cref="RecordBefore"/> is filled for the live workout only.</summary>
+    public bool IsPr => PrCalculator.IsSessionPr(TodaySets, RecordBefore);
+}
 
 /// <summary>
 /// What the check-in popup shows. <see cref="PlannedDay"/> is null on a rest day or with no split; then
@@ -458,7 +463,7 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
     public async Task<IReadOnlyList<CheckInExerciseInfo>> GetPickedExercisesAsync(int userId, IReadOnlyList<int> exerciseIds, DateOnly date)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
-        return await PickedExercisesAsync(db, userId, exerciseIds, date);
+        return await WithRecordsAsync(db, userId, await PickedExercisesAsync(db, userId, exerciseIds, date), date);
     }
 
     /// <summary>
@@ -563,7 +568,28 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
     public async Task<IReadOnlyList<CheckInExerciseInfo>> GetDayExercisesAsync(int userId, int splitDayId, DateOnly date)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
-        return await ExercisesAsync(db, userId, splitDayId, date);
+        return await WithRecordsAsync(db, userId, await ExercisesAsync(db, userId, splitDayId, date), date);
+    }
+
+    /// <summary>Adds each exercise's record before <paramref name="date"/> (the live workout's PR tag, 0.28.0). Separate,
+    /// as it reads every working set of these exercises.</summary>
+    private static async Task<IReadOnlyList<CheckInExerciseInfo>> WithRecordsAsync(
+        AppDbContext db, int userId, IReadOnlyList<CheckInExerciseInfo> exercises, DateOnly date)
+    {
+        var ids = exercises.Select(e => e.ExerciseId).ToList();
+        var sets = (await db.SetLogs
+                .Where(s => s.UserId == userId && s.Date < date && s.Kind == SetKind.Working && ids.Contains(s.ExerciseId))
+                .Select(s => new { s.ExerciseId, Entry = new SetEntry(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg) })
+                .ToListAsync())
+            .ToLookup(s => s.ExerciseId, s => s.Entry);
+        var adjustments = (await db.PrAdjustments.AsNoTracking()
+                .Where(a => a.UserId == userId && a.Date <= date && ids.Contains(a.ExerciseId))
+                .ToListAsync())
+            .ToLookup(a => a.ExerciseId, a => new GymApp.Core.PrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg));
+        return exercises.Select(e => e with
+        {
+            RecordBefore = PrCalculator.RecordBefore(sets[e.ExerciseId], adjustments[e.ExerciseId], date),
+        }).ToList();
     }
 
     /// <summary>The selected split's days that have at least one exercise, for the rest-day picker.</summary>

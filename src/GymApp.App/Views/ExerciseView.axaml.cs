@@ -19,8 +19,28 @@ public partial class ExerciseView : UserControl
     public ExerciseView()
     {
         InitializeComponent();
-        Columns.SizeChanged += (_, e) => Columns.Classes.Set("stack", e.NewSize.Width < TwoColumnMinWidth);
+        Columns.SizeChanged += (_, e) =>
+        {
+            Columns.Classes.Set("stack", e.NewSize.Width < TwoColumnMinWidth);
+            PlacePrCard(MainView.IsPhoneLayout(this));
+        };
         SetupWeekSwipe();
+    }
+
+    /// <summary>Phones (0.28.0, backlog 3): the record, Weekly stats, today's sets, then last time. Wider: the record
+    /// heads the right column.</summary>
+    private void PlacePrCard(bool phone)
+    {
+        if (phone && PrCard.Parent == RightColumn)
+        {
+            RightColumn.Children.Remove(PrCard);
+            Page.Children.Insert(Page.Children.IndexOf(WeeklyCard), PrCard);
+        }
+        else if (!phone && PrCard.Parent == Page)
+        {
+            Page.Children.Remove(PrCard);
+            RightColumn.Children.Insert(0, PrCard);
+        }
     }
 
     /// <summary>Swiping "Weekly stats" right shows the weeks before, left the weeks after. The page's vertical scroll

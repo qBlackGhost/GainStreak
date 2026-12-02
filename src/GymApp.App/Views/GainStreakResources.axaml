@@ -87,6 +87,11 @@
                 <SolidColorBrush x:Key="RedTintLine" Color="#5A2A24"/>
                 <SolidColorBrush x:Key="OrangeTintLine" Color="#5A3A1A"/>
                 <SolidColorBrush x:Key="ColdTint" Color="#0E1113"/>
+                <!-- The new-PR tag in the live workout (0.28.0, backlog 3) -->
+                <SolidColorBrush x:Key="PrYellow" Color="#FFD400"/>
+                <SolidColorBrush x:Key="PrYellowInk" Color="#FFD400"/>
+                <SolidColorBrush x:Key="PrYellowTint" Color="#1A1603"/>
+                <SolidColorBrush x:Key="PrYellowLine" Color="#FFD400"/>
                 <!-- Cardio's sky accent (0.28.0, backlog 2k) -->
                 <SolidColorBrush x:Key="Sky" Color="#4CC9F0"/>
                 <SolidColorBrush x:Key="SkyInk" Color="#4CC9F0"/>
@@ -169,6 +174,11 @@
                 <SolidColorBrush x:Key="RedTintLine" Color="#F2B8B0"/>
                 <SolidColorBrush x:Key="OrangeTintLine" Color="#F3C9A0"/>
                 <SolidColorBrush x:Key="ColdTint" Color="#E9EEF2"/>
+                <!-- The new-PR tag in the live workout (0.28.0, backlog 3) -->
+                <SolidColorBrush x:Key="PrYellow" Color="#E0A800"/>
+                <SolidColorBrush x:Key="PrYellowInk" Color="#7A5C00"/>
+                <SolidColorBrush x:Key="PrYellowTint" Color="#FFF6CC"/>
+                <SolidColorBrush x:Key="PrYellowLine" Color="#E0B400"/>
                 <!-- Cardio's sky accent (0.28.0, backlog 2k) -->
                 <SolidColorBrush x:Key="Sky" Color="#4CC9F0"/>
                 <SolidColorBrush x:Key="SkyInk" Color="#0A7EA4"/>

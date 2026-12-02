@@ -137,7 +137,7 @@
         </Style>
     </UserControl.Styles>
     <UserControl.Resources>
-        <!-- Top set per session: in the right column, on phones at the top (the canvas) -->
+        <!-- Top set per session: in the right column. Not on phones (0.28.0, backlog 3) -->
         <DataTemplate x:Key="TopSetsCard" x:DataType="vm:ExerciseViewModel">
             <Border Classes="card">
                 <StackPanel Spacing="14">
@@ -182,7 +182,7 @@
         <v:Sidebar Current="Workouts"/>
 
         <ScrollViewer>
-        <StackPanel Classes="page" Spacing="24">
+        <StackPanel x:Name="Page" Classes="page" Spacing="24">
             <!-- Header -->
             <StackPanel Spacing="14">
                 <Button Classes="btn outline" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
@@ -231,7 +231,7 @@
             </Border>
 
             <!-- ===== Weekly stats: the heaviest working set of each week, six weeks a page; swipe or ‹ › for others ===== -->
-            <Border Classes="card" Classes.off="{Binding !HasWeeks}">
+            <Border x:Name="WeeklyCard" Classes="card" Classes.off="{Binding !HasWeeks}">
                 <StackPanel Spacing="14">
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                         <StackPanel Spacing="2" VerticalAlignment="Center">
@@ -286,10 +286,6 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
-
-            <!-- Phones (the canvas): the top-set chart before today's sets -->
-            <ContentControl Classes="phoneOnly" Classes.off="{Binding !HasTopSets}" Content="{Binding}"
-                            ContentTemplate="{StaticResource TopSetsCard}"/>
 
             <Grid x:Name="Columns" ColumnDefinitions="3*,2*" RowDefinitions="Auto,Auto" ColumnSpacing="24" RowSpacing="24">
 
@@ -525,34 +521,45 @@
                 </Border>
 
                 <StackPanel x:Name="RightColumn" Spacing="24">
-                    <!-- ===== Personal record ===== -->
-                    <Border Classes="card prCard" Classes.fresh="{Binding IsPrFresh}">
+                    <!-- ===== Personal record (phones: ExerciseView.axaml.cs moves it above Weekly stats) ===== -->
+                    <Border x:Name="PrCard" Classes="card prCard" Classes.fresh="{Binding IsPrFresh}">
                         <StackPanel Spacing="16">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <TextBlock Text="PERSONAL RECORD" FontSize="12" FontWeight="Bold" LetterSpacing="1.4" Classes="muted"/>
                                 <TextBlock Grid.Column="1" Text="{Binding PrDateText}" FontSize="12" Classes="muted" IsVisible="{Binding HasPr}"/>
                             </Grid>
-                            <!-- Phones (the canvas): the weight big in lime, kg over × reps beside it, the 1RM in a chip -->
-                            <Panel Classes="phoneOnly">
-                            <StackPanel Spacing="10" HorizontalAlignment="Center" IsVisible="{Binding HasPr}">
-                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                                    <TextBlock Text="{Binding PrWeight}" FontSize="76" FontWeight="Black" LetterSpacing="-3"
-                                               Foreground="{DynamicResource AccentInk}" Margin="0,-10,0,-12" VerticalAlignment="Center"/>
-                                    <StackPanel VerticalAlignment="Center" Spacing="0">
-                                        <TextBlock Text="kg" FontSize="22" FontWeight="ExtraBold"/>
-                                        <TextBlock><Run Text="× " FontSize="20" FontWeight="ExtraBold" Foreground="{DynamicResource Faint}"/><Run
-                                                   Text="{Binding PrReps}" FontSize="24" FontWeight="ExtraBold"/><Run Text=" reps" FontSize="13"
-                                                   Foreground="{DynamicResource Muted}"/></TextBlock>
-                                    </StackPanel>
+                            <!-- Phones (0.28.0, option S1): compact, as the card leads the page -->
+                            <StackPanel Classes="phoneOnly" Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <Panel VerticalAlignment="Center">
+                                        <TextBlock IsVisible="{Binding HasPr}"><Run Text="{Binding PrWeight}" FontSize="36" FontWeight="Black"
+                                                   Foreground="{DynamicResource AccentInk}"/><Run Text=" kg × " FontSize="17"
+                                                   FontWeight="ExtraBold"/><Run Text="{Binding PrReps}" FontSize="24" FontWeight="ExtraBold"/></TextBlock>
+                                        <TextBlock Text="No PR yet" FontSize="24" FontWeight="ExtraBold" IsVisible="{Binding !HasPr}"/>
+                                    </Panel>
+                                    <Button Grid.Column="1" Classes="btn outline small" MinHeight="40" VerticalAlignment="Center"
+                                            Command="{Binding StartEditPrCommand}" IsVisible="{Binding !IsEditingPr}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <v:Icon Data="{StaticResource IcPencil}" StrokeThickness="2.2" Width="14" Height="14"/>
+                                            <TextBlock Text="Edit PR" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <TextBlock FontSize="13" Classes="muted" IsVisible="{Binding HasPr}">
+                                    <Run Text="Estimated 1RM ≈ "/><Run Text="{Binding PrOneRm}" FontFamily="{StaticResource Mono}"
+                                         FontWeight="Bold" Foreground="{DynamicResource Ink}"/>
+                                </TextBlock>
+                                <TextBlock Text="Your first working set sets it." FontSize="13" Classes="muted" IsVisible="{Binding !HasPr}"/>
+                                <StackPanel IsVisible="{Binding !IsEditingPr}">
+                                    <Button Classes="btn outline small" MinHeight="40" HorizontalAlignment="Left"
+                                            Command="{Binding UndoPrEditCommand}" IsVisible="{Binding CanUndoPrEdit}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <v:Icon Data="{StaticResource IcMadeUp}" StrokeThickness="2.2" Width="14" Height="14"/>
+                                            <TextBlock Text="Undo edit" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
                                 </StackPanel>
-                                <Border HorizontalAlignment="Center" Padding="12,5" CornerRadius="999" Background="{DynamicResource Fill}">
-                                    <TextBlock FontSize="13" Classes="soft">
-                                        <Run Text="Estimated 1RM ≈ "/><Run Text="{Binding PrOneRm}" FontFamily="{StaticResource Mono}" FontWeight="Bold"
-                                             Foreground="{DynamicResource Ink}"/>
-                                    </TextBlock>
-                                </Border>
                             </StackPanel>
-                            </Panel>
                             <Panel Classes="wideOnly">
                             <StackPanel Spacing="6" IsVisible="{Binding HasPr}">
                                 <TextBlock>
@@ -566,10 +573,12 @@
                                 </TextBlock>
                             </StackPanel>
                             </Panel>
+                            <Panel Classes="wideOnly">
                             <StackPanel Spacing="6" IsVisible="{Binding !HasPr}">
                                 <TextBlock Text="No PR yet" FontSize="40" FontWeight="ExtraBold"/>
                                 <TextBlock Text="Your first working set sets it." FontSize="13" Classes="muted"/>
                             </StackPanel>
+                            </Panel>
 
                             <!-- Edit the PR -->
                             <Border Padding="14" CornerRadius="12" Background="{DynamicResource Surface2}" IsVisible="{Binding IsEditingPr}">
@@ -602,6 +611,7 @@
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
+                            <Panel Classes="wideOnly">
                             <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsEditingPr}">
                                 <Button Classes="btn outline small" MinHeight="40" Command="{Binding StartEditPrCommand}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -618,6 +628,7 @@
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
+                            </Panel>
                         </StackPanel>
                     </Border>
 
@@ -649,7 +660,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- ===== Top set per session (phones show it at the top) ===== -->
+                    <!-- ===== Top set per session ===== -->
                     <ContentControl Classes="wideOnly" Classes.off="{Binding !HasTopSets}" Content="{Binding}"
                                     ContentTemplate="{StaticResource TopSetsCard}"/>
 

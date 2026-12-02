@@ -252,6 +252,13 @@ public class BadgeStrengthTests
         Assert.Equal(Badges.D(4), p.EarnedOn);
     }
 
+    [Fact] public void PrBreaker_RisingSetsInOneSession_AreOnePr() =>
+        Assert.Equal(1, Badges.One("pr-breaker", new BadgeInputs
+        {
+            Sets = [Badges.Working(Badges.D(0), 60), new BadgeSet(Badges.D(2), 1, 1, SetKind.Working, 8, 62.5),
+                    new BadgeSet(Badges.D(2), 1, 2, SetKind.Working, 8, 65), new BadgeSet(Badges.D(2), 1, 3, SetKind.Working, 8, 67.5)],
+        }).Value);
+
     [Fact] public void PrWeek_ThreePrsAcrossTwoWeeks_DoNotCount() =>
         Assert.Equal(0, Badges.One("pr-week", new BadgeInputs { Sets = Prs(4, 6, 7) }).Tier);
 }

@@ -1,0 +1,99 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PRs per session Mockup</title>
+<!-- 0.28.0 mockup: PRs count per session, and previous sets under the PR card (backlog 3). For review only.
+     Colors follow GainStreakResources.axaml (dark). -->
+<style>
+:root{--pg:#e9e9e4;--pgInk:#1b1b1b;--pgMuted:#5d5d58}@media(prefers-color-scheme:dark){:root{--pg:#121212;--pgInk:#eee;--pgMuted:#a3a39e}}
+*{box-sizing:border-box}body{margin:0;background:var(--pg);color:var(--pgInk);font-family:Inter,-apple-system,sans-serif;font-size:14px;padding-bottom:40px}
+header,section{max-width:1060px;margin:0 auto;padding:24px 16px 0}h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:0 0 6px}p,li{color:var(--pgMuted);max-width:880px;line-height:1.5}p{margin:0 0 6px}p b,li b{color:var(--pgInk)}
+.row{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding-top:14px;align-items:flex-start}
+figure{margin:0;width:310px;display:flex;flex-direction:column;align-items:center;gap:10px}figcaption{font-size:13px;line-height:1.45;color:var(--pgMuted);text-align:center}.ttl{font-weight:800;font-size:15px;text-align:center}
+.phone{width:300px;border-radius:34px;border:8px solid #161616;background:#000;padding:14px 11px;display:flex;flex-direction:column;gap:11px;color:#fff}
+.card{background:#0B0B0B;border:1px solid #222;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:9px}
+.k{font-size:10px;letter-spacing:1.6px;color:#9a9a9a;font-weight:700}.sm{font-size:12px;color:#b5b5b5}.mu{font-size:11px;color:#9a9a9a}.big{font-size:21px;font-weight:800}.h{font-size:16px;font-weight:800}
+.sp{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ring{text-align:center;border-bottom:1px solid #222;padding:4px 0 10px}.ring b{display:block;font-size:22px;color:#FF7A1A;font-weight:900}
+.btn{height:40px;border-radius:12px;background:#C6F432;color:#000;font-weight:700;display:flex;align-items:center;justify-content:center;flex:1}
+.out{height:36px;border-radius:10px;border:1px solid #333;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#ddd;padding:0 10px;flex:1}
+.f{height:36px;border-radius:10px;border:1px solid #333;display:flex;align-items:center;padding:0 10px;font:700 14px Menlo,monospace;flex:1;min-width:0}.f.pr{border-color:#C6F432}.f.ph{color:#6e6e6e}
+.two{display:flex;gap:8px}.sets{display:grid;grid-template-columns:62px 1fr 1fr;gap:6px;align-items:center;font-size:12px}
+.prb{display:flex;gap:10px;align-items:center;border:1px solid #3A4A12;background:#1B2208;border-radius:13px;padding:10px 11px}
+.bolt{width:28px;height:28px;border-radius:50%;background:#C6F432;color:#000;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.prb b{font:800 16px Menlo,monospace;display:block}.prb .k{color:#C6F432}
+.tag{font-size:10px;font-weight:800;background:#C6F432;color:#000;border-radius:6px;padding:2px 6px;margin-right:6px}
+.li{display:flex;justify-content:space-between;align-items:center;font-size:13px;min-height:26px}.li span:last-child{font:600 11px Menlo,monospace;color:#9a9a9a}
+.tr{display:flex;justify-content:space-between;border-top:1px solid #1c1c1c;padding-top:8px;font-size:13px}.tr span:last-child{font:700 13px Menlo,monospace}.tr.w{color:#9a9a9a}
+.pnum{font-size:58px;font-weight:900;color:#C6F432;line-height:1;text-align:center;letter-spacing:-2px}.pnum small{font-size:17px;color:#fff;letter-spacing:0}
+.chip{align-self:center;background:#161616;border-radius:20px;padding:4px 11px;font-size:12px;color:#b5b5b5}
+.ghost{border:1px dashed #333;border-radius:14px;padding:11px;text-align:center;font-size:12px;color:#8a8a8a}
+.new{outline:2px dashed #FF7A1A;outline-offset:3px}
+.sheet{background:#111;border:1px solid #333}
+table{border-collapse:collapse;width:100%;max-width:960px;margin-top:8px}td,th{border:1px solid rgba(128,128,128,.4);padding:8px 10px;text-align:left;vertical-align:top;line-height:1.45}
+code{font-family:Menlo,monospace;font-size:12px}
+.ex{display:flex;align-items:center;gap:9px;min-height:42px;padding:4px 6px;border-radius:10px}.ex.cur{background:#161616}.ex.tint{background:#1B2208;border:1px solid #3A4A12}
+.dot{width:20px;height:20px;border-radius:50%;border:1.5px solid #444;flex:none;display:flex;align-items:center;justify-content:center;font:900 11px Inter,sans-serif;color:#000}.dot.done{background:#C6F432;border:0}.dot.now2{border:2px solid #C6F432}
+.nm{flex:1;min-width:0;font-size:13px;font-weight:600}.nm>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nm small{display:block;font-size:11px;font-weight:700}
+.st{display:flex;align-items:center;gap:7px;font:600 11px Menlo,monospace;color:#9a9a9a;flex:none}.l{color:#C6F432}.w{color:#fff}
+.tag.o{background:transparent;border:1px solid #C6F432;color:#C6F432}.st .tag{margin:0;font-family:Inter,sans-serif}.mini{color:#C6F432}
+.blk{border:1px solid #2a2a2a;background:#0B0B0B;border-radius:14px;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:13px;font-weight:700}.blk b{font:900 18px Menlo,monospace;color:#C6F432}
+.yp,.yr,.yb{display:inline-flex;align-items:center;justify-content:center;flex:none}.yp{gap:4px;border:1.5px solid #FFD400;background:#1A1603;color:#FFD400;border-radius:20px;padding:3px 9px;font:800 11px Inter,sans-serif}
+.yr{width:26px;height:26px;border-radius:50%;border:1.5px solid #FFD400;background:#1A1603}.yr.s{width:20px;height:20px}.ex.yrow{border:1.5px solid #FFD400;background:#1A1603}
+</style></head><body>
+
+<header><h1>PRs count per session (backlog 3)</h1>
+<p>The rule is already decided: per exercise, only the day’s <b>best working set</b> is compared with all earlier days. At most one PR per exercise per day. The first day is the baseline. In a live workout it shows only once the exercise, or the workout, is finished.</p>
+<p><b>Final (2 December), built:</b> tag <b>Y1</b>, finishing early <b>E</b>, no previous sets in the live workout, a session is a calendar day until 2n. Phone exercise page: <b>Personal record (compact), Weekly stats, Today’s sets, Last time</b>; no “Top set per session”. This final order replaces the R1 drawing in section 3.</p>
+</header>
+
+<section><h2>What the rule does to one session</h2>
+<table><tr><th>Bench Press, best before today: 80 × 6</th><th>Today (0.27)</th><th>New rule</th></tr>
+<tr><td>Set 1: 80 × 7</td><td>PR</td><td>—</td></tr><tr><td>Set 2: 82.5 × 5</td><td>PR</td><td>—</td></tr><tr><td>Set 3: 82.5 × 6</td><td>PR</td><td><b>PR</b> (the day’s best)</td></tr>
+<tr><td><b>Counted</b></td><td>3</td><td><b>1</b></td></tr>
+<tr><td>First ever day: 40 × 10, then 45 × 8</td><td>baseline + 1 PR</td><td>baseline 45 × 8, no PR</td></tr></table>
+<p style="margin-top:10px"><b>What does not move:</b> the current PR on the card (weight, reps, estimated 1RM, date), the lime bars in “Weekly stats” and “Top set per session”, and which days have a PR. Only the <b>number</b> of PRs drops, plus first-day “PRs” disappear.</p></section>
+
+<section><h2>1 · The yellow lightning tag: pick a shape</h2>
+<p>Bench Press is finished with a PR. The bolt is drawn by the app, so it looks the same on iPhone and Android (a system emoji would differ, and can’t take the outline cleanly). Only this tag is yellow; the record card and the PR bars stay lime. The light theme needs a darker yellow for text.</p><div class="row">
+<figure><div class="ttl">Y1 · Pill with the bolt and “PR” (my pick)</div><div class="phone"><div class="card"><div class="mu">Tap an exercise to do it now.</div><div class="ex "><i class="dot done">✓</i><span class="nm"><span>Bench Press</span></span><span class="st"><span class="yp"><svg width="11" height="14" viewBox="4 2 16 20"><path d="M13 3L5 14h6l-1 7 8-11h-6z" fill="#FFD400" stroke="#FFD400" stroke-width="1" stroke-linejoin="round"/></svg>PR</span><span class="l">Done</span></span></div><div class="ex "><i class="dot done">✓</i><span class="nm"><span>Incline Dumbbell Press</span></span><span class="st"><span class="l">Done</span></span></div><div class="ex cur"><i class="dot now2"></i><span class="nm"><span>Cable Fly</span></span><span class="st"><span class="w">Now</span></span></div><div class="ex "><i class="dot"></i><span class="nm"><span>Dumbbell Fly</span></span><span class="st">3 sets</span></div></div></div><figcaption>Yellow bolt on a dark yellow fill, yellow outline: the look of the sky cardio cards, in yellow. Says “PR” in words.</figcaption></figure>
+<figure><div class="ttl">Y2 · Bolt in a ring</div><div class="phone"><div class="card"><div class="mu">Tap an exercise to do it now.</div><div class="ex "><i class="dot done">✓</i><span class="nm"><span>Bench Press</span></span><span class="st"><span class="yr"><svg width="11" height="15" viewBox="4 2 16 20"><path d="M13 3L5 14h6l-1 7 8-11h-6z" fill="#FFD400" stroke="#FFD400" stroke-width="1" stroke-linejoin="round"/></svg></span><span class="l">Done</span></span></div><div class="ex "><i class="dot done">✓</i><span class="nm"><span>Incline Dumbbell Press</span></span><span class="st"><span class="l">Done</span></span></div><div class="ex cur"><i class="dot now2"></i><span class="nm"><span>Cable Fly</span></span><span class="st"><span class="w">Now</span></span></div><div class="ex "><i class="dot"></i><span class="nm"><span>Dumbbell Fly</span></span><span class="st">3 sets</span></div></div></div><figcaption>Like the runner in its ring. Smaller, but nothing says “record”.</figcaption></figure>
+<figure><div class="ttl">Y3 · Ring instead of the check</div><div class="phone"><div class="card"><div class="mu">Tap an exercise to do it now.</div><div class="ex "><span class="yr s"><svg width="9" height="12" viewBox="4 2 16 20"><path d="M13 3L5 14h6l-1 7 8-11h-6z" fill="#FFD400" stroke="#FFD400" stroke-width="1" stroke-linejoin="round"/></svg></span><span class="nm"><span>Bench Press</span></span><span class="st"><span class="l">Done</span></span></div><div class="ex "><i class="dot done">✓</i><span class="nm"><span>Incline Dumbbell Press</span></span><span class="st"><span class="l">Done</span></span></div><div class="ex cur"><i class="dot now2"></i><span class="nm"><span>Cable Fly</span></span><span class="st"><span class="w">Now</span></span></div><div class="ex "><i class="dot"></i><span class="nm"><span>Dumbbell Fly</span></span><span class="st">3 sets</span></div></div></div><figcaption>Takes no width. The lime check is gone on that row; “Done” still says it is finished.</figcaption></figure>
+<figure><div class="ttl">Y4 · Outlined row</div><div class="phone"><div class="card"><div class="mu">Tap an exercise to do it now.</div><div class="ex yrow"><i class="dot done">✓</i><span class="nm"><span>Bench Press</span></span><span class="st"><span class="yb"><svg width="13" height="17" viewBox="4 2 16 20"><path d="M13 3L5 14h6l-1 7 8-11h-6z" fill="#FFD400" stroke="#FFD400" stroke-width="1" stroke-linejoin="round"/></svg></span><span class="l">Done</span></span></div><div class="ex "><i class="dot done">✓</i><span class="nm"><span>Incline Dumbbell Press</span></span><span class="st"><span class="l">Done</span></span></div><div class="ex cur"><i class="dot now2"></i><span class="nm"><span>Cable Fly</span></span><span class="st"><span class="w">Now</span></span></div><div class="ex "><i class="dot"></i><span class="nm"><span>Dumbbell Fly</span></span><span class="st">3 sets</span></div></div></div><figcaption>The whole row gets the yellow outline. Loudest.</figcaption></figure>
+</div></section>
+
+<section><h2>2 · Finishing early (E, chosen)</h2>
+<p>No new UI. A PR from an exercise left half done shows on Home’s “Recent PRs” once the workout ends, also when it is stopped automatically. The finish sheet stays as it is.</p></section>
+
+<section><h2>Exercise page (saving by hand)</h2><div class="row">
+<figure><div class="ttl">Only the day’s best row is lime</div><div class="phone"><div class="card"><div class="h">Today’s sets</div><div class="sets"><span>Working</span><div class="f">80</div><div class="f">7</div><span>Working</span><div class="f">82.5</div><div class="f">5</div><span>Working</span><div class="f pr new">82.5</div><div class="f pr">6</div></div><div class="btn" style="flex:none">Save sets</div></div></div>
+<figcaption>Today every row that beats the rows above gets the lime edge. New: one row, the one that will count (the first, if two are equal).</figcaption></figure>
+<figure><div class="ttl">The saved message</div><div class="phone"><div class="prb"><div class="bolt">✓</div><div class="sm" style="color:#fff">Saved. New PR: 82.5 kg × 6!</div></div><div class="prb new"><div class="bolt">✓</div><div class="sm" style="color:#fff">Saved. Today’s PR is now 82.5 kg × 8.</div></div><div class="prb"><div class="bolt">✓</div><div class="sm" style="color:#fff">Saved. First PR: 45 kg × 8.</div></div></div>
+<figcaption>First save with a PR; a later save the same day that raises it (still one PR); the first day of an exercise.</figcaption></figure>
+</div></section>
+
+<section><h2>3 · The exercise screen in order R1</h2>
+<p>Record, previous sets (“Last time”), Today’s sets, Weekly stats. <b>“Top set per session” is left out</b> (you said maybe; my pick is to remove it on phones). Weekly stats stays, but it shows one bar per week, so with two sessions of an exercise in a week you no longer see each one. The desktop keeps its chart. Heights below are not to scale; check on a phone after building.</p><div class="row">
+<figure><div class="ttl">S1 · Compact record card (my pick)</div><div class="phone"><div class="h">Bench Press</div><div class="card new"><div class="sp"><span class="k">PERSONAL RECORD</span><span class="mu">Sat 28 Nov</span></div><div class="sp"><span style="font:900 30px Inter,sans-serif;color:#C6F432">80 <small style="font-size:15px;color:#fff">kg × 6</small></span><span class="out" style="flex:none">✎ Edit PR</span></div><div class="mu">Estimated 1RM ≈ 96 kg</div></div><div class="card new"><div class="sp"><span class="h">Last time</span><span class="mu">Sat 28 Nov</span></div><div class="tr w"><span>Warm-up</span><span>40 × 10</span></div><div class="tr"><span>Working</span><span>80 × 6</span></div><div class="tr"><span>Working</span><span>77.5 × 7</span></div></div><div class="card"><div class="h">Today’s sets</div><div class="sets"><span>Working</span><div class="f ph">80</div><div class="f ph">6</div><span>Working</span><div class="f ph">77.5</div><div class="f ph">7</div></div><div class="btn" style="flex:none">Save sets</div></div><div class="ghost">Weekly stats</div></div><figcaption>Same content in less height, so Today’s sets starts higher.</figcaption></figure>
+<figure><div class="ttl">S2 · Record card as today</div><div class="phone"><div class="h">Bench Press</div><div class="card new"><div class="k">PERSONAL RECORD</div><div class="pnum">80<small> kg × 6</small></div><div class="chip">Estimated 1RM ≈ 96 kg</div><div class="out" style="flex:none">✎ Edit PR</div></div><div class="card new"><div class="sp"><span class="h">Last time</span><span class="mu">Sat 28 Nov</span></div><div class="tr w"><span>Warm-up</span><span>40 × 10</span></div><div class="tr"><span>Working</span><span>80 × 6</span></div><div class="tr"><span>Working</span><span>77.5 × 7</span></div></div><div class="card"><div class="h">Today’s sets</div><div class="sets"><span>Working</span><div class="f ph">80</div><div class="f ph">6</div><span>Working</span><div class="f ph">77.5</div><div class="f ph">7</div></div><div class="btn" style="flex:none">Save sets</div></div><div class="ghost">Weekly stats</div></div><figcaption>No redesign, only moved. On a phone the sets will probably start near or below the bottom of the first screen.</figcaption></figure>
+</div></section>
+
+<section><h2>What changes in code</h2>
+<table><tr><th>Where</th><th>Change</th></tr>
+<tr><td><code>Core/PrCalculator.Compute</code></td><td>Group working sets by date, keep each day’s best (weight, then reps; first set on a tie), replay those. Adjustments still come before the same day’s best. <code>Beats</code>, <code>LastSession</code>, record types unchanged. New small helper: the day’s PR and the record it beat (for “Was …”); the “before” includes an adjustment made that day.</td></tr>
+<tr><td><code>Core/PrPrompt</code> + <code>ExerciseViewModel</code></td><td>Highlight only the day’s best row. Saved message compares with the record before today.</td></tr>
+<tr><td>Live workout (<code>WorkoutService</code> info, <code>LiveWorkoutCardViewModel</code> / View)</td><td>The yellow tag on finished rows (new yellow tokens in both themes): needs each exercise’s record before today. Recomputed from the sets, so changing a logged set updates or removes it.</td></tr>
+<tr><td><code>ExerciseView.axaml</code></td><td>Phones: order R1, “Top set per session” removed there, record card size per S1 / S2. Desktop layout unchanged.</td></tr></table></section>
+
+<section><h2>Everything that counts PRs</h2>
+<table><tr><th>Counter</th><th>Effect</th><th>Code change</th></tr>
+<tr><td>PR card, Edit / Undo PR, estimated 1RM</td><td>Same values</td><td>None</td></tr>
+<tr><td>“Weekly stats” lime bars (and “Top set per session”, desktop only after this)</td><td>Same</td><td>None</td></tr>
+<tr><td>Home “Recent PRs” (<code>SetService.GetRecentPrsAsync</code>)</td><td>Already one per exercise per day. Only first-day “PRs” drop out.</td><td>Its per-day grouping becomes redundant</td></tr>
+<tr><td>Badge <b>PR Breaker</b> (1, 10, 50, 100)</td><td>Lower counts</td><td>None in <code>BadgeEvaluator</code></td></tr>
+<tr><td>Badge <b>PR Week</b> (3 in a week; 1, 3, 10, 25 weeks)</td><td>Needs 3 exercise-days with a PR; three rising sets of one exercise no longer do it</td><td>None</td></tr>
+<tr><td>Earned badge tiers already stored</td><td><code>BadgeService</code> only raises, so nothing is taken away until the 0.28 re-earn (section 4) rebuilds them. Both ship in 0.28.0.</td><td>Section 4</td></tr>
+<tr><td>Points, level, streak</td><td>No PR points exist</td><td>None</td></tr>
+<tr><td>Weekly / monthly recap (section 6)</td><td>Not built yet; it will count with the new rule</td><td>Later</td></tr>
+<tr><td>Friend stats, server, Contracts</td><td>PRs are never sent. Friends only see badge ids and tiers, which can go down after the re-earn. Compatible with 0.21.0.</td><td>None</td></tr>
+<tr><td>Backup, database</td><td>PRs are computed, not stored. No migration.</td><td>None</td></tr></table>
+<p style="margin-top:10px"><b>Tests:</b> the five cases in the backlog (two improving sets = one PR; a higher later set keeps one; beating only today’s earlier set is none; ties; adjustment; first-day baseline), PR Breaker and PR Week with several rising sets in one day, the one lime row. From reading them, the existing PR, prompt and Recent PRs tests should still pass (not run).</p></section>
+
+</body></html>

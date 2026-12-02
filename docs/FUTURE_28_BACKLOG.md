@@ -410,6 +410,12 @@ user's own pace, also on the Lock Screen under the timer and in the Android noti
 
 ## 3. PRs count per session (rule change)
 
+**Built (2 December 2026), phones not yet checked.** Design: `mockups/PHASE_28_pr_per_session.html`. Chosen: the tag in
+the live exercise list (yellow pill, Y1), nothing extra when finishing early (Home's Recent PRs), no previous sets in
+the live workout, and on the phones' exercise page the order Personal record (compact), Weekly stats, Today's sets,
+Last time, without Top set per session (this replaces "previous sets under the PR card" below). A session is a calendar
+day until 2n is settled. Badge thresholds unchanged.
+
 Today `PrCalculator.Compute` replays every working set in order, so two sets in one session can each be a PR. The new
 rule:
 

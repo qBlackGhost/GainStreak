@@ -138,4 +138,44 @@ public class PrCalculatorTests
         Assert.Equal(PrEntryKind.Manual, h.Current!.Kind);
         Assert.Equal(55, h.Current.WeightKg);
     }
+
+    // ===== one PR per session (0.28.0) =====
+
+    [Fact] public void TwoImprovingSetsInOneSession_AreOnePr()
+    {
+        var h = PrCalculator.Compute([W(0, 1, 80, 6), W(7, 1, 80, 7), W(7, 2, 82.5, 5), W(7, 3, 82.5, 6)]);
+        Assert.Equal([PrEntryKind.Baseline, PrEntryKind.Pr], h.Entries.Select(e => e.Kind));
+        Assert.Equal((82.5, 6), (h.Current!.WeightKg, h.Current.Reps));
+    }
+
+    [Fact] public void AHigherSetLaterInTheSession_RaisesTheSamePr()
+    {
+        var before = PrCalculator.Compute([W(0, 1, 60, 10), W(7, 1, 62.5, 8)]);
+        var after = PrCalculator.Compute([W(0, 1, 60, 10), W(7, 1, 62.5, 8), W(7, 2, 65, 5)]);
+        Assert.Equal(before.Entries.Count, after.Entries.Count);
+        Assert.Equal(65, after.Current!.WeightKg);
+    }
+
+    [Fact] public void BeatingOnlyAnEarlierSetOfTheSameSession_IsNoPr()
+    {
+        var h = PrCalculator.Compute([W(0, 1, 100, 5), W(7, 1, 80, 8), W(7, 2, 90, 8)]);
+        Assert.Single(h.Entries);
+        Assert.Equal(100, h.Current!.WeightKg);
+    }
+
+    [Fact] public void TheFirstSession_IsOneBaseline_ItsBestSet()
+    {
+        var entry = Assert.Single(PrCalculator.Compute([W(0, 1, 40, 10), W(0, 2, 45, 8), W(0, 3, 42.5, 8)]).Entries);
+        Assert.Equal((PrEntryKind.Baseline, 45.0, 8), (entry.Kind, entry.WeightKg, entry.Reps));
+    }
+
+    [Fact] public void SessionPr_ComparesWithTheDaysBefore()
+    {
+        var sets = new[] { W(0, 1, 60, 10), W(7, 1, 62.5, 8) };
+        var before = PrCalculator.RecordBefore(sets, null, D(7));
+        Assert.Equal(60, before!.WeightKg);
+        Assert.True(PrCalculator.IsSessionPr(sets.Where(s => s.Date == D(7)), before));
+        Assert.False(PrCalculator.IsSessionPr([W(7, 1, 60, 10)], before));
+        Assert.False(PrCalculator.IsSessionPr(sets, PrCalculator.RecordBefore(sets, null, D(0))));   // first day
+    }
 }

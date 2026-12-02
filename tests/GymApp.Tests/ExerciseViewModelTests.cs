@@ -133,4 +133,24 @@ public class ExerciseViewModelTests : IDisposable
         vm.Rows[0].RemoveCommand.Execute(null);   // set 1 takes its drop with it
         Assert.Equal([SetKind.Working], vm.Rows.Select(r => r.Kind));
     }
+
+    // 0.28.0: one PR a day, so beating it again the same day moves today's record
+    [Fact] public async Task SavedMessage_SaysNewPrOnce_ThenTodaysPrMoved()
+    {
+        Assert.True((await _sets.SaveDayAsync(_alice, DumbbellBench,
+            [new(SetKind.Working, 10, 20)], AppClock.Today.AddDays(-1))).Success);
+        var vm = await Open(DumbbellBench);
+
+        async Task<string?> Save(string kg)
+        {
+            vm.Rows[0].WeightText = kg;
+            vm.Rows[0].RepsText = "10";
+            await vm.SaveCommand.ExecuteAsync(null);
+            return vm.Info;
+        }
+
+        Assert.Equal("Saved.", await Save("20"));   // a tie is no record
+        Assert.Equal("Saved. New PR: 22 kg × 10!", await Save("22"));
+        Assert.Equal("Saved. Today’s PR is now 24 kg × 10.", await Save("24"));
+    }
 }

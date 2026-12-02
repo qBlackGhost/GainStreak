@@ -177,8 +177,8 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
 
     /// <summary>
     /// The user's most recent PRs across all exercises, newest first, for the dashboard. Only real PRs count (a set
-    /// that beat the best), not the first set of an exercise or a manual correction. Several PRs for one exercise on
-    /// one day show once, with the best of them. Ties on a date are ordered by exercise name.
+    /// that beat the earlier days' best, one per exercise per day), not the first day of an exercise or a manual
+    /// correction. Ties on a date are ordered by exercise name.
     /// </summary>
     public async Task<IReadOnlyList<RecentPr>> GetRecentPrsAsync(int userId, int count = 3)
     {
@@ -196,8 +196,6 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
             .SelectMany(g => PrCalculator.Compute(g.Select(s => s.Entry),
                     adjustmentsBy[g.Key].Select(a => new CorePrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg)))
                 .Entries.Where(e => e.Kind == PrEntryKind.Pr)
-                .GroupBy(e => e.Date)
-                .Select(day => day.Last())
                 .Select(e => new RecentPr(g.Key, names.GetValueOrDefault(g.Key, "Exercise"), e.Date, e.WeightKg, e.Reps)))
             .OrderByDescending(p => p.Date).ThenBy(p => p.ExerciseName)
             .Take(count)

@@ -32,14 +32,17 @@ public static class PrCalculator
         || (weightKg == best.WeightKg && reps > best.Reps);
 
     /// <summary>
-    /// Replays the working sets in date order. The first set is the baseline; after that, a set is a PR
-    /// if it is heavier than the best, or equally heavy with more reps. Warmups never count.
+    /// Replays the sessions (days) in order. Only a day's best working set counts (0.28.0): the first day is the
+    /// baseline; after that the day is a PR if its best set beats the best of every earlier day, so there is at most
+    /// one PR per day. Warm-ups and drops never count.
     /// On the same day, adjustments are applied before sets, so a PR you edit first is what that day's sets
     /// are compared against.
     /// </summary>
     public static PrHistory Compute(IEnumerable<SetEntry> sets, IEnumerable<PrAdjustment>? adjustments = null)
     {
         var steps = sets.Where(s => s.Kind == SetKind.Working)
+            .GroupBy(s => s.Date)
+            .Select(day => day.OrderByDescending(s => s.WeightKg).ThenByDescending(s => s.Reps).ThenBy(s => s.SetNumber).First())
             .Select(s => new Step(s.Date, 1, s.SetNumber, s.WeightKg, s.Reps, null, false))
             .Concat((adjustments ?? []).Select(a => new Step(a.Date, 0, 0, a.WeightKg, a.Reps, a.OneRepMaxKg, true)))
             .OrderBy(s => s.Date).ThenBy(s => s.Order).ThenBy(s => s.Num);
@@ -63,6 +66,16 @@ public static class PrCalculator
 
         return new PrHistory(best, entries);
     }
+
+    /// <summary>The record <paramref name="day"/>'s session has to beat: the best of the earlier days, with any
+    /// adjustment up to and including that day. Null when the day is the exercise's first.</summary>
+    public static PrEntry? RecordBefore(IEnumerable<SetEntry> sets, IEnumerable<PrAdjustment>? adjustments, DateOnly day) =>
+        Compute(sets.Where(s => s.Date < day), adjustments?.Where(a => a.Date <= day)).Current;
+
+    /// <summary>Whether a day's sets are a PR over <paramref name="before"/> (see <see cref="RecordBefore"/>). A first
+    /// day is the baseline, not a PR.</summary>
+    public static bool IsSessionPr(IEnumerable<SetEntry> daySets, PrEntry? before) =>
+        before is not null && daySets.Any(s => s.Kind == SetKind.Working && Beats(s.WeightKg, s.Reps, before));
 
     /// <summary>Sets (warmups included) from the most recent day before <paramref name="before"/>,
     /// for prefilling the next session.</summary>

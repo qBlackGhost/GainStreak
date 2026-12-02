@@ -4,6 +4,11 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
 
 ## 0.28.0
 
+- **PRs count once per session:** only your best working set of the day is compared with all your earlier days, so an exercise gives at most **one PR per day**. Two or three rising sets used to count two or three PRs.
+  - **Your history is recounted** with the new rule. Your current record doesn't change, but the first day of an exercise is now just its starting point, and the **PR Breaker** and **PR Week** badges count fewer PRs.
+  - **Live workout (phones):** once you finish an exercise with a new PR, it gets a **yellow ⚡ PR** tag in the exercise list. A PR from an exercise you didn't finish shows in **Recent PRs** after the workout.
+  - On the exercise page only the day's best row turns lime, and saving a better set later the same day says **Today's PR is now …**.
+- **Exercise page, new order (phones):** your **Personal record** (now smaller) is at the top, then **Weekly stats**, **Today's sets** and **Last time**. The **Top set per session** chart is gone from phones.
 - **Change your username (phones):** **Profile → Settings → Username** opens **Change username**. Type the new name, your current password, and tap **Change**.
   - **Friends see the new name straight away** in their list, the leaderboard, their inbox and the map. Your friendships, shares, badges and stats stay as they were.
   - **Your invite link and QR code keep working**, even ones you already shared or printed; whoever opens them sees your new name.

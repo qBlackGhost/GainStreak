@@ -31,7 +31,7 @@ public partial class LiveSetChipViewModel(string text, bool isLogged, bool isNow
 
 /// <summary>One exercise in the card's list: tap it to do it now.</summary>
 public partial class LiveExerciseRowViewModel(string name, string status, bool isFilled, bool isCurrent, Action pick,
-    string? insteadOf = null, bool isAdded = false, Action? remove = null) : ObservableObject
+    string? insteadOf = null, bool isAdded = false, Action? remove = null, bool isPr = false) : ObservableObject
 {
     public string Name { get; } = name;
     /// <summary>"instead of Cable Fly" under a swapped-in exercise (2d), "added today" under an added one (2e).</summary>
@@ -43,6 +43,9 @@ public partial class LiveExerciseRowViewModel(string name, string status, bool i
     /// <summary>"Now", "Editing", "Done", "Skipped", "2 / 3 sets" or "3 sets".</summary>
     public string Status { get; } = status;
     public bool IsFilled { get; } = isFilled;
+    /// <summary>A finished exercise whose best set today is a new PR (0.28.0): the yellow tag. Never before it's
+    /// finished.</summary>
+    public bool IsPr { get; } = isFilled && isPr;
     public bool IsCurrent { get; } = isCurrent;
     public bool IsOpen => !IsFilled && !IsCurrent;
 
@@ -500,7 +503,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             var ex = Info.Exercises.FirstOrDefault(e => e.ExerciseId == id);
             Rows.Add(new LiveExerciseRowViewModel(NameOf(id), status, x.IsFilled, isCurrent, () => _ = PickAsync(id),
                 ex?.InsteadOf, ex?.IsAdded ?? false,
-                ex is { IsAdded: true } && x.TodaySets.Count == 0 && _add is not null ? () => _ = RemoveAddedAsync(id) : null));
+                ex is { IsAdded: true } && x.TodaySets.Count == 0 && _add is not null ? () => _ = RemoveAddedAsync(id) : null,
+                ex?.IsPr ?? false));
         }
 
         CanFinish = current is not null && Info.Status.CanLog;
