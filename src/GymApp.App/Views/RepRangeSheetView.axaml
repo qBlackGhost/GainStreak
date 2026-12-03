@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.RepRangeSheetView"
+             x:DataType="vm:RepRangeSheetViewModel">
+    <!-- Rep range (0.28.0, backlog 5c, section 4 of docs/mockups/PHASE_28_beginner_help.html): the exercise's name,
+         "Use my default" (when the profile has a default) beside "No rep range", the picker, the weight step behind
+         "Change", Cancel and Save. The frame is the How to do it sheet's; the middle scrolls, so Cancel and Save stay in
+         reach on a small phone. Spaced tightly, so the weight step shows without scrolling on a 844-high iPhone. -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+    </UserControl.Styles>
+    <Border x:Name="Scrim" Classes="scrim" Background="{DynamicResource Scrim}" Padding="24">
+        <v:Sheet MaxWidth="460" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,12,18,14" CornerRadius="22"
+                 Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10" TextElement.Foreground="{DynamicResource Ink}">
+                <StackPanel Spacing="8">
+                    <Border Classes="phoneOnly" Width="40" Height="5" CornerRadius="3" Background="{DynamicResource Control}" HorizontalAlignment="Center"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Kicker}" FontSize="11" FontWeight="SemiBold" LetterSpacing="1.5" Classes="muted"
+                                       TextWrapping="Wrap"/>
+                            <TextBlock Text="Rep range" FontSize="20" FontWeight="ExtraBold"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="icon" Width="44" Height="44" VerticalAlignment="Top" AutomationProperties.Name="Close"
+                                Command="{Binding CloseCommand}">
+                            <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4"/>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="6">
+                        <!-- The two choices that aren't a range of this exercise's own, in one row: the weight step stays in view -->
+                        <WrapPanel ItemSpacing="8">
+                            <Button Classes="offChip" Classes.on="{Binding UsesDefault}" Command="{Binding UseDefaultCommand}"
+                                    IsVisible="{Binding HasDefault}" AutomationProperties.Name="{Binding DefaultLabel}">
+                                <Border Classes="chipFace">
+                                    <TextBlock Text="{Binding DefaultLabel}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </Border>
+                            </Button>
+                            <Button Classes="offChip" Classes.on="{Binding IsNoRange}" Command="{Binding NoRangeCommand}"
+                                    AutomationProperties.Name="No rep range">
+                                <Border Classes="chipFace">
+                                    <TextBlock Text="No rep range" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </Border>
+                            </Button>
+                        </WrapPanel>
+
+                        <v:RepRangePickerView DataContext="{Binding Picker}"/>
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" MinHeight="44">
+                            <TextBlock FontSize="13" Classes="soft" VerticalAlignment="Center" TextWrapping="Wrap">
+                                <Run Text="Weight step "/><Run Text="{Binding StepText}" FontWeight="Bold" Foreground="{DynamicResource Ink}"/><Run Text="{Binding StepSuffix}"/>
+                            </TextBlock>
+                            <Button Grid.Column="1" Classes="link" MinHeight="44" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"
+                                    Content="Change" Command="{Binding ChangeStepCommand}" IsVisible="{Binding ShowChange}"
+                                    AutomationProperties.Name="Change the weight step"/>
+                        </Grid>
+                        <Border x:Name="StepPill" Padding="2" CornerRadius="11" Background="{DynamicResource Fill}" IsVisible="{Binding IsChangingStep}">
+                            <v:SegmentedPill SelectedIndex="{Binding StepIndex}" PillInset="0" PillCornerRadius="9">
+                                <Button Classes="seg" Classes.on="{Binding IsStep1}" MinHeight="40" Padding="0" Content="1 kg"
+                                        Command="{Binding PickStepCommand}" CommandParameter="0"/>
+                                <Button Classes="seg" Classes.on="{Binding IsStep2}" MinHeight="40" Padding="0" Content="2 kg"
+                                        Command="{Binding PickStepCommand}" CommandParameter="1"/>
+                                <Button Classes="seg" Classes.on="{Binding IsStep25}" MinHeight="40" Padding="0" Content="2.5 kg"
+                                        Command="{Binding PickStepCommand}" CommandParameter="2"/>
+                                <Button Classes="seg" Classes.on="{Binding IsStep5}" MinHeight="40" Padding="0" Content="5 kg"
+                                        Command="{Binding PickStepCommand}" CommandParameter="3"/>
+                            </v:SegmentedPill>
+                        </Border>
+                        <TextBlock Text="{Binding Error}" Classes="error" FontSize="13" TextWrapping="Wrap"
+                                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50" FontSize="15"
+                            Content="Cancel" Command="{Binding CancelCommand}"/>
+                    <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50"
+                            FontSize="15" Content="Save" Command="{Binding SaveCommand}" IsEnabled="{Binding !IsSaving}"/>
+                </Grid>
+            </Grid>
+        </v:Sheet>
+    </Border>
+</UserControl>

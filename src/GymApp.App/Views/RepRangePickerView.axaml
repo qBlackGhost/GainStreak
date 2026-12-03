@@ -1,0 +1,146 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.RepRangePickerView"
+             x:DataType="vm:RepRangePickerViewModel">
+    <!-- The rep range picker (0.28.0, backlog 5c, section 4 of docs/mockups/PHASE_28_beginner_help.html): three
+         recommendation cards, then "Or set your own:" with From and To. Shared by the rep range sheet and the Helper's
+         step 3, so no buttons of its own beyond the cards and − / +. -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <!-- A recommendation card: the whole card is the tap target -->
+        <Style Selector="Button.rangeCard">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="MinHeight" Value="52"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+            <Setter Property="Background" Value="{DynamicResource PageBg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.rangeCard.on">
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
+            <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+        </Style>
+        <Style Selector="Button.rangeCard:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.rangeCard:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PageBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Control}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        </Style>
+        <Style Selector="Button.rangeCard.on:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.rangeCard.on:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
+        </Style>
+        <!-- The radio: a ring, filled with lime when on -->
+        <Style Selector="Ellipse.radio">
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Stroke" Value="{DynamicResource ControlStrong}"/>
+            <Setter Property="StrokeThickness" Value="1.5"/>
+        </Style>
+        <Style Selector="Button.rangeCard.on Ellipse.radio">
+            <Setter Property="Stroke" Value="{DynamicResource Accent}"/>
+            <Setter Property="StrokeThickness" Value="5"/>
+        </Style>
+        <!-- − and + on the From and To cards -->
+        <Style Selector="Button.repStep">
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="{DynamicResource Fill}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.repStep:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.repStep:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Fill2}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        </Style>
+        <Style Selector="Button.repStep:disabled">
+            <Setter Property="Opacity" Value="0.35"/>
+        </Style>
+        <Style Selector="Button.repStep:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Fill}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        </Style>
+        <Style Selector="Border.ownCard">
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+            <Setter Property="Background" Value="{DynamicResource PageBg}"/>
+        </Style>
+        <Style Selector="Border.ownCard.on">
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="10" TextElement.Foreground="{DynamicResource Ink}">
+        <ItemsControl ItemsSource="{Binding Options}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="8"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RepRangeOptionViewModel">
+                    <Button Classes="rangeCard" Classes.on="{Binding IsSelected}" Command="{Binding SelectCommand}"
+                            AutomationProperties.Name="{Binding AccessibleName}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <Ellipse Classes="radio" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Line}" FontSize="12" Classes="soft" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding RepsText}" FontFamily="{StaticResource Mono}" FontSize="16" FontWeight="ExtraBold"
+                                           HorizontalAlignment="Right"/>
+                                <TextBlock Text="reps" FontSize="10" Classes="muted" HorizontalAlignment="Right"/>
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel Spacing="8">
+            <TextBlock Text="Or set your own:" FontSize="13" FontWeight="SemiBold" Classes="soft"/>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Border Classes="ownCard" Classes.on="{Binding IsOwn}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="From" FontSize="12" FontWeight="SemiBold" Classes="soft" HorizontalAlignment="Center"/>
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Button Classes="repStep" Content="−" Command="{Binding FewerFromCommand}" AutomationProperties.Name="Fewer reps, from"/>
+                            <TextBlock Grid.Column="1" Text="{Binding From}" FontFamily="{StaticResource Mono}" FontSize="18" FontWeight="ExtraBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Button Grid.Column="2" Classes="repStep" Content="+" Command="{Binding MoreFromCommand}" AutomationProperties.Name="More reps, from"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Classes="ownCard" Classes.on="{Binding IsOwn}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="To" FontSize="12" FontWeight="SemiBold" Classes="soft" HorizontalAlignment="Center"/>
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Button Classes="repStep" Content="−" Command="{Binding FewerToCommand}" AutomationProperties.Name="Fewer reps, to"/>
+                            <TextBlock Grid.Column="1" Text="{Binding To}" FontFamily="{StaticResource Mono}" FontSize="18" FontWeight="ExtraBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Button Grid.Column="2" Classes="repStep" Content="+" Command="{Binding MoreToCommand}" AutomationProperties.Name="More reps, to"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <TextBlock Text="{x:Static vm:RepRangePickerViewModel.OwnRangeLine}" FontSize="12" Classes="muted" TextWrapping="Wrap"
+                       IsVisible="{Binding IsOwn}"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

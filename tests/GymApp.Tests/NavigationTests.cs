@@ -301,6 +301,7 @@ public sealed class NavigationTests : IAsyncLifetime
         { nameof(DayViewModel), AppTab.Workouts },
         { nameof(ExerciseViewModel), AppTab.Workouts },
         { nameof(CustomExercisesViewModel), AppTab.Workouts },
+        { nameof(TipsViewModel), AppTab.Workouts },
         { nameof(HomeViewModel), AppTab.Home },
         { nameof(CaloriesViewModel), AppTab.Calories },
         { nameof(FriendsViewModel), AppTab.Friends },

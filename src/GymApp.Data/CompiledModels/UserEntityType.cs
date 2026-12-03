@@ -21,7 +21,7 @@ namespace GymApp.Data.CompiledModels
                 "GymApp.Data.Models.User",
                 typeof(User),
                 baseEntityType,
-                propertyCount: 34,
+                propertyCount: 38,
                 navigationCount: 4,
                 foreignKeyCount: 2,
                 unnamedIndexCount: 5,
@@ -50,6 +50,20 @@ namespace GymApp.Data.CompiledModels
                 fieldInfo: typeof(User).GetField("<BadgesBackfilled>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: false);
 
+            var builderRepMax = runtimeEntityType.AddProperty(
+                "BuilderRepMax",
+                typeof(int?),
+                propertyInfo: typeof(User).GetProperty("BuilderRepMax", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(User).GetField("<BuilderRepMax>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
+            var builderRepMin = runtimeEntityType.AddProperty(
+                "BuilderRepMin",
+                typeof(int?),
+                propertyInfo: typeof(User).GetProperty("BuilderRepMin", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(User).GetField("<BuilderRepMin>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
             var carbsGoalGrams = runtimeEntityType.AddProperty(
                 "CarbsGoalGrams",
                 typeof(int?),
@@ -76,6 +90,20 @@ namespace GymApp.Data.CompiledModels
                 typeof(int?),
                 propertyInfo: typeof(User).GetProperty("DailyCalorieGoal", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(User).GetField("<DailyCalorieGoal>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
+            var defaultRepMax = runtimeEntityType.AddProperty(
+                "DefaultRepMax",
+                typeof(int?),
+                propertyInfo: typeof(User).GetProperty("DefaultRepMax", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(User).GetField("<DefaultRepMax>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
+            var defaultRepMin = runtimeEntityType.AddProperty(
+                "DefaultRepMin",
+                typeof(int?),
+                propertyInfo: typeof(User).GetProperty("DefaultRepMin", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(User).GetField("<DefaultRepMin>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 nullable: true);
 
             var email = runtimeEntityType.AddProperty(

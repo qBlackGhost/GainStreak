@@ -23,7 +23,7 @@ public partial class RestDayPickItem(PickableExercise exercise, RestDayPickerVie
     [ObservableProperty] public partial bool IsSelected { get; set; }
     /// <summary>Quick swap (0.28.0): exercises already in today's workout are shown dimmed and can't be picked.</summary>
     public bool IsAvailable { get; init; } = true;
-    public string? UnavailableNote => IsAvailable ? null : "in today's workout";
+    public string? UnavailableNote => IsAvailable ? null : owner.UnavailableText;
     /// <summary>The tick box, only when picking several; last time's set only when it can be picked.</summary>
     public bool ShowBox => owner.IsMultiPick;
     public bool ShowLast => HasLast && IsAvailable;
@@ -75,6 +75,17 @@ public partial class RestDayPickerViewModel : ObservableObject
             Subtitle = "For today only. Your split stays the same.",
         };
 
+    /// <summary>The Helper's swap (0.28.0, backlog 5d): like the quick swap, for a list not saved yet; exercises already
+    /// in it are dimmed.</summary>
+    public static RestDayPickerViewModel ForListSwap(IReadOnlyList<PickableExercise> choices, string swappedName, string? group,
+        IReadOnlySet<int> inList, Func<int, Task> pick, Action cancel) =>
+        new(choices, _ => Task.CompletedTask, cancel, pick, group, inList)
+        {
+            Title = $"Swap {swappedName}",
+            Subtitle = "Pick one for this list.",
+            UnavailableText = "in the list",
+        };
+
     /// <summary>Add to today (0.28.0, backlog 2e): pick one or more for the live workout; exercises already in it are
     /// dimmed, and a line says an unfinished one lowers the workout's share.</summary>
     public static RestDayPickerViewModel ForAdd(IReadOnlyList<PickableExercise> choices, IReadOnlySet<int> inWorkout,
@@ -113,6 +124,8 @@ public partial class RestDayPickerViewModel : ObservableObject
     public string Subtitle { get; private init; } = "It's a rest day, so train whatever you like.";
     /// <summary>The line above the button; null shows the rest day's streak line.</summary>
     public string? Note { get; private init; }
+    /// <summary>Beside a dimmed exercise.</summary>
+    public string UnavailableText { get; private init; } = "in today's workout";
     public bool HasNote => Note is not null;
     public bool ShowStreakLine => IsMultiPick && !HasNote;
     private string Verb { get; init; } = "Start";

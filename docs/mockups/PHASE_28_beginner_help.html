@@ -1,0 +1,544 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Beginner help: design draft</title>
+<!-- 0.28.0 mockup: Beginner help (backlog 5). Chosen design only. For review.
+     Labels match PHASE_28_beginner_help.md. Colors follow GainStreakResources.axaml (Dark and Light).
+     Exercise names are built-ins from AppDbContext.cs. -->
+<style>
+:root{--pg:#e9e9e4;--pgInk:#1b1b1b;--pgMuted:#5d5d58;--pgCard:#fff;--pgLine:rgba(0,0,0,.12)}
+@media(prefers-color-scheme:dark){:root{--pg:#121212;--pgInk:#eee;--pgMuted:#a3a39e;--pgCard:#1c1c1c;--pgLine:rgba(255,255,255,.12)}}
+*{box-sizing:border-box}html,body{overflow-x:hidden}body{margin:0;background:var(--pg);color:var(--pgInk);font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px}
+header,section{max-width:1060px;margin:0 auto;padding:22px 16px 0}
+section{padding-top:44px}
+h1{font-size:28px;margin:0 0 6px;line-height:1.2}h3{font-size:15px;margin:22px 0 6px}
+p{color:var(--pgMuted);max-width:860px;line-height:1.5;margin:0 0 6px}
+a{color:inherit}
+code{font-size:12px}
+
+/* page furniture */
+.sh2{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-bottom:8px}
+.sh2 h2{font-size:24px;margin:0;line-height:1.2}
+.no2{width:42px;height:42px;border-radius:12px;background:var(--pgInk);color:var(--pg);font-size:23px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.bds{display:flex;flex-wrap:wrap;gap:6px}
+.bd{font-size:11px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.bd.dec{background:#C6F432;color:#000}
+.bd.open{border:1px solid var(--pgMuted);color:var(--pgInk)}
+.bd.neu{background:var(--pgLine);color:var(--pgInk)}
+.lead{font-size:15px;color:var(--pgInk)}
+.box{background:var(--pgCard);border-radius:16px;padding:16px 18px;margin-top:14px;max-width:860px}
+.box h2{font-size:17px;margin:0 0 8px}
+.box ul,.box ol{margin:0;padding-left:20px;line-height:1.65}
+.toc{columns:2 230px;column-gap:24px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:12px;font-size:12px;color:var(--pgMuted)}
+.nwd{display:inline-block;width:26px;height:14px;border:2px dashed #FF4F8B;border-radius:5px;vertical-align:-3px;margin-right:4px}
+.row{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding-top:16px}
+figure{margin:0;width:310px;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+figcaption{font-size:13px;line-height:1.45;color:var(--pgMuted);text-align:center;max-width:300px}
+.ttl{font-weight:800;font-size:15px;text-align:center}
+.flow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.fs{background:var(--pgCard);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex:1 1 200px;max-width:320px;line-height:1.35}
+.fs .fn{width:26px;height:26px;border-radius:50%;background:#C6F432;color:#000;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.fs span{font-size:12px;color:var(--pgMuted);display:block}
+.rule{background:var(--pgCard);border-radius:14px;padding:6px 16px;margin:14px auto 0;max-width:560px}
+.rule div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--pgLine);line-height:1.35}.rule div:first-child{border-top:0}
+.rule b{white-space:nowrap}
+.src{font-size:12px;color:var(--pgMuted);text-align:center;margin:18px auto 0;max-width:760px;line-height:1.5}
+table{border-collapse:collapse;width:100%;max-width:960px;margin-top:8px}td:first-child{white-space:nowrap;overflow-wrap:normal}td,th{border:1px solid var(--pgLine);padding:7px 9px;text-align:left;vertical-align:top;line-height:1.45;overflow-wrap:anywhere}
+ol.steps{color:var(--pgMuted);line-height:1.6;max-width:860px;padding-left:20px}ol.steps b{color:var(--pgInk)}
+@media(max-width:560px){table,tbody,tr,td,th{display:block;width:100%}tr:first-child{display:none}tr{border:1px solid var(--pgLine);border-radius:10px;margin-bottom:8px;padding:6px 0}td{border:0;padding:2px 10px}td:first-child{font-weight:800}td:last-child::before{content:"Other: ";color:var(--pgMuted)}}
+
+/* phone + tokens: Dark (default) and Light dictionaries */
+.phone{--bg:#000;--sf:#0B0B0B;--sf2:#111;--fill:#161616;--ink:#fff;--soft:#B5B5B5;--muted:#9A9A9A;--faint:#6E6E6E;--line:#222;--line2:#2A2A2A;--ctl:#333;--ctlS:#555;--acc:#C6F432;--accInk:#C6F432;--lt:#10140A;--ltl:#2E3A12;--inv:#fff;--onInv:#000;--warn:#E8C15A;
+ width:300px;max-width:100%;border-radius:34px;border:8px solid #161616;background:var(--bg);padding:14px 11px;display:flex;flex-direction:column;gap:11px;color:var(--ink);overflow:hidden}
+.phone.lt{--bg:#F4F4F1;--sf:#fff;--sf2:#F7F7F4;--fill:#ECECE8;--ink:#0B0B0B;--soft:#4A4A47;--muted:#62625E;--faint:#8A8A86;--line:#E2E2DD;--line2:#DADAD5;--ctl:#D0D0CB;--ctlS:#A8A8A3;--accInk:#4D7C0F;--lt:#EFF7D6;--ltl:#C9DD8E;--inv:#0B0B0B;--onInv:#fff;--warn:#9A6B00;border-color:#cfcfca}
+.nw{outline:2px dashed #FF4F8B;outline-offset:3px}.lnk.nw{outline-offset:2px;margin:3px 0}.trow.nw{padding:4px}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:9px}
+.k{font-size:10px;letter-spacing:1.5px;color:var(--muted);font-weight:600;text-transform:uppercase}.sm{font-size:12px;color:var(--soft);line-height:1.4}.mu{font-size:11px;color:var(--muted);line-height:1.4}.big{font-size:22px;font-weight:800;line-height:1.15}.mono{font-family:Menlo,Consolas,monospace;white-space:nowrap}
+.pt{font-size:28px;font-weight:800;line-height:1.1}.lnk{font-size:13px;font-weight:700;color:var(--accInk)}
+.btn{height:46px;border-radius:12px;background:var(--acc);color:#000;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;flex:1;white-space:nowrap}
+.btn.ol{background:transparent;border:1px solid var(--ctl);color:var(--ink)}.btn.s{height:36px;font-size:12px;border-radius:10px;padding:0 11px;flex:none}.btn.nf{flex:none}
+.bts{display:flex;gap:8px}.bts .btn{font-size:13px;padding:0 6px}
+.skip{border:1px solid var(--ctl);border-radius:10px;font-size:11px;font-weight:700;color:var(--soft);padding:8px 9px;text-align:center;white-space:nowrap}
+.col{display:flex;flex-direction:column;gap:6px;flex:none}.hd{display:flex;justify-content:space-between;gap:8px}.hd>.l{display:flex;flex-direction:column;gap:5px;align-items:flex-start;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fl{font-size:11px;font-weight:600;color:var(--soft);margin-bottom:4px}
+.f{height:40px;border-radius:10px;border:1px solid var(--ctl);background:var(--bg);display:flex;align-items:center;padding:0 10px;font:700 15px Menlo,Consolas,monospace;color:var(--ink)}.f.ph{color:var(--faint)}.f.foc{border:1.5px solid var(--accInk)}
+.sets{display:flex;gap:6px;flex-wrap:wrap}.sc{height:28px;padding:0 9px;border-radius:8px;font:600 11px Menlo,Consolas,monospace;display:flex;align-items:center;background:var(--fill);color:var(--soft)}.sc.now{background:transparent;border:1.5px solid var(--accInk);color:var(--ink)}.sc.lat{background:transparent;border:1px dashed var(--ctl);color:var(--faint)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line2);font-size:12px;font-weight:600;color:var(--soft);display:flex;align-items:center;white-space:nowrap}.chip.on{background:var(--inv);color:var(--onInv);border-color:var(--inv)}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px}.seg span{flex:1;text-align:center;height:32px;line-height:32px;border-radius:7px;font-size:12px;font-weight:600;color:var(--soft);white-space:nowrap}.seg span.on{background:var(--inv);color:var(--onInv)}
+.opt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:var(--bg);font-size:13px;font-weight:600}.opt.on{border-color:var(--accInk)}.opt .mu{font-weight:400}
+.big2{display:flex;flex-direction:column;gap:8px}.big2 .opt{min-height:50px;font-size:15px}
+.rad{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--ctlS);flex:none}.on>.rad{border:5px solid var(--acc)}
+.dots{display:flex;gap:5px}.dots i{width:22px;height:4px;border-radius:2px;background:var(--ctl)}.dots i.on{background:var(--acc)}
+.xr{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 7px 8px 10px}.xr .n{flex:1;min-width:0}.xr b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xr .n .mu{white-space:nowrap}.xr .num{font:700 11px Menlo,Consolas,monospace;color:var(--muted);width:12px;flex:none}
+.more{border:1px dashed var(--ctl);border-radius:12px;padding:9px;text-align:center;font-size:12px;font-weight:700;color:var(--soft)}
+.ib{width:30px;height:30px;border-radius:8px;border:1px solid var(--ctl);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--soft);flex:none}
+.tag{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.8px;color:var(--accInk);border:1px solid var(--ltl);background:var(--lt);border-radius:5px;padding:1px 4px;margin-bottom:3px;white-space:nowrap}
+.sumr{display:flex;justify-content:space-between;align-items:center;gap:8px}.sumr b{font-size:15px}
+.hl{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--lt);border:1px solid var(--ltl);border-radius:10px;padding:5px 5px 5px 10px;font-size:12.5px;font-weight:700;color:var(--accInk);line-height:1.35}
+.hl .use{background:var(--acc);color:#000;border-radius:7px;padding:6px 12px;font-size:12px;flex:none}.hl.nou{padding:8px 10px}
+.warnl{font-size:12px;color:var(--warn);line-height:1.4;display:flex;gap:6px}
+/* sheets */
+.phone.sh{padding:0;gap:0}.dim{padding:14px 11px 22px;display:flex;flex-direction:column;gap:8px;opacity:.28}
+.sheet{background:var(--sf2);border-top:1px solid var(--ctl);border-radius:18px 18px 0 0;padding:16px 14px 20px;display:flex;flex-direction:column;gap:12px;margin-top:-12px}
+.shh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.st{font-size:19px;font-weight:800;line-height:1.2}
+.x{width:32px;height:32px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;color:var(--soft);font-size:15px;flex:none}
+.ghost{height:14px;border-radius:6px;background:var(--fill)}.ghost.t{height:26px;width:60%}
+.sec{display:flex;flex-direction:column;gap:7px}
+.gl{display:flex;flex-direction:column;gap:2px;padding:9px 0;border-top:1px solid var(--line)}.gl:first-child{border-top:0;padding-top:0}.gl .k{color:var(--accInk)}.gl .sm{font-size:13px}
+.disc{font-size:11px;color:var(--faint);text-align:center}
+.tip{padding:11px 2px;border-top:1px solid var(--line)}.tip:first-child{border-top:0}.tip b{font-size:14px;display:block;margin-bottom:2px}
+.tog{width:40px;height:24px;border-radius:12px;background:var(--ctl);position:relative;flex:none}.tog::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--sf)}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.wz{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--ltl);background:var(--lt);color:var(--accInk);font-size:12px;font-weight:700;white-space:nowrap;flex:none}
+.info{width:26px;height:26px;border-radius:50%;border:1px solid var(--ctl);color:var(--soft);display:flex;align-items:center;justify-content:center;font:700 14px Georgia,serif;flex:none}
+.dn{font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px}.tp{font-size:11px;font-weight:700;background:var(--acc);color:#000;border-radius:999px;padding:2px 8px}
+.wd{font-size:11px;font-weight:600;background:var(--fill);border-radius:6px;padding:3px 8px;color:var(--soft);white-space:nowrap}
+.dl{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);min-height:42px;font-size:13px}.dl span{font-size:11px;color:var(--muted)}.dl .no{display:inline-block;width:18px;font:700 11px Menlo,Consolas,monospace;color:var(--muted)}.dl b{font-size:12.5px}
+.empty{border:1px dashed var(--ctl);border-radius:12px;padding:26px 10px;text-align:center;font-size:11px;color:var(--muted)}.empty b{display:block;font-size:13px;color:var(--ink);margin-bottom:3px}
+.cp{font:700 12px Menlo,Consolas,monospace;color:var(--soft);border:1px solid var(--ctl);border-radius:999px;padding:4px 10px}
+.cv{font-size:11px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--fill);color:var(--soft)}.cv.z{background:transparent;border:1px dashed var(--warn);color:var(--warn)}
+.add{font-size:12px;font-weight:700;color:var(--accInk);border:1px solid var(--ltl);background:var(--lt);border-radius:9px;padding:7px 10px;white-space:nowrap;flex:none}.added{font-size:12px;font-weight:700;color:var(--muted);padding:7px 6px;white-space:nowrap;flex:none}
+/* rep range cards */
+.gcs{display:flex;flex-direction:column;gap:8px}
+.gc{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:11px 12px;background:var(--bg)}
+.gc.on{border:1.5px solid var(--accInk);background:var(--lt)}
+.gc .t{flex:1;min-width:0}.gc .t b{font-size:14px;display:block;line-height:1.25}.gc .t .mu{font-size:11.5px;color:var(--soft)}
+.gc .rn{text-align:right;flex:none}.gc .rn b{font:800 16px Menlo,Consolas,monospace;display:block;white-space:nowrap}.gc .rn span{font-size:10px;color:var(--muted)}
+.own{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end}.own .to{font-size:12px;color:var(--muted);padding-bottom:12px}
+.topb{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.own2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rc{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px}.rc .fl{text-align:center;margin-bottom:6px}.rc .stp{border:0;background:transparent;padding:0;height:34px}.rc .stp b{font:700 17px Menlo,Consolas,monospace}
+.stp{display:flex;align-items:center;justify-content:space-between}.stp i{width:30px;height:30px;border-radius:8px;background:var(--fill);font-style:normal;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;flex:none}
+</style></head><body>
+
+<header>
+<h1>Beginner help: design draft</h1>
+<p class="lead">GainStreak 0.28.0. The chosen design only, in the order a user meets it. Spec: <b>PHASE_28_beginner_help.md</b>.</p>
+<p>Phones only (iOS and Android share these views), free for everyone, works offline. Drawn dark (the app default); light is in section 7.</p>
+
+<div class="box"><h2>What you decided</h2><ul>
+<li>A small wand chip, <b>Helper</b>, at the top right of the day page. Nothing else moves.</li>
+<li><b>Empty day:</b> three short steps (muscles, time with <b>No limit</b>, rep range). No equipment question.</li>
+<li><b>Day with exercises:</b> up to three suggestions, added one by one.</li>
+<li><b>Rep range:</b> Increase mass, strength or endurance, or your own range with − and +.</li>
+<li><b>Weight hint:</b> under the boxes, after each working set, ↑ at the top and ↓ below the bottom.</li>
+<li><b>Tips:</b> short. Three lines per exercise and five general tips.</li>
+</ul>
+<div class="legend"><span class="bd dec">Decided by you</span><span class="bd open">My pick, accepted (Qn)</span><span><span class="nwd"></span>New on the screen</span></div>
+</div>
+
+<div class="box"><h2>Contents</h2><ol class="toc">
+<li><a href="#s1">Open the Helper</a></li>
+<li><a href="#s2">Empty day: three steps</a></li>
+<li><a href="#s3">Day with exercises: suggestions</a></li>
+<li><a href="#s4">Rep range</a></li>
+<li><a href="#s5">Weight hint, per set</a></li>
+<li><a href="#s6">Short tips</a></li>
+<li><a href="#s7">Light theme</a></li>
+<li><a href="#s8">Accepted picks, and build steps</a></li>
+</ol></div>
+</header>
+
+<!-- ============ 1. OPEN THE HELPER ============ -->
+<section id="s1"><div class="sh2"><div class="no2">1</div><h2>Open the Helper</h2><div class="bds"><span class="bd dec">Decided by you</span></div></div>
+<p class="lead">Go to Workouts, open a day, and tap the wand chip at the top right.</p>
+<div class="flow">
+<div class="fs"><b class="fn">1</b><div><b>Workouts tab</b><span>The list of your days</span></div></div>
+<div class="fs"><b class="fn">2</b><div><b>Tap a day, e.g. Pull</b><span>The day page opens</span></div></div>
+<div class="fs"><b class="fn">3</b><div><b>Tap Helper</b><span>Empty day: three steps. Has exercises: suggestions.</span></div></div>
+</div>
+<div class="row">
+<figure><div class="ttl">Day with exercises</div><div class="phone">
+<div class="topb"><span class="lnk" style="color:var(--muted)">‹ Workouts</span><span class="wz nw"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 15 9M13 7l4 4M18 3v4M16 5h4M7 4v3M5.5 5.5h3M20 13v3M18.5 14.5h3"/></svg>Helper</span></div>
+<div class="trow" style="align-items:flex-end"><div><div class="trow" style="justify-content:flex-start"><div class="pt">Pull</div><span class="wd">Tue · Sat</span></div><div class="sm">Push Pull Legs</div></div><span class="cp">3</span></div>
+<div class="card"><div><div style="font-size:17px;font-weight:800">Exercises</div><div class="mu">9 working sets</div></div>
+<div><div class="dl"><b><span class="no">1</span>Lat Pulldown</b><span>Back · 3 sets</span></div><div class="dl"><b><span class="no">2</span>Barbell Row</b><span>Back · 3 sets</span></div><div class="dl"><b><span class="no">3</span>Seated Cable Row</b><span>Back · 3 sets</span></div></div>
+<div class="bts"><div class="btn" style="height:44px">＋ Add exercises</div><div class="btn ol" style="height:44px">⧉ Copy a day</div></div></div>
+</div><figcaption>Only the chip is new. Both buttons and the count pill stay as today.</figcaption></figure>
+
+<figure><div class="ttl">Empty day</div><div class="phone">
+<div class="topb"><span class="lnk" style="color:var(--muted)">‹ Workouts</span><span class="wz nw"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 15 9M13 7l4 4M18 3v4M16 5h4M7 4v3M5.5 5.5h3M20 13v3M18.5 14.5h3"/></svg>Helper</span></div>
+<div class="trow" style="align-items:flex-end"><div><div class="trow" style="justify-content:flex-start"><div class="pt">Pull</div><span class="wd">Tue · Sat</span></div><div class="sm">Push Pull Legs</div></div><span class="cp">0</span></div>
+<div class="card"><div><div style="font-size:17px;font-weight:800">Exercises</div><div class="mu">No sets planned</div></div>
+<div class="empty"><b>No exercises yet</b>Add from the list, or copy another day.</div>
+<div class="bts"><div class="btn" style="height:44px">＋ Add exercises</div><div class="btn ol" style="height:44px">⧉ Copy a day</div></div></div>
+</div><figcaption>Same chip. Here Helper opens the three steps (section 2).</figcaption></figure>
+</div></section>
+
+<!-- ============ 2. EMPTY DAY ============ -->
+<section id="s2"><div class="sh2"><div class="no2">2</div><h2>Empty day: three steps</h2><div class="bds"><span class="bd dec">Decided by you</span><span class="bd open">My pick, accepted (Q3–Q5)</span></div></div>
+<p class="lead">Three short questions, then a list you can change and save to the day.</p>
+<div class="row">
+
+<figure><div class="ttl">Step 1 · Muscles</div><div class="phone sh">
+<div class="dim"><div class="ghost t"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">Step 1 of 3</div><div class="st">Which muscles?</div></div><div class="x">×</div></div>
+<div class="dots"><i class="on"></i><i></i><i></i></div>
+<div class="chips"><span class="chip">Full body</span><span class="chip">Upper</span><span class="chip">Lower</span><span class="chip">Push</span><span class="chip on">Pull</span><span class="chip">Legs</span></div>
+<div class="mu">Or pick muscles</div>
+<div class="chips"><span class="chip">Chest</span><span class="chip">Back</span><span class="chip">Shoulders</span><span class="chip">Biceps</span><span class="chip">Triceps</span><span class="chip">Quads</span><span class="chip">Hamstrings</span><span class="chip">Glutes</span><span class="chip">Calves</span><span class="chip">Forearms</span><span class="chip">Core</span></div>
+<div class="btn nf">Next</div>
+</div></div><figcaption>Pull is chosen from the day’s name. Tapping a muscle clears it.</figcaption></figure>
+
+<figure><div class="ttl">Step 2 · Time</div><div class="phone sh">
+<div class="dim"><div class="ghost t"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">Step 2 of 3</div><div class="st">How long have you got?</div></div><div class="x">×</div></div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i></div>
+<div class="big2">
+<div class="opt"><span class="rad"></span>30 min</div>
+<div class="opt on"><span class="rad"></span>45 min</div>
+<div class="opt"><span class="rad"></span>60 min</div>
+<div class="opt"><span class="rad"></span>75 min</div>
+<div class="opt"><span class="rad"></span><div>No limit<div class="mu">A full session, up to 10 exercises</div></div></div>
+</div>
+<div class="bts"><div class="btn ol">‹ Back</div><div class="btn">Next</div></div>
+</div></div><figcaption>Big targets, one question.</figcaption></figure>
+
+<figure><div class="ttl">Step 3 · Rep range</div><div class="phone sh">
+<div class="dim"><div class="ghost t"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">Step 3 of 3</div><div class="st">How many reps?</div></div><div class="x">×</div></div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="gcs">
+<div class="gc on"><span class="rad"></span><div class="t"><span class="tag">RECOMMENDED</span><b>Increase mass</b><span class="mu">Medium weight</span></div><div class="rn"><b>8–12</b><span>reps</span></div></div>
+<div class="gc"><span class="rad"></span><div class="t"><b>Increase strength</b><span class="mu">Heavy weight</span></div><div class="rn"><b>4–6</b><span>reps</span></div></div>
+<div class="gc"><span class="rad"></span><div class="t"><b>Increase endurance</b><span class="mu">Light weight</span></div><div class="rn"><b>15–20</b><span>reps</span></div></div>
+</div>
+<div class="sec"><div class="sm" style="font-weight:600">Or set your own:</div>
+<div class="own2"><div class="rc"><div class="fl">From</div><div class="stp"><i>−</i><b>8</b><i>+</i></div></div><div class="rc"><div class="fl">To</div><div class="stp"><i>−</i><b>12</b><i>+</i></div></div></div></div>
+<div class="bts"><div class="btn ol">‹ Back</div><div class="btn">Build workout</div></div>
+</div></div><figcaption>Increase mass is preselected; next time, the range used last.</figcaption></figure>
+
+<figure><div class="ttl">Step 3 · Your own range</div><div class="phone sh">
+<div class="dim"><div class="ghost t"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">Step 3 of 3</div><div class="st">How many reps?</div></div><div class="x">×</div></div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="gcs">
+<div class="gc"><span class="rad"></span><div class="t"><span class="tag">RECOMMENDED</span><b>Increase mass</b><span class="mu">Medium weight</span></div><div class="rn"><b>8–12</b><span>reps</span></div></div>
+<div class="gc"><span class="rad"></span><div class="t"><b>Increase strength</b><span class="mu">Heavy weight</span></div><div class="rn"><b>4–6</b><span>reps</span></div></div>
+<div class="gc"><span class="rad"></span><div class="t"><b>Increase endurance</b><span class="mu">Light weight</span></div><div class="rn"><b>15–20</b><span>reps</span></div></div>
+</div>
+<div class="sec"><div class="sm" style="font-weight:600">Or set your own:</div>
+<div class="own2"><div class="rc"><div class="fl">From</div><div class="stp"><i>−</i><b>6</b><i>+</i></div></div><div class="rc"><div class="fl">To</div><div class="stp"><i>−</i><b>9</b><i>+</i></div></div></div>
+<div class="mu">1 to 50. Used as set on every exercise.</div></div>
+<div class="bts"><div class="btn ol">‹ Back</div><div class="btn">Build workout</div></div>
+</div></div><figcaption>Changing a number clears the cards.</figcaption></figure>
+
+<figure><div class="ttl">The result</div><div class="phone sh">
+<div class="dim"><div class="ghost t"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">Pull · 8–12 reps</div><div class="st">Your workout</div></div><div class="x">×</div></div>
+<div class="sumr"><b>≈ 45 min · 15 sets</b><div class="btn s ol">↻ Shuffle</div></div>
+<div class="xr"><span class="num">1</span><div class="n"><b>Lat Pulldown</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">2</span><div class="n"><b>Barbell Row</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">3</span><div class="n"><b>Face Pull</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">4</span><div class="n"><b>Barbell Curl</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">5</span><div class="n"><b>Hammer Curl</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="btn nf">Save to Pull</div>
+</div></div><figcaption>⇄ swaps (also for a machine your gym lacks), × removes, Shuffle redraws.</figcaption></figure>
+
+<figure><div class="ttl">“No limit” chosen</div><div class="phone sh">
+<div class="dim"><div class="ghost t"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">Upper · No limit</div><div class="st">Your workout</div></div><div class="x">×</div></div>
+<div class="sumr"><b>≈ 90 min · 30 sets</b><div class="btn s ol">↻ Shuffle</div></div>
+<div class="mu">Estimated from your own pace.</div>
+<div class="xr"><span class="num">1</span><div class="n"><b>Bench Press</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">2</span><div class="n"><b>Barbell Row</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">3</span><div class="n"><b>Overhead Press</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">4</span><div class="n"><b>Lat Pulldown</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">5</span><div class="n"><b>Cable Fly</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="more">＋ 4 more</div>
+<div class="btn nf">Save to Upper</div>
+</div></div><figcaption>A full session, at most 10 exercises. The time is an estimate.</figcaption></figure>
+
+<figure><div class="ttl">Today is a rest day</div><div class="phone sh">
+<div class="dim"><div class="ghost t"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">Push · 8–12 reps</div><div class="st">Your workout</div></div><div class="x">×</div></div>
+<div class="sumr"><b>≈ 45 min · 15 sets</b><div class="btn s ol">↻ Shuffle</div></div>
+<div class="xr"><span class="num">1</span><div class="n"><b>Bench Press</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">2</span><div class="n"><b>Overhead Press</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">3</span><div class="n"><b>Wide Grip Dips</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">4</span><div class="n"><b>Cable Lateral Raise</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">5</span><div class="n"><b>Triceps Pushdown</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="btn nf">Save to Push</div>
+<div class="btn ol nf">Start today only</div>
+</div></div><figcaption>A second button starts it once, without saving. It counts like any workout.</figcaption></figure>
+
+<figure><div class="ttl">Fewer exercises fit</div><div class="phone sh">
+<div class="dim"><div class="ghost t"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">Calves · 8–12 reps</div><div class="st">Your workout</div></div><div class="x">×</div></div>
+<div class="sumr"><b>≈ 27 min · 9 sets</b><div class="btn s ol">↻ Shuffle</div></div>
+<div class="warnl"><span>ⓘ</span><span>Only 3 exercises train Calves, so this is shorter than 45 min. Add a muscle for more.</span></div>
+<div class="xr"><span class="num">1</span><div class="n"><b>Standing Calf Raise</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">2</span><div class="n"><b>Seated Calf Raise</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">3</span><div class="n"><b>Leg Press Calf Raise</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="btn nf">Save to Legs</div>
+</div></div><figcaption>No filler: the time drops and one line says why.</figcaption></figure>
+</div></section>
+
+<!-- ============ 3. DAY WITH EXERCISES ============ -->
+<section id="s3"><div class="sh2"><div class="no2">3</div><h2>Day with exercises: suggestions</h2><div class="bds"><span class="bd dec">Decided by you</span></div></div>
+<p class="lead">Helper shows what each muscle has and suggests up to three additions, each with a reason.</p>
+<div class="row">
+<figure><div class="ttl">Suggestions</div><div class="phone sh"><div class="dim"><div class="ghost t"></div></div><div class="sheet"><div class="shh"><div><div class="k">Pull</div><div class="st">Helper</div></div><div class="x">×</div></div><div class="chips"><span class="cv">Back 3</span><span class="cv z">Biceps 0</span><span class="cv z">Shoulders 0</span></div><div class="sec"><div class="k">Suggested to add</div><div class="xr"><div class="n"><b>Barbell Curl</b><span class="mu">No biceps exercise yet</span></div><span class="add">＋ Add</span></div><div class="xr"><div class="n"><b>Face Pull</b><span class="mu">Nothing for the rear shoulders</span></div><span class="add">＋ Add</span></div><div class="xr"><div class="n"><b>Hammer Curl</b><span class="mu">A second biceps movement</span></div><span class="add">＋ Add</span></div></div><div class="btn nf">Done</div><div class="lnk" style="text-align:center;color:var(--soft)">Build a new list instead</div></div></div><figcaption>“+ Add” puts it at the end with 3 sets. Nothing is removed or reordered.</figcaption></figure>
+
+<figure><div class="ttl">After one Add</div><div class="phone sh"><div class="dim"><div class="ghost t"></div></div><div class="sheet"><div class="shh"><div><div class="k">Pull</div><div class="st">Helper</div></div><div class="x">×</div></div><div class="chips"><span class="cv">Back 3</span><span class="cv">Biceps 1</span><span class="cv z">Shoulders 0</span></div><div class="sec"><div class="k">Suggested to add</div><div class="xr"><div class="n"><b>Barbell Curl</b><span class="mu">Added to Pull</span></div><span class="added">✓ Added</span></div><div class="xr"><div class="n"><b>Face Pull</b><span class="mu">Nothing for the rear shoulders</span></div><span class="add">＋ Add</span></div><div class="xr"><div class="n"><b>Hammer Curl</b><span class="mu">A second biceps movement</span></div><span class="add">＋ Add</span></div></div><div class="btn nf">Done</div><div class="lnk" style="text-align:center;color:var(--soft)">Build a new list instead</div></div></div><figcaption>The counts update and the sheet stays open.</figcaption></figure>
+
+<figure><div class="ttl">Nothing missing</div><div class="phone sh"><div class="dim"><div class="ghost t"></div></div><div class="sheet"><div class="shh"><div><div class="k">Pull</div><div class="st">Helper</div></div><div class="x">×</div></div><div class="chips"><span class="cv">Back 3</span><span class="cv">Biceps 2</span><span class="cv">Shoulders 1</span></div><div class="card" style="text-align:center;align-items:center"><div style="font-size:15px;font-weight:800">✓ Pull looks complete</div><div class="sm">6 exercises · 18 sets · ≈ 55 min. Nothing to add.</div></div><div class="btn nf">Done</div><div class="lnk" style="text-align:center;color:var(--soft)">Build a new list instead</div></div></div><figcaption>Also shown at 8 exercises or more, or over 75 min.</figcaption></figure>
+
+<figure><div class="ttl">“Build a new list instead”</div><div class="phone sh">
+<div class="dim"><div class="ghost t"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">Pull · 8–12 reps</div><div class="st">Your workout</div></div><div class="x">×</div></div>
+<div class="sumr"><b>≈ 45 min · 15 sets</b><div class="btn s ol">↻ Shuffle</div></div>
+<div class="xr"><span class="num">1</span><div class="n"><b>Chin-Up</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">2</span><div class="n"><b>Seated Cable Row</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">3</span><div class="n"><b>Rear Delt Fly</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">4</span><div class="n"><b>Barbell Curl</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">5</span><div class="n"><b>Hammer Curl</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="sec"><div class="k">Pull already has 3</div><div class="seg"><span class="on">Add to its list</span><span>Replace it</span></div></div>
+<div class="btn nf">Add to Pull</div>
+</div></div><figcaption>After the three steps. With “Replace it” the button reads “Save to Pull”.</figcaption></figure>
+</div></section>
+
+<!-- ============ 4. REP RANGE ============ -->
+<section id="s4"><div class="sh2"><div class="no2">4</div><h2>Rep range</h2><div class="bds"><span class="bd dec">Decided by you</span><span class="bd open">My pick, accepted (Q2, Q9)</span></div></div>
+<p class="lead">Each exercise can have a rep range; the sheet is the same as Helper’s step 3.</p>
+<div class="row">
+
+<figure><div class="ttl">Exercise page row</div><div class="phone">
+<div><div class="lnk" style="color:var(--muted)">‹ Back</div><div class="pt" style="margin-top:4px">Seated Cable Row</div><div class="trow" style="justify-content:flex-start;margin-top:6px"><span class="wd">Back</span><span class="lnk">ⓘ How to do it</span></div></div>
+<div class="card"><div class="k">Today’s sets</div>
+<div class="trow"><div><div class="sm" style="font-weight:600;color:var(--ink)">One side at a time</div><div class="mu">Log left and right reps for each set.</div></div><span class="tog"></span></div>
+<div class="trow nw" style="border-radius:6px"><div><div class="sm" style="font-weight:600;color:var(--ink)">Rep range</div><div class="mu">Increase mass</div></div><span class="sm" style="white-space:nowrap">8–12 ›</span></div></div>
+</div><figcaption>A new row next to “One side at a time”. Off until set.</figcaption></figure>
+
+<figure><div class="ttl">Rep range sheet</div><div class="phone sh">
+<div class="dim"><div class="ghost t"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">Seated Cable Row</div><div class="st">Rep range</div></div><div class="x">×</div></div>
+<div class="gcs">
+<div class="gc on"><span class="rad"></span><div class="t"><span class="tag">RECOMMENDED</span><b>Increase mass</b><span class="mu">Medium weight</span></div><div class="rn"><b>8–12</b><span>reps</span></div></div>
+<div class="gc"><span class="rad"></span><div class="t"><b>Increase strength</b><span class="mu">Heavy weight</span></div><div class="rn"><b>4–6</b><span>reps</span></div></div>
+<div class="gc"><span class="rad"></span><div class="t"><b>Increase endurance</b><span class="mu">Light weight</span></div><div class="rn"><b>15–20</b><span>reps</span></div></div>
+</div>
+<div class="sec"><div class="sm" style="font-weight:600">Or set your own:</div>
+<div class="own2"><div class="rc"><div class="fl">From</div><div class="stp"><i>−</i><b>8</b><i>+</i></div></div><div class="rc"><div class="fl">To</div><div class="stp"><i>−</i><b>12</b><i>+</i></div></div></div></div>
+<div class="chips"><span class="chip">No rep range</span></div>
+<div class="trow sm"><span>Weight step <b style="color:var(--ink)">2.5 kg</b></span><span class="lnk">Change</span></div>
+<div class="bts"><div class="btn ol">Cancel</div><div class="btn">Save</div></div>
+</div></div><figcaption>The same as step 3, plus “No rep range” and the weight step.</figcaption></figure>
+
+<figure><div class="ttl">On an isolation exercise</div><div class="phone sh">
+<div class="dim"><div class="ghost t"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">Hammer Curl</div><div class="st">Rep range</div></div><div class="x">×</div></div>
+<div class="gcs">
+<div class="gc"><span class="rad"></span><div class="t"><span class="tag">RECOMMENDED</span><b>Increase mass</b><span class="mu">Medium weight</span></div><div class="rn"><b>8–12</b><span>reps</span></div></div>
+<div class="gc on"><span class="rad"></span><div class="t"><b>Increase strength</b><span class="mu">Only big lifts go heavy</span></div><div class="rn"><b>8–12</b><span>reps</span></div></div>
+<div class="gc"><span class="rad"></span><div class="t"><b>Increase endurance</b><span class="mu">Light weight</span></div><div class="rn"><b>15–20</b><span>reps</span></div></div>
+</div>
+<div class="sec"><div class="sm" style="font-weight:600">Or set your own:</div><div class="own2"><div class="rc"><div class="fl">From</div><div class="stp"><i>−</i><b>8</b><i>+</i></div></div><div class="rc"><div class="fl">To</div><div class="stp"><i>−</i><b>12</b><i>+</i></div></div></div></div>
+<div class="trow sm"><span>Weight step <b style="color:var(--ink)">2 kg</b> per dumbbell</span><span class="lnk">Change</span></div>
+<div class="bts"><div class="btn ol">Cancel</div><div class="btn">Save</div></div>
+</div></div><figcaption>“Increase strength” stays 8–12 on isolation lifts. Dumbbells step 2 kg.</figcaption></figure>
+</div>
+<p class="src">Sources: NSCA-based rep range summaries, ACSM position stand (2009), Schoenfeld et al. (2021). The three ranges are simplified for beginners, not quoted.</p>
+</section>
+
+<!-- ============ 5. WEIGHT HINT ============ -->
+<section id="s5"><div class="sh2"><div class="no2">5</div><h2>Weight hint, per set</h2><div class="bds"><span class="bd dec">Decided by you</span><span class="bd open">My pick, accepted (Q1)</span></div></div>
+<p class="lead">After each working set, one line under the boxes says whether to go up or down for the next one.</p>
+<div class="rule">
+<div><span>Reps at or above the top</span><b>↑ one step more</b></div>
+<div><span>Reps below the bottom</span><b>↓ one step less</b></div>
+<div><span>Inside the range</span><b>no line</b></div>
+</div>
+<div class="row">
+
+<figure><div class="ttl">Set 1 hit the top</div><div class="phone">
+<div class="card"><div class="hd"><div class="l"><div class="k">Exercise 2 of 5</div><div class="big">Seated Cable Row</div><div class="lnk">ⓘ How to do it</div><div class="sm"><b style="color:var(--ink)">Set 2 of 3</b> · 8–12 reps</div></div><div class="col"><div class="skip">Skip for now</div><div class="skip">⇄ Swap</div></div></div>
+<div class="sets"><span class="sc">60 × 12 ✓</span><span class="sc now">Set 2</span><span class="sc lat">Set 3</span></div>
+<div class="two"><div><div class="fl">Weight (kg)</div><div class="f">60</div></div><div><div class="fl">Reps</div><div class="f ph">12</div></div></div>
+<div class="hl nw"><span>↑ Try 62.5 kg</span><span class="use">Use</span></div>
+<div class="btn nf">Next →</div></div>
+</div><figcaption>12 reps is the top, so one step (2.5 kg) more.</figcaption></figure>
+
+<figure><div class="ttl">Set 1 fell short</div><div class="phone">
+<div class="card"><div class="hd"><div class="l"><div class="k">Exercise 2 of 5</div><div class="big">Seated Cable Row</div><div class="lnk">ⓘ How to do it</div><div class="sm"><b style="color:var(--ink)">Set 2 of 3</b> · 8–12 reps</div></div><div class="col"><div class="skip">Skip for now</div><div class="skip">⇄ Swap</div></div></div>
+<div class="sets"><span class="sc">60 × 6 ✓</span><span class="sc now">Set 2</span><span class="sc lat">Set 3</span></div>
+<div class="two"><div><div class="fl">Weight (kg)</div><div class="f">60</div></div><div><div class="fl">Reps</div><div class="f ph">6</div></div></div>
+<div class="hl nw"><span>↓ Try 57.5 kg</span><span class="use">Use</span></div>
+<div class="btn nf">Next →</div></div>
+</div><figcaption>6 is below 8, so one step less.</figcaption></figure>
+
+<figure><div class="ttl">Inside the range</div><div class="phone">
+<div class="card"><div class="hd"><div class="l"><div class="k">Exercise 2 of 5</div><div class="big">Seated Cable Row</div><div class="lnk">ⓘ How to do it</div><div class="sm"><b style="color:var(--ink)">Set 2 of 3</b> · 8–12 reps</div></div><div class="col"><div class="skip">Skip for now</div><div class="skip">⇄ Swap</div></div></div>
+<div class="sets"><span class="sc">60 × 10 ✓</span><span class="sc now">Set 2</span><span class="sc lat">Set 3</span></div>
+<div class="two"><div><div class="fl">Weight (kg)</div><div class="f">60</div></div><div><div class="fl">Reps</div><div class="f ph">10</div></div></div>
+<div class="btn nf">Next →</div></div>
+</div><figcaption>10 reps: the weight is right, so no line.</figcaption></figure>
+
+<figure><div class="ttl">After tapping Use</div><div class="phone">
+<div class="card"><div class="hd"><div class="l"><div class="k">Exercise 2 of 5</div><div class="big">Seated Cable Row</div><div class="lnk">ⓘ How to do it</div><div class="sm"><b style="color:var(--ink)">Set 2 of 3</b> · 8–12 reps</div></div><div class="col"><div class="skip">Skip for now</div><div class="skip">⇄ Swap</div></div></div>
+<div class="sets"><span class="sc">60 × 12 ✓</span><span class="sc now">Set 2</span><span class="sc lat">Set 3</span></div>
+<div class="two"><div><div class="fl">Weight (kg)</div><div class="f">62.5</div></div><div><div class="fl">Reps</div><div class="f ph">12</div></div></div>
+<div class="btn nf">Next →</div></div>
+</div><figcaption>Use only fills the box, and the line goes. Nothing is saved by itself.</figcaption></figure>
+
+<figure><div class="ttl">Per dumbbell, one side at a time</div><div class="phone">
+<div class="card"><div class="hd"><div class="l"><div class="k">Exercise 3 of 5</div><div class="big">One-Arm Dumbbell Row</div><div class="sm"><b style="color:var(--ink)">Set 2 of 3</b> · 8–12 reps</div></div></div>
+<div class="sets"><span class="sc">24 × 12/12 ✓</span><span class="sc now">Set 2</span><span class="sc lat">Set 3</span></div>
+<div class="two"><div><div class="fl">Weight (kg)</div><div class="f">24</div><div class="mu" style="margin-top:4px">ⓘ Per dumbbell</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><div class="fl">Left</div><div class="f ph">12</div></div><div><div class="fl">Right</div><div class="f ph">12</div></div></div></div>
+<div class="hl nw"><span>↑ Try 26 kg per dumbbell</span><span class="use">Use</span></div>
+<div class="btn nf">Next →</div></div>
+</div><figcaption>Up needs both sides at the top; down if either side is short.</figcaption></figure>
+
+<figure><div class="ttl">Weight 0</div><div class="phone">
+<div class="card"><div class="hd"><div class="l"><div class="k">Exercise 4 of 5</div><div class="big">Push-Up</div><div class="sm"><b style="color:var(--ink)">Set 2 of 3</b> · 15–20 reps</div></div></div>
+<div class="sets"><span class="sc">0 × 22 ✓</span><span class="sc now">Set 2</span><span class="sc lat">Set 3</span></div>
+<div class="two"><div><div class="fl">Weight (kg)</div><div class="f">0</div></div><div><div class="fl">Reps</div><div class="f ph">22</div></div></div>
+<div class="hl nou nw"><span>↑ Try a harder version</span></div>
+<div class="btn nf">Next →</div></div>
+</div><figcaption>Words only, no Use. Below the bottom: “Try an easier version”.</figcaption></figure>
+
+<figure><div class="ttl">Exercise page</div><div class="phone">
+<div><div class="lnk" style="color:var(--muted)">‹ Back</div><div class="pt" style="margin-top:4px">Seated Cable Row</div><div class="trow" style="justify-content:flex-start;margin-top:6px"><span class="wd">Back</span><span class="lnk">ⓘ How to do it</span></div></div>
+<div class="hl nou nw"><span>↑ Next time try 62.5 kg</span></div>
+<div class="card"><div class="k">Today’s sets</div>
+<div class="trow"><div><div class="sm" style="font-weight:600;color:var(--ink)">One side at a time</div><div class="mu">Log left and right reps for each set.</div></div><span class="tog"></span></div>
+<div class="trow"><div><div class="sm" style="font-weight:600;color:var(--ink)">Rep range</div><div class="mu">Increase mass</div></div><span class="sm" style="white-space:nowrap">8–12 ›</span></div></div>
+</div><figcaption>Text only here: there is no weight box to fill.</figcaption></figure>
+</div>
+<p class="src">Set 1 of a workout looks at the first working set of last time (Q1). Warm-ups and drops are ignored. Most programs only go up once all sets hit the top; per set, up and down, is your choice and reacts faster.</p>
+</section>
+
+<!-- ============ 6. TIPS ============ -->
+<section id="s6"><div class="sh2"><div class="no2">6</div><h2>Short tips</h2><div class="bds"><span class="bd dec">Decided by you</span><span class="bd open">My pick, accepted (Q6–Q8)</span></div></div>
+<p class="lead">Short enough to read between two sets.</p>
+<div class="row">
+
+<figure><div class="ttl">Live card link</div><div class="phone">
+<div class="card"><div class="hd"><div class="l"><div class="k">Exercise 1 of 5</div><div class="big">Bench Press</div><div class="lnk nw" style="border-radius:4px">ⓘ How to do it</div><div class="sm"><b style="color:var(--ink)">Set 2 of 3</b> · 8–12 reps</div></div><div class="col"><div class="skip">Skip for now</div><div class="skip">⇄ Swap</div></div></div>
+<div class="sets"><span class="sc">50 × 10 ✓</span><span class="sc now">Set 2</span><span class="sc lat">Set 3</span></div>
+<div class="two"><div><div class="fl">Weight (kg)</div><div class="f">50</div></div><div><div class="fl">Reps</div><div class="f ph">10</div></div></div>
+<div class="btn nf">Next →</div></div>
+</div><figcaption>One short link. The card doesn’t grow.</figcaption></figure>
+
+<figure><div class="ttl">How to do it sheet</div><div class="phone sh">
+<div class="dim"><div class="ghost t"></div><div class="ghost"></div><div class="ghost"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">How to do it</div><div class="st">Bench Press</div></div><div class="x">×</div></div>
+<div>
+<div class="gl"><div class="k">Setup</div><div class="sm">Feet flat, shoulder blades pinched, eyes under the bar.</div></div>
+<div class="gl"><div class="k">Avoid</div><div class="sm">Bouncing the bar off your chest.</div></div>
+<div class="gl"><div class="k">Breathe</div><div class="sm">In on the way down, out as you press.</div></div>
+</div>
+<div class="sm" style="font-weight:600;color:var(--ink)">Rest 2–3 min</div>
+<div class="disc">Not medical advice.</div>
+</div></div><figcaption>Three lines of at most 70 characters, one rest line. Nothing else.</figcaption></figure>
+
+<figure><div class="ttl">Exercise page link</div><div class="phone">
+<div><div class="lnk" style="color:var(--muted)">‹ Back</div><div class="pt" style="margin-top:4px">Romanian Deadlift</div><div class="trow" style="justify-content:flex-start;margin-top:6px"><span class="wd">Hamstrings</span><span class="lnk nw" style="border-radius:4px">ⓘ How to do it</span></div></div>
+<div class="card"><div class="k">Weekly stats</div><div class="sm">Best set per week · <span class="mono">70 kg × 10</span></div><div style="height:60px;border-radius:8px;background:var(--fill)"></div></div>
+<div class="card"><div class="k">Today’s sets</div><div class="sm">None yet</div></div>
+</div><figcaption>A small link by the muscle pill. Custom exercises have none.</figcaption></figure>
+
+<figure><div class="ttl">Workouts: the “i” button</div><div class="phone">
+<div class="trow" style="justify-content:flex-start"><div class="pt">Workouts</div><span class="info nw">i</span></div>
+<div class="sm">Push Pull Legs</div>
+<div class="card"><div class="trow"><div><div class="dn">Push</div><div class="mu">Mon · Thu · 5 exercises</div></div><span class="lnk" style="color:var(--muted)">›</span></div></div>
+<div class="card"><div class="trow"><div><div class="dn">Pull <span class="tp">Today</span></div><div class="mu">Tue · Sat · 3 exercises</div></div><span class="lnk" style="color:var(--muted)">›</span></div></div>
+<div class="card"><div class="trow"><div><div class="dn">Legs</div><div class="mu">Wed · Sun · 0 exercises</div></div><span class="lnk" style="color:var(--muted)">›</span></div></div>
+</div><figcaption>The small “i” by the title opens Tips. No new row.</figcaption></figure>
+
+<figure><div class="ttl">Tips screen</div><div class="phone">
+<div><div class="lnk" style="color:var(--muted)">‹ Workouts</div><div class="pt" style="margin-top:4px">Tips</div></div>
+<div class="card" style="padding:4px 12px;gap:0">
+<div class="tip"><b>Warm up</b><div class="sm">Do one or two light sets first.</div></div>
+<div class="tip"><b>Pick a weight</b><div class="sm">Choose one you can lift for the whole range with good form.</div></div>
+<div class="tip"><b>Form first</b><div class="sm">Slow and controlled beats heavy.</div></div>
+<div class="tip"><b>Rest</b><div class="sm">Big lifts 2–3 min. Smaller ones about a minute.</div></div>
+<div class="tip"><b>Show up</b><div class="sm">Regular workouts matter more than perfect ones.</div></div>
+</div>
+<div class="disc">General guidance, not medical advice.</div>
+</div><figcaption>Five tips, all visible. A title and one or two short sentences.</figcaption></figure>
+</div></section>
+
+<!-- ============ 7. LIGHT ============ -->
+<section id="s7"><div class="sh2"><div class="no2">7</div><h2>Light theme</h2><div class="bds"><span class="bd neu">Same design, light colors</span></div></div>
+<p class="lead">Lime fills keep black text; lime text turns dark green (AccentInk #4D7C0F) on a pale tint.</p>
+<div class="row">
+<figure><div class="ttl">Day page</div><div class="phone lt">
+<div class="topb"><span class="lnk" style="color:var(--muted)">‹ Workouts</span><span class="wz"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 15 9M13 7l4 4M18 3v4M16 5h4M7 4v3M5.5 5.5h3M20 13v3M18.5 14.5h3"/></svg>Helper</span></div>
+<div class="trow" style="align-items:flex-end"><div><div class="trow" style="justify-content:flex-start"><div class="pt">Pull</div><span class="wd">Tue · Sat</span></div><div class="sm">Push Pull Legs</div></div><span class="cp">3</span></div>
+<div class="card"><div><div style="font-size:17px;font-weight:800">Exercises</div><div class="mu">9 working sets</div></div>
+<div><div class="dl"><b><span class="no">1</span>Lat Pulldown</b><span>Back · 3 sets</span></div><div class="dl"><b><span class="no">2</span>Barbell Row</b><span>Back · 3 sets</span></div><div class="dl"><b><span class="no">3</span>Seated Cable Row</b><span>Back · 3 sets</span></div></div>
+<div class="bts"><div class="btn" style="height:44px">＋ Add exercises</div><div class="btn ol" style="height:44px">⧉ Copy a day</div></div></div>
+</div><figcaption>Helper chip in light.</figcaption></figure>
+
+<figure><div class="ttl">Step 3 · Rep range</div><div class="phone lt sh">
+<div class="dim"><div class="ghost t"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">Step 3 of 3</div><div class="st">How many reps?</div></div><div class="x">×</div></div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="gcs">
+<div class="gc on"><span class="rad"></span><div class="t"><span class="tag">RECOMMENDED</span><b>Increase mass</b><span class="mu">Medium weight</span></div><div class="rn"><b>8–12</b><span>reps</span></div></div>
+<div class="gc"><span class="rad"></span><div class="t"><b>Increase strength</b><span class="mu">Heavy weight</span></div><div class="rn"><b>4–6</b><span>reps</span></div></div>
+<div class="gc"><span class="rad"></span><div class="t"><b>Increase endurance</b><span class="mu">Light weight</span></div><div class="rn"><b>15–20</b><span>reps</span></div></div>
+</div>
+<div class="sec"><div class="sm" style="font-weight:600">Or set your own:</div>
+<div class="own2"><div class="rc"><div class="fl">From</div><div class="stp"><i>−</i><b>8</b><i>+</i></div></div><div class="rc"><div class="fl">To</div><div class="stp"><i>−</i><b>12</b><i>+</i></div></div></div></div>
+<div class="bts"><div class="btn ol">‹ Back</div><div class="btn">Build workout</div></div>
+</div></div><figcaption>The selected card uses the pale lime tint.</figcaption></figure>
+
+<figure><div class="ttl">Builder result</div><div class="phone lt sh">
+<div class="dim"><div class="ghost t"></div></div>
+<div class="sheet">
+<div class="shh"><div><div class="k">Pull · 8–12 reps</div><div class="st">Your workout</div></div><div class="x">×</div></div>
+<div class="sumr"><b>≈ 45 min · 15 sets</b><div class="btn s ol">↻ Shuffle</div></div>
+<div class="xr"><span class="num">1</span><div class="n"><b>Barbell Row</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">2</span><div class="n"><b>Chin-Up</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">3</span><div class="n"><b>Rear Delt Fly</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">4</span><div class="n"><b>Barbell Curl</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="xr"><span class="num">5</span><div class="n"><b>Hammer Curl</b><span class="mu">3 sets × 8–12 reps</span></div><span class="ib">⇄</span><span class="ib">×</span></div>
+<div class="btn nf">Save to Pull</div>
+</div></div><figcaption>The result sheet in light.</figcaption></figure>
+
+<figure><div class="ttl">Live card with the hint</div><div class="phone lt">
+<div class="card"><div class="hd"><div class="l"><div class="k">Exercise 2 of 5</div><div class="big">Seated Cable Row</div><div class="lnk">ⓘ How to do it</div><div class="sm"><b style="color:var(--ink)">Set 2 of 3</b> · 8–12 reps</div></div><div class="col"><div class="skip">Skip for now</div><div class="skip">⇄ Swap</div></div></div>
+<div class="sets"><span class="sc">60 × 12 ✓</span><span class="sc now">Set 2</span><span class="sc lat">Set 3</span></div>
+<div class="two"><div><div class="fl">Weight (kg)</div><div class="f">60</div></div><div><div class="fl">Reps</div><div class="f ph">12</div></div></div>
+<div class="hl"><span>↑ Try 62.5 kg</span><span class="use">Use</span></div>
+<div class="btn nf">Next →</div></div>
+</div><figcaption>The hint line in light.</figcaption></figure>
+</div></section>
+
+<!-- ============ 8. STILL OPEN ============ -->
+<section id="s8" style="padding-bottom:48px"><div class="sh2"><div class="no2">8</div><h2>Accepted picks, and build steps</h2><div class="bds"><span class="bd open">Your call</span></div></div>
+<p class="lead">My pick is in bold. Say “OK” to take them all, or name the ones to change.</p>
+<table>
+<tr><th>#</th><th>Question</th><th>My pick</th><th>Other</th></tr>
+<tr><td>Q1</td><td>Hint on a workout’s first set</td><td><b>From last time’s first working set</b></td><td>From last time’s last set; no hint on set 1</td></tr>
+<tr><td>Q2</td><td>“Increase strength” on isolation exercises</td><td><b>Keep them at 8–12</b></td><td>4–6 on everything</td></tr>
+<tr><td>Q3</td><td>Sets in a built workout</td><td><b>3 working sets each, no planned warm-ups</b></td><td>4 for compounds; warm-ups on the first lift</td></tr>
+<tr><td>Q4</td><td>Saving a built list</td><td><b>To the day Helper was opened from</b>; “Start today only” on a rest day</td><td>Also create a new day in a custom split</td></tr>
+<tr><td>Q5</td><td>Variety</td><td><b>Least recently done + random, Shuffle</b></td><td>Fixed rotation of plans</td></tr>
+<tr><td>Q6</td><td>Tips on the live card</td><td><b>A “How to do it” link opening a sheet</b></td><td>Expands inside the card</td></tr>
+<tr><td>Q7</td><td>Tips screen entry</td><td><b>Small “i” by the Workouts title</b></td><td>A row in Profile</td></tr>
+<tr><td>Q8</td><td>Tip text</td><td><b>I write it, you review the table; English</b></td><td>You write it</td></tr>
+<tr><td>Q9</td><td>Weight step</td><td><b>Per exercise, default 2 / 2.5 kg</b></td><td>Fixed 2.5 kg</td></tr>
+</table>
+<h3>Build steps (checks and a stop after each)</h3>
+<ol class="steps">
+<li><b>5a Content:</b> <code>ExerciseGuide</code> for the 84 built-ins, general tips, tests, and the text table for your review.</li>
+<li><b>5b Tips UI:</b> How to do it sheet and its links, rest line, Tips screen. Screenshots and scrolling on both phones.</li>
+<li><b>5c Rep range and weight hint:</b> the one migration, the rules, the rep range sheet, the hint. Build, app tests, Android build, iOS Release sim.</li>
+<li><b>5d Build a workout:</b> rules (with suggestions), service, the three steps, Helper at the top of the day page. Same checks, plus both phones.</li>
+</ol>
+<p>5a comes first because the other three use it. No server, Contracts or <code>MinClientVersion</code> change. Desktop gets no new UI; it only has to build.</p>
+</section>
+</body></html>

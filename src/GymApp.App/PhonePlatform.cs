@@ -44,6 +44,8 @@ public abstract class PhonePlatform(string? serverUrl) : IPlatform
 
     public bool HasUsernameChange => true;
     public bool HasBackup => true;
+    public bool HasTips => true;
+    public virtual bool BackSendsEscape => false;
     public virtual string? SystemBackupName => null;
 
     /// <summary>The head's camera scanner (Phase 26); iOS and Android override it.</summary>

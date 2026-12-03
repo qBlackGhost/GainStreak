@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.DefaultRepRangeSheetView"
+             x:DataType="vm:DefaultRepRangeSheetViewModel">
+    <!-- Default rep range (0.28.0, backlog 5; section 1 of docs/mockups/PHASE_28_rep_range_default.html): the rep range
+         sheet's frame with the picker and "Off"; with strength picked, a line on what it means per exercise. -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+    </UserControl.Styles>
+    <Border x:Name="Scrim" Classes="scrim" Background="{DynamicResource Scrim}" Padding="24">
+        <v:Sheet MaxWidth="460" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,12,18,14" CornerRadius="22"
+                 Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10" TextElement.Foreground="{DynamicResource Ink}">
+                <StackPanel Spacing="8">
+                    <Border Classes="phoneOnly" Width="40" Height="5" CornerRadius="3" Background="{DynamicResource Control}" HorizontalAlignment="Center"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="ALL EXERCISES" FontSize="11" FontWeight="SemiBold" LetterSpacing="1.5" Classes="muted"
+                                       TextWrapping="Wrap"/>
+                            <TextBlock Text="Default rep range" FontSize="20" FontWeight="ExtraBold" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="icon" Width="44" Height="44" VerticalAlignment="Top" AutomationProperties.Name="Close"
+                                Command="{Binding CloseCommand}">
+                            <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4"/>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Used by every exercise that has no range of its own." FontSize="13" Classes="soft" TextWrapping="Wrap"/>
+
+                        <v:RepRangePickerView DataContext="{Binding Picker}"/>
+
+                        <Button Classes="offChip" Classes.on="{Binding Picker.IsOff}" Command="{Binding OffCommand}"
+                                AutomationProperties.Name="Off">
+                            <Border Classes="chipFace">
+                                <TextBlock Text="Off" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </Border>
+                        </Button>
+
+                        <TextBlock Text="{x:Static vm:DefaultRepRangeSheetViewModel.StrengthNote}" FontSize="12" Classes="muted"
+                                   TextWrapping="Wrap" LineHeight="17" IsVisible="{Binding ShowStrengthNote}"/>
+                        <TextBlock Text="{Binding Error}" Classes="error" FontSize="13" TextWrapping="Wrap"
+                                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50" FontSize="15"
+                            Content="Cancel" Command="{Binding CancelCommand}"/>
+                    <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50"
+                            FontSize="15" Content="Save" Command="{Binding SaveCommand}" IsEnabled="{Binding !IsSaving}"/>
+                </Grid>
+            </Grid>
+        </v:Sheet>
+    </Border>
+</UserControl>

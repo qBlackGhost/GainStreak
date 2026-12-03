@@ -89,7 +89,19 @@
             <Grid Classes="pageHeader" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
                 <StackPanel Spacing="6" VerticalAlignment="Bottom">
                     <TextBlock Text="{Binding DateText}" FontSize="14" FontWeight="Medium" Classes="muted"/>
-                    <TextBlock Classes="pageTitle" Text="Workouts" FontWeight="ExtraBold"/>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="pageTitle" Text="Workouts" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                        <!-- 0.28.0: Tips, from a small round "i" by the title (phones only) -->
+                        <Panel Classes="phoneOnly" VerticalAlignment="Center">
+                            <Button Classes="icon" Width="40" Height="40" Margin="0,-8" IsVisible="{Binding HasTips}"
+                                    Command="{Binding OpenTipsCommand}" AutomationProperties.Name="Tips">
+                                <Border Width="26" Height="26" CornerRadius="13" BorderThickness="1" BorderBrush="{DynamicResource Control}">
+                                    <TextBlock Text="i" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Soft}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </Button>
+                        </Panel>
+                    </StackPanel>
                     <TextBlock FontSize="15" Classes="soft" IsVisible="{Binding HasSplit}">
                         <Run Text="{Binding SplitName}"/><Run Text=" · "/><Run Text="{Binding TodayNote}" Classes="todayNote"
                              Classes.rest="{Binding IsRestToday}"/>

@@ -417,4 +417,36 @@
             <Setter Property="Padding" Value="16"/>
             <Setter Property="CornerRadius" Value="18"/>
         </Style>
+
+    <!-- The rep range sheets' chips beside the picker: "Use my default", "No rep range", "Off" -->
+    <Style Selector="Button.offChip">
+        <Setter Property="MinHeight" Value="44"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.offChip:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.offChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Button.offChip Border.chipFace">
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="Padding" Value="12,0"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Line2}"/>
+    </Style>
+    <Style Selector="Button.offChip Border.chipFace > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Soft}"/>
+    </Style>
+    <Style Selector="Button.offChip.on Border.chipFace">
+        <Setter Property="BorderThickness" Value="1.5"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
+        <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+    </Style>
+    <Style Selector="Button.offChip.on Border.chipFace > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AccentInk}"/>
+    </Style>
+
 </Styles>

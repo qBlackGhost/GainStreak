@@ -20,7 +20,7 @@ namespace GymApp.Data.CompiledModels
                 "GymApp.Data.Models.ExerciseBarSetting",
                 typeof(ExerciseBarSetting),
                 baseEntityType,
-                propertyCount: 6,
+                propertyCount: 10,
                 navigationCount: 2,
                 foreignKeyCount: 2,
                 unnamedIndexCount: 2,
@@ -49,6 +49,13 @@ namespace GymApp.Data.CompiledModels
                 fieldInfo: typeof(ExerciseBarSetting).GetField("<ExerciseId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: 0);
 
+            var noRepRange = runtimeEntityType.AddProperty(
+                "NoRepRange",
+                typeof(bool),
+                propertyInfo: typeof(ExerciseBarSetting).GetProperty("NoRepRange", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ExerciseBarSetting).GetField("<NoRepRange>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                sentinel: false);
+
             var oneSided = runtimeEntityType.AddProperty(
                 "OneSided",
                 typeof(bool?),
@@ -63,12 +70,33 @@ namespace GymApp.Data.CompiledModels
                 fieldInfo: typeof(ExerciseBarSetting).GetField("<PerSide>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: false);
 
+            var repRangeMax = runtimeEntityType.AddProperty(
+                "RepRangeMax",
+                typeof(int?),
+                propertyInfo: typeof(ExerciseBarSetting).GetProperty("RepRangeMax", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ExerciseBarSetting).GetField("<RepRangeMax>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
+            var repRangeMin = runtimeEntityType.AddProperty(
+                "RepRangeMin",
+                typeof(int?),
+                propertyInfo: typeof(ExerciseBarSetting).GetProperty("RepRangeMin", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ExerciseBarSetting).GetField("<RepRangeMin>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
             var userId = runtimeEntityType.AddProperty(
                 "UserId",
                 typeof(int),
                 propertyInfo: typeof(ExerciseBarSetting).GetProperty("UserId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(ExerciseBarSetting).GetField("<UserId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: 0);
+
+            var weightStepKg = runtimeEntityType.AddProperty(
+                "WeightStepKg",
+                typeof(double?),
+                propertyInfo: typeof(ExerciseBarSetting).GetProperty("WeightStepKg", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ExerciseBarSetting).GetField("<WeightStepKg>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
 
             var key = runtimeEntityType.AddKey(
                 new[] { id });

@@ -32,6 +32,19 @@
             <Setter Property="Foreground" Value="{DynamicResource Faint}"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
+        <!-- The weight hint's Use: a 44 pt touch area around the small lime button -->
+        <Style Selector="Button.useHint">
+            <Setter Property="MinHeight" Value="44"/>
+            <Setter Property="Margin" Value="0,-5"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.useHint:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.useHint:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
         <Style Selector="Button.chip.logged">
             <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource LimeTintLineStrong}"/>
@@ -160,8 +173,17 @@
                 <StackPanel Spacing="4">
                     <TextBlock Text="{Binding Kicker}" FontSize="11" FontWeight="SemiBold" LetterSpacing="1.5" Classes="muted"/>
                     <TextBlock Text="{Binding ExerciseName}" FontSize="24" FontWeight="ExtraBold" LineHeight="27"/>
+                    <!-- 0.28.0: How to do it (built-ins, phones), one short line. The 44 pt touch area overhangs so the
+                         card grows by the text's height only -->
+                    <Button Classes="link" HorizontalAlignment="Left" MinHeight="44" Margin="0,-12" VerticalContentAlignment="Center"
+                            IsVisible="{Binding HasHowTo}" Command="{Binding OpenHowToCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <v:Icon Data="{StaticResource IcInfoCircle}" Width="14" Height="14" StrokeThickness="2.2" VerticalAlignment="Center"/>
+                            <TextBlock Text="How to do it" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                     <TextBlock FontSize="13" Classes="soft">
-                        <Run Text="{Binding SetLabel}" FontWeight="Bold" Foreground="{DynamicResource Ink}"/>
+                        <Run Text="{Binding SetLabel}" FontWeight="Bold" Foreground="{DynamicResource Ink}"/><Run Text="{Binding SetRangeText}"/>
                     </TextBlock>
                     <TextBlock Text="Lighter, no rest. Counts for volume, not PRs." FontSize="13" Classes="soft"
                                IsVisible="{Binding IsDropping}"/>
@@ -259,7 +281,7 @@
                         <TextBlock Text="{Binding WeightLabel}" FontSize="12" FontWeight="SemiBold" Classes="soft"/>
                         <TextBox x:Name="WeightBox" Classes="liveField" Classes.up="{Binding BeatsWeight}" Text="{Binding WeightText}" TextInputOptions.ContentType="Number"
                                  AutomationProperties.Name="Weight in kilos"/>
-                        <TextBlock Text="{Binding TotalHint}" FontSize="12" Classes="muted mono"
+                        <TextBlock Text="{Binding TotalHint}" FontSize="12" Classes="muted mono" TextWrapping="Wrap"
                                    IsVisible="{Binding TotalHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         <!-- 0.27.1: dumbbell weights are typed per dumbbell -->
                         <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding IsDumbbell}">
@@ -282,6 +304,21 @@
                         </StackPanel>
                     </Grid>
                 </Grid>
+                <!-- 0.28.0 (backlog 5c): with a rep range, go up or down from the working set before. Use only fills
+                     the weight box; the line goes while the box holds the suggestion -->
+                <Border Padding="10,3,3,3" MinHeight="40" CornerRadius="10" Background="{DynamicResource LimeTint}"
+                        BorderBrush="{DynamicResource LimeTintLine}" BorderThickness="1" IsVisible="{Binding ShowWeightHint}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock Text="{Binding WeightHintText}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentInk}"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,5"/>
+                        <Button Grid.Column="1" Classes="useHint" Command="{Binding UseWeightHintCommand}" IsVisible="{Binding CanUseWeightHint}"
+                                AutomationProperties.Name="{Binding WeightHintText, StringFormat='Use it: {0}'}">
+                            <Border Height="32" Padding="14,0" CornerRadius="7" Background="{DynamicResource Accent}">
+                                <TextBlock Text="Use" FontSize="13" FontWeight="Bold" Foreground="Black" VerticalAlignment="Center"/>
+                            </Border>
+                        </Button>
+                    </Grid>
+                </Border>
                 <!-- 0.28.0 (backlog 2c): the set beats last time's -->
                 <Border HorizontalAlignment="Left" Padding="8,4" CornerRadius="8" Background="{DynamicResource LimeTint}"
                         BorderBrush="{DynamicResource LimeTintLine}" BorderThickness="1" IsVisible="{Binding HasBeat}">

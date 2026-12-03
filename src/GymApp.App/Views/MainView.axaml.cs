@@ -34,6 +34,7 @@ public partial class MainView : UserControl
     public MainView()
     {
         InitializeComponent();
+        DropBackEscape(this, () => GymApplication.Platform);
         Tabs.SizeChanged += (_, _) => FitBodyAboveTabs();
         Tabs.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) FitBodyAboveTabs(); };
         SizeChanged += (_, e) =>
@@ -101,6 +102,12 @@ public partial class MainView : UserControl
         _keyboard = null;
         base.OnDetachedFromVisualTree(e);
     }
+
+    /// <summary>Where the system back button also comes as Escape (<see cref="IPlatform.BackSendsEscape"/>), no view
+    /// under <paramref name="root"/> sees that key: back goes through <see cref="MainViewModel.GoBack"/> only.</summary>
+    public static void DropBackEscape(InputElement root, Func<IPlatform?> platform) =>
+        root.AddHandler(KeyDownEvent, (_, e) => { if (e.Key == Key.Escape && platform()?.BackSendsEscape == true) e.Handled = true; },
+            RoutingStrategies.Tunnel);
 
     // Android's back button: a popup closes, then the previous screen; at a tab root Android leaves the app
     private void OnBackRequested(object? sender, RoutedEventArgs e)

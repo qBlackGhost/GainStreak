@@ -70,10 +70,11 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
 
     public LiveWorkoutCardViewModel(LiveWorkoutService service, SetService sets, ILocationProvider location, int userId,
         LiveWorkoutInfo info, Action<LiveWorkoutInfo> changed, Func<LiveEndResult, Task> ended, Action addGym,
-        Action<int, string>? swap = null, Action? add = null)
+        Action<int, string>? swap = null, Action? add = null, Action<CheckInExerciseInfo>? howTo = null)
     {
         _service = service;
         _swap = swap;
+        _howTo = howTo;
         _add = add;
         _sets = sets;
         _location = location;
@@ -212,16 +213,71 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     /// <summary>The exercises of this workout done one side at a time, loaded with the card.</summary>
     private HashSet<int> _oneSided = [];
 
+    /// <summary>Loads the exercises' per-user switches: one side at a time, and (0.28.0, backlog 5c) the rep ranges
+    /// and weight steps. Again after a swap, an add and Home's refresh, since the exercise's page may have changed them.</summary>
     private async Task LoadOneSidedAsync()
     {
         try
         {
-            var ids = await _sets.GetOneSidedAsync(_userId, Info.Exercises.Select(e => e.ExerciseId).ToList());
-            if (ids.SetEquals(_oneSided)) return;
+            var exerciseIds = Info.Exercises.Select(e => e.ExerciseId).ToList();
+            var ids = await _sets.GetOneSidedAsync(_userId, exerciseIds);
+            var reps = await _sets.GetRepSettingsAsync(_userId, exerciseIds);
+            var sameSides = ids.SetEquals(_oneSided);
+            if (sameSides && SameRepSettings(reps)) return;
             _oneSided = ids;
-            Render(keepFields: IsEditing);
+            _repSettings = reps;
+            // A new range only adds or takes away the hint, so what's typed stays
+            Render(keepFields: IsEditing || sameSides);
         }
-        catch (Exception) { /* two-sided, as before */ }
+        catch (Exception) { /* two-sided and no hint, as before */ }
+    }
+
+    private bool SameRepSettings(Dictionary<int, RepSetting> reps) =>
+        reps.Count == _repSettings.Count && reps.All(x => _repSettings.TryGetValue(x.Key, out var y) && y == x.Value);
+
+    // ===== Rep range and weight hint (0.28.0, backlog 5c) =====
+
+    /// <summary>The rep ranges and weight steps the user set, by exercise; loaded with the one side switches.</summary>
+    private Dictionary<int, RepSetting> _repSettings = new();
+    private WeightAdvice? _advice;
+
+    /// <summary>" · 8–12 reps" after "Set 2 of 3" while the next working set is on the card and the exercise has a
+    /// range; empty otherwise.</summary>
+    [ObservableProperty] public partial string SetRangeText { get; set; } = "";
+    /// <summary>"↑ Try 62.5 kg" under the boxes, from the working set before; hidden inside the range, and while the
+    /// weight box already holds the suggestion.</summary>
+    [ObservableProperty] public partial string? WeightHintText { get; set; }
+    [ObservableProperty] public partial bool ShowWeightHint { get; set; }
+    /// <summary>The hint has a weight to put in the box (not "Try a harder version").</summary>
+    [ObservableProperty] public partial bool CanUseWeightHint { get; set; }
+
+    /// <summary>Fills the weight box with the suggestion (Per side: what goes on each side). Nothing is saved.</summary>
+    [RelayCommand]
+    private void UseWeightHint()
+    {
+        if (_advice?.WeightKg is { } kg && ShowInputs) WeightText = ShowWeight(kg);
+    }
+
+    private void ShowRepHint(LiveExercise? current, CheckInExerciseInfo? info, LiveSet? next, bool dropping)
+    {
+        _advice = null;
+        SetRangeText = "";
+        WeightHintText = null;
+        if (current is null || info is null || next is not { Kind: SetKind.Working } || EditingIndex is not null || dropping
+            || _repSettings.GetValueOrDefault(info.ExerciseId) is not { InUse: { } range } setting) return;
+        SetRangeText = $" · {range.Text} reps";
+        var step = setting.StepKg ?? WeightHint.DefaultStepKg(info.ExerciseId, info.IsBuiltIn, info.Name);
+        _advice = WeightHint.After(WeightHint.BeforeNext(LiveWorkoutService.Ordered(current.TodaySets), info.LastSession), range, step);
+        if (_advice is not null)
+            WeightHintText = WeightHint.Text(_advice, RepRangeSheetViewModel.PerDumbbell(info.ExerciseId, info.IsBuiltIn, info.Name));
+    }
+
+    // The line goes once the box stands for the suggested total (after Use), and comes back if the box changes
+    private void UpdateWeightHint()
+    {
+        var filled = _advice?.WeightKg is { } kg && TryReadTotal(WeightText, out var typed) && Math.Abs(typed - kg) < 0.001;
+        ShowWeightHint = _advice is not null && !filled;
+        CanUseWeightHint = _advice?.WeightKg is not null;
     }
     [ObservableProperty] public partial bool IsValid { get; set; }
     [ObservableProperty] public partial bool IsSaving { get; set; }
@@ -321,6 +377,19 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
 
     /// <summary>The exercise on the card, for "Bench press is next."; null when every exercise is done.</summary>
     public string? NextExerciseName => CurrentInfo?.Name;
+
+    // ===== How to do it (0.28.0, backlog 5b) =====
+
+    /// <summary>Opens the sheet for the exercise on the card (the shell's popup); null where the head has no tips.</summary>
+    private readonly Action<CheckInExerciseInfo>? _howTo;
+    /// <summary>The "How to do it" link under the exercise name: built-in exercises only.</summary>
+    [ObservableProperty] public partial bool HasHowTo { get; set; }
+
+    [RelayCommand]
+    private void OpenHowTo()
+    {
+        if (HasHowTo && CurrentInfo is { } info) _howTo?.Invoke(info);
+    }
 
     // ===== Quick swap (0.28.0, backlog 2d) =====
 
@@ -432,6 +501,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
 
         HasCurrent = current is not null;
         AllDone = current is null;
+        HasHowTo = _howTo is not null && info is not null && ExerciseGuide.For(info.ExerciseId, info.IsBuiltIn) is not null;
         IsCurrentFilled = current is { IsFilled: true };
         var nextUp = order.FirstOrDefault(e => !e.IsFilled && e.ExerciseId != current?.ExerciseId);
         BackLabel = nextUp is null ? "Back to the workout" : $"Next: {NameOf(nextUp.ExerciseId)}";
@@ -483,6 +553,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         LockedModeText = !IsPerSide ? "Total weight"
             : BarKg is { } lockedBar and > 0 ? $"Per side · {Kg(lockedBar)} kg bar" : "Per side";
         ShowLastTime(info, next, dropping);
+        ShowRepHint(current, info, next, dropping);
         if (!keepFields) Prefill(current, info, next);
         UpdateBeat();
 
@@ -790,6 +861,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
 
     private void Validate()
     {
+        UpdateWeightHint();
         IsValid = Input(SetKind.Working) is not null;
         UpdateBeat();
         EditChanged = IsEditing && _editOriginal is { } o && (!TryReadTotal(WeightText, out var kg)

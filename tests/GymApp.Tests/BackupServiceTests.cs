@@ -182,6 +182,40 @@ public class BackupServiceTests : IDisposable
         Assert.Equal(81.5, read.WeightLogs.Single(w => w.UserId == alex).WeightKg);
     }
 
+    [Fact] public async Task RepRanges_WeightSteps_AndTheHelpersRange_RoundTrip()
+    {
+        var (_, customEx, builtIn) = Seed(_db, _alex);
+        using (var ctx = _db.CreateDbContext())
+        {
+            ctx.ExerciseBarSettings.Add(new ExerciseBarSetting { UserId = _alex, ExerciseId = builtIn, RepRangeMin = 4, RepRangeMax = 6 });
+            ctx.ExerciseBarSettings.Add(new ExerciseBarSetting { UserId = _alex, ExerciseId = customEx, RepRangeMin = 10, RepRangeMax = 14, WeightStepKg = 1 });
+            var user = ctx.Users.Single(u => u.Id == _alex);
+            user.BuilderRepMin = 15;
+            user.BuilderRepMax = 20;
+            user.DefaultRepMin = 4;
+            user.DefaultRepMax = 6;
+            ctx.ExerciseBarSettings.Add(new ExerciseBarSetting { UserId = _alex, ExerciseId = builtIn + 1, NoRepRange = true });
+            ctx.SaveChanges();
+        }
+        var file = await BackupAsync(Svc(), _alex);
+
+        using var phone = new TestDb();
+        phone.AddUser("someone else first");
+        var alex = phone.AddUser("alex");
+        var svc = Svc(phone);
+        await svc.RestoreAsync(alex, await svc.ReadAsync(alex, file));
+
+        using var read = phone.CreateDbContext();
+        var newCustom = read.Exercises.Single(e => e.OwnerUserId == alex).Id;
+        var settings = read.ExerciseBarSettings.Where(x => x.UserId == alex).ToDictionary(x => x.ExerciseId);
+        Assert.Equal((4, 6, (double?)null), (settings[builtIn].RepRangeMin!.Value, settings[builtIn].RepRangeMax!.Value, settings[builtIn].WeightStepKg));
+        Assert.Equal((10, 14, (double?)1), (settings[newCustom].RepRangeMin!.Value, settings[newCustom].RepRangeMax!.Value, settings[newCustom].WeightStepKg));
+        var restored = read.Users.Single(u => u.Id == alex);
+        Assert.Equal((15, 20), (restored.BuilderRepMin!.Value, restored.BuilderRepMax!.Value));
+        Assert.Equal((4, 6), (restored.DefaultRepMin!.Value, restored.DefaultRepMax!.Value));
+        Assert.True(settings[builtIn + 1].NoRepRange);
+    }
+
     [Fact] public async Task OnTheSamePhone_KnownCitiesAndGymsAreReused()
     {
         Seed(_db, _alex);

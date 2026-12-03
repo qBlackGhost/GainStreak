@@ -68,6 +68,18 @@ public class BackupSheetViewModelTests : IDisposable
         Assert.False(vm.IsBusy);
     }
 
+    [Fact] public async Task Back_IsSwallowedWhileABackupRuns_AndLeftToTheShellOtherwise()
+    {
+        var vm = Sheet();
+        Assert.False(vm.CloseOnBack());
+        bool? during = null;
+        _files.WhileSaving = () => during = vm.CloseOnBack();
+        await vm.BackUpNowCommand.ExecuteAsync(null);
+        Assert.True(during);
+        Assert.False(vm.CloseOnBack());
+        Assert.False(_closed);
+    }
+
     [Fact] public async Task CancellingTheSaveScreen_ChangesNothing()
     {
         _files.CancelSave = true;
@@ -217,10 +229,12 @@ public class BackupSheetViewModelTests : IDisposable
         public bool CancelSave, FailSave;
         public string? SavedName;
         public MemoryStream Saved { get; } = new();
+        public Action? WhileSaving;
         public byte[]? ToOpen;
 
         public Task<Stream?> CreateAsync(string suggestedName)
         {
+            WhileSaving?.Invoke();
             if (FailSave) throw new IOException("disk full");
             if (CancelSave) return Task.FromResult<Stream?>(null);
             SavedName = suggestedName;

@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.HowToSheetView"
+             x:DataType="vm:HowToSheetViewModel">
+    <!-- How to do it (0.28.0, backlog 5b, section 6 of docs/mockups/PHASE_28_beginner_help.html): Setup, Avoid and
+         Breathe, one rest line and "Not medical advice.". Short on purpose, read between two sets. The frame is the
+         Calorie goal sheet's; a sheet from the bottom on phones. -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <Style Selector="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+        <Style Selector="TextBlock.kicker">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="LetterSpacing" Value="1.5"/>
+        </Style>
+        <Style Selector="StackPanel.guideLine">
+            <Setter Property="Spacing" Value="2"/>
+        </Style>
+        <Style Selector="StackPanel.guideLine > TextBlock.kicker">
+            <Setter Property="Foreground" Value="{DynamicResource AccentInk}"/>
+        </Style>
+        <Style Selector="StackPanel.guideLine > TextBlock.line">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="{DynamicResource Soft}"/>
+        </Style>
+        <Style Selector="Border.guideRule">
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Background" Value="{DynamicResource Divider}"/>
+            <Setter Property="Margin" Value="0,9"/>
+        </Style>
+    </UserControl.Styles>
+    <Border x:Name="Scrim" Classes="scrim" Background="{DynamicResource Scrim}" Padding="24">
+        <v:Sheet MaxWidth="460" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,12,18,20" CornerRadius="22"
+                 Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="14" TextElement.Foreground="{DynamicResource Ink}">
+                    <Border Classes="phoneOnly" Width="40" Height="5" CornerRadius="3" Background="{DynamicResource Control}" HorizontalAlignment="Center"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Classes="kicker muted" Text="HOW TO DO IT"/>
+                            <TextBlock Text="{Binding ExerciseName}" FontSize="20" FontWeight="ExtraBold"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" AutomationProperties.Name="Close" Command="{Binding CloseCommand}">
+                            <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4"/>
+                        </Button>
+                    </Grid>
+
+                    <StackPanel>
+                        <StackPanel Classes="guideLine">
+                            <TextBlock Classes="kicker" Text="SETUP"/>
+                            <TextBlock Classes="line" Text="{Binding Setup}"/>
+                        </StackPanel>
+                        <Border Classes="guideRule"/>
+                        <StackPanel Classes="guideLine">
+                            <TextBlock Classes="kicker" Text="AVOID"/>
+                            <TextBlock Classes="line" Text="{Binding Avoid}"/>
+                        </StackPanel>
+                        <Border Classes="guideRule"/>
+                        <StackPanel Classes="guideLine">
+                            <TextBlock Classes="kicker" Text="BREATHE"/>
+                            <TextBlock Classes="line" Text="{Binding Breathe}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding RestText}" FontSize="14" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Disclaimer}" FontSize="11" Classes="muted"/>
+                </StackPanel>
+            </ScrollViewer>
+        </v:Sheet>
+    </Border>
+</UserControl>

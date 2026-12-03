@@ -135,6 +135,7 @@ public partial class ExerciseViewModel : ViewModelBase
             if (!value) r.LeftRepsText = "";
         }
         ApplyPlaceholders();
+        ShowRepRange();
         if (_loading) return;
         _ = SaveOneSidedAsync(value);
     }
@@ -261,9 +262,78 @@ public partial class ExerciseViewModel : ViewModelBase
 
     private int UserId => _session.CurrentUser!.Id;
 
-    public ExerciseViewModel(SetService sets, DayExerciseService days, SessionService session, Func<MainViewModel> shell)
+    public ExerciseViewModel(SetService sets, DayExerciseService days, SessionService session, Func<MainViewModel> shell,
+        IPlatform? platform = null)
     {
         _sets = sets; _days = days; _session = session; _shell = shell;
+        _hasTips = platform?.HasTips == true;
+    }
+
+    // ===== How to do it (0.28.0, backlog 5b): a small link beside the muscle pill, built-ins only, phones only =====
+    private readonly bool _hasTips;
+    private bool _isBuiltIn;
+    [ObservableProperty] public partial bool HasHowTo { get; set; }
+
+    [RelayCommand]
+    private void OpenHowTo()
+    {
+        if (HasHowTo) _shell().OpenHowTo(_exerciseId, _isBuiltIn, Title);
+    }
+
+    // ===== Rep range and "Next time try" (0.28.0, backlog 5c): a row under "One side at a time", phones only =====
+    private RepSetting _repSetting = RepSetting.None;
+    private IReadOnlyList<SetEntry> _todaySaved = [];
+
+    /// <summary>The "Rep range" row: where the head has the beginner help (the phones).</summary>
+    public bool HasRepRange => _hasTips;
+    /// <summary>"Increase mass", "Your own range" or "Off", under "Rep range".</summary>
+    [ObservableProperty] public partial string RepRangeName { get; set; } = "Off";
+    /// <summary>"8–12" on the right of the row; empty when off.</summary>
+    [ObservableProperty] public partial string RepRangeText { get; set; } = "";
+    /// <summary>"↑ Next time try 62.5 kg" above Today's sets: from today's saved sets, else last time's; null inside the
+    /// range or with no range.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNextTime))]
+    public partial string? NextTimeText { get; set; }
+    public bool HasNextTime => NextTimeText is not null;
+
+    [RelayCommand]
+    private async Task OpenRepRangeAsync()
+    {
+        if (!HasRepRange || Title == "") return;
+        RepSetting current;
+        try { current = await _sets.GetRepSettingAsync(UserId, _exerciseId); }
+        catch (Exception) { current = _repSetting; }
+        var shell = _shell();
+        shell.OpenSheet(new RepRangeSheetViewModel(_sets, UserId, _exerciseId, _isBuiltIn, Title, current, saved =>
+        {
+            _repSetting = saved;
+            ShowRepRange();
+        }, shell.ClosePopup));
+    }
+
+    private void ShowRepRange()
+    {
+        if (!HasRepRange) return;
+        var range = _repSetting.InUse;
+        RepRangeName = RepRangeLine(_repSetting, RepRangeSheetViewModel.Compound(_exerciseId, _isBuiltIn));
+        RepRangeText = range?.Text ?? "";
+        var advice = range is { } on && Title != ""
+            ? WeightHint.After(WeightHint.ForNextTime(_todaySaved, _last), on,
+                _repSetting.StepKg ?? WeightHint.DefaultStepKg(_exerciseId, _isBuiltIn, Title))
+            : null;
+        NextTimeText = advice is null ? null
+            : WeightHint.Text(advice, RepRangeSheetViewModel.PerDumbbell(_exerciseId, _isBuiltIn, Title), nextTime: true);
+    }
+
+    /// <summary>The line under "Rep range": the range's name, or with a profile default where the range comes from.</summary>
+    public static string RepRangeLine(RepSetting setting, bool? compound)
+    {
+        if (setting.Default is not { } usual) return setting.InUse is { } r ? RepRanges.Name(r, compound) : "Off";
+        if (setting.Off) return "Off for this exercise";
+        if (setting.Range is not null) return "Only this exercise";
+        if (setting.StrengthKeptAtMass) return "Your default · strength keeps this at mass";
+        return RepRanges.Match(usual, compound) is { } goal ? $"Your default · {goal.Name}" : "Your default";
     }
 
     internal static string FormatDate(DateOnly date) =>
@@ -291,6 +361,8 @@ public partial class ExerciseViewModel : ViewModelBase
             Title = row.Exercise.Name;
             Subtitle = $"{row.Exercise.MuscleGroup} · {_day.Name}";
             MuscleText = row.Exercise.OwnerUserId is null ? row.Exercise.MuscleGroup.ToString() : "Custom";
+            _isBuiltIn = row.Exercise.OwnerUserId is null;
+            HasHowTo = _hasTips && ExerciseGuide.For(_exerciseId, _isBuiltIn) is not null;
             DayText = _day.Weekdays.Length > 0 ? $"{_day.Name} · {_day.Weekdays}" : _day.Name;
             PositionText = $"Exercise {list.IndexOf(row) + 1} of {list.Count}";
             OnPropertyChanged(nameof(BackLabel));
@@ -304,6 +376,7 @@ public partial class ExerciseViewModel : ViewModelBase
             BarText = bar.BarKg is { } barKg ? NumberParsing.FormatKg(barKg) : "";
             IsOneSided = await _sets.IsOneSidedAsync(UserId, _exerciseId);
             _loading = false;
+            _repSetting = HasRepRange ? await _sets.GetRepSettingAsync(UserId, _exerciseId) : RepSetting.None;
 
             _history = await _sets.GetHistoryAsync(UserId, _exerciseId);
             await LoadLastAsync();
@@ -356,9 +429,11 @@ public partial class ExerciseViewModel : ViewModelBase
         try
         {
             var saved = await _sets.GetDayAsync(UserId, _exerciseId, _today);
+            _todaySaved = saved;
             RebuildRows(saved.Count > 0
                 ? saved.Select(ToRow)
                 : PlanRows());
+            ShowRepRange();
 
         }
         catch (Exception)

@@ -15,6 +15,8 @@ public sealed class AndroidPlatform(Context context) : PhonePlatform(BuiltSettin
 
     public override string? SystemBackupName => "Google";
 
+    public override bool BackSendsEscape => true;
+
     public override INotificationScheduler CreateNotificationScheduler() => new AndroidNotificationScheduler(context);
 
     /// <summary>Android's "Remove animations" (or animator duration scale 0) setting.</summary>

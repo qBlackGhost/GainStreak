@@ -66,6 +66,14 @@ public interface IPlatform
     /// desktop (frozen) hides it; the TestBench turns it on.</summary>
     bool HasBackup => false;
 
+    /// <summary>Tips (0.28.0, backlog 5): the "How to do it" sheet on the live card and the exercise page, and the Tips
+    /// screen beside the Workouts title. The phones only; the desktop (frozen) hides them, the TestBench turns them on.</summary>
+    bool HasTips => false;
+
+    /// <summary>The system back button also arrives as an Escape key press (Android). The shell then drops Escape, or
+    /// one press would go back twice: once in a sheet's own Escape handler, once through BackRequested.</summary>
+    bool BackSendsEscape => false;
+
     /// <summary>The phone's own system backup, named in the Backup and restore sheet: "iCloud" on iOS, "Google" on
     /// Android; null elsewhere.</summary>
     string? SystemBackupName => null;

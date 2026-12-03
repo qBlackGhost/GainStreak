@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymApp.Data.Models;
+using GymApp.App;
 using GymApp.Services;
 
 namespace GymApp.App.ViewModels;
@@ -181,9 +182,11 @@ public partial class DayViewModel : ViewModelBase, IClosesOnBack
 
     private int UserId => _session.CurrentUser!.Id;
 
-    public DayViewModel(DayExerciseService days, ExerciseService exercises, SessionService session, Func<MainViewModel> shell)
+    public DayViewModel(DayExerciseService days, ExerciseService exercises, SessionService session, Func<MainViewModel> shell,
+        IPlatform platform)
     {
         _days = days; _exercises = exercises; _session = session; _shell = shell;
+        HasHelper = platform.HasTips;
         SelectedFilter = Filters[0];
         Filters[0].IsSelected = true;
     }
@@ -404,4 +407,10 @@ public partial class DayViewModel : ViewModelBase, IClosesOnBack
         () => _shell().ShowCustomExercises(_menuDay!, _splitName));
 
     [RelayCommand] private void Back() => _shell().ShowWorkouts();
+
+    /// <summary>The wand chip "Helper" at the top right (0.28.0, backlog 5d): phones only, with the rest of the beginner
+    /// help.</summary>
+    public bool HasHelper { get; }
+
+    [RelayCommand] private void OpenHelper() => _shell().OpenHelper(_dayId, Title, () => ReloadAsync());
 }

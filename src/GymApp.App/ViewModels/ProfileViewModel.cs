@@ -67,6 +67,7 @@ public partial class ProfileViewModel : ViewModelBase
     private readonly GeocodingService _geocoding;
     private readonly CityService _cities;
     private readonly SessionService _session;
+    private readonly SetService? _sets;
     private readonly Func<MainViewModel> _shell;
 
     public ProfileViewModel(ProfileService profiles, IAccountService accounts, GeocodingService geocoding,
@@ -74,7 +75,8 @@ public partial class ProfileViewModel : ViewModelBase
         ReminderService reminders, INotificationScheduler notifications, ReminderSync reminderSync,
         VacationService vacations, IHealthStore healthStore, HealthSync healthSync, HealthImportService healthImport,
         IPushRegistration push, IPushNotifications pushDevice, ProfileBadgesViewModel? badges = null,
-        BackupService? backup = null, BackupHistory? backupHistory = null, IBackupFiles? backupFiles = null)
+        BackupService? backup = null, BackupHistory? backupHistory = null, IBackupFiles? backupFiles = null,
+        SetService? sets = null)
     {
         _profiles = profiles; _accounts = accounts; _geocoding = geocoding; _cities = cities;
         _session = session; _shell = shell;
@@ -98,6 +100,8 @@ public partial class ProfileViewModel : ViewModelBase
         Badges = badges;
         (_backup, _backupHistory, _backupFiles) = (backup, backupHistory, backupFiles);
         ShowBackupSummary();
+        _sets = sets;
+        _ = LoadDefaultRepRangeAsync();
         ActivityOptions = Enum.GetValues<ActivityLevel>().Select(l => new ActivityOption(l, o => SelectedActivity = o)).ToList();
         ThemeIndex = (int)(session.CurrentUser?.ThemePreference ?? ThemePreference.Dark);
         WatchSettingsRows();
@@ -393,10 +397,40 @@ public partial class ProfileViewModel : ViewModelBase
                 ThemeIndex = (int)(_session.CurrentUser?.ThemePreference ?? ThemePreference.Dark);   // the backup's theme
                 await ReloadAsync();
                 await _shell().RefreshStreakAsync();
+                await LoadDefaultRepRangeAsync();
                 ShowBackupSummary();
                 Info = restored;
             });
         _shell().OpenSheet(sheet);
+    }
+
+    // ===== Training: the default rep range (0.28.0, backlog 5) =====
+
+    private RepRange? _defaultRepRange;
+    public bool ShowRepRangeRow => _sets is not null;
+
+    /// <summary>"Off", the range's name, or an own range's numbers.</summary>
+    [ObservableProperty] public partial string DefaultRepRangeSummary { get; private set; } = "";
+
+    private async Task LoadDefaultRepRangeAsync()
+    {
+        if (_sets is null) return;
+        try { ShowDefaultRepRange(await _sets.GetDefaultRepRangeAsync(UserId)); }
+        catch (Exception) { DefaultRepRangeSummary = ""; }
+    }
+
+    private void ShowDefaultRepRange(RepRange? range)
+    {
+        _defaultRepRange = range;
+        DefaultRepRangeSummary = range is not { } r ? "Off" : RepRanges.Match(r, compound: true)?.Name ?? r.Text;
+    }
+
+    [RelayCommand]
+    private void OpenDefaultRepRange()
+    {
+        if (_sets is null) return;
+        Info = Error = null;
+        _shell().OpenSheet(new DefaultRepRangeSheetViewModel(_sets, UserId, _defaultRepRange, ShowDefaultRepRange, _shell().ClosePopup));
     }
 
     [RelayCommand]

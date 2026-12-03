@@ -149,7 +149,7 @@ public partial class MainViewModel : ViewModelBase
     {
         nameof(SplitsViewModel) or nameof(SplitDetailViewModel) => AppTab.Splits,
         nameof(WorkoutsViewModel) or nameof(DayViewModel) or nameof(ExerciseViewModel)
-            or nameof(CustomExercisesViewModel) => AppTab.Workouts,
+            or nameof(CustomExercisesViewModel) or nameof(TipsViewModel) => AppTab.Workouts,
         nameof(HomeViewModel) => AppTab.Home,
         nameof(CaloriesViewModel) => AppTab.Calories,
         nameof(FriendsViewModel) or nameof(GymsViewModel) or nameof(FriendBadgesViewModel) => AppTab.Friends,   // the Leaderboard / Map toggle
@@ -324,7 +324,11 @@ public partial class MainViewModel : ViewModelBase
     public bool GoBack()
     {
         if (IsFeedbackOpen) { Feedback.CloseCommand.Execute(null); return true; }
-        if (IsPopupOpen) { ClosePopup(); return true; }
+        if (IsPopupOpen)
+        {
+            if (Popup is not IClosesOnBack sheet || !sheet.CloseOnBack()) ClosePopup();   // the Helper steps back first (0.28.0)
+            return true;
+        }
         if (Current is IClosesOnBack screen && screen.CloseOnBack()) return true;
         if (_back.Count == 0) return false;
         var previous = _back[^1];
@@ -448,6 +452,13 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>A sheet over the current screen that brings its own view model (Phase 27: the weight History).</summary>
     public void OpenSheet(ViewModelBase sheet) => Popup = sheet;
+
+    /// <summary>The How to do it sheet (0.28.0, backlog 5b), from the live card or the exercise page; nothing for a
+    /// custom exercise.</summary>
+    public void OpenHowTo(int exerciseId, bool isBuiltIn, string exerciseName)
+    {
+        if (HowToSheetViewModel.For(exerciseId, isBuiltIn, exerciseName, ClosePopup) is { } sheet) Popup = sheet;
+    }
 
     /// <summary>The Calorie goal sheet (Phase 27): Lose / Maintain / Gain, and the recommended or your own macros.</summary>
     public void OpenCalorieGoalSheet(CaloriesViewModel calories)
@@ -632,6 +643,25 @@ public partial class MainViewModel : ViewModelBase
         vm.JustAdded = justAdded;
         return vm;
     }, root: false);
+
+    /// <summary>The Helper (0.28.0, backlog 5d): the day page's wand chip, phones only. <paramref name="changed"/> reloads
+    /// the day page after the list changed; "Start today only" goes Home and starts the one-off workout there.</summary>
+    public HelperSheetViewModel? OpenHelper(int splitDayId, string dayName, Func<Task> changed)
+    {
+        if (_session.CurrentUser is not { } user) return null;
+        var vm = new HelperSheetViewModel(_sp.GetRequiredService<WorkoutBuilderService>(), _sp.GetRequiredService<WorkoutService>(),
+            user.Id, splitDayId, dayName, changed, ClosePopup, async ids =>
+            {
+                ShowHome();
+                if (Current is HomeViewModel home) await home.StartPickedWhenLoadedAsync(ids);
+            });
+        Popup = vm;
+        _ = vm.LoadAsync();
+        return vm;
+    }
+
+    /// <summary>Tips (0.28.0, backlog 5b): the phones' "i" beside the Workouts title.</summary>
+    public void ShowTips() => Open(_sp.GetRequiredService<TipsViewModel>, root: false);
 
     public void ShowCustomExercises(MenuDay day, string splitName) => Open(() =>
     {

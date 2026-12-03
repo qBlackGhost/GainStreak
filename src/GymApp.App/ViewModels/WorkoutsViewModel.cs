@@ -103,12 +103,19 @@ public partial class WorkoutsViewModel : ViewModelBase, IClosesOnBack
     /// <summary>The popup behind the Share button.</summary>
     public ShareDialogViewModel Share { get; }
 
-    public WorkoutsViewModel(WorkoutMenuService menu, SessionService session, Func<MainViewModel> shell, ShareDialogViewModel share)
+    /// <summary>The round "i" beside the title, opening Tips (0.28.0): the phones only.</summary>
+    public bool HasTips { get; }
+
+    public WorkoutsViewModel(WorkoutMenuService menu, SessionService session, Func<MainViewModel> shell, ShareDialogViewModel share,
+        IPlatform platform)
     {
         _menu = menu; _session = session; _shell = shell;
         Share = share;
+        HasTips = platform.HasTips;
         _ = LoadAsync();
     }
+
+    [RelayCommand] private void OpenTips() => _shell().ShowTips();
 
     [RelayCommand] private Task OpenShare() => Share.OpenAsync(ShareMode.Workout, notice => Notice = notice);
 

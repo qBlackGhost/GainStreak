@@ -204,6 +204,61 @@ public class DayExerciseService(IDbContextFactory<AppDbContext> dbFactory)
         return new(true, Added: toAdd.Count, Skipped: source.Count - toAdd.Count);
     }
 
+    /// <summary>
+    /// Saves a list built by the Helper (0.28.0, backlog 5d) to a day, each with no warm-ups and
+    /// <paramref name="workingSets"/>: Append adds the ones not there yet to the end, Replace swaps the whole list.
+    /// At most <see cref="MaxExercisesPerDay"/>; all or nothing. Logged sets and PRs are never touched.
+    /// </summary>
+    public async Task<CopyResult> SaveListAsync(int userId, int splitDayId, IReadOnlyList<int> exerciseIds, CopyMode mode,
+        int workingSets = 3)
+    {
+        if (ValidateSets(0, workingSets) is { } setError) return new(false, setError);
+        var ids = exerciseIds.Distinct().ToList();
+        if (ids.Count == 0) return new(false, "Pick at least one exercise.");
+
+        await using var db = await dbFactory.CreateDbContextAsync();
+        if (!await DayAvailableAsync(db, userId, splitDayId)) return new(false, "Day not found.");
+        var visible = await db.Exercises.AsNoTracking()
+            .Where(e => ids.Contains(e.Id) && (e.OwnerUserId == null || e.OwnerUserId == userId))
+            .Select(e => e.Id).ToListAsync();
+        if (visible.Count != ids.Count) return new(false, "Exercise not found.");
+
+        var target = await db.UserDayExercises.AsNoTracking()
+            .Where(x => x.UserId == userId && x.SplitDayId == splitDayId)
+            .ToListAsync();
+        var keep = mode == CopyMode.Replace ? [] : target;
+        var have = keep.Select(x => x.ExerciseId).ToHashSet();
+        var toAdd = ids.Where(id => !have.Contains(id)).ToList();
+        if (keep.Count + toAdd.Count > MaxExercisesPerDay)
+            return new(false, $"That would make more than {MaxExercisesPerDay} exercises on this day.");
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            if (mode == CopyMode.Replace && target.Count > 0)
+                await db.UserDayExercises
+                    .Where(x => x.UserId == userId && x.SplitDayId == splitDayId)
+                    .ExecuteDeleteAsync();
+
+            var order = keep.Count == 0 ? 0 : keep.Max(x => x.Order);
+            foreach (var id in toAdd)
+                db.UserDayExercises.Add(new UserDayExercise
+                {
+                    UserId = userId, SplitDayId = splitDayId, ExerciseId = id, Order = ++order,
+                    WarmupSets = 0, WorkingSets = workingSets
+                });
+
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return new(false, "Could not save the exercises.");
+        }
+
+        return new(true, Added: toAdd.Count, Skipped: ids.Count - toAdd.Count);
+    }
+
     // A day is usable if it belongs to a preset or to one of the user's own custom splits
     private static Task<bool> DayAvailableAsync(AppDbContext db, int userId, int splitDayId) =>
         db.SplitDays.AnyAsync(d =>

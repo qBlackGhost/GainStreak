@@ -1132,6 +1132,18 @@
                     </Button>
                   </StackPanel>
                 </Border>
+                <!-- 0.28.0 (backlog 5): what every exercise without its own rep range follows -->
+                <TextBlock Classes="groupLabel" Text="TRAINING" IsVisible="{Binding ShowRepRangeRow}"/>
+                <Border Classes="card" Padding="0" ClipToBounds="True" IsVisible="{Binding ShowRepRangeRow}">
+                    <Button Classes="rowLink settingsRow" Command="{Binding OpenDefaultRepRangeCommand}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                            <v:Icon Data="{StaticResource IcDumbbell}" Stroke="{DynamicResource Soft}" StrokeThickness="2" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Classes="rowLabel" Text="Rep range"/>
+                            <TextBlock Grid.Column="2" Classes="rowValue" Text="{Binding DefaultRepRangeSummary}"/>
+                            <v:Icon Grid.Column="3" Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Muted}" Width="16" Height="16" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Button>
+                </Border>
                 <TextBlock Classes="groupLabel" Text="APP"/>
                 <Border Classes="card" Padding="0" ClipToBounds="True">
                   <StackPanel>

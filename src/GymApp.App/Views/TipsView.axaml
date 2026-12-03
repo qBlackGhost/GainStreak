@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             xmlns:core="using:GymApp.Core"
+             x:Class="GymApp.App.Views.TipsView"
+             x:DataType="vm:TipsViewModel">
+    <!-- Tips (0.28.0, backlog 5b, section 6 of docs/mockups/PHASE_28_beginner_help.html): five tips in one card, all
+         visible, a title and one or two short sentences each, the disclaimer under it. Phones only, from the "i" beside
+         the Workouts title. -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <Style Selector="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="Border.tipRow">
+            <Setter Property="Padding" Value="2,12"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Divider}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        </Style>
+        <Style Selector="ContentPresenter:nth-last-child(1) Border.tipRow">
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+    </UserControl.Styles>
+    <Grid Background="{DynamicResource PageBg}" TextElement.Foreground="{DynamicResource Ink}">
+        <DockPanel>
+            <v:Sidebar Current="Workouts"/>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Classes="page" Spacing="18" MaxWidth="760">
+                    <StackPanel Spacing="14">
+                        <Button Classes="btn outline" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
+                                Command="{Binding BackCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <v:Icon Data="{StaticResource IcBack}" StrokeThickness="2.2" Width="16" Height="16"/>
+                                <TextBlock Text="Workouts" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Classes="pageTitle" Text="Tips" FontWeight="ExtraBold"/>
+                    </StackPanel>
+
+                    <Border Classes="card" Padding="16,4">
+                        <ItemsControl ItemsSource="{Binding Tips}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="core:GeneralTip">
+                                    <Border Classes="tipRow">
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding Text}" FontSize="14" Classes="soft"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+
+                    <TextBlock Text="{Binding Disclaimer}" FontSize="12" Classes="muted"/>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</UserControl>

@@ -751,14 +751,26 @@ namespace GymApp.Data.Migrations
                     b.Property<int>("ExerciseId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("NoRepRange")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool?>("OneSided")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("PerSide")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("RepRangeMax")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("RepRangeMin")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("UserId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<double?>("WeightStepKg")
+                        .HasColumnType("REAL");
 
                     b.HasKey("Id");
 
@@ -1489,6 +1501,12 @@ namespace GymApp.Data.Migrations
                     b.Property<bool>("BadgesBackfilled")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("BuilderRepMax")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("BuilderRepMin")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("CarbsGoalGrams")
                         .HasColumnType("INTEGER");
 
@@ -1499,6 +1517,12 @@ namespace GymApp.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int?>("DailyCalorieGoal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("DefaultRepMax")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("DefaultRepMin")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Email")

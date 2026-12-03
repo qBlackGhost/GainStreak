@@ -172,6 +172,26 @@
             <Setter Property="MaxHeight" Value="Infinity"/>
             <Setter Property="Padding" Value="0"/>
         </Style>
+        <!-- The Helper chip: a lime-outlined pill, the size of the back button beside it -->
+        <Style Selector="Button.helperChip">
+            <Setter Property="MinHeight" Value="44"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.helperChip:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.helperChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.helperChip Border.chipFace">
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="CornerRadius" Value="22"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LimeTintLineStrong}"/>
+            <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+        </Style>
     </UserControl.Styles>
     <Grid Background="{DynamicResource PageBg}" TextElement.Foreground="{DynamicResource Ink}">
     <DockPanel>
@@ -181,13 +201,25 @@
         <DockPanel x:Name="Page">
             <!-- Header -->
             <StackPanel DockPanel.Dock="Top" Spacing="14" Margin="0,0,0,24">
-                <Button Classes="btn outline" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
-                        Command="{Binding BackCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <v:Icon Data="{StaticResource IcBack}" StrokeThickness="2.2" Width="16" Height="16"/>
-                        <TextBlock Text="Workouts" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
+                <Grid ColumnDefinitions="*,Auto">
+                    <Button x:Name="BackButton" Classes="btn outline" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
+                            Command="{Binding BackCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <v:Icon Data="{StaticResource IcBack}" StrokeThickness="2.2" Width="16" Height="16"/>
+                            <TextBlock Text="Workouts" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <!-- The Helper (0.28.0, backlog 5d): builds a list or suggests additions; phones only -->
+                    <Button x:Name="HelperChip" Grid.Column="1" Classes="helperChip" IsVisible="{Binding HasHelper}"
+                            Command="{Binding OpenHelperCommand}" AutomationProperties.Name="Helper: build a workout">
+                        <Border Classes="chipFace" MinWidth="{Binding #BackButton.Bounds.Width}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                <v:Icon Data="{StaticResource IcWand}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.2" Width="16" Height="16"/>
+                                <TextBlock Text="Helper" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentInk}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </Button>
+                </Grid>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="6">
                         <StackPanel Orientation="Horizontal" Spacing="12">

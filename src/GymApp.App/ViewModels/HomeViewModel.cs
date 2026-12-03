@@ -28,6 +28,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         return false;
     }
 
+    private readonly bool _hasTips;   // the live card's "How to do it" link (0.28.0)
     private readonly SessionService _session;
     private readonly Func<MainViewModel> _shell;
     private readonly WorkoutService _workouts;
@@ -82,6 +83,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         HasLiveWorkout = platform.HasLiveWorkout;
         _reduceMotion = () => platform.ReduceMotion;
         HasFoodLog = platform.HasFoodLog;
+        _hasTips = platform.HasTips;
         PointsHistory = pointsHistory;
         _session = session;
         _accounts = accounts;
@@ -109,6 +111,14 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     {
         await _loaded;
         if (CanStart && !IsLive && !IsCardio) await StartAsync(null);
+    }
+
+    /// <summary>The Helper's "Start today only" (0.28.0, backlog 5d): the rest day's one-off workout of these exercises,
+    /// started as the picker's Start does, once Home has loaded.</summary>
+    public async Task StartPickedWhenLoadedAsync(IReadOnlyList<int> exerciseIds)
+    {
+        await _loaded;
+        if (!IsLive && !IsCardio) await StartAsync(exerciseIds);
     }
 
     private readonly IAccountService _accounts;
@@ -634,7 +644,8 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             UpdateHero();
             _watcher.ShowActivity(changed);   // each set moves the island's percent
         }, LiveEndedAsync, () => _shell().ShowGyms(addGym: true), (id, name) => _ = OpenSwapAsync(userId, id, name),
-            () => _ = OpenAddAsync(userId));
+            () => _ = OpenAddAsync(userId),
+            _hasTips ? info => _shell().OpenHowTo(info.ExerciseId, info.IsBuiltIn, info.Name) : null);
         card.ExerciseCompleting += (_, _) => { if (RingChanged is not null) _holdSweep = true; };   // the view releases it
         card.SetLogged += (_, _) => { if (_holdSweep) RingChanged?.Invoke(this, EventArgs.Empty); };   // only an exercise completing moves the ring
         return card;

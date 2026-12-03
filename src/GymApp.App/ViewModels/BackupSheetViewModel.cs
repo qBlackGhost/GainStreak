@@ -22,7 +22,7 @@ public interface IBackupFiles
 /// <c>docs/mockups/PHASE_28_backup_restore.html</c>). Back up now writes the account's backup, then hands it to the save
 /// screen. Restore opens a file, checks it, and turns the sheet into a confirm step; a refusal shows in the same sheet.
 /// </summary>
-public partial class BackupSheetViewModel : ViewModelBase
+public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
 {
     public const string HoldsText = "A backup is a file with this account's workouts, sets, PRs, splits, body data, " +
                                     "calories and foods, badges and settings. Your password isn't in it.";
@@ -282,4 +282,7 @@ public partial class BackupSheetViewModel : ViewModelBase
 
     [RelayCommand(CanExecute = nameof(CanClose))]
     private void Close() => _close();
+
+    /// <summary>Android's back while a backup or restore runs does nothing; otherwise the shell closes the sheet.</summary>
+    public bool CloseOnBack() => !CanClose;
 }

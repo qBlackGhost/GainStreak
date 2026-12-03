@@ -431,8 +431,13 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
 
     /// <summary>The user's minutes per set from their earlier live workouts, for the time left (0.28.0). Workouts that
     /// stopped by themselves say nothing about the pace.</summary>
-    private async Task<double> MinutesPerSetAsync(LiveWorkout current)
+    private Task<double> MinutesPerSetAsync(LiveWorkout current) => MinutesPerSetAsync(current.UserId, current.Date);
+
+    /// <summary>The user's minutes per set from their live workouts before <paramref name="today"/> (the Helper's
+    /// estimate, 0.28.0); 3 until there are enough.</summary>
+    public async Task<double> MinutesPerSetAsync(int userId, DateOnly today)
     {
+        var current = new { UserId = userId, Date = today };
         await using var db = await dbFactory.CreateDbContextAsync();
         var past = await db.LiveWorkouts.AsNoTracking()
             .Where(w => w.UserId == current.UserId && w.Date != current.Date && w.EndedAt != null && w.AutoStop == null)

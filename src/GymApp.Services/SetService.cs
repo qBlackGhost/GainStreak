@@ -26,6 +26,18 @@ public record BarSetting(bool PerSide, double? BarKg)
     public static readonly BarSetting Total = new(false, null);
 }
 
+/// <summary>One exercise's rep settings (0.28.0, backlog 5c). <paramref name="Range"/> is its own range and
+/// <paramref name="Off"/> "No rep range"; with neither it follows <paramref name="Default"/>, the profile's default as it
+/// applies to this exercise (null: no default). <paramref name="StrengthKeptAtMass"/>: the default is strength, but this is
+/// an isolation exercise. <paramref name="StepKg"/> null: the exercise's usual weight step.</summary>
+public record RepSetting(RepRange? Range, double? StepKg, bool Off = false, RepRange? Default = null, bool StrengthKeptAtMass = false)
+{
+    public static readonly RepSetting None = new(null, null);
+
+    /// <summary>The range the weight hint works with; null: no hint.</summary>
+    public RepRange? InUse => Off ? null : Range ?? Default;
+}
+
 public record SetResult(bool Success, string? Error = null, string? Field = null);
 
 /// <summary>Everything the PR logic needs for one exercise. Sets and Adjustments are the raw data, so the
@@ -317,6 +329,82 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
         row.OneSided = oneSided;
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException) { return new(false, "Could not save the setting."); }
+        return new(true);
+    }
+
+    /// <summary>The rep settings (0.28.0, backlog 5c) of <paramref name="exerciseIds"/>: those this user changed and, with
+    /// a default range, all of them; the others have <see cref="RepSetting.None"/>.</summary>
+    public async Task<Dictionary<int, RepSetting>> GetRepSettingsAsync(int userId, IReadOnlyCollection<int> exerciseIds)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var rows = await db.ExerciseBarSettings.AsNoTracking()
+            .Where(x => x.UserId == userId && exerciseIds.Contains(x.ExerciseId)
+                        && (x.RepRangeMin != null || x.WeightStepKg != null || x.NoRepRange))
+            .ToListAsync();
+        var settings = rows.ToDictionary(x => x.ExerciseId, x => new RepSetting(
+            x.RepRangeMin is { } min && x.RepRangeMax is { } max ? new RepRange(min, max) : null, x.WeightStepKg, x.NoRepRange));
+        if (await DefaultRepRangeAsync(db, userId) is not { } usual) return settings;
+
+        var exercises = await db.Exercises.AsNoTracking().Where(e => exerciseIds.Contains(e.Id))
+            .Select(e => new { e.Id, e.OwnerUserId }).ToListAsync();
+        foreach (var e in exercises)
+        {
+            var applied = RepRanges.FromDefault(usual, ExerciseGuide.For(e.Id, e.OwnerUserId is null)?.Compound);
+            settings[e.Id] = settings.GetValueOrDefault(e.Id, RepSetting.None) with { Default = applied, StrengthKeptAtMass = applied != usual };
+        }
+        return settings;
+    }
+
+    /// <summary>The profile's default rep range; null when off.</summary>
+    public async Task<RepRange?> GetDefaultRepRangeAsync(int userId)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await DefaultRepRangeAsync(db, userId);
+    }
+
+    /// <summary>Sets the default rep range, or turns it off with null. The exercises' own settings stay.</summary>
+    public async Task<SetResult> SaveDefaultRepRangeAsync(int userId, RepRange? range)
+    {
+        if (range is { } r && !RepRanges.IsValid(r.Min, r.Max)) return InvalidRange();
+        await using var db = await dbFactory.CreateDbContextAsync();
+        int? min = range?.Min, max = range?.Max;
+        var changed = await db.Users.Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.DefaultRepMin, min).SetProperty(x => x.DefaultRepMax, max));
+        return changed == 1 ? new(true) : new(false, "Could not save the rep range.");
+    }
+
+    private static async Task<RepRange?> DefaultRepRangeAsync(AppDbContext db, int userId)
+    {
+        var user = await db.Users.AsNoTracking().Where(u => u.Id == userId)
+            .Select(u => new { u.DefaultRepMin, u.DefaultRepMax }).FirstOrDefaultAsync();
+        return user is { DefaultRepMin: { } min, DefaultRepMax: { } max } && RepRanges.IsValid(min, max) ? new RepRange(min, max) : null;
+    }
+
+    private static SetResult InvalidRange() =>
+        new(false, $"Reps go from {RepRanges.Lowest} to {RepRanges.Highest}, and From must be below To.", FormField.Reps);
+
+    public async Task<RepSetting> GetRepSettingAsync(int userId, int exerciseId) =>
+        (await GetRepSettingsAsync(userId, [exerciseId])).GetValueOrDefault(exerciseId, RepSetting.None);
+
+    /// <summary>Sets or clears the exercise's rep range and weight step, for this user only.</summary>
+    public async Task<SetResult> SaveRepSettingAsync(int userId, int exerciseId, RepSetting setting)
+    {
+        var own = setting.Off ? null : setting.Range;
+        if (own is { } range && !RepRanges.IsValid(range.Min, range.Max)) return InvalidRange();
+        if (setting.StepKg is { } step && !WeightHint.Steps.Contains(step))
+            return new(false, "Pick one of the weight steps.", FormField.Weight);
+
+        await using var db = await dbFactory.CreateDbContextAsync();
+        if (!await ExerciseAvailableAsync(db, userId, exerciseId)) return new(false, "Exercise not found.");
+        var row = await db.ExerciseBarSettings.FirstOrDefaultAsync(x => x.UserId == userId && x.ExerciseId == exerciseId);
+        if (row is null)
+            db.ExerciseBarSettings.Add(row = new ExerciseBarSetting { UserId = userId, ExerciseId = exerciseId });
+        row.RepRangeMin = own?.Min;
+        row.RepRangeMax = own?.Max;
+        row.NoRepRange = setting.Off;
+        row.WeightStepKg = setting.StepKg;
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException) { return new(false, "Could not save the rep range."); }
         return new(true);
     }
 

@@ -291,6 +291,8 @@
         <StreamGeometry x:Key="IcInfo">M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 8v5M12 16h0.01</StreamGeometry>
         <StreamGeometry x:Key="IcInfoCircle">M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 11v5M12 8h0.01</StreamGeometry>
         <StreamGeometry x:Key="IcPencil">M4 20h4L19 9l-4-4L4 16z</StreamGeometry>
+        <!-- The Helper (0.28.0, backlog 5d): a wand with sparkles -->
+        <StreamGeometry x:Key="IcWand">M4 20L15 9M13 7l4 4M18 3v4M16 5h4M7 4v3M5.5 5.5h3M20 13v3M18.5 14.5h3</StreamGeometry>
         <StreamGeometry x:Key="IcRefresh">M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4</StreamGeometry>
         <StreamGeometry x:Key="IcChat">M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5</StreamGeometry>
         <StreamGeometry x:Key="IcSend">M21 3L10 14M21 3l-6.5 18-4.5-7-7-4.5z</StreamGeometry>

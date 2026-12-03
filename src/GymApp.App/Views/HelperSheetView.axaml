@@ -1,0 +1,357 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.HelperSheetView"
+             x:DataType="vm:HelperSheetViewModel">
+    <!-- The Helper (0.28.0, backlog 5d; sections 2, 3 and 7 of docs/mockups/PHASE_28_beginner_help.html): suggestions for
+         a day with exercises, or three steps (muscles, time, rep range) and the built list. The frame is the rep range
+         sheet's: the middle scrolls, the buttons stay pinned at the bottom, spaced tightly for a 844-high iPhone. The swap
+         picker takes the sheet's place while it's open. -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <!-- A chip of step 1: a 44 high target around a 34 high face, lime when on -->
+        <Style Selector="Button.hchip">
+            <Setter Property="MinHeight" Value="44"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.hchip:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.hchip:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.hchip Border.chipFace">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="13,0"/>
+            <Setter Property="CornerRadius" Value="17"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Line2}"/>
+        </Style>
+        <Style Selector="Button.hchip Border.chipFace > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Soft}"/>
+        </Style>
+        <Style Selector="Button.hchip.on Border.chipFace">
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
+            <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+        </Style>
+        <Style Selector="Button.hchip.on Border.chipFace > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentInk}"/>
+        </Style>
+        <!-- A time option: the whole row is the target, a radio on the left (as the rep range cards) -->
+        <Style Selector="Button.opt">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="MinHeight" Value="50"/>
+            <Setter Property="Padding" Value="14,6"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+            <Setter Property="Background" Value="{DynamicResource PageBg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.opt.on">
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
+            <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+        </Style>
+        <Style Selector="Button.opt:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.opt:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PageBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Control}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        </Style>
+        <Style Selector="Button.opt.on:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.opt.on:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
+        </Style>
+        <Style Selector="Ellipse.radio">
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Stroke" Value="{DynamicResource ControlStrong}"/>
+            <Setter Property="StrokeThickness" Value="1.5"/>
+        </Style>
+        <Style Selector="Button.opt.on Ellipse.radio">
+            <Setter Property="Stroke" Value="{DynamicResource Accent}"/>
+            <Setter Property="StrokeThickness" Value="5"/>
+        </Style>
+        <!-- Progress dots -->
+        <Style Selector="Ellipse.dot">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Fill" Value="{DynamicResource Control}"/>
+        </Style>
+        <Style Selector="Ellipse.dot.on">
+            <Setter Property="Fill" Value="{DynamicResource Accent}"/>
+        </Style>
+        <!-- A muscle's count on the suggestions view; a zero is dimmed -->
+        <Style Selector="Border.count">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="11,0"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="{DynamicResource Fill}"/>
+        </Style>
+        <Style Selector="Border.count > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        </Style>
+        <Style Selector="Border.count.zero">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Line2}"/>
+        </Style>
+        <Style Selector="Border.count.zero > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        </Style>
+        <!-- A row of the built list or of the suggestions -->
+        <Style Selector="Border.hrow">
+            <Setter Property="MinHeight" Value="52"/>
+            <Setter Property="Padding" Value="12,4,4,4"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="{DynamicResource PageBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+    </UserControl.Styles>
+    <Border x:Name="Scrim" Classes="scrim" Background="{DynamicResource Scrim}" Padding="24">
+        <v:Sheet MaxWidth="460" MaxHeight="720" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,12,18,14" CornerRadius="22"
+                 Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
+            <Panel TextElement.Foreground="{DynamicResource Ink}">
+            <!-- The swap picker, in the sheet's place -->
+            <v:RestDayPickerView DataContext="{Binding SwapPicker}" IsVisible="{Binding $parent[UserControl].((vm:HelperSheetViewModel)DataContext).IsSwapping}"/>
+
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10" IsVisible="{Binding !IsSwapping}">
+                <StackPanel Spacing="8">
+                    <Border Classes="phoneOnly" Width="40" Height="5" CornerRadius="3" Background="{DynamicResource Control}" HorizontalAlignment="Center"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Kicker}" FontSize="12" FontWeight="SemiBold" Classes="muted" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="ExtraBold"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="icon" Width="44" Height="44" VerticalAlignment="Top" AutomationProperties.Name="Close"
+                                Command="{Binding CloseCommand}">
+                            <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4"/>
+                        </Button>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsSteps}">
+                        <Ellipse Classes="dot on"/>
+                        <Ellipse Classes="dot" Classes.on="{Binding Dot2}"/>
+                        <Ellipse Classes="dot" Classes.on="{Binding Dot3}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <ScrollViewer x:Name="Middle" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="10">
+                        <!-- Step 1: muscles -->
+                        <StackPanel Spacing="4" IsVisible="{Binding IsMuscles}">
+                            <ItemsControl ItemsSource="{Binding Presets}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel ItemSpacing="6"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:HelperChipViewModel">
+                                        <Button Classes="hchip" Classes.on="{Binding IsSelected}" Command="{Binding ToggleCommand}"
+                                                AutomationProperties.Name="{Binding Label}">
+                                            <Border Classes="chipFace">
+                                                <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="Or pick muscles" FontSize="13" Classes="muted" Margin="0,4,0,0"/>
+                            <ItemsControl ItemsSource="{Binding MuscleChips}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel ItemSpacing="6"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:HelperChipViewModel">
+                                        <Button Classes="hchip" Classes.on="{Binding IsSelected}" Command="{Binding ToggleCommand}"
+                                                AutomationProperties.Name="{Binding Label}">
+                                            <Border Classes="chipFace">
+                                                <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- Step 2: time -->
+                        <ItemsControl ItemsSource="{Binding Times}" IsVisible="{Binding IsTime}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:HelperTimeViewModel">
+                                    <Button Classes="opt" Classes.on="{Binding IsSelected}" Command="{Binding PickCommand}"
+                                            AutomationProperties.Name="{Binding Label}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <Ellipse Classes="radio" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Label}" FontSize="15" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding Line}" FontSize="12" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding HasLine}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Step 3: rep range -->
+                        <v:RepRangePickerView DataContext="{Binding Picker}" IsVisible="{Binding $parent[UserControl].((vm:HelperSheetViewModel)DataContext).IsReps}"/>
+
+                        <!-- The built list -->
+                        <StackPanel Spacing="6" IsVisible="{Binding IsResult}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBlock Text="{Binding SummaryText}" FontSize="15" FontWeight="Bold" Classes="mono" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1" Classes="btn outline small" MinHeight="40" Padding="12,0" Command="{Binding ShuffleCommand}"
+                                        AutomationProperties.Name="Shuffle: draw another list">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <v:Icon Data="{StaticResource IcRefresh}" StrokeThickness="2.2" Width="14" Height="14"/>
+                                        <TextBlock Text="Shuffle" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                            <TextBlock Text="Estimated from your own pace." FontSize="12" Classes="muted" IsVisible="{Binding IsNoLimit}"/>
+                            <Border CornerRadius="10" Background="{DynamicResource Fill}" Padding="10,8" IsVisible="{Binding HasShortNote}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                    <v:Icon Data="{StaticResource IcInfoCircle}" StrokeThickness="2" Width="14" Height="14" VerticalAlignment="Top" Margin="0,1,0,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding ShortNote}" FontSize="12" Classes="soft" TextWrapping="Wrap"/>
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="Nothing left. Shuffle for a new list." FontSize="13" Classes="muted" IsVisible="{Binding !HasRows}"/>
+                            <ItemsControl ItemsSource="{Binding Rows}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:HelperRowViewModel">
+                                        <Border Classes="hrow">
+                                            <Grid ColumnDefinitions="22,*,Auto,Auto" ColumnSpacing="8">
+                                                <TextBlock Text="{Binding Number}" Classes="mono muted" FontSize="13" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding RepsText}" FontSize="12" Classes="muted"/>
+                                                </StackPanel>
+                                                <Button Grid.Column="2" Classes="icon" Width="44" Height="44" Command="{Binding SwapCommand}"
+                                                        AutomationProperties.Name="{Binding SwapName}">
+                                                    <TextBlock Text="⇄" FontSize="17" Foreground="{DynamicResource Soft}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Button>
+                                                <Button Grid.Column="3" Classes="icon" Width="44" Height="44" Command="{Binding RemoveCommand}"
+                                                        AutomationProperties.Name="{Binding RemoveName}">
+                                                    <v:Icon Data="{StaticResource IcX}" Stroke="{DynamicResource Soft}" StrokeThickness="2.2" Width="15" Height="15"/>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- Suggestions, on a day with exercises -->
+                        <StackPanel Spacing="10" IsVisible="{Binding IsSuggestions}">
+                            <ItemsControl ItemsSource="{Binding Counts}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:HelperCountViewModel">
+                                        <Border Classes="count" Classes.zero="{Binding IsZero}">
+                                            <TextBlock Text="{Binding Text}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Spacing="6" IsVisible="{Binding !IsComplete}">
+                                <TextBlock Text="Suggested to add" FontSize="12" FontWeight="SemiBold" Classes="muted"/>
+                                <ItemsControl ItemsSource="{Binding Suggestions}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:HelperSuggestionViewModel">
+                                            <Border Classes="hrow">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                    <StackPanel Spacing="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Reason}" FontSize="12" Classes="muted" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Classes="btn outline small" MinHeight="44" Padding="12,0" VerticalAlignment="Center"
+                                                            Command="{Binding AddCommand}" IsVisible="{Binding CanAdd}" AutomationProperties.Name="{Binding AddName}">
+                                                        <TextBlock Text="+ Add" Foreground="{DynamicResource AccentInk}" FontWeight="Bold"/>
+                                                    </Button>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                                IsVisible="{Binding IsAdded}">
+                                                        <v:Icon Data="{StaticResource IcCheck}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.6" Width="14" Height="14"/>
+                                                        <TextBlock Text="Added" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentInk}" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <Border Classes="card" Padding="14,12" IsVisible="{Binding IsComplete}">
+                                <StackPanel Spacing="3" HorizontalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                        <v:Icon Data="{StaticResource IcCheck}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.6" Width="15" Height="15"/>
+                                        <TextBlock Text="{Binding CompleteTitle}" FontSize="15" FontWeight="ExtraBold"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding CompleteLine}" FontSize="13" Classes="soft" TextWrapping="Wrap" TextAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding Error}" Classes="error" FontSize="13" TextWrapping="Wrap"
+                                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Pinned buttons -->
+                <Panel Grid.Row="2">
+                    <!-- Steps: Next; Back and Next / Build workout after step 1 -->
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding IsSteps}">
+                        <Button Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50" FontSize="15"
+                                Content="‹ Back" Command="{Binding BackCommand}" IsVisible="{Binding !IsMuscles}"/>
+                        <Button Grid.Column="1" Grid.ColumnSpan="1" Classes="btn primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                MinHeight="50" FontSize="15" Content="{Binding NextLabel}" Command="{Binding NextCommand}" IsVisible="{Binding !IsMuscles}"/>
+                        <Button Grid.ColumnSpan="2" Classes="btn primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                MinHeight="50" FontSize="15" Content="Next" Command="{Binding NextCommand}" IsVisible="{Binding IsMuscles}"/>
+                    </Grid>
+
+                    <!-- The built list: Add / Replace when the day has exercises, Save, Start today only on a rest day -->
+                    <StackPanel Spacing="8" IsVisible="{Binding IsResult}">
+                        <StackPanel Spacing="4" IsVisible="{Binding HasExistingList}">
+                            <TextBlock Text="{Binding ModeQuestion}" FontSize="12" FontWeight="SemiBold" Classes="muted"/>
+                            <Border x:Name="ModePill" Padding="2" CornerRadius="11" Background="{DynamicResource Fill}">
+                                <v:SegmentedPill SelectedIndex="{Binding ModeIndex}" PillInset="0" PillCornerRadius="9">
+                                    <Button Classes="seg" Classes.on="{Binding IsAddMode}" MinHeight="40" Padding="0" Content="Add to its list"
+                                            Command="{Binding AddModeCommand}"/>
+                                    <Button Classes="seg" Classes.on="{Binding IsReplace}" MinHeight="40" Padding="0" Content="Replace it"
+                                            Command="{Binding ReplaceModeCommand}"/>
+                                </v:SegmentedPill>
+                            </Border>
+                        </StackPanel>
+                        <Button Classes="btn primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50" FontSize="15"
+                                Content="{Binding SaveLabel}" Command="{Binding SaveCommand}" IsEnabled="{Binding !IsBusy}"/>
+                        <Button Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="48" FontSize="15"
+                                Content="Start today only" Command="{Binding StartTodayCommand}" IsVisible="{Binding ShowStartToday}"
+                                IsEnabled="{Binding !IsBusy}"/>
+                    </StackPanel>
+
+                    <!-- Suggestions: Done, or a new list -->
+                    <StackPanel Spacing="2" IsVisible="{Binding IsSuggestions}">
+                        <Button Classes="btn primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50" FontSize="15"
+                                Content="Done" Command="{Binding CloseCommand}"/>
+                        <Button Classes="link" HorizontalAlignment="Center" MinHeight="44" FontSize="13" FontWeight="SemiBold"
+                                Foreground="{DynamicResource Soft}" Content="Build a new list instead" Command="{Binding BuildNewCommand}"/>
+                    </StackPanel>
+                </Panel>
+            </Grid>
+            </Panel>
+        </v:Sheet>
+    </Border>
+</UserControl>

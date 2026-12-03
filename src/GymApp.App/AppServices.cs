@@ -128,10 +128,12 @@ public static class AppServices
         sc.AddTransient<LiveWorkoutService>();
         sc.AddTransient<CardioService>();   // the cardio timer after a workout (0.18.2)
         sc.AddTransient<WorkoutMenuService>();
+        sc.AddTransient<WorkoutBuilderService>();   // the Helper (0.28.0, backlog 5d)
         sc.AddTransient<WorkoutsViewModel>();
         sc.AddTransient<DayViewModel>();
         sc.AddTransient<ExerciseViewModel>();
         sc.AddTransient<CustomExercisesViewModel>();
+        sc.AddTransient<TipsViewModel>();
         sc.AddTransient<ExerciseFormViewModel>();
         sc.AddTransient<AvatarPickerViewModel>();
         sc.AddTransient<ProfileService>();

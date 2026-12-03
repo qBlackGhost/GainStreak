@@ -29,9 +29,10 @@ public record PickableExercise(int ExerciseId, string Name, string Group, DateOn
 /// swap, 0.28.0), or null. <see cref="IsAdded"/>: added to today's live workout only (0.28.0, backlog 2e).
 public record CheckInExerciseInfo(int ExerciseId, string Name, int WarmupSets, int WorkingSets, IReadOnlyList<SetEntry> TodaySets,
     IReadOnlyList<SetEntry> LastSession, int? InsteadOfId = null, string? InsteadOf = null, bool IsAdded = false,
-    PrEntry? RecordBefore = null)
+    PrEntry? RecordBefore = null, bool IsBuiltIn = false)
 {
-    /// <summary>Today's session beats the record. <see cref="RecordBefore"/> is filled for the live workout only.</summary>
+    /// <summary>Today's session beats the record. <see cref="RecordBefore"/> and <see cref="IsBuiltIn"/> (not one of
+    /// the user's own exercises, so it has a "How to do it" sheet) are filled for the live workout only.</summary>
     public bool IsPr => PrCalculator.IsSessionPr(TodaySets, RecordBefore);
 }
 
@@ -586,9 +587,15 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
                 .Where(a => a.UserId == userId && a.Date <= date && ids.Contains(a.ExerciseId))
                 .ToListAsync())
             .ToLookup(a => a.ExerciseId, a => new GymApp.Core.PrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg));
+        var builtIn = (await db.Exercises
+                .Where(e => ids.Contains(e.Id) && e.OwnerUserId == null)
+                .Select(e => e.Id)
+                .ToListAsync())
+            .ToHashSet();
         return exercises.Select(e => e with
         {
             RecordBefore = PrCalculator.RecordBefore(sets[e.ExerciseId], adjustments[e.ExerciseId], date),
+            IsBuiltIn = builtIn.Contains(e.ExerciseId),
         }).ToList();
     }
 

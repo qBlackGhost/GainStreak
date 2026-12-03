@@ -62,6 +62,14 @@ public class User
     /// <summary>"Not now" on Friends' card asking to turn them on: it never shows again (Profile still has the switch).</summary>
     public bool FriendNotificationsCardDismissed { get; set; }
 
+    /// <summary>The rep range every exercise without its own follows (0.28.0, backlog 5): both or neither. Null = off.</summary>
+    public int? DefaultRepMin { get; set; }
+    public int? DefaultRepMax { get; set; }
+
+    /// <summary>The rep range the Helper used last (0.28.0, backlog 5); null until it built a workout.</summary>
+    public int? BuilderRepMin { get; set; }
+    public int? BuilderRepMax { get; set; }
+
     public List<WorkoutLog> WorkoutLogs { get; set; } = new();
     public List<CalorieLog> CalorieLogs { get; set; } = new();
 }
