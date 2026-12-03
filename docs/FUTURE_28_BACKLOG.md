@@ -2,7 +2,8 @@
 
 **Status: in progress, all of it ships as one 0.28.0 update** (the developer's call, 29–30 November 2026: one version,
 one changelog entry, commits named "0.28.0: …"). Done so far: the gym override layer (0b), backup and restore (1),
-drop sets (2a), per hand (2b), last time on the set (2c), quick swap (2d), add an exercise for today (2e), the Inbox badge (9), and from the 27 November list the feedback cooldown and both bugs. A list of
+drop sets (2a), per hand (2b), last time on the set (2c), quick swap (2d), add an exercise for today (2e), the Inbox badge (9), the training-day
+reminder body (7), and from the 27 November list the feedback cooldown and both bugs. A list of
 approved ideas, in the order to build them. Not a phase
 spec yet: before work starts, each item gets its design reviewed (drafted as options for the developer to pick from),
 the items marked "open" get their design chosen, and this file is split into phase specs (`PHASE_<N>_*.md`). The
@@ -528,6 +529,8 @@ see `FUTURE_PREMIUM.md`. The free insight is the recap.
 
 ## 7. Training-day reminder body (small, no schema change)
 
+**Built in 0.28.0** (4 December).
+
 The reminder that tells the user to go to the gym (the "Training day" reminder, `ReminderPlanner.Training` in
 `GymApp.Services`, scheduled by both phone heads) has a new body.
 
@@ -625,7 +628,7 @@ Everything below ships as **0.28.0** (one version, one changelog entry); the ord
 5. Leg and upper-body badges (and the 0.28 badge re-earn).
 6. Beginner help: build a workout, tips and form tips, the weight increase hint.
 7. Weekly and monthly recap (and the image-drawing control it shares with the PR card).
-8. Training-day reminder body (a few lines in `ReminderPlanner`).
+8. Training-day reminder body (done).
 9. Look and feel: the lime checkboxes, a shorter loading screen and its animation, the points animation.
 10. PR card, then reactions and weekly challenges (server work, last).
 

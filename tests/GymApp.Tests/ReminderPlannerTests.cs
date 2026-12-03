@@ -37,7 +37,7 @@ public sealed class ReminderPlannerTests
         var today = Find(plan, ReminderKind.TrainingDay, Mon)!;
         Assert.Equal(new TimeOnly(18, 0), today.Time);
         Assert.Equal("Today is Mon workout", today.Title);
-        Assert.Contains("keep your 7-day streak", today.Body);   // last week: four workouts and three rest days
+        Assert.Equal("You still have time to train today, go to the gym and start your workout!", today.Body);
         var missed = Find(plan, ReminderKind.MissedDay, Tue)!;
         Assert.Equal(new TimeOnly(9, 0), missed.Time);
         Assert.Contains("You missed Mon workout yesterday", missed.Body);
@@ -121,7 +121,7 @@ public sealed class ReminderPlannerTests
         var plan = Plan([], At(Mon, 8));   // never trained: nothing to lose
 
         Assert.DoesNotContain(plan, r => r.Kind == ReminderKind.MissedDay && r.Date == Tue);
-        Assert.Contains("start your streak", Find(plan, ReminderKind.TrainingDay, Mon)!.Body);
+        Assert.Equal("You still have time to train today, go to the gym and start your workout!", Find(plan, ReminderKind.TrainingDay, Mon)!.Body);
     }
 
     [Fact] public void AScheduleChangeMidWeek_UsesTheNewWeekFromItsDay()

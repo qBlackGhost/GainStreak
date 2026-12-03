@@ -56,7 +56,7 @@ public record ReminderSettings(bool Enabled, bool TrainingDay, TimeOnly Training
 /// <item><b>Vacation</b> (0.19.0): nothing on vacation days (<see cref="RestDayRule.Frozen"/>); "Welcome back" at 09:00
 /// on the first normal day after one.</item>
 /// </list>
-/// The streak in a text is the one the user will have that day if they keep to the plan until then.
+/// The streak in a missed-day text is the one the user will have that day if they keep to the plan until then.
 /// </summary>
 public static class ReminderPlanner
 {
@@ -105,7 +105,7 @@ public static class ReminderPlanner
             {
                 var name = i == 0 && streak.Status is StreakStatus.AtRisk && streak.OwedDay is { } o ? dayName(o) : dayName(day);
                 if (settings.TrainingDay && (i > 0 || clock < settings.TrainingTime))
-                    result.Add(Training(day, settings.TrainingTime, name, count));
+                    result.Add(Training(day, settings.TrainingTime, name));
                 if (settings.MissedDay && count > 0 && i < Days - 1 && restRule?.IsFrozen(day.AddDays(1)) != true)
                     result.Add(Missed(day.AddDays(1), day, count, _ => name));
             }
@@ -120,12 +120,10 @@ public static class ReminderPlanner
         return result.OrderBy(r => r.LocalTime).ToList();
     }
 
-    private static PlannedReminder Training(DateOnly day, TimeOnly time, string? name, int streak) => new(
+    private static PlannedReminder Training(DateOnly day, TimeOnly time, string? name) => new(
         ReminderKind.TrainingDay, day, time,
         name is null ? "Training day" : $"Today is {name}",
-        streak > 0
-            ? $"Check in when you've trained to keep your {StreakDays(streak)} streak."
-            : "Check in when you've trained to start your streak.");
+        "You still have time to train today, go to the gym and start your workout!");
 
     private static PlannedReminder WelcomeBack(DateOnly day) => new(
         ReminderKind.WelcomeBack, day, ReminderSettings.MissedDayTime,
