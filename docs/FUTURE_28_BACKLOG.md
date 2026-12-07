@@ -681,7 +681,7 @@ The muscle map (`docs/mockups/muscle_map.html`) is the main feature of the weekl
 - **Tapping a muscle.** Tap a muscle on the map to see what trained it in the period (the exercises and their days),
   and a way to close it. Targets must work on a narrow phone, where small muscles are hard to hit.
 
-## 13. The line under the per side weight is cut off (4 December, bug)
+## 13. The line under the per side weight is cut off (4 December, bug; done 7 December)
 
 - **Seen:** under **Per side (kg)**, next to **Reps**, the total reads "= 40 kg (15 × 2 + 10 ba" with the end cut off.
 - **Check first:** which screen and build it's from. The live workout card's line was made to wrap during beginner help
@@ -690,6 +690,10 @@ The muscle map (`docs/mockups/muscle_map.html`) is the main feature of the weekl
 - **7 December:** the cut-off text is the live card's ("=" first, no "total"). That line has wrapped since 3 December,
   so the phone likely had an older build. The exercise page's line had no wrapping; it now wraps (uncommitted, not seen
   on a phone yet). Checking it found the typing bug in **16**.
+- **Done 7 December:** both lines wrap. Seen on the iOS simulator (iPhone 17e, Debug build): the exercise page shows
+  "= 275 kg total (127.5 × 2 + 20 / bar)" whole on two lines. The live card's line is unchanged code (wraps since
+  3 December). Seen on the Android emulator (Debug build): on a normal screen it fits on one line, and on a 360 dp
+  wide screen it wraps ("= 275 kg (127.5 × 2 + 20 / bar)"), nothing cut off. Not seen on the iOS simulator; check on a real phone.
 
 ## 14. Sign in with Google and Apple (4 December)
 
