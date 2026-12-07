@@ -31,6 +31,15 @@ public sealed class FakePlatform : IPlatform
     public bool CanShare { get; set; }
     public List<string> Shared { get; } = [];
     public void Share(string text) => Shared.Add(text);
+    public bool CanShareImage { get; set; }
+    public bool FailToShareImage { get; set; }
+    public List<(byte[] Png, string FileName, string? Text)> SharedImages { get; } = [];
+    public Task ShareImageAsync(byte[] png, string fileName, string? text)
+    {
+        if (FailToShareImage) throw new InvalidOperationException("no share sheet");
+        SharedImages.Add((png, fileName, text));
+        return Task.CompletedTask;
+    }
     public int StorePageOpened { get; private set; }
     public void OpenStorePage() => StorePageOpened++;
 

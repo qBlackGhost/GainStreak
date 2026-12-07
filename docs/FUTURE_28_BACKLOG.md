@@ -523,8 +523,9 @@ before designing; every item below needs its design drafted as options first.
 before where they differ: the muscle map comes first and counts exercises; a workouts ring, not volume, is the
 headline; friends' points and badges share one card; workout names are saved with each log (a migration). The weekly
 recap is free except the muscle map; the **monthly recap is Premium**; both are free until Premium launches
-(`FUTURE_PREMIUM.md`). Build order: the weekly recap (in progress), its share image (native code in both phone apps,
-and the iPhone's photo-library permission text), then the monthly recap.
+(`FUTURE_PREMIUM.md`). Build order: the weekly recap (done), its share image (done 7 December: the map version from
+draft section 7 while `RecapViewModel.HasMuscleMap` is true, the plain S2 after; shared from the recap page and the
+Monday card), then the monthly recap and its image.
 
 The deeper insights (overload suggestions, plateau detection, per-muscle volume, trends, year in review) are premium,
 see `FUTURE_PREMIUM.md`. The free insight is the recap.
@@ -645,6 +646,9 @@ The muscle map (`docs/mockups/muscle_map.html`) is the main feature of the weekl
 - **Check first:** which screen and build it's from. The live workout card's line was made to wrap during beginner help
   (`LiveWorkoutCardView.axaml` ~284); also check the exercise page's total (`ExerciseView.axaml` ~497).
 - **Wanted:** the whole line shows on a narrow phone, also with long numbers (127.5 × 2 + 20 bar). Both phones.
+- **7 December:** the cut-off text is the live card's ("=" first, no "total"). That line has wrapped since 3 December,
+  so the phone likely had an older build. The exercise page's line had no wrapping; it now wraps (uncommitted, not seen
+  on a phone yet). Checking it found the typing bug in **16**.
 
 ## 14. Sign in with Google and Apple (4 December)
 
@@ -658,6 +662,25 @@ The muscle map (`docs/mockups/muscle_map.html`) is the main feature of the weekl
 
 - Redesign the flame logo at the top left of the screen (the app bar). Draft options first.
 - **Open:** whether the app icon, the splash and the widgets change with it.
+
+## 16. Exercise page: log in the live workout, new layout (7 December)
+
+- **Idea (the developer's, 7 December):** on the phones, kg and reps are filled in during the **live workout** only, not
+  on an exercise's page (Workouts → a day → an exercise, `ExerciseView` / `ExerciseViewModel`). The page then shows
+  the exercise (PR, Weekly stats, last time, how to do it, settings such as Per side, one side at a time and rep range)
+  instead of a sets form.
+- **The developer doesn't like the current layout:** redesign the page. Draft options first (a visual before UI work;
+  whole-screen design goes to Opus).
+- **Open:** where past or missed sets are added or fixed after the fact (today the page's **Save sets** does that, and
+  "Fill from last time"); what happens to sets saved for today outside a live workout; where Per side, one side at a
+  time and the rep range are set if the page has no rows (the live card has the Total / Per side switch already); and
+  the desktop, which has no live workout (frozen, but it must keep building).
+- **Bug found 7 December (iPhone simulator, Debug):** typed weights and reps on this page never reach the view model.
+  The boxes show 27,5 and 8, but no total line or lime PR appears, and **Save sets** says "Set 1: enter the weight…".
+  Happens with the on-screen keypad too. Cause not found (code-behind, `MainView` tap handling and `FormKeys` look
+  harmless; Avalonia's TextBox still updates on every keystroke). Not checked on a real phone or Android. Moot if the
+  sets form goes; otherwise fix it first.
+- Both phones; shared view code.
 
 ## Before the 1.0 App Store launch
 
@@ -686,6 +709,7 @@ Everything below ships as **0.28.0** (one version, one changelog entry); the ord
 13. The cut-off line under the per side weight (bug; added 4 December).
 14. Sign in with Google and Apple (added 4 December; server work).
 15. Redesign the top-left logo (added 4 December).
-The place of 13 to 15 in the order isn't decided.
+16. Exercise page: log only in the live workout, and a new layout (added 7 December).
+The place of 13 to 16 in the order isn't decided.
 
 Each item still gets its design reviewed and drafted before it's built, and the server stays compatible with 0.21.0.

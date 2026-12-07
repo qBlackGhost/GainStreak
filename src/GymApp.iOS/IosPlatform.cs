@@ -42,13 +42,25 @@ public sealed class IosPlatform() : PhonePlatform(BuiltSettings.ServerUrl)
             new UIApplicationOpenUrlOptions(), null);
 
     /// <summary>The system's share sheet over the app's window. On an iPad it hangs from the middle of the screen.</summary>
-    public override void Share(string text)
+    public override void Share(string text) => Present([new NSString(text)]);
+
+    /// <summary>The share sheet with the picture itself (so "Save Image" adds it to Photos, which asks once through
+    /// NSPhotoLibraryAddUsageDescription), and the text when there is one.</summary>
+    public override Task ShareImageAsync(byte[] png, string fileName, string? text)
+    {
+        var image = UIImage.LoadFromData(NSData.FromArray(png)) ?? throw new InvalidOperationException("The image could not be read.");
+        NSObject[] items = text is { Length: > 0 } ? [image, new NSString(text)] : [image];
+        if (!Present(items)) throw new InvalidOperationException("There is no window to share from.");
+        return Task.CompletedTask;
+    }
+
+    private static bool Present(NSObject[] items)
     {
         var root = UIApplication.SharedApplication.ConnectedScenes.OfType<UIWindowScene>()
             .SelectMany(s => s.Windows).FirstOrDefault(w => w.IsKeyWindow)?.RootViewController;
-        if (root is null) return;
+        if (root is null) return false;
         while (root.PresentedViewController is { } shown) root = shown;
-        var sheet = new UIActivityViewController([new NSString(text)], null);
+        var sheet = new UIActivityViewController(items, null);
         if (sheet.PopoverPresentationController is { } popover)
         {
             popover.SourceView = root.View;
@@ -56,5 +68,6 @@ public sealed class IosPlatform() : PhonePlatform(BuiltSettings.ServerUrl)
             popover.PermittedArrowDirections = 0;
         }
         root.PresentViewController(sheet, true, null);
+        return true;
     }
 }

@@ -109,7 +109,8 @@ public sealed partial class RecapFriendRowViewModel(LeaderboardRow row, string b
 /// <summary>
 /// The weekly recap (0.28.0, docs/mockups/PHASE_28_recap.html section 2): the muscle map, the workouts ring with its day
 /// strip, PRs and one Friends card, for one week at a time with arrows back to the first week. Phones only,
-/// from Home's "Recap ›" and the Monday card. Monthly recap, sharing and insights come later.
+/// from Home's "Recap ›" and the Monday card. Share (section 7) makes the 1080 × 1350 image; monthly recap and insights
+/// come later.
 /// </summary>
 public partial class RecapViewModel : ViewModelBase
 {
@@ -119,14 +120,16 @@ public partial class RecapViewModel : ViewModelBase
     private readonly ILeaderboardService _board;
     private readonly IBadgeShareService _share;
     private readonly Func<MainViewModel> _shell;
+    private readonly IPlatform _platform;
     private int _version;   // a newer load wins when the arrows are tapped quickly
     private RecapWeek? _week;
     private HashSet<string> _earnedEver = [];
     private bool _imperial;
 
     public RecapViewModel(RecapService recap, SessionService session, BadgeService badges, ILeaderboardService board,
-        IBadgeShareService share, Func<MainViewModel> shell)
+        IBadgeShareService share, Func<MainViewModel> shell, IPlatform platform)
     {
+        _platform = platform;
         _recap = recap;
         _session = session;
         _badges = badges;
@@ -144,6 +147,9 @@ public partial class RecapViewModel : ViewModelBase
 
     // ===== Muscle map =====
     public const string PremiumLabel = "✦ PREMIUM · FREE FOR NOW";
+    /// <summary>Whether the user has the muscle map: Premium after launch, free for everyone until then. The share image
+    /// follows it (the map version, or the plain one).</summary>
+    public static bool HasMuscleMap => true;
     [ObservableProperty] public partial MuscleSummary? Muscles { get; set; }
     [ObservableProperty] public partial bool HasMap { get; set; }
     [ObservableProperty] public partial string MapEmptyText { get; set; } = "";
@@ -219,6 +225,37 @@ public partial class RecapViewModel : ViewModelBase
 
     [RelayCommand] private void ShowFriends() => _shell().ShowFriends();
 
+    // ===== Share (section 7) =====
+    /// <summary>The Share button shows where the phone can share a picture, once a week is loaded.</summary>
+    [ObservableProperty] public partial bool CanShareImage { get; set; }
+    /// <summary>"Share recap", or "Share so far" for this week.</summary>
+    [ObservableProperty] public partial string ShareLabel { get; set; } = "Share recap";
+    [ObservableProperty] public partial bool IsSharing { get; set; }
+
+    /// <summary>Draws the image; the tests swap it for a fake (rendering needs the UI).</summary>
+    public Func<RecapShareImage, byte[]> RenderImage { get; set; } = RecapImageView.RenderPng;
+
+    [RelayCommand]
+    private async Task ShareAsync()
+    {
+        if (_week is not { } week || IsSharing) return;
+        IsSharing = true;
+        try
+        {
+            var image = RecapShareImage.From(week, HasMuscleMap);
+            await _platform.ShareImageAsync(RenderImage(image), image.FileName, null);
+            Error = null;
+        }
+        catch (Exception)
+        {
+            Error = "Could not share your recap.";
+        }
+        finally
+        {
+            IsSharing = false;
+        }
+    }
+
     /// <summary>Loads the week containing <paramref name="anyDay"/> (this week when null), then its friends.</summary>
     public async Task LoadAsync(DateOnly? anyDay)
     {
@@ -260,6 +297,8 @@ public partial class RecapViewModel : ViewModelBase
         WhenText = WeeklyRecap.WhenText(week.Monday, today, week.FirstMonday);
         CanGoOlder = week.Monday > week.FirstMonday;
         CanGoNewer = week.Monday < PointsCalculator.MondayOf(today);
+        CanShareImage = _platform.CanShareImage;
+        ShareLabel = week.IsCurrent ? "Share so far" : "Share recap";
 
         // Muscle map
         Muscles = week.Muscles;
@@ -518,9 +557,11 @@ public partial class RecapDayPreviewViewModel(RecapDayDetail day, Action close) 
 
 /// <summary>
 /// Home's "last week" card (0.28.0), on Monday and Tuesday: last week's headline, workouts, PRs and streak, with "See
-/// recap". Closing it keeps it closed for that week.
+/// recap" and, where the phone can share a picture, "Share" (the recap's share image). Closing it keeps it closed for
+/// that week.
 /// </summary>
-public partial class RecapHomeCardViewModel(RecapWeek week, Action open, Func<Task> close) : ObservableObject
+public partial class RecapHomeCardViewModel(RecapWeek week, Action open, Func<Task> close,
+    Func<byte[], string, Task>? share = null) : ObservableObject
 {
     public string Kicker { get; } = $"LAST WEEK · {WeeklyRecap.ShortRangeText(week.Monday)}";
     public string Headline { get; } = week.Headline;
@@ -530,7 +571,29 @@ public partial class RecapHomeCardViewModel(RecapWeek week, Action open, Func<Ta
     public string PrsLabel { get; } = week.Prs.Count == 1 ? "PR" : "PRs";
     public string StreakText { get; } = week.Streak.ToString(CultureInfo.InvariantCulture);
     public bool HasStreak { get; } = week.Streak > 0;
+    public bool CanShare { get; } = share is not null;
+
+    [ObservableProperty] public partial string? ShareError { get; set; }
+
+    /// <summary>Draws the image; the tests swap it for a fake (rendering needs the UI).</summary>
+    public Func<RecapShareImage, byte[]> RenderImage { get; set; } = RecapImageView.RenderPng;
 
     [RelayCommand] private void Open() => open();
     [RelayCommand] private Task CloseAsync() => close();
+
+    [RelayCommand]
+    private async Task ShareAsync()
+    {
+        if (share is null) return;
+        try
+        {
+            var image = RecapShareImage.From(week, RecapViewModel.HasMuscleMap);
+            await share(RenderImage(image), image.FileName);
+            ShareError = null;
+        }
+        catch (Exception)
+        {
+            ShareError = "Could not share your recap.";
+        }
+    }
 }

@@ -494,7 +494,7 @@
                                                     </TextBox>
                                                 </Grid>
                                                 <!-- Per side: what the row adds up to, under the weight -->
-                                                <TextBlock FontSize="12" Classes="muted totalHint" IsVisible="{Binding HasTotalHint}">
+                                                <TextBlock FontSize="12" Classes="muted totalHint" TextWrapping="Wrap" IsVisible="{Binding HasTotalHint}">
                                                     <Run Text="="/>
                                                     <Run Text="{Binding TotalHint}" FontFamily="{StaticResource Mono}" FontWeight="Bold"
                                                          Foreground="{DynamicResource AccentInk}"/>

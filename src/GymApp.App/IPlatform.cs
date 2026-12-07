@@ -1,3 +1,5 @@
+using System;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using GymApp.App.ViewModels;
 using GymApp.Client;
@@ -112,4 +114,13 @@ public interface IPlatform
 
     /// <summary>The system's share sheet with <paramref name="text"/> (an invite link, Phase 21).</summary>
     void Share(string text) { }
+
+    /// <summary>Whether <see cref="ShareImageAsync"/> opens the system's share sheet with a picture (the weekly recap's
+    /// share image, 0.28.0). The phones; the desktop (frozen) can't, so its Share buttons hide.</summary>
+    bool CanShareImage => false;
+
+    /// <summary>The system's share sheet with a PNG (<paramref name="png"/>, named <paramref name="fileName"/> where the
+    /// target shows a name) and an optional <paramref name="text"/>. Throws when the sheet can't open.</summary>
+    Task ShareImageAsync(byte[] png, string fileName, string? text) =>
+        throw new NotSupportedException("This device can't share images.");
 }

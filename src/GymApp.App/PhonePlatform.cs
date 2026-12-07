@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using GymApp.App.ViewModels;
 using GymApp.Client;
@@ -72,6 +73,11 @@ public abstract class PhonePlatform(string? serverUrl) : IPlatform
     public bool CanShare => true;
 
     public abstract void Share(string text);
+
+    /// <summary>The weekly recap's share image (0.28.0): the share sheet with a PNG.</summary>
+    public bool CanShareImage => true;
+
+    public abstract Task ShareImageAsync(byte[] png, string fileName, string? text);
 
     /// <summary>Debug builds: point the server address at <paramref name="debugServerUrl"/> (the Mac as the emulator or
     /// Simulator sees it) through the same override the desktop's GYMAPP_SERVER_URL uses. Call before Avalonia starts.</summary>

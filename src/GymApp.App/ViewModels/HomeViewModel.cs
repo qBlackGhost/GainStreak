@@ -30,6 +30,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
     private readonly bool _hasTips;   // the live card's "How to do it" link (0.28.0)
     private readonly SessionService _session;
+    private readonly IPlatform _platform;   // the last week card's Share (0.28.0)
     private readonly Func<MainViewModel> _shell;
     private readonly WorkoutService _workouts;
     private readonly StreakService _streaks;
@@ -62,6 +63,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
                          CardioService cardio, VacationService vacations, AwayWatcher away, FoodService food, RecapService recap)
     {
         _recap = recap;
+        _platform = platform;
         HasRecap = platform.HasRecap;
         Week = new WeekCardViewModel { HasRecap = HasRecap, OpenRecap = () => shell().ShowRecap() };
         _food = food;
@@ -380,7 +382,8 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             var lastMonday = PointsCalculator.MondayOf(today).AddDays(-7);
             RecapCard = WeeklyRecap.ShowsLastWeekCard(today, week.FirstMonday, await _recap.GetCardClosedWeekAsync(userId))
                 ? new RecapHomeCardViewModel(await _recap.GetWeekAsync(userId, lastMonday, today, withBadges: false),
-                    () => _shell().ShowRecap(lastMonday), () => CloseRecapCardAsync(userId, lastMonday))
+                    () => _shell().ShowRecap(lastMonday), () => CloseRecapCardAsync(userId, lastMonday),
+                    _platform.CanShareImage ? (png, name) => _platform.ShareImageAsync(png, name, null) : null)
                 : null;
         }
         catch (Exception)

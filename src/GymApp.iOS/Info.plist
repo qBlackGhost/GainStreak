@@ -49,6 +49,9 @@
 	<!-- The food log's barcode scanner (Phase 26): the camera is used only to read barcodes, nothing is recorded -->
 	<key>NSCameraUsageDescription</key>
 	<string>GainStreak uses the camera to scan food barcodes.</string>
+	<!-- The weekly recap's share image (0.28.0): "Save Image" in the share sheet adds it to Photos; nothing is read -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>GainStreak saves your recap image to Photos when you choose Save Image.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIRequiredDeviceCapabilities</key>

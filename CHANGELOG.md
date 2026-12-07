@@ -8,7 +8,8 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
   - **Muscle map** first (Premium later, free for now): front and back figures coloured by how close each muscle got to its weekly target (the app's own guide), a colour key, and an **All muscles** list with each count. It counts exercises: each exercise counts once per day you train it, warm-ups don't.
   - The **workouts ring** with the day strip, streak and PRs, and the kilograms lifted. Tap a day you trained to see its workout: name, PRs, each exercise's best set and the volume.
   - Your **PRs** (the first three, the rest under **Show more**) and one **Friends** card: your new badges as a grid, then everyone's points and badges this week or last week, with gold, silver and bronze for the top three; tap a friend to compare badges.
-  - On **Monday and Tuesday**, Home shows a **last week** card with See recap; close it with ×.
+  - On **Monday and Tuesday**, Home shows a **last week** card with See recap and Share; close it with ×.
+  - **Share** (at the bottom of the recap, **Share so far** for this week) makes a picture of the week to send through the phone's share sheet or save to Photos: the workouts ring, streak and new PRs, the muscle map with the five most trained muscles, and up to three PRs. No friends, points or badges are on it. On iPhone, the first **Save Image** asks to add photos.
   - Workouts now keep the name of the day they were logged as, so old weeks still say "Legs" after you change your split.
 - **No more stuck splash after an update:** if the app was closed or killed in the middle of starting after an update, it could sit on its logo screen on every later start. It now clears the leftover and opens normally.
 - **Android's Back goes one step at a time:** with a sheet or popup open, one press could count twice, skipping a step in the Helper or also leaving the screen behind the popup.

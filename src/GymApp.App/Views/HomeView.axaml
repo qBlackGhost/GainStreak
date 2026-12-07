@@ -1041,8 +1041,23 @@
                             <TextBlock Text="day streak" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
                         </StackPanel>
                     </WrapPanel>
-                    <Button Grid.Row="2" Grid.ColumnSpan="2" Classes="btn primary" MinHeight="40" HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Center" Content="See recap" Command="{Binding OpenCommand}"/>
+                    <!-- "See recap", and "Share" (the recap's image) where the phone can share pictures -->
+                    <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Spacing="8">
+                        <!-- Two equal buttons, or See recap alone (a hidden child takes no cell) -->
+                        <UniformGrid Rows="1">
+                            <Button Classes="btn primary" MinHeight="40" HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" Content="See recap" Command="{Binding OpenCommand}"/>
+                            <Button Classes="btn outline" MinHeight="40" Margin="8,0,0,0" HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" Command="{Binding ShareCommand}" IsVisible="{Binding CanShare}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <v:Icon Data="{StaticResource IcShare}" Width="15" Height="15" StrokeThickness="2.2" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Share" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
+                        <TextBlock Text="{Binding ShareError}" Classes="error" TextWrapping="Wrap"
+                                   IsVisible="{Binding ShareError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
                 </Grid>
             </Border>
 

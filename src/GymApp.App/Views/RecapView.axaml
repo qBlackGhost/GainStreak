@@ -5,8 +5,8 @@
              x:Class="GymApp.App.Views.RecapView"
              x:DataType="vm:RecapViewModel">
     <!-- The weekly recap (0.28.0, section 2 of docs/mockups/PHASE_28_recap.html): one week at a time with arrows, then the
-         muscle map, the workouts ring with its day strip, PRs and one Friends card. Phones only. The monthly
-         recap and the share button come later, so neither shows here. -->
+         muscle map, the workouts ring with its day strip, PRs, one Friends card and Share (the image of section 7, where
+         the phone can share pictures). Phones only. The monthly recap comes later. -->
     <UserControl.Styles>
         <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
         <Style Selector="TextBlock.kicker">
@@ -432,6 +432,15 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
+
+                        <!-- ===== Share (section 7): the 1080 × 1350 image; "Share so far" for this week ===== -->
+                        <Button Classes="btn primary" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Command="{Binding ShareCommand}" IsVisible="{Binding CanShareImage}" IsEnabled="{Binding !IsSharing}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <v:Icon Data="{StaticResource IcShare}" Width="17" Height="17" StrokeThickness="2.2" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding ShareLabel}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>

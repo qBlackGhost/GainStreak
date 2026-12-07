@@ -1,0 +1,102 @@
+<Border xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="using:GymApp.App.Views"
+        x:Class="GymApp.App.Views.RecapImageView"
+        Width="360" Height="450" Background="{StaticResource ShareBackground}" Padding="22,22,22,16"
+        TextElement.Foreground="{StaticResource ShareInk}">
+    <!-- The weekly recap's share image (0.28.0, docs/mockups/PHASE_28_recap.html section 7), laid out at 360 × 450 and
+         rendered at 3× to a 1080 × 1350 PNG. Always dark (the Share* tokens), drawn off screen: only plain panels, text
+         and the app's own drawn controls, no templated controls, styles or DynamicResource (none of them apply outside a window).
+         Two versions: with the muscle map (map + exercises per muscle) or plain (big ring, streak, PRs, day strip). -->
+    <DockPanel>
+        <!-- Footer -->
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+            <TextBlock x:Name="FooterText" FontSize="9" Foreground="{StaticResource ShareFaint}"/>
+            <TextBlock Grid.Column="1" Text="GainStreak" FontSize="9" Foreground="{StaticResource ShareFaint}"/>
+        </Grid>
+
+        <StackPanel x:Name="Body" Spacing="14">
+            <!-- Header: wordmark, WEEK and the dates -->
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                    <Image Source="{StaticResource GainStreakLogo}" Width="24" Height="24"/>
+                    <TextBlock Text="GainStreak" FontSize="13" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="KickerText" FontSize="9" FontWeight="Bold" LetterSpacing="1.5"
+                               Foreground="{StaticResource ShareMuted}" HorizontalAlignment="Right"/>
+                    <TextBlock x:Name="RangeText" FontSize="13" FontWeight="Bold" HorizontalAlignment="Right"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Plain version: big ring, headline, streak and new PRs -->
+            <Grid x:Name="PlainSummary" ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                <Panel Width="112" Height="112" VerticalAlignment="Center">
+                    <v:RecapRing x:Name="BigRing" Thickness="11" Fill="{StaticResource ShareAccent}" Track="{StaticResource ShareTrack}"/>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock x:Name="BigRingText" FontSize="24" FontWeight="Black" FontFamily="{StaticResource Mono}"
+                                   HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="BigRingCaption" FontSize="10" FontWeight="Bold" LetterSpacing="1" Margin="0,3,0,0"
+                                   Foreground="{StaticResource ShareMuted}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Panel>
+                <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock x:Name="PlainHeadline" FontSize="17" FontWeight="ExtraBold" TextWrapping="Wrap" LineHeight="20"/>
+                    <StackPanel x:Name="PlainStreak" Orientation="Horizontal" Spacing="6">
+                        <v:Icon Data="{StaticResource IcFlame}" Stroke="{StaticResource ShareFlame}" StrokeThickness="2.2"
+                                Width="14" Height="14" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="PlainStreakText" FontSize="16" FontWeight="Bold" FontFamily="{StaticResource Mono}"
+                                   Foreground="{StaticResource ShareFlame}" VerticalAlignment="Center"/>
+                        <TextBlock Text="day streak" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource ShareFlame}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse Width="10" Height="10" Fill="{StaticResource SharePr}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="PlainPrCount" FontSize="16" FontWeight="Bold" FontFamily="{StaticResource Mono}"
+                                   Foreground="{StaticResource SharePr}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="PlainPrLabel" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource SharePr}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+
+            <!-- Plain version: the day strip, M to S -->
+            <UniformGrid x:Name="DayStrip" Rows="1" Margin="-2,0"/>
+
+            <!-- Map version: small ring, headline, streak and new PRs on one line -->
+            <Grid x:Name="MapSummary" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Panel Width="64" Height="64" VerticalAlignment="Center">
+                    <v:RecapRing x:Name="SmallRing" Thickness="8" Fill="{StaticResource ShareAccent}" Track="{StaticResource ShareTrack}"/>
+                    <TextBlock x:Name="SmallRingText" FontSize="16" FontWeight="Black" FontFamily="{StaticResource Mono}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Panel>
+                <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                    <TextBlock x:Name="MapHeadline" FontSize="15" FontWeight="ExtraBold" TextWrapping="Wrap" LineHeight="18"/>
+                    <TextBlock x:Name="MapStats" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource ShareMuted}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Map version: front and back, then the trained muscles -->
+            <Grid x:Name="MapRow" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <v:MuscleMapFigure x:Name="FrontFigure" Width="74" Height="178" Body="{StaticResource ShareMuscleBody}"
+                                       Edge="{StaticResource ShareMuscleEdge}" None="{StaticResource ShareMuscleNone}"
+                                       Level1="{StaticResource ShareMuscleL1}" Level2="{StaticResource ShareMuscleL2}"
+                                       Level3="{StaticResource ShareMuscleL3}" Opacity="0.8"/>
+                    <v:MuscleMapFigure x:Name="BackFigure" Width="74" Height="178" IsBack="True" Body="{StaticResource ShareMuscleBody}"
+                                       Edge="{StaticResource ShareMuscleEdge}" None="{StaticResource ShareMuscleNone}"
+                                       Level1="{StaticResource ShareMuscleL1}" Level2="{StaticResource ShareMuscleL2}"
+                                       Level3="{StaticResource ShareMuscleL3}" Opacity="0.8"/>
+                </StackPanel>
+                <StackPanel x:Name="MuscleList" Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Text="EXERCISES PER MUSCLE" FontSize="9" FontWeight="Bold" LetterSpacing="1.5"
+                               Foreground="{StaticResource ShareMuted}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- PRs (both versions) -->
+            <StackPanel x:Name="PrList"/>
+        </StackPanel>
+    </DockPanel>
+</Border>

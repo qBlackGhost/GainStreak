@@ -24,6 +24,11 @@
 		<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="friends" />
 		<!-- Barcode scanner (Phase 26): Play services downloads Google's scanner screen at install, not at the first scan -->
 		<meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+		<!-- The weekly recap's share image (0.28.0): the share sheet reads the PNG from the cache through this provider -->
+		<provider android:name="androidx.core.content.FileProvider" android:authorities="com.gainstreak.app.fileprovider"
+		          android:exported="false" android:grantUriPermissions="true">
+			<meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+		</provider>
 		<!-- Health Connect (Phase 23) shows the app's permission sheet only if the app explains its use: Android 14 and
 		     later open it through this alias, earlier versions through the rationale action on the activity itself -->
 		<activity-alias android:name="ViewPermissionUsageActivity" android:exported="true"

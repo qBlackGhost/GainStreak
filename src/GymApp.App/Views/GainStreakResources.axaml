@@ -221,6 +221,29 @@
         </ResourceDictionary.ThemeDictionaries>
         <FontFamily x:Key="Mono">Cascadia Mono, Menlo, Consolas, DejaVu Sans Mono, monospace</FontFamily>
 
+        <!-- The weekly recap's share image (0.28.0, RecapImageView): always dark, whatever the app's theme, so these are
+             outside the theme dictionaries and used with StaticResource (the image is drawn off screen) -->
+        <SolidColorBrush x:Key="ShareBackground" Color="#000000"/>
+        <SolidColorBrush x:Key="ShareInk" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="ShareMuted" Color="#9A9A9A"/>
+        <SolidColorBrush x:Key="ShareFaint" Color="#6E6E6E"/>
+        <SolidColorBrush x:Key="ShareLine" Color="#222222"/>
+        <SolidColorBrush x:Key="ShareTrack" Color="#222222"/>
+        <SolidColorBrush x:Key="ShareTile" Color="#161616"/>
+        <SolidColorBrush x:Key="ShareAccent" Color="#C6F432"/>
+        <SolidColorBrush x:Key="ShareOnAccent" Color="#000000"/>
+        <SolidColorBrush x:Key="ShareFlame" Color="#FFB066"/>
+        <SolidColorBrush x:Key="SharePr" Color="#FFD400"/>
+        <SolidColorBrush x:Key="ShareIce" Color="#8FD0FF"/>
+        <SolidColorBrush x:Key="ShareIceTint" Color="#0A1520"/>
+        <SolidColorBrush x:Key="ShareIceLine" Color="#1E3F5C"/>
+        <SolidColorBrush x:Key="ShareMuscleNone" Color="#4A4A4A"/>
+        <SolidColorBrush x:Key="ShareMuscleBody" Color="#353535"/>
+        <SolidColorBrush x:Key="ShareMuscleEdge" Color="#0B0B0B"/>
+        <SolidColorBrush x:Key="ShareMuscleL1" Color="#56671F"/>
+        <SolidColorBrush x:Key="ShareMuscleL2" Color="#8FAE2C"/>
+        <SolidColorBrush x:Key="ShareMuscleL3" Color="#C6F432"/>
+
         <LinearGradientBrush x:Key="ColdBrush" StartPoint="0%,0%" EndPoint="100%,0%">
             <GradientStop Offset="0" Color="#3E4C59"/>
             <GradientStop Offset="0.5" Color="#7D93A8"/>
