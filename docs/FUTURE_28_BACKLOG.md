@@ -603,6 +603,43 @@ notification, not only after the user has opened the Inbox once.
   the time goes first (Avalonia start, the database migration and compiled model, `AppStartup.PrepareAsync`, Home's
   first `RefreshAsync` with its server calls), then show Home as soon as local data is ready and let the social parts
   fill in after. Both phones, checked in a Release build (a Debug build starts much slower).
+  - **Measured 7 December** (`StartupTrace`, "[startup]" lines in the simulator log and logcat; Release builds with an
+    unreachable server so the saved sign-ins were kept). iPhone sim, splash to Home: 1.6-2.4 s, of which the server's
+    sign-in check 0.3-0.5 s even with no network (on a real network a round trip to a server that may be starting up,
+    up to the 10 s timeout), opening the database 0.2 s, the migration check 0.15-0.3 s, building the main screen
+    0.5-0.75 s, Home's first draw 0.3-0.6 s. Android emulator: process to splash 1.6-2.9 s, opening the database
+    1-2.5 s, the migration check 1.2-1.8 s, points backfill 0.45-0.8 s (Home not measured: the emulator had no account).
+  - **Done 7 December:** (1) the phones sign in from the account marked with the saved token without waiting for the
+    server; `AccountService.ConfirmRestoredAsync` asks the server once Home is up and refreshes the account, shows the
+    offline line, or signs out as a session that ended (the desktop still waits, as before). (2) The migration check is
+    skipped when the database file carries this build's stamp (`AppStartup.SchemaStamp` in SQLite's `user_version`,
+    written after a migration finishes, so a file put back from another version is still migrated). Measured after:
+    iPhone sim Debug splash to Home 1.1-1.4 s (2.5 s before; the server check is gone from the splash, the migration
+    skip saves about 0.2 s). On Android the skip saves almost nothing: most of the "migration" time was EF's one-off
+    setup on the first query, which now lands on the points backfill (3.4-3.9 s in a Debug build) instead.
+  - **Next, in this order** (suggested 7 December; measure each with the `[startup]` lines):
+    1. **Start EF's setup at the very beginning (Android's biggest win).** Its one-off first-query setup costs 3-4 s
+       on the Android emulator (Debug) and starts only after the splash. Kick it off on a background thread as the app
+       opens (or find which part costs, e.g. loading the compiled model), so it overlaps Avalonia's start (1.6-2.9 s
+       on Android) instead of following it. Small change.
+    2. **Build Home's screen while the splash is up.** The UI thread is idle during the database work: create the
+       main screen and Home's layout then, and fill in the data when it's ready. About 0.5-0.75 s on the iPhone sim,
+       likely more on real phones.
+    3. **Build Home's cards below the first screen after it shows.** Home's layout is about 1,700 lines and most of
+       it is off screen at first; building it just after the first frame shortens the first draw (0.3-0.6 s on the
+       sim). Bigger change: only if 1 and 2 aren't enough.
+    4. **Measure on real phones** (Release). The iPhone sim runs on a fast Mac and the emulator is slower than most
+       phones; neither stands in for the real thing. iPhone via the free-account install script; an Android phone
+       needs its data backed up first. Also measure Home on Android Release once a device has an account on a server
+       it can reach.
+    5. **Record slow starts for testers** (the developer decides: it changes what the error report contains). One
+       line in `errors.log` when a cold start takes over about 4 s, with the `[startup]` steps, so feedback reports
+       show where testers' phones spend the time.
+    - Later: a custom startup profile for the Android Release build (profiled AOT) may cut the time before the
+      splash; needs a real-device run, so after 1 and 2. If startup gets fast enough, decide whether the loading
+      animation below is still worth it.
+    - Don't install an Android Release build over the Debug one: the install uninstalls the app first and wipes its
+      data (7 December).
 - **A small animation while the app loads** (30 November). Something light on the loading screen, for example the
   flame logo pulsing or filling, instead of a still logo. The native splash (iOS launch screen, Android splash
   screen) can't animate, so it goes on the app's first view, which matches the native splash so the handover doesn't

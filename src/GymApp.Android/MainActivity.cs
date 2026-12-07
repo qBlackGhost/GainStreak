@@ -42,6 +42,7 @@ public class MainActivity : AvaloniaMainActivity
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
+        GymApp.App.StartupTrace.Mark("activity create");
         base.OnCreate(savedInstanceState);
         _current = new WeakReference<MainActivity>(this);
         // Health Connect's sheet (Phase 23): the launcher must be registered before the activity starts, and is the only

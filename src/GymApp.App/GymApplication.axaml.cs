@@ -54,10 +54,12 @@ public partial class GymApplication : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        StartupTrace.Mark("framework ready");
         Platform.OnFrameworkReady();
         AppDbContext.DataDirectory = Platform.DataDirectory;
         Services = AppServices.Create(LocalSocial, Platform).BuildServiceProvider();
         WireUiEvents();
+        StartupTrace.Mark("services built");
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
@@ -92,17 +94,22 @@ public partial class GymApplication : Application
             // MainView keeps clear of the notch and home indicator itself, so the tab bar can reach behind the latter
             TopLevel.SetAutoSafeAreaPadding(host, false);
             Show(host);
+            StartupTrace.Mark("splash shown");
             WireForeground();
             WirePush();
-            _ = Task.Run(() => AppStartup.PrepareAsync(Services, LocalSocial)).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            _ = Task.Run(() => AppStartup.PrepareAsync(Services, LocalSocial, waitForServer: false)).ContinueWith(t => Dispatcher.UIThread.Post(() =>
             {
                 var error = t.IsFaulted ? "GainStreak couldn't start. The details were saved to errors.log." : t.Result;
                 if (t.Exception is { } e) Services.GetRequiredService<ErrorLog>().Write(e, "Startup");
+                StartupTrace.Mark("prepare done");
                 host.Content = error is not null ? StartupErrorView(error) : CreateShellView();
+                StartupTrace.Mark("shell created");
+                Dispatcher.UIThread.Post(() => StartupTrace.Mark("shell first frame"), DispatcherPriority.Background);
                 if (error is null) Platform.OnShellReady(_shell!, Services.GetRequiredService<ErrorLog>());
                 if (error is null) Services.GetRequiredService<ReminderSync>().RequestRefresh();
                 if (error is null) _ = Services.GetRequiredService<LiveWorkoutWatcher>().CameToForegroundAsync();   // a cold start
                 if (error is null) StartInboxBadge();
+                if (error is null) _ = ConfirmSignInAsync();
             }));
         }
 
@@ -244,6 +251,20 @@ public partial class GymApplication : Application
     }
 
     /// <summary>The shell, once <see cref="AppStartup"/> has run. On the UI thread.</summary>
+    /// <summary>The server's check of the restored sign-in, on the UI thread now that Home is up (0.28.0): it can
+    /// sign out to the login screen if the token was refused.</summary>
+    private static async Task ConfirmSignInAsync()
+    {
+        try
+        {
+            await Services.GetRequiredService<IAccountService>().ConfirmRestoredAsync();
+        }
+        catch (Exception e)
+        {
+            Services.GetRequiredService<ErrorLog>().Write(e, "Sign-in check");
+        }
+    }
+
     private MainView CreateShellView()
     {
         AppTheme.Apply(Services.GetRequiredService<SessionService>().CurrentUser?.ThemePreference);

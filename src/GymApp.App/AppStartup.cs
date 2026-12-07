@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using GymApp.Client;
 using GymApp.Data;
@@ -25,8 +27,49 @@ public static class AppStartup
     public static Task ClearStaleMigrationLockAsync(AppDbContext db) =>
         db.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS \"__EFMigrationsLock\"");
 
+    /// <summary>
+    /// The database's stamp for this build's migrations (0.28.0, backlog 10): a number from the GymApp.Data assembly's
+    /// build id, which changes whenever its migrations do. Kept in the database file itself (SQLite's user_version),
+    /// so a file put back from an older version is migrated as usual. Never 0, SQLite's value for "not set".
+    /// </summary>
+    public static int SchemaStamp { get; } = ComputeSchemaStamp();
+
+    private static int ComputeSchemaStamp()
+    {
+        var stamp = BitConverter.ToInt32(typeof(AppDbContext).Assembly.ManifestModule.ModuleVersionId.ToByteArray(), 0);
+        return stamp == 0 ? 1 : stamp;
+    }
+
+    /// <summary>Brings the database up to date, skipping EF's migration check when the file
+    /// already carries this build's <see cref="SchemaStamp"/>. The stamp is written only after a migration finished.</summary>
+    public static async Task MigrateIfNeededAsync(AppDbContext db)
+    {
+        if (await ReadStampAsync(db) == SchemaStamp) return;
+        await ClearStaleMigrationLockAsync(db);
+        await db.Database.MigrateAsync();
+        // A literal int: PRAGMA takes no parameters
+        await db.Database.ExecuteSqlRawAsync("PRAGMA user_version = " + SchemaStamp.ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>A plain SQLite command rather than an EF query: EF's first query sets up its query pipeline, which
+    /// costs seconds on Android and isn't needed to read one number.</summary>
+    public static async Task<int> ReadStampAsync(AppDbContext db)
+    {
+        await db.Database.OpenConnectionAsync();
+        try
+        {
+            await using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = "PRAGMA user_version";
+            return Convert.ToInt32(await command.ExecuteScalarAsync(), CultureInfo.InvariantCulture);
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
+        }
+    }
+
     /// <returns>Null when the app is ready, or the message to show instead of it. The cause is in errors.log.</returns>
-    public static async Task<string?> PrepareAsync(IServiceProvider services, bool localSocial)
+    public static async Task<string?> PrepareAsync(IServiceProvider services, bool localSocial, bool waitForServer = true)
     {
         var log = services.GetRequiredService<ErrorLog>();
         var platform = services.GetRequiredService<IPlatform>();
@@ -34,12 +77,14 @@ public static class AppStartup
         {
             await using (var db = await services.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync())
             {
-                await ClearStaleMigrationLockAsync(db);
-                await db.Database.MigrateAsync();
+                StartupTrace.Mark("db context");
+                await MigrateIfNeededAsync(db);
+                StartupTrace.Mark("migrate");
             }
 
             // One-time points rebuild for users from before the ledger existed
             await services.GetRequiredService<PointsService>().BackfillAllAsync();
+            StartupTrace.Mark("points backfill");
         }
         catch (Exception e)
         {
@@ -63,8 +108,12 @@ public static class AppStartup
                 sync.StartTimer();
             }
 
-            // Stays signed in until logging out; offline it uses the cached account
-            await services.GetRequiredService<IAccountService>().RestoreAsync();
+            // Stays signed in until logging out; offline it uses the cached account. The phones don't wait for the
+            // server (0.28.0): GymApplication asks it once the app is on screen
+            var accounts = services.GetRequiredService<IAccountService>();
+            if (waitForServer) await accounts.RestoreAsync();
+            else await accounts.RestoreWithoutWaitingAsync();
+            StartupTrace.Mark("sign-in restore");
             return null;
         }
         catch (InvalidOperationException e) when (e.Message.Contains(ServerAddress.EnvironmentVariable))

@@ -25,6 +25,16 @@ public interface IAccountService
     /// <summary>At startup: signs in with the stored credential if there is one. True if someone is signed in.</summary>
     Task<bool> RestoreAsync();
 
+    /// <summary>At startup on the phones (0.28.0): like <see cref="RestoreAsync"/>, but the account this phone holds
+    /// the token for opens straight away, without waiting for the server; <see cref="ConfirmRestoredAsync"/> asks the
+    /// server afterwards. Falls back to <see cref="RestoreAsync"/> when no account is marked with the token.</summary>
+    Task<bool> RestoreWithoutWaitingAsync() => RestoreAsync();
+
+    /// <summary>After <see cref="RestoreWithoutWaitingAsync"/>, once the app is on screen: the server's check of the
+    /// token. Refreshes the account's cached details, marks the session offline with no connection, and signs out
+    /// (as a session that ended) if the server refuses the token. Call it on the UI thread: it can sign out.</summary>
+    Task ConfirmRestoredAsync() => Task.CompletedTask;
+
     Task LogOutAsync();
 
     /// <summary>Whether the signed-in account's email is confirmed; null when unknown (offline, signed out, or local

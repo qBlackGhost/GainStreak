@@ -410,6 +410,113 @@ public sealed class AccountServiceTests : IDisposable
         Assert.Empty(_server.Calls);
     }
 
+    // --- Restore without waiting (0.28.0): the phone's account first, the server after ---
+
+    [Fact] public async Task RestoreWithoutWaiting_SignsInFromThePhone_WithoutAskingTheServer()
+    {
+        AddLinked(new MeResponse(7, "carol", "carol@example.com", null));   // another linked account on this phone
+        var id = await SignedInAsync();
+        _session.SignOut();
+        _server.Calls.Clear();
+
+        Assert.True(await _accounts.RestoreWithoutWaitingAsync());
+
+        Assert.Equal(id, _session.CurrentUser!.Id);
+        Assert.False(_session.SignedInOffline);
+        Assert.Empty(_server.Calls);
+    }
+
+    [Fact] public async Task ConfirmRestored_Ok_RefreshesTheCache_AndStaysSignedIn()
+    {
+        var id = await SignedInAsync();
+        _session.SignOut();
+        await _accounts.RestoreWithoutWaitingAsync();
+        var updated = 0;
+        _session.UserUpdated += () => updated++;
+        _server.On("GET v1/me", HttpStatusCode.OK, Alice with { Email = "new@example.com" });
+
+        await _accounts.ConfirmRestoredAsync();
+
+        Assert.Equal(id, _session.CurrentUser!.Id);
+        Assert.Equal("new@example.com", Local(id).Email);
+        Assert.Equal("new@example.com", _session.CurrentUser.Email);
+        Assert.Equal(1, updated);
+    }
+
+    [Fact] public async Task ConfirmRestored_401_SignsOut_AsASessionThatEnded()
+    {
+        await SignedInAsync();
+        _session.SignOut();
+        await _accounts.RestoreWithoutWaitingAsync();
+        _server.On("GET v1/me", HttpStatusCode.Unauthorized);
+
+        await _accounts.ConfirmRestoredAsync();
+
+        Assert.False(_session.IsLoggedIn);
+        Assert.Equal(AccountService.SessionEndedNotice, _session.SignOutNotice);
+        Assert.Null(_server.Tokens.Get());
+    }
+
+    [Fact] public async Task ConfirmRestored_Offline_KeepsTheSession_AndTellsHome()
+    {
+        var id = await SignedInAsync();
+        _session.SignOut();
+        await _accounts.RestoreWithoutWaitingAsync();
+        var told = 0;
+        _session.ListenOffline(() => told++);
+        _server.Offline = true;
+
+        await _accounts.ConfirmRestoredAsync();
+
+        Assert.Equal(id, _session.CurrentUser!.Id);
+        Assert.True(_session.SignedInOffline);
+        Assert.Equal(1, told);
+        Assert.Equal("token-1", _server.Tokens.Get());
+    }
+
+    [Fact] public async Task ConfirmRestored_TooOldABuild_StaysSignedIn_AndKeepsTheToken()
+    {
+        var id = await SignedInAsync();
+        _session.SignOut();
+        await _accounts.RestoreWithoutWaitingAsync();
+        _server.On("GET v1/me", HttpStatusCode.UpgradeRequired, FakeSocialServer.Problem(426, "Update the app."));
+
+        await _accounts.ConfirmRestoredAsync();
+
+        Assert.Equal(id, _session.CurrentUser!.Id);
+        Assert.Equal("token-1", _server.Tokens.Get());
+    }
+
+    [Fact] public async Task ConfirmRestored_AfterTheUserSignedOut_ChangesNothing()
+    {
+        await SignedInAsync();
+        _session.SignOut();
+        await _accounts.RestoreWithoutWaitingAsync();
+        await _accounts.LogOutAsync();
+        _server.On("GET v1/me", HttpStatusCode.Unauthorized);
+
+        await _accounts.ConfirmRestoredAsync();
+
+        Assert.False(_session.IsLoggedIn);
+        Assert.Null(_session.SignOutNotice);   // not "Your session ended": they logged out themselves
+    }
+
+    [Fact] public async Task RestoreWithoutWaiting_NoAccountMarkedWithTheToken_AsksTheServerFirst()
+    {
+        var id = await SignedInAsync();
+        _session.SignOut();
+        using (var db = _db.CreateDbContext())
+            await db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(u => u.SetProperty(x => x.RememberTokenHash, (string?)null));
+        _server.Calls.Clear();
+        _server.On("GET v1/me", HttpStatusCode.OK, Alice);
+
+        Assert.True(await _accounts.RestoreWithoutWaitingAsync());
+
+        Assert.Contains("GET v1/me", _server.Calls);
+        Assert.Equal(id, _session.CurrentUser!.Id);
+        Assert.NotNull(Local(id).RememberTokenHash);   // marked again for next time
+    }
+
     // --- Log out, session end ---
 
     [Fact] public async Task LogOut_ClearsTokenAndCache_ButKeepsWorkouts()

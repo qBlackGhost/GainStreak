@@ -64,6 +64,8 @@ public sealed class AppStartupTests
                 "CREATE TABLE IF NOT EXISTS \"__EFMigrationsLock\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK___EFMigrationsLock\" PRIMARY KEY, \"Timestamp\" TEXT NOT NULL)");
             await db.Database.ExecuteSqlRawAsync("DELETE FROM \"__EFMigrationsLock\"");
             await db.Database.ExecuteSqlRawAsync("INSERT INTO \"__EFMigrationsLock\" (\"Id\", \"Timestamp\") VALUES (1, '2026-12-04 16:34:39.7096986+00:00')");
+            // Killed in the middle of migrating, so the stamp was never written
+            await db.Database.ExecuteSqlRawAsync("PRAGMA user_version = 0");
             Assert.Equal(1, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS \"Value\" FROM \"__EFMigrationsLock\"").SingleAsync());
         }
 
@@ -74,4 +76,53 @@ public sealed class AppStartupTests
         Assert.Same(start, finished);
         Assert.Null(await start);
     }
+
+    [Fact] public async Task ARestartWithTheSameBuild_SkipsTheMigrationCheck()
+    {
+        using var data = new TempDataDirectory();
+        await using (var first = Build())
+        {
+            Assert.Null(await AppStartup.PrepareAsync(first, localSocial: true));
+            await using var db = await first.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync();
+            Assert.Equal(AppStartup.SchemaStamp, await AppStartup.ReadStampAsync(db));
+            // A marker the migration step would drop: still there after the next start means it didn't run
+            await AddLockRowAsync(db);
+        }
+
+        await using var second = Build();
+        Assert.Null(await Task.Run(() => AppStartup.PrepareAsync(second, localSocial: true)));
+        await using var after = await second.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync();
+        Assert.Equal(1, await LockRowsAsync(after));
+    }
+
+    [Fact] public async Task AFileFromAnotherBuild_IsMigrated_AndStamped()
+    {
+        using var data = new TempDataDirectory();
+        await using (var first = Build())
+        {
+            Assert.Null(await AppStartup.PrepareAsync(first, localSocial: true));
+            await using var db = await first.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync();
+            // A copy put back from another version carries that build's stamp
+            await db.Database.ExecuteSqlRawAsync("PRAGMA user_version = 12345");
+            await AddLockRowAsync(db);
+        }
+
+        await using var second = Build();
+        Assert.Null(await Task.Run(() => AppStartup.PrepareAsync(second, localSocial: true)));
+        await using var after = await second.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync();
+        Assert.Equal(AppStartup.SchemaStamp, await AppStartup.ReadStampAsync(after));
+        // The migration step ran: it drops the lock table (and its row) before migrating
+        Assert.Equal(0, await LockRowsAsync(after));
+    }
+
+    // A row in EF's migration lock: the migration step drops it, a skipped check leaves it
+    private static async Task AddLockRowAsync(AppDbContext db)
+    {
+        await db.Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS \"__EFMigrationsLock\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK___EFMigrationsLock\" PRIMARY KEY, \"Timestamp\" TEXT NOT NULL)");
+        await db.Database.ExecuteSqlRawAsync("INSERT INTO \"__EFMigrationsLock\" (\"Id\", \"Timestamp\") VALUES (1, '2026-12-07')");
+    }
+
+    private static async Task<int> LockRowsAsync(AppDbContext db) =>
+        await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS \"Value\" FROM \"__EFMigrationsLock\"").SingleAsync();
 }

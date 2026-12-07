@@ -15,6 +15,7 @@ public partial class AppDelegate : AvaloniaAppDelegate<GymApplication>
 
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
     {
+        GymApp.App.StartupTrace.Mark("app builder");
         PhonePlatform.UseDebugServer(BuiltSettings.DebugServerUrl);
         GymApplication.Platform = new IosPlatform();
         // Before launching ends, so a tap that started the app is delivered too (16g, and pushes from Phase 22)

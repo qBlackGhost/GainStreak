@@ -78,6 +78,8 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         _notifications = notifications;
         // The return popup and the 4-hour / midnight stop (18b) come from the watcher, on any thread
         watcher.Listen(() => Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = RefreshAsync()));
+        // The server check after startup found no connection (0.28.0): show the offline line
+        session.ListenOffline(() => Avalonia.Threading.Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(OfflineNotice))));
         // Back from a locked phone: the cardio timer checks the gym straight away (0.18.2)
         watcher.ListenForeground(() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
@@ -105,7 +107,9 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         _missedDays = missedDays;
         _gymSummary = gymSummary;
         TodayWorkout = new TodayWorkoutCardViewModel(shell, canVerify: HasLiveWorkout);
+        StartupTrace.Mark("home view model");
         _loaded = RefreshAsync();   // also recalculates the streak and syncs points, so overnight changes show correctly
+        StartupTrace.After(_loaded, "home data");
     }
 
     private readonly Task _loaded;

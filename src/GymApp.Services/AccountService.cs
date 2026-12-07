@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using GymApp.Client;
 using GymApp.Contracts;
@@ -118,6 +119,51 @@ public class AccountService(
         return SignedIn(user, r.Value.Token);
     }
 
+    // The token RestoreWithoutWaitingAsync signed in with, until ConfirmRestoredAsync has asked the server about it
+    private string? _unconfirmed;
+    private int _ending;
+
+    public async Task<bool> RestoreWithoutWaitingAsync()
+    {
+        if (tokens.Get() is not { } token) return false;
+        User? cached;
+        await using (var db = await dbFactory.CreateDbContextAsync())
+        {
+            var hash = TokenHash(token);
+            cached = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.ServerUserId != null && u.RememberTokenHash == hash);
+        }
+        if (cached is null) return await RestoreAsync();   // nobody marked with this token: the server decides, as before
+        _unconfirmed = token;
+        session.SignIn(cached);
+        return true;
+    }
+
+    public async Task ConfirmRestoredAsync()
+    {
+        if (Interlocked.Exchange(ref _unconfirmed, null) is not { } token) return;
+        var r = await api.GetMeAsync();
+        // Signed out, or into another account, while the server was answering: nothing left to confirm
+        if (session.CurrentUser is not { } current || tokens.Get() != token) return;
+        if (r.IsOk)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            var user = await db.Users.FirstOrDefaultAsync(u => u.Id == current.Id);
+            if (user is null || user.ServerUserId != r.Value!.Id)
+            {
+                await EndSessionAsync();
+                return;
+            }
+            await RefreshAsync(db, user, r.Value!, password: null);
+            EmailConfirmed = r.Value!.EmailConfirmed;
+            UsernameChangeAllowedAt = r.Value.UsernameChangeAllowedAt;
+            await db.SaveChangesAsync();
+            session.Reload(user);
+            return;
+        }
+        if (r.IsOffline) session.MarkOffline();
+        else if (!r.IsUpdateRequired) await EndSessionAsync();   // 401 or any other refusal: the token is no good
+    }
+
     public async Task<bool> RestoreAsync()
     {
         if (tokens.Get() is not { } token) return false;
@@ -166,9 +212,17 @@ public class AccountService(
     /// <summary>The server said the token is no longer valid (the client's SessionExpired). Signs out to the login screen.</summary>
     public async Task EndSessionAsync()
     {
-        if (!session.IsLoggedIn) return;
-        await ForgetAsync(clearCache: false);
-        session.SignOut(SessionEndedNotice);
+        // Once: the client's SessionExpired and ConfirmRestoredAsync can both report the same 401
+        if (!session.IsLoggedIn || Interlocked.Exchange(ref _ending, 1) == 1) return;
+        try
+        {
+            await ForgetAsync(clearCache: false);
+            session.SignOut(SessionEndedNotice);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _ending, 0);
+        }
     }
 
     public async Task<AccountResult> SendConfirmCodeAsync()

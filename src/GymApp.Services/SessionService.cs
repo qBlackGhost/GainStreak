@@ -39,6 +39,20 @@ public class SessionService
         UserUpdated?.Invoke();
     }
 
+    private Action? _offlineListener;
+
+    /// <summary>The Home on screen hears when the session turns out to be offline after it opened (the server check
+    /// after a restore that didn't wait, 0.28.0). One at a time: a new Home replaces the last one.</summary>
+    public void ListenOffline(Action changed) => _offlineListener = changed;
+
+    /// <summary>The server couldn't be reached after the sign-in already happened: as if signed in offline.</summary>
+    public void MarkOffline()
+    {
+        if (CurrentUser is null || SignedInOffline) return;
+        SignedInOffline = true;
+        _offlineListener?.Invoke();
+    }
+
     public void SignIn(User user, bool offline = false, bool newAccount = false)
     {
         CurrentUser = user;
