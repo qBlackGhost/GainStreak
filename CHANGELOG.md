@@ -11,6 +11,7 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
   - On **Monday and Tuesday**, Home shows a **last week** card with See recap and Share; close it with ×.
   - **Share** (at the bottom of the recap, **Share so far** for this week) makes a picture of the week to send through the phone's share sheet or save to Photos: the workouts ring, streak and new PRs, the muscle map with the five most trained muscles, and up to three PRs. No friends, points or badges are on it. On iPhone, the first **Save Image** asks to add photos.
   - Workouts now keep the name of the day they were logged as, so old weeks still say "Legs" after you change your split.
+- **New checkboxes:** every checkbox in the app is now a lime square with a black tick that draws itself in when you tap it. With **Reduce Motion** on (iPhone) or **Remove animations** on (Android), it just switches.
 - **No more stuck splash after an update:** if the app was closed or killed in the middle of starting after an update, it could sit on its logo screen on every later start. It now clears the leftover and opens normally.
 - **Android's Back goes one step at a time:** with a sheet or popup open, one press could count twice, skipping a step in the Helper or also leaving the screen behind the popup.
 - **Legs have their own badges:** leg lifts (quads, hamstrings, glutes, calves, and the Deadlift) now count towards three new badges with higher weights, and the old ones count your **upper body** (Core included).

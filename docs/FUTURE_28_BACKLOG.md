@@ -3,7 +3,7 @@
 **Status: in progress, all of it ships as one 0.28.0 update** (the developer's call, 29–30 November 2026: one version,
 one changelog entry, commits named "0.28.0: …"). Done so far: the gym override layer (0b), backup and restore and CSV export (1),
 drop sets (2a), per hand (2b), last time on the set (2c), quick swap (2d), add an exercise for today (2e), the Inbox badge (9), the training-day
-reminder body (7), and from the 27 November list the feedback cooldown and both bugs. A list of
+reminder body (7), the lime checkboxes (10), and from the 27 November list the feedback cooldown and both bugs. A list of
 approved ideas, in the order to build them. Not a phase
 spec yet: before work starts, each item gets its design reviewed (drafted as options for the developer to pick from),
 the items marked "open" get their design chosen, and this file is split into phase specs (`PHASE_<N>_*.md`). The
@@ -593,9 +593,12 @@ notification, not only after the user has opened the Inbox once.
 
 ## 10. Look and feel
 
-- **Checkboxes: lime with a check animation** (27 November list). Restyle the app's checkboxes in the GainStreak accent
-  (lime) with a short check animation, in the shared styles (`GainStreakStyles.axaml`), light and dark, and respecting
-  the phone's reduce-motion setting. Draft it first (a visual before UI work). Both phones; shared styles.
+- **Checkboxes: lime with a check animation (done 7 December, option A of `docs/mockups/PHASE_28_checkboxes.html`).**
+  One app-wide CheckBox theme (`Views/GainStreakCheckBox.axaml`, included in `GymApplication.axaml`, so every current
+  and future checkbox gets it): a 22 pt filled lime square with a black tick, grey outline when off (`CheckBoxLine`),
+  fill fading in 120 ms and the tick drawing itself in 180 ms; no animation with the phone's reduce-motion setting
+  (GymApplication gives each CheckBox the `reduceMotion` class). The draft's 8% pop was left out so already-ticked
+  boxes never replay it when a screen opens. Light and dark, both phones (the desktop gets it too).
 - **Shorter loading screen at opening** (30 November). The splash after a cold start stays up too long. Measure where
   the time goes first (Avalonia start, the database migration and compiled model, `AppStartup.PrepareAsync`, Home's
   first `RefreshAsync` with its server calls), then show Home as soon as local data is ready and let the social parts
@@ -703,7 +706,7 @@ Everything below ships as **0.28.0** (one version, one changelog entry); the ord
 6. Beginner help: build a workout, tips and form tips, the weight increase hint.
 7. Weekly and monthly recap (and the image-drawing control it shares with the PR card).
 8. Training-day reminder body (done).
-9. Look and feel: the lime checkboxes, a shorter loading screen and its animation, the points animation.
+9. Look and feel: the lime checkboxes (done), a shorter loading screen and its animation, the points animation.
 10. PR card, then reactions and weekly challenges (server work, last).
 11. Pounds on the workout screens (added 4 December; its place in the order isn't decided).
 12. Muscle map follow-ups: secondary muscles and tapping a muscle (added 4 December; before Premium launches).

@@ -117,6 +117,8 @@ public partial class GymApplication : Application
         var session = Services.GetRequiredService<SessionService>();
         session.Changed += () => AppTheme.Apply(session.CurrentUser?.ThemePreference);
         session.UserUpdated += () => AppTheme.Apply(session.CurrentUser?.ThemePreference);   // a restore brings its own (0.28.0)
+        // Reduce Motion, read each time a checkbox appears: no fill fade or tick drawing (GainStreakCheckBox.axaml, 0.28.0)
+        Control.LoadedEvent.AddClassHandler<CheckBox>((box, _) => box.Classes.Set("reduceMotion", Platform.ReduceMotion));
         if (LocalSocial) return;
 
         // A token the server stopped accepting signs out to the login screen

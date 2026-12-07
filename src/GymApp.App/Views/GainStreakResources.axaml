@@ -6,6 +6,8 @@
             <ResourceDictionary x:Key="Dark">
                 <!-- Lime fill: buttons, bars, badges (black text on it in both themes) -->
                 <SolidColorBrush x:Key="Accent" Color="#C6F432"/>
+                <!-- Unchecked checkbox border (0.28.0) -->
+                <SolidColorBrush x:Key="CheckBoxLine" Color="#555555"/>
                 <!-- Lime as text, icon or outline -->
                 <SolidColorBrush x:Key="AccentInk" Color="#C6F432"/>
                 <SolidColorBrush x:Key="AccentInkHover" Color="#E2FF8A"/>
@@ -126,6 +128,7 @@
             </ResourceDictionary>
             <ResourceDictionary x:Key="Light">
                 <SolidColorBrush x:Key="Accent" Color="#C6F432"/>
+                <SolidColorBrush x:Key="CheckBoxLine" Color="#B9B9B2"/>
                 <SolidColorBrush x:Key="AccentInk" Color="#4D7C0F"/>
                 <SolidColorBrush x:Key="AccentInkHover" Color="#365A08"/>
                 <SolidColorBrush x:Key="PageBg" Color="#F4F4F1"/>

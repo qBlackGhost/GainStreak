@@ -1,0 +1,81 @@
+<!-- The app-wide checkbox (0.28.0, backlog 10, option A of docs/mockups/PHASE_28_checkboxes.html): a 22 pt filled lime
+     square with a black tick. Replaces Fluent's CheckBox theme for every CheckBox; sizes and padding follow Fluent's so
+     screens don't move. The fill fades in 120 ms and the tick draws itself in 180 ms after 60 ms; with the phone's
+     Reduce Motion on, GymApplication gives each CheckBox the "reduceMotion" class and nothing animates. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        <Setter Property="Padding" Value="8,0,0,0"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="MinHeight" Value="32"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid x:Name="RootGrid" ColumnDefinitions="22,*" Background="{TemplateBinding Background}">
+                    <Panel VerticalAlignment="Top" Height="32">
+                        <Border x:Name="Box" Width="22" Height="22" CornerRadius="6" BorderThickness="2"
+                                Background="Transparent" BorderBrush="{DynamicResource CheckBoxLine}"/>
+                        <!-- On top of the Border, not inside it: the 2 pt border would shrink the tick's space -->
+                        <Path x:Name="Tick" Width="22" Height="22" Data="M6,11.5 L9.3,14.8 L16,8"
+                              Stroke="Black" StrokeThickness="2.6" StrokeLineCap="Round" StrokeJoin="Round"
+                              StrokeDashArray="6,6" StrokeDashOffset="6" Opacity="0"/>
+                    </Panel>
+                    <ContentPresenter x:Name="PART_ContentPresenter" Grid.Column="1"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      Margin="{TemplateBinding Padding}"
+                                      RecognizesAccessKey="True"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^ /template/ Border#Box">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.12"/>
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.12"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <!-- Dash units are multiples of StrokeThickness: the ~14 px tick is ~5.4 units, so offset 6 hides it all.
+             Opacity has no transition, so unticking hides the tick at once while the fill fades -->
+        <Style Selector="^ /template/ Path#Tick">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="StrokeDashOffset" Delay="0:0:0.06" Duration="0:0:0.18"
+                                      Easing="CubicEaseOut"/>
+                </Transitions>
+            </Setter>
+        </Style>
+
+        <Style Selector="^:pressed /template/ Border#Box">
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+        </Style>
+        <Style Selector="^:checked /template/ Border#Box">
+            <Setter Property="Background" Value="{DynamicResource Accent}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+        </Style>
+        <Style Selector="^:checked /template/ Path#Tick">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="StrokeDashOffset" Value="0"/>
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="0.4"/>
+        </Style>
+
+        <!-- Reduce Motion: last, so it wins over the transitions above -->
+        <Style Selector="^.reduceMotion /template/ Border#Box">
+            <Setter Property="Transitions" Value="{x:Null}"/>
+        </Style>
+        <Style Selector="^.reduceMotion /template/ Path#Tick">
+            <Setter Property="Transitions" Value="{x:Null}"/>
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>
