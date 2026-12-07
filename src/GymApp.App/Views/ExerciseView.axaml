@@ -152,6 +152,10 @@
         <Style Selector=":is(Control).off">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
+        <!-- 0.28.0 (backlog 16): hidden by the phones' tab, or because phones have no sets form (no local IsVisible on these) -->
+        <Style Selector=":is(Control).hide">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
     </UserControl.Styles>
     <UserControl.Resources>
         <!-- Top set per session: in the right column. Not on phones (0.28.0, backlog 3) -->
@@ -240,6 +244,18 @@
                 </Grid>
             </StackPanel>
 
+            <!-- 0.28.0 (backlog 16): phones show the exercise in three tabs; weight and reps are entered in the live workout -->
+            <Border Padding="2" CornerRadius="12" Background="{DynamicResource Fill}" IsVisible="{Binding HasLiveWorkout}">
+                <v:SegmentedPill SelectedIndex="{Binding TabIndex}" PillInset="0" PillCornerRadius="10">
+                    <Button Classes="seg" Classes.on="{Binding IsOverviewTab}" MinHeight="40" Padding="0" FontSize="13" CornerRadius="10"
+                            Content="Overview" Command="{Binding ShowOverviewTabCommand}"/>
+                    <Button Classes="seg" Classes.on="{Binding IsHistoryTab}" MinHeight="40" Padding="0" FontSize="13" CornerRadius="10"
+                            Content="History" Command="{Binding ShowHistoryTabCommand}"/>
+                    <Button Classes="seg" Classes.on="{Binding IsSettingsTab}" MinHeight="40" Padding="0" FontSize="13" CornerRadius="10"
+                            Content="Settings" Command="{Binding ShowSettingsTabCommand}"/>
+                </v:SegmentedPill>
+            </Border>
+
             <!-- Saved -->
             <Border Padding="18,14" CornerRadius="14" BorderBrush="{DynamicResource LimeTintLine}" BorderThickness="1" Background="{DynamicResource LimeTint}"
                     Classes.pr="{Binding IsPrFresh}"
@@ -257,7 +273,7 @@
             </Border>
 
             <!-- ===== Weekly stats: the heaviest working set of each week, six weeks a page; swipe or ‹ › for others ===== -->
-            <Border x:Name="WeeklyCard" Classes="card" Classes.off="{Binding !HasWeeks}">
+            <Border x:Name="WeeklyCard" Classes="card" Classes.off="{Binding !HasWeeks}" Classes.hide="{Binding !ShowOverview}">
                 <StackPanel Spacing="14">
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                         <StackPanel Spacing="2" VerticalAlignment="Center">
@@ -315,16 +331,16 @@
 
             <!-- 0.28.0 (backlog 5c): with a rep range, the weight to try next time. Text only: no box to fill here -->
             <Border Padding="10,8" CornerRadius="10" Background="{DynamicResource LimeTint}" BorderBrush="{DynamicResource LimeTintLine}"
-                    BorderThickness="1" IsVisible="{Binding HasNextTime}">
+                    BorderThickness="1" IsVisible="{Binding ShowNextTime}">
                 <TextBlock Text="{Binding NextTimeText}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentInk}" TextWrapping="Wrap"/>
             </Border>
 
             <Grid x:Name="Columns" ColumnDefinitions="3*,2*" RowDefinitions="Auto,Auto" ColumnSpacing="24" RowSpacing="24">
 
                 <!-- ===== Today's sets ===== -->
-                <Border x:Name="SetsCard" Classes="card" VerticalAlignment="Top">
+                <Border x:Name="SetsCard" Classes="card" VerticalAlignment="Top" Classes.hide="{Binding !ShowSettings}">
                     <StackPanel Spacing="20">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Classes.hide="{Binding HasLiveWorkout}">
                             <StackPanel Spacing="4" VerticalAlignment="Center">
                                 <TextBlock Text="Today's sets" Classes="h2"/>
                                 <TextBlock Classes="muted wideOnly" Text="{Binding WeightHelp}" FontSize="13"/>
@@ -338,6 +354,34 @@
                                 </StackPanel>
                             </Button>
                         </Grid>
+
+                        <!-- Phones: how many rows a workout starts with (the live card uses them) -->
+                        <Border Padding="12,8" CornerRadius="12" Background="{DynamicResource Surface2}" IsVisible="{Binding HasLiveWorkout}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Planned sets" FontSize="14" FontWeight="SemiBold"/>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <TextBlock Text="Warm-up" FontSize="14" Classes="light" VerticalAlignment="Center"/>
+                                    <Border Grid.Column="1" BorderBrush="{DynamicResource Control}" BorderThickness="1" CornerRadius="10">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Classes="step" Content="−" Command="{Binding FewerWarmupCommand}" AutomationProperties.Name="Fewer warm-up sets"/>
+                                            <TextBlock Text="{Binding WarmupSets}" Classes="mono" FontWeight="Bold" MinWidth="24" TextAlignment="Center" VerticalAlignment="Center"/>
+                                            <Button Classes="step" Content="+" Command="{Binding MoreWarmupCommand}" AutomationProperties.Name="More warm-up sets"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <TextBlock Text="Working" FontSize="14" Classes="light" VerticalAlignment="Center"/>
+                                    <Border Grid.Column="1" BorderBrush="{DynamicResource Control}" BorderThickness="1" CornerRadius="10">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Classes="step" Content="−" Command="{Binding FewerWorkingCommand}" AutomationProperties.Name="Fewer working sets"/>
+                                            <TextBlock Text="{Binding WorkingSets}" Classes="mono" FontWeight="Bold" MinWidth="24" TextAlignment="Center" VerticalAlignment="Center"/>
+                                            <Button Classes="step" Content="+" Command="{Binding MoreWorkingCommand}" AutomationProperties.Name="More working sets"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Text="Sets the rows you start with each time." FontSize="12" Classes="muted"/>
+                            </StackPanel>
+                        </Border>
 
                         <!-- Planned sets -->
                         <Border Classes="wideOnly" Padding="16,12" CornerRadius="14" Background="{DynamicResource Surface2}">
@@ -428,7 +472,7 @@
                         </Border>
 
                         <!-- The sets -->
-                        <StackPanel Spacing="4" Grid.IsSharedSizeScope="True">
+                        <StackPanel Spacing="4" Grid.IsSharedSizeScope="True" Classes.hide="{Binding HasLiveWorkout}">
                             <v:PhoneGrid ColumnDefinitions="32,190,*,*,40" ColumnSpacing="10" Margin="0,0,0,4" PhoneColumns="14,110,1.5*,0.75*,44" PhoneColumnSpacing="8"
                                          IsVisible="{Binding !IsOneSided}">
                                 <TextBlock Text="SET" Classes="colHead wideOnly"/>
@@ -513,7 +557,7 @@
 
                         <!-- Phones (the canvas, 0.28.0): the rows are the plan, so ＋ Warm-up and ＋ Set replace the counters;
                              each row's ✕ removes it -->
-                        <StackPanel Classes="phoneOnly" Spacing="10">
+                        <StackPanel Classes="phoneOnly" Spacing="10" Classes.hide="{Binding HasLiveWorkout}">
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                             <Panel>
                                 <Rectangle Stroke="{DynamicResource Control}" StrokeThickness="1" StrokeDashArray="4,3" RadiusX="12" RadiusY="12"/>
@@ -543,6 +587,9 @@
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                     Content="{Binding SaveLabel}" Command="{Binding SaveCommand}"/>
                         </StackPanel>
+                        <Button Classes="btn primary" MinHeight="50" FontSize="15" CornerRadius="12" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" Content="Add exercise" Command="{Binding SaveCommand}"
+                                IsVisible="{Binding ShowAddExercise}"/>
                         <Grid Classes="wideOnly" ColumnDefinitions="Auto,*,Auto">
                             <Panel>
                                 <Rectangle Stroke="{DynamicResource ControlHover}" StrokeThickness="1" StrokeDashArray="4,3" RadiusX="10" RadiusY="10"/>
@@ -557,7 +604,7 @@
                             <Button Grid.Column="2" Classes="btn primary" MinHeight="48" Padding="26,0" FontSize="15"
                                     Content="{Binding SaveLabel}" Command="{Binding SaveCommand}"/>
                         </Grid>
-                        <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+                        <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Classes.hide="{Binding HasLiveWorkout}">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                 <v:Icon Data="{StaticResource IcInfo}" Stroke="{DynamicResource Muted}" Width="16" Height="16"
                                         VerticalAlignment="Top" Margin="0,1,0,0"/>
@@ -570,7 +617,7 @@
 
                 <StackPanel x:Name="RightColumn" Spacing="24">
                     <!-- ===== Personal record (phones: ExerciseView.axaml.cs moves it above Weekly stats) ===== -->
-                    <Border x:Name="PrCard" Classes="card prCard" Classes.fresh="{Binding IsPrFresh}">
+                    <Border x:Name="PrCard" Classes="card prCard" Classes.fresh="{Binding IsPrFresh}" Classes.hide="{Binding !ShowOverview}">
                         <StackPanel Spacing="16">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <TextBlock Text="PERSONAL RECORD" FontSize="12" FontWeight="Bold" LetterSpacing="1.4" Classes="muted"/>
@@ -681,7 +728,7 @@
                     </Border>
 
                     <!-- ===== Last time ===== -->
-                    <Border Classes="card" IsVisible="{Binding HasLast}">
+                    <Border Classes="card" IsVisible="{Binding ShowLast}">
                         <StackPanel Spacing="12">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <TextBlock Text="Last time" FontSize="20" FontWeight="Bold"/>
@@ -708,17 +755,38 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- ===== History (phones): the days with sets for this exercise ===== -->
+                    <Border Classes="card" IsVisible="{Binding ShowHistory}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="History" FontSize="20" FontWeight="Bold"/>
+                            <TextBlock Text="No sets logged for this exercise yet." FontSize="13" Classes="muted"
+                                       IsVisible="{Binding !HasHistory}"/>
+                            <ItemsControl ItemsSource="{Binding HistoryDays}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:HistoryDay">
+                                        <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="0,10">
+                                            <StackPanel Spacing="3">
+                                                <TextBlock Text="{Binding Date}" FontSize="13" Classes="muted"/>
+                                                <TextBlock Text="{Binding Sets}" Classes="mono" FontSize="14" FontWeight="Bold" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
                     <!-- ===== Top set per session ===== -->
                     <ContentControl Classes="wideOnly" Classes.off="{Binding !HasTopSets}" Content="{Binding}"
                                     ContentTemplate="{StaticResource TopSetsCard}"/>
 
                     <!-- First time -->
-                    <Panel IsVisible="{Binding !HasLast}">
+                    <Panel IsVisible="{Binding ShowFirstTime}">
                         <Rectangle Stroke="{DynamicResource Control}" StrokeThickness="1" StrokeDashArray="4,3" RadiusX="20" RadiusY="20"/>
                         <StackPanel Spacing="6" Margin="24">
                             <TextBlock Text="First time doing this one" FontSize="15" FontWeight="Bold"/>
                             <TextBlock FontSize="13" Classes="muted" LineHeight="20"
-                                       Text="After you save today's sets, they show here next time as placeholders, and “Fill from last time” copies them."/>
+                                       Text="{Binding FirstTimeText}"/>
                         </StackPanel>
                     </Panel>
                 </StackPanel>

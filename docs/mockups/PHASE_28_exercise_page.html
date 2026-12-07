@@ -1,0 +1,123 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Exercise page mockup</title>
+<!-- 0.28.0 mockup, backlog 16: exercise page without a sets form. Static, for review only. Tokens from GainStreakResources.axaml. -->
+<style>
+  .t-light {
+    --Accent:#C6F432; --AccentInk:#4D7C0F; --PageBg:#F4F4F1; --Surface:#FFFFFF; --Fill:#ECECE8; --Inverse:#0B0B0B; --OnInverse:#FFFFFF;
+    --Ink:#0B0B0B; --Soft:#4A4A47; --Muted:#62625E; --Faint:#8A8A86; --Divider:#EAEAE6; --Line:#E2E2DD; --Control:#D0D0CB;
+    --LimeTint:#EFF7D6; --LimeTintLine:#C9DD8E;
+  }
+  .t-dark {
+    --Accent:#C6F432; --AccentInk:#C6F432; --PageBg:#000000; --Surface:#0B0B0B; --Fill:#161616; --Inverse:#FFFFFF; --OnInverse:#000000;
+    --Ink:#FFFFFF; --Soft:#B5B5B5; --Muted:#9A9A9A; --Faint:#6E6E6E; --Divider:#1C1C1C; --Line:#222222; --Control:#333333;
+    --LimeTint:#10140A; --LimeTintLine:#2E3A12;
+  }
+  :root { --pg:#e9e9e4; --pgInk:#1b1b1b; --pgMuted:#5d5d58; }
+  @media (prefers-color-scheme: dark) { :root { --pg:#121212; --pgInk:#eee; --pgMuted:#a3a39e; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--pg); color:var(--pgInk); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:14px; }
+  header.doc { max-width:1240px; margin:0 auto; padding:32px 16px 8px; }
+  header.doc h1 { font-size:26px; margin:0 0 6px; font-weight:800; }
+  header.doc p { margin:0 0 6px; color:var(--pgMuted); max-width:820px; line-height:1.5; }
+  h2.opt { max-width:1240px; margin:28px auto 0; padding:0 16px; font-size:19px; font-weight:800; }
+  h2.opt small { font-weight:500; color:var(--pgMuted); font-size:14px; margin-left:8px; }
+  .frames { display:flex; flex-wrap:wrap; gap:32px 26px; justify-content:center; padding:20px 16px; max-width:1680px; margin:0 auto; }
+  figure { margin:0; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  figcaption { max-width:360px; font-size:13px; line-height:1.45; color:var(--pgMuted); text-align:center; }
+  figcaption b { color:var(--pgInk); }
+
+  .phone { width:360px; border-radius:40px; border:10px solid #161616; box-shadow:0 0 0 1px #3a3a3a,0 18px 50px rgba(0,0,0,.22);
+           overflow:hidden; background:var(--PageBg); color:var(--Ink); padding:18px 14px 22px; }
+  .card { background:var(--Surface); border:1px solid var(--Line); border-radius:20px; padding:18px 16px; display:flex; flex-direction:column; gap:14px; }
+  .kicker { font-size:11px; font-weight:600; letter-spacing:1.5px; color:var(--Muted); }
+  .name { font-size:24px; font-weight:800; line-height:27px; margin:4px 0; }
+  .soft { font-size:13px; color:var(--Soft); }
+  .soft b { color:var(--Ink); }
+  .mono { font-family:"Cascadia Mono",Menlo,Consolas,monospace; }
+  .muted { font-size:12px; color:var(--Muted); }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { min-height:44px; padding:0 8px; border-radius:10px; border:1px solid var(--Control); color:var(--Faint);
+          font:700 12px "Cascadia Mono",Menlo,Consolas,monospace; display:flex; align-items:center; justify-content:center; }
+  .chip.logged { background:var(--LimeTint); border-color:var(--LimeTintLine); color:var(--Ink); }
+  .chip.now { border:1.5px solid var(--AccentInk); color:var(--Ink); }
+  .chip.drop { min-height:44px; padding:0 7px; border-style:dashed; }
+  .chip.drop.logged { border-style:solid; }
+  .chip.drop.now { border-style:dashed; }
+  .fields { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .lbl { font-size:12px; font-weight:600; color:var(--Soft); margin-bottom:6px; }
+  .field { height:56px; border-radius:12px; border:1px solid var(--Control); background:var(--PageBg); font:700 22px "Cascadia Mono",Menlo,monospace;
+           display:flex; align-items:center; padding:0 14px; }
+  .field.ph { color:var(--Faint); }
+  .btn { min-height:54px; border-radius:14px; font-size:16px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .btn.primary { background:var(--Accent); color:#000; }
+  .btn.outline { border:1px solid var(--Control); color:var(--Ink); font-size:15px; }
+  .btn.small { min-height:40px; font-size:13px; border-radius:11px; padding:0 12px; }
+  .row2 { display:grid; grid-template-columns:1fr 1.4fr; gap:10px; }
+  .seg { background:var(--Fill); border-radius:9px; padding:2px; display:grid; grid-template-columns:repeat(3,1fr); }
+  .seg div { min-height:34px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; color:var(--Soft); }
+  .seg .on { background:var(--Surface); color:var(--Ink); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  .addDrop { display:flex; align-items:center; gap:6px; color:var(--AccentInk); font-size:13px; font-weight:700; min-height:40px; }
+  .note { border-left:3px solid var(--AccentInk); padding:2px 0 2px 10px; font-size:12px; color:var(--Soft); line-height:1.4; }
+  .hist { display:flex; flex-direction:column; gap:6px; }
+  .hrow { display:grid; grid-template-columns:62px 1fr; font:600 13px "Cascadia Mono",Menlo,monospace; gap:8px; padding:6px 0; border-bottom:1px solid var(--Divider); }
+  .hrow.d { color:var(--Soft); padding-left:14px; }
+  .tag { font-family:Inter,sans-serif; font-size:12px; color:var(--Muted); }
+  .divider { border-top:1px solid var(--Divider); }
+  .fields3 { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:8px; }
+  .lr { font-size:11px; font-weight:700; color:var(--Muted); letter-spacing:1px; }
+  .switchrow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-top:1px solid var(--Divider); }
+  .switchrow b { font-size:14px; } .switchrow span { font-size:12px; color:var(--Muted); display:block; margin-top:2px; }
+  .sw { width:46px; height:28px; border-radius:14px; background:var(--Accent); position:relative; flex:none; }
+  .sw::after { content:""; position:absolute; right:3px; top:3px; width:22px; height:22px; border-radius:11px; background:#fff; }
+  .card h3 { margin:0; font-size:20px; }
+  /* the exercise page's set rows */
+  .colhead { display:grid; font-size:11px; font-weight:700; letter-spacing:1px; color:var(--Muted); padding:0 0 4px; }
+  .srow { display:grid; align-items:center; gap:8px; padding:10px 0; border-top:1px solid var(--Divider); }
+  .srow .n { font:700 14px Inter,sans-serif; color:var(--Soft); }
+  .pill { background:var(--Fill); border-radius:9px; padding:2px; display:grid; grid-template-columns:1fr 1fr; height:38px; }
+  .pill div { border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; color:var(--Soft); }
+  .pill .on { background:var(--Inverse); color:var(--OnInverse); }
+  .box { height:44px; border-radius:11px; border:1px solid var(--Control); background:var(--PageBg); font:700 16px "Cascadia Mono",Menlo,monospace;
+         display:flex; align-items:center; padding:0 10px; min-width:0; }
+  .box.ph { color:var(--Faint); font-weight:500; }
+  .box .in { font:700 10px Inter,sans-serif; letter-spacing:1px; color:var(--Muted); margin-right:6px; }
+  .x { width:40px; height:40px; border-radius:11px; border:1px solid var(--Control); display:flex; align-items:center; justify-content:center; color:var(--Soft); font-size:16px; }
+  .x.small { width:32px; height:32px; border:none; }
+  .split { height:44px; border-radius:11px; border:1px solid var(--Control); background:var(--PageBg); display:grid; grid-template-columns:1fr 1px 1fr; overflow:hidden; }
+  .split > div { display:flex; align-items:center; padding:0 10px; font:700 16px "Cascadia Mono",Menlo,monospace; }
+  .split .bar { background:var(--Control); padding:0; }
+  .split .ph { color:var(--Faint); font-weight:500; }
+  .split .in { font:700 10px Inter,sans-serif; letter-spacing:1px; color:var(--Muted); margin-right:6px; }
+  .kind { height:30px; padding:0 9px; border-radius:8px; background:var(--Fill); font-size:11px; font-weight:700; color:var(--Soft); display:inline-flex; align-items:center; }
+  .kind.w { background:var(--LimeTint); color:var(--AccentInk); border:1px solid var(--LimeTintLine); }
+  .addrow { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .dash { border:1.5px dashed var(--Control); border-radius:14px; min-height:48px; display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--Ink); font-size:14px; }
+  .stepper { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stepper > div { background:var(--Fill); border-radius:14px; padding:10px; text-align:center; font-size:12px; color:var(--Soft); }
+  .stepper b { display:block; font-size:16px; color:var(--Ink); margin-top:6px; }
+  .gone { opacity:.35; text-decoration:line-through; }
+
+  .sec{background:var(--Surface);border:1px solid var(--Line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .h{font-size:11px;font-weight:600;letter-spacing:1.5px;color:var(--Muted)}
+  .big{font:800 32px/34px "Cascadia Mono",Menlo,monospace}
+  .pr{background:var(--LimeTint);border-color:var(--LimeTintLine)}
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .stat{background:var(--Fill);border-radius:12px;padding:10px}
+  .stat b{display:block;font:800 17px "Cascadia Mono",Menlo,monospace}
+  .bars{display:flex;align-items:flex-end;gap:6px;height:56px}
+  .bars i{flex:1;background:var(--Control);border-radius:4px 4px 0 0}.bars i.pr{background:var(--Accent)}
+  .line{display:flex;justify-content:space-between;align-items:center;min-height:44px;border-top:1px solid var(--Divider);font-size:14px}
+  .line:first-of-type{border-top:0}
+  .tog{width:44px;height:26px;border-radius:13px;background:var(--Control);position:relative}.tog.on{background:var(--Accent)}
+  .tog:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff}.tog.on:after{left:21px;background:#000}
+  .seg{display:flex;background:var(--Fill);border-radius:12px;padding:3px;gap:3px}.seg span{flex:1;text-align:center;padding:9px 0;border-radius:10px;font-weight:700;font-size:13px;color:var(--Muted)}.seg span.on{background:var(--Inverse);color:var(--OnInverse)}
+  .cta{position:sticky;bottom:0}
+  .dim{opacity:.55}
+</style></head><body>
+<header class="doc"><h1>Exercise page: no sets form</h1><p>Kg and reps are entered in the live workout only. The page shows the exercise. Three layouts; all share the same content (PR, last time, weekly stats, how to do it, settings). Recommended: <b>Option B</b> (tabs with SegmentedPill).</p></header>
+<h2 class="opt">Option A<small>one scrolling page, settings at the bottom</small></h2>
+<div class="frames"><figure><div class="phone t-dark"><div class="kicker">CHEST</div><div class="name">Bench press</div><div class="soft">Barbell · Per side off</div><div class="sec pr"><div class="h">PERSONAL RECORD</div><div class="big">80 kg × 5</div><div class="muted">Estimated 1RM ≈ 92 kg · 12 Nov</div></div><div class="sec"><div class="h">LAST TIME · 4 Dec</div><div class="chips"><div class="chip logged">60×10</div><div class="chip logged">70×8</div><div class="chip logged">75×6</div><div class="chip logged">75×5</div></div></div><div class="sec"><div class="h">WEEKLY STATS</div><div class="bars"><i style="height:30%"></i><i style="height:45%"></i><i style="height:40%"></i><i style="height:70%"></i><i class="pr" style="height:100%"></i><i style="height:60%"></i></div><div class="muted">Best set per week · PR week lime</div></div><div class="sec"><div class="h">HOW TO DO IT</div><div class="soft">Lie flat, feet planted, lower the bar to mid-chest, press up without bouncing.</div></div><div class="sec"><div class="h">SETTINGS</div><div class="line"><span>Per side</span><div class="tog"></div></div><div class="line"><span>One side at a time</span><div class="tog"></div></div><div class="line"><span>Rep range</span><b class="mono">6–10</b></div><div class="line"><span>Planned rows</span><b class="mono">1 warm-up · 3 working</b></div></div><div class="btn primary" style="margin-top:14px">Add to today’s workout</div></div><figcaption><b>Dark.</b> PR card first, then last time, weekly bars, how-to, settings as switch rows. Button adds the exercise to today’s workout (starts one if none).</figcaption></figure><figure><div class="phone t-light"><div class="kicker">CHEST</div><div class="name">Bench press</div><div class="soft">Barbell · Per side off</div><div class="sec pr"><div class="h">PERSONAL RECORD</div><div class="big">80 kg × 5</div><div class="muted">Estimated 1RM ≈ 92 kg · 12 Nov</div></div><div class="sec"><div class="h">LAST TIME · 4 Dec</div><div class="chips"><div class="chip logged">60×10</div><div class="chip logged">70×8</div><div class="chip logged">75×6</div><div class="chip logged">75×5</div></div></div><div class="sec"><div class="h">WEEKLY STATS</div><div class="bars"><i style="height:30%"></i><i style="height:45%"></i><i style="height:40%"></i><i style="height:70%"></i><i class="pr" style="height:100%"></i><i style="height:60%"></i></div><div class="muted">Best set per week · PR week lime</div></div><div class="btn primary" style="margin-top:14px">Add to today’s workout</div></div><figcaption><b>Light.</b> Same page, settings below the fold.</figcaption></figure></div>
+<h2 class="opt">Option B (recommended)<small>Overview · History · Settings tabs</small></h2>
+<div class="frames"><figure><div class="phone t-dark"><div class="kicker">CHEST</div><div class="name">Bench press</div><div class="soft">Barbell · Per side off</div><div class="seg" style="margin-top:12px"><span class="on">Overview</span><span>History</span><span>Settings</span></div><div class="sec pr"><div class="h">PERSONAL RECORD</div><div class="big">80 kg × 5</div><div class="muted">Estimated 1RM ≈ 92 kg · 12 Nov</div></div><div class="sec"><div class="h">LAST TIME · 4 Dec</div><div class="chips"><div class="chip logged">60×10</div><div class="chip logged">70×8</div><div class="chip logged">75×6</div><div class="chip logged">75×5</div></div></div><div class="sec"><div class="h">WEEKLY STATS</div><div class="bars"><i style="height:30%"></i><i style="height:45%"></i><i style="height:40%"></i><i style="height:70%"></i><i class="pr" style="height:100%"></i><i style="height:60%"></i></div><div class="muted">Best set per week · PR week lime</div></div><div class="sec"><div class="h">HOW TO DO IT</div><div class="soft">Lie flat, feet planted, lower the bar to mid-chest, press up without bouncing.</div></div><div class="btn primary" style="margin-top:14px">Add to today’s workout</div></div><figcaption><b>Overview:</b> what you need before a set. Short, no scrolling to the how-to.</figcaption></figure><figure><div class="phone t-dark"><div class="kicker">CHEST</div><div class="name">Bench press</div><div class="soft">Barbell · Per side off</div><div class="seg" style="margin-top:12px"><span>Overview</span><span class="on">History</span><span>Settings</span></div><div class="sec"><div class="h">HISTORY</div><div class="line"><span>4 Dec</span><span class="mono">60×10 · 70×8 · 75×6 · 75×5</span></div><div class="line"><span>1 Dec</span><span class="mono">70×8 · 75×6 · 75×5</span></div><div class="muted">Tap a day to fix or add sets.</div></div><div class="btn outline" style="margin-top:12px">Add sets to a past day</div></div><figcaption><b>History:</b> past days; tap a day to fix sets. This is where missed sets are added after the fact.</figcaption></figure><figure><div class="phone t-dark"><div class="kicker">CHEST</div><div class="name">Bench press</div><div class="soft">Barbell · Per side off</div><div class="seg" style="margin-top:12px"><span>Overview</span><span>History</span><span class="on">Settings</span></div><div class="sec"><div class="h">SETTINGS</div><div class="line"><span>Per side</span><div class="tog"></div></div><div class="line"><span>One side at a time</span><div class="tog"></div></div><div class="line"><span>Rep range</span><b class="mono">6–10</b></div><div class="line"><span>Planned rows</span><b class="mono">1 warm-up · 3 working</b></div></div><div class="sec"><div class="h">PERSONAL RECORD</div><div class="line"><span>Edit PR</span><span>›</span></div><div class="line"><span>Undo edit</span><span class="dim">›</span></div></div></div><figcaption><b>Settings:</b> Per side, one side at a time, rep range, planned rows, Edit PR.</figcaption></figure></div>
+<h2 class="opt">Option C<small>numbers on top, collapsible sections</small></h2>
+<div class="frames"><figure><div class="phone t-dark"><div class="kicker">CHEST</div><div class="name">Bench press</div><div class="soft">Barbell · Per side off</div><div class="stats" style="margin-top:12px"><div class="stat"><span class="muted">PR</span><b>80×5</b></div><div class="stat"><span class="muted">Last</span><b>75×5</b></div><div class="stat"><span class="muted">This week</span><b>3 sets</b></div></div><div class="sec"><div class="line"><span>Weekly stats</span><span>⌄</span></div><div class="line"><span>Last time</span><span>⌄</span></div><div class="line"><span>How to do it</span><span>⌄</span></div><div class="line"><span>Settings</span><span>⌄</span></div></div><div class="btn primary" style="margin-top:14px">Add to today’s workout</div></div><figcaption><b>Compact:</b> three key numbers, everything else folded. Shortest, but hides content behind taps.</figcaption></figure></div>
+</body></html>

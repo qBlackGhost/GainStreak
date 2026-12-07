@@ -265,7 +265,7 @@
                         <TextBlock DockPanel.Dock="Bottom" Classes="wideOnly" Margin="0,16,0,0" FontSize="12" Foreground="{DynamicResource Faint}"
                                    Text="Open an exercise to log its sets. Drag the handle to reorder (or use the arrow keys on it). Removing an exercise keeps its logged sets and PR."/>
                         <TextBlock DockPanel.Dock="Bottom" Classes="phoneOnly" Margin="0,12,0,0" FontSize="12" Foreground="{DynamicResource Faint}"
-                                   LineHeight="17" Text="Tap an exercise to open it and log its sets. Hold the handle to reorder. Removing an exercise keeps its logged sets and PR."/>
+                                   LineHeight="17" Text="Tap an exercise to see its record and settings; log sets in the live workout. Hold the handle to reorder. Removing an exercise keeps its logged sets and PR."/>
                         <!-- Phones (the canvas): the picker opens as a sheet; copy is down here instead of up top -->
                         <Grid DockPanel.Dock="Bottom" Classes="phoneOnly" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,14,0,0">
                             <Button Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="48" Command="{Binding OpenAddCommand}">

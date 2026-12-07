@@ -714,7 +714,9 @@ The muscle map (`docs/mockups/muscle_map.html`) is the main feature of the weekl
 - Redesign the flame logo at the top left of the screen (the app bar). Draft options first.
 - **Open:** whether the app icon, the splash and the widgets change with it.
 
-## 16. Exercise page: log in the live workout, new layout (7 December)
+## 16. Exercise page: log in the live workout, new layout (7 December) (phones done 7 December; fixing past sets still open)
+
+- **Built (option B, `docs/mockups/PHASE_28_exercise_page.html`):** tabs Overview, History and Settings on the phones; the sets form stays on desktop only. No "add to workout" button (the developer: build workouts before starting them). **Open:** History is read-only; editing or adding sets on a past day needs a backdated save (`SetService.SaveDayAsync` takes a date) and an editor, so it is its own item. Edit PR stays in the PR card on Overview.
 
 - **Idea (the developer's, 7 December):** on the phones, kg and reps are filled in during the **live workout** only, not
   on an exercise's page (Workouts → a day → an exercise, `ExerciseView` / `ExerciseViewModel`). The page then shows
@@ -760,7 +762,7 @@ Everything below ships as **0.28.0** (one version, one changelog entry); the ord
 13. The cut-off line under the per side weight (bug; added 4 December).
 14. Sign in with Google and Apple (added 4 December; server work).
 15. Redesign the top-left logo (added 4 December).
-16. Exercise page: log only in the live workout, and a new layout (added 7 December).
+16. Exercise page: log only in the live workout, and a new layout (added 7 December; phones done, past-set editing open).
 The place of 13 to 16 in the order isn't decided.
 
 Each item still gets its design reviewed and drafted before it's built, and the server stays compatible with 0.21.0.

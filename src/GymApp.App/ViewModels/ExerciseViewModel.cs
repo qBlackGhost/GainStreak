@@ -95,6 +95,9 @@ public partial class SetRowViewModel : ObservableObject
 }
 
 /// <summary>One set of the "Last time" card.</summary>
+/// <summary>One day in the History tab (phones, 0.28.0): its date and the sets, "60 × 10 · 70 × 8".</summary>
+public record HistoryDay(string Date, string Sets);
+
 public record LastSetRow(string Number, string Kind, string Set, bool IsWarmup);
 
 /// <summary>One bar of "Top set per session": the heaviest working set that day. Height is in chart pixels.</summary>
@@ -177,6 +180,11 @@ public partial class ExerciseViewModel : ViewModelBase
     [ObservableProperty, NotifyPropertyChangedFor(nameof(SaveLabel))]
     public partial bool JustAdded { get; set; }
 
+    partial void OnJustAddedChanged(bool value)
+    {
+        if (value && HasLiveWorkout) PhoneTab = 2;
+        RaiseTabs();
+    }
     public string SaveLabel => JustAdded ? "Add exercise" : "Save sets";
 
     // PR card
@@ -279,6 +287,57 @@ public partial class ExerciseViewModel : ViewModelBase
     {
         _sets = sets; _days = days; _session = session; _shell = shell;
         _hasTips = platform?.HasTips == true;
+        HasLiveWorkout = platform?.HasLiveWorkout == true;
+    }
+
+    // ===== Phones (0.28.0, backlog 16): no sets form; Overview, History and Settings tabs =====
+    /// <summary>Phones: weight and reps are entered in the live workout only, so the page has no sets form. Desktop
+    /// (frozen, no live workout) keeps the form.</summary>
+    public bool HasLiveWorkout { get; }
+    public bool ShowSetsForm => !HasLiveWorkout;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOverviewTab), nameof(IsHistoryTab), nameof(IsSettingsTab), nameof(TabIndex))]
+    public partial int PhoneTab { get; set; }
+    public bool IsOverviewTab => PhoneTab == 0;
+    public bool IsHistoryTab => PhoneTab == 1;
+    public bool IsSettingsTab => PhoneTab == 2;
+    public int TabIndex => PhoneTab;
+    partial void OnPhoneTabChanged(int value) => RaiseTabs();
+    partial void OnHasLastChanged(bool value) => RaiseTabs();
+    partial void OnNextTimeTextChanged(string? value) => RaiseTabs();
+
+    /// <summary>What each tab shows. Without a live workout (desktop) the page is one piece: all of these are true.</summary>
+    public bool ShowOverview => !HasLiveWorkout || PhoneTab == 0;
+    public bool ShowSettings => !HasLiveWorkout || PhoneTab == 2;
+    public bool ShowHistory => HasLiveWorkout && PhoneTab == 1;
+    public bool ShowNextTime => HasNextTime && ShowOverview;
+    public bool ShowLast => HasLast && ShowOverview;
+    public bool ShowFirstTime => !HasLast && ShowOverview;
+    public bool ShowAddExercise => HasLiveWorkout && JustAdded && ShowSettings;
+    public string FirstTimeText => HasLiveWorkout
+        ? "After your first workout with it, the sets show here next time."
+        : "After you save today's sets, they show here next time as placeholders, and “Fill from last time” copies them.";
+
+    private void RaiseTabs() => OnPropertyChanged(string.Empty);
+    [RelayCommand] private void ShowOverviewTab() => PhoneTab = 0;
+    [RelayCommand] private void ShowHistoryTab() => PhoneTab = 1;
+    [RelayCommand] private void ShowSettingsTab() => PhoneTab = 2;
+
+    [ObservableProperty] public partial IReadOnlyList<HistoryDay> HistoryDays { get; set; } = [];
+    [ObservableProperty] public partial bool HasHistory { get; set; }
+
+    /// <summary>The days with sets for this exercise, newest first (the last 30), as "60 × 10 · 70 × 8".</summary>
+    private async Task LoadHistoryAsync()
+    {
+        var history = await _sets.GetHistoryAsync(UserId, _exerciseId);
+        HistoryDays = history.Sets.GroupBy(x => x.Date).OrderByDescending(g => g.Key).Take(30)
+            .Select(g => new HistoryDay(
+                g.Key == _today ? "Today" : g.Key.ToString("ddd d MMM", CultureInfo.InvariantCulture),
+                string.Join(" · ", g.OrderBy(x => x.SetNumber)
+                    .Select(x => PerHand.Set(W(x.WeightKg), x.Reps, x.Left, x.Right, Unit)))))
+            .ToList();
+        HasHistory = HistoryDays.Count > 0;
     }
 
     // ===== How to do it (0.28.0, backlog 5b): a small link beside the muscle pill, built-ins only, phones only =====
@@ -394,6 +453,7 @@ public partial class ExerciseViewModel : ViewModelBase
 
             _history = await _sets.GetHistoryAsync(UserId, _exerciseId);
             await LoadLastAsync();
+            await LoadHistoryAsync();
             await RebuildFromSavedAsync();
             ShowPr();
         }
