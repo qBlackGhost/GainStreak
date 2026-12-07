@@ -1,0 +1,440 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.RecapView"
+             x:DataType="vm:RecapViewModel">
+    <!-- The weekly recap (0.28.0, section 2 of docs/mockups/PHASE_28_recap.html): one week at a time with arrows, then the
+         muscle map, the workouts ring with its day strip, PRs and one Friends card. Phones only. The monthly
+         recap and the share button come later, so neither shows here. -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <Style Selector="TextBlock.kicker">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="LetterSpacing" Value="1.5"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        </Style>
+        <Style Selector="TextBlock.cardTitle">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style Selector="TextBlock.cardWhen">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="v|Icon.chevron.open"><Setter Property="RenderTransform" Value="rotate(180deg)"/></Style>
+        <Style Selector="Border.rule">
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Background" Value="{DynamicResource Divider}"/>
+        </Style>
+        <!-- The map's colour key and list dots -->
+        <Style Selector="Ellipse.dot">
+            <Setter Property="Width" Value="9"/>
+            <Setter Property="Height" Value="9"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Fill" Value="{DynamicResource MuscleNone}"/>
+        </Style>
+        <Style Selector="Ellipse.dot.l1"><Setter Property="Fill" Value="{DynamicResource MuscleL1}"/></Style>
+        <Style Selector="Ellipse.dot.l2"><Setter Property="Fill" Value="{DynamicResource MuscleL2}"/></Style>
+        <Style Selector="Ellipse.dot.l3"><Setter Property="Fill" Value="{DynamicResource MuscleL3}"/></Style>
+        <Style Selector="v|MuscleMapFigure">
+            <Setter Property="Body" Value="{DynamicResource MuscleBody}"/>
+            <Setter Property="Edge" Value="{DynamicResource MuscleEdge}"/>
+            <Setter Property="None" Value="{DynamicResource MuscleNone}"/>
+            <Setter Property="Level1" Value="{DynamicResource MuscleL1}"/>
+            <Setter Property="Level2" Value="{DynamicResource MuscleL2}"/>
+            <Setter Property="Level3" Value="{DynamicResource MuscleL3}"/>
+        </Style>
+        <!-- The day strip: the tiles of Home's This week -->
+        <Style Selector="Button.day">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="2.5"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="Button.day:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Border.tile">
+            <Setter Property="Padding" Value="2,8"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="MinHeight" Value="52"/>
+            <Setter Property="Background" Value="{DynamicResource Fill3}"/>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Ink}"/>
+        </Style>
+        <Style Selector="Border.tile.rest">
+            <Setter Property="Background" Value="{DynamicResource Surface2}"/>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Muted}"/>
+        </Style>
+        <Style Selector="Border.tile.missed">
+            <Setter Property="Background" Value="{DynamicResource RedTint}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource RedTintLine}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Border.tile.upcoming">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Control}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Muted}"/>
+        </Style>
+        <Style Selector="Border.tile.vacation">
+            <Setter Property="Background" Value="{DynamicResource IceTint}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource IceTintLine}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource IceText}"/>
+        </Style>
+        <Style Selector="Border.tile.today">
+            <Setter Property="BorderBrush" Value="#7D93A8"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="Border.tile.opens">
+            <Setter Property="BorderBrush" Value="{DynamicResource Line2}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <!-- Friends rows -->
+        <Style Selector="Button.friendRow">
+            <Setter Property="Padding" Value="0,8"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="CornerRadius" Value="12"/>
+        </Style>
+        <Style Selector="Button.friendRow:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <!-- Every row has the same box, so ranks, avatars and points line up; yours is tinted -->
+        <Style Selector="Border.friend">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="6,0"/>
+        </Style>
+        <Style Selector="Border.friend.you">
+            <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LimeTintLineStrong}"/>
+        </Style>
+        <Style Selector="TextBlock.place">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="ExtraBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        </Style>
+        <Style Selector="TextBlock.place.gold"><Setter Property="FontSize" Value="26"/><Setter Property="Foreground" Value="{DynamicResource MedalGold}"/></Style>
+        <Style Selector="TextBlock.place.silver"><Setter Property="FontSize" Value="26"/><Setter Property="Foreground" Value="{DynamicResource MedalSilver}"/></Style>
+        <Style Selector="TextBlock.place.bronze"><Setter Property="FontSize" Value="26"/><Setter Property="Foreground" Value="{DynamicResource MedalBronze}"/></Style>
+        <Style Selector="Border.prTag">
+            <Setter Property="Background" Value="{DynamicResource PrYellow}"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="5,1"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="PrRow" x:DataType="vm:RecapPrRowViewModel">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,8">
+                <Border Classes="prTag">
+                    <TextBlock Text="PR" FontSize="10" FontWeight="ExtraBold" Foreground="Black"/>
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="1">
+                    <TextBlock Text="{Binding Exercise}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding DateText}" FontSize="12" Classes="muted"/>
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding Value}" FontSize="14" FontWeight="Bold"
+                           FontFamily="{StaticResource Mono}" VerticalAlignment="Center"/>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Background="{DynamicResource PageBg}" TextElement.Foreground="{DynamicResource Ink}">
+        <DockPanel>
+            <v:Sidebar Current="Home"/>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Classes="page" Spacing="14" MaxWidth="760">
+                    <StackPanel Spacing="14">
+                        <Button Classes="btn outline" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
+                                Command="{Binding BackCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <v:Icon Data="{StaticResource IcBack}" StrokeThickness="2.2" Width="16" Height="16"/>
+                                <TextBlock Text="Home" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Classes="pageTitle" Text="Recap" FontWeight="ExtraBold"/>
+                    </StackPanel>
+
+                    <!-- The week, with arrows back to the first week and forward to this one -->
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <Button Classes="btn outline" Width="40" Height="40" Padding="0" AutomationProperties.Name="Previous week"
+                                Command="{Binding OlderCommand}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                            <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="16" Height="16"/>
+                        </Button>
+                        <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding RangeText}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding WhenText}" FontSize="12" Classes="muted" HorizontalAlignment="Center"
+                                       IsVisible="{Binding WhenText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        </StackPanel>
+                        <Button Grid.Column="2" Classes="btn outline" Width="40" Height="40" Padding="0" AutomationProperties.Name="Next week"
+                                Command="{Binding NewerCommand}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                            <v:Icon Data="{StaticResource IcChevronRight}" StrokeThickness="2.4" Width="16" Height="16"/>
+                        </Button>
+                    </Grid>
+
+                    <TextBlock Text="{Binding Error}" Classes="error" TextWrapping="Wrap"
+                               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+                    <StackPanel Spacing="14" IsVisible="{Binding !IsLoading}">
+                        <!-- ===== Muscle map (Premium later, free for now) ===== -->
+                        <Border Classes="card" Padding="16">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock Classes="cardTitle" Text="Muscle map" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{x:Static vm:RecapViewModel.PremiumLabel}" FontSize="10" FontWeight="Bold"
+                                               LetterSpacing="1" Foreground="{DynamicResource AccentInk}" VerticalAlignment="Center"/>
+                                </Grid>
+                                <TextBlock Text="{Binding MapEmptyText}" FontSize="14" Classes="soft" TextWrapping="Wrap" IsVisible="{Binding !HasMap}"/>
+                                <StackPanel Spacing="12" IsVisible="{Binding HasMap}">
+                                    <!-- The Runs touch each other: whitespace between them shows as extra spaces -->
+                                    <TextBlock FontSize="14" Classes="soft" TextWrapping="Wrap"><Run Text="{Binding ExercisesText}" FontWeight="ExtraBold" FontFamily="{StaticResource Mono}"
+                                             Foreground="{DynamicResource Ink}"/><Run Text=" exercises done · "/><Run Text="{Binding TrainedText}" FontWeight="ExtraBold" FontFamily="{StaticResource Mono}"
+                                             Foreground="{DynamicResource Ink}"/><Run Text=" "/><Run Text="{Binding MusclesOfText}"/></TextBlock>
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                        <StackPanel Spacing="6">
+                                            <v:MuscleMapFigure Height="250" HorizontalAlignment="Center" Summary="{Binding Muscles}"/>
+                                            <TextBlock Text="Front view" FontSize="11" FontWeight="SemiBold" Classes="muted" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="6">
+                                            <v:MuscleMapFigure Height="250" HorizontalAlignment="Center" IsBack="True" Summary="{Binding Muscles}"/>
+                                            <TextBlock Text="Back view" FontSize="11" FontWeight="SemiBold" Classes="muted" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <WrapPanel HorizontalAlignment="Center" ItemSpacing="12" LineSpacing="4">
+                                        <WrapPanel.Styles>
+                                            <Style Selector="TextBlock"><Setter Property="FontSize" Value="11"/><Setter Property="Foreground" Value="{DynamicResource Soft}"/></Style>
+                                        </WrapPanel.Styles>
+                                        <StackPanel Orientation="Horizontal" Spacing="5"><Ellipse Classes="dot l1"/><TextBlock Text="Under half"/></StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="5"><Ellipse Classes="dot l2"/><TextBlock Text="Half or more"/></StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="5"><Ellipse Classes="dot l3"/><TextBlock Text="On target"/></StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="5"><Ellipse Classes="dot"/><TextBlock Text="Not trained"/></StackPanel>
+                                    </WrapPanel>
+                                    <Border Classes="rule"/>
+                                    <Button Classes="link" Padding="0" MinHeight="32" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                            Command="{Binding ToggleAllMusclesCommand}">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="{Binding AllMusclesTitle}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Ink}"
+                                                       VerticalAlignment="Center"/>
+                                            <v:Icon Grid.Column="1" Data="{StaticResource IcChevronDown}" StrokeThickness="2.2" Width="14" Height="14"
+                                                    Stroke="{DynamicResource Muted}" Classes="chevron" Classes.open="{Binding IsAllMusclesOpen}"/>
+                                        </Grid>
+                                    </Button>
+                                    <StackPanel Spacing="8" IsVisible="{Binding IsAllMusclesOpen}">
+                                        <ItemsControl ItemsSource="{Binding MuscleRows}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:RecapMuscleRowViewModel">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="7" Margin="0,3,14,3">
+                                                        <Ellipse Classes="dot" Classes.l1="{Binding IsLevel1}" Classes.l2="{Binding IsLevel2}"
+                                                                 Classes.l3="{Binding IsLevel3}"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="2" FontSize="13" FontFamily="{StaticResource Mono}" VerticalAlignment="Center">
+                                                            <Run Text="{Binding Count}" FontWeight="Bold"/><Run Text="{Binding Target}" Foreground="{DynamicResource Muted}"/>
+                                                        </TextBlock>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="note" Text="Bigger muscles have higher targets: the app's own guide."/>
+                                    </StackPanel>
+                                    <TextBlock Classes="note" Text="{Binding MapNote}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ===== Workouts ring and day strip ===== -->
+                        <Border Classes="card" Padding="16">
+                            <StackPanel Spacing="14">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                    <Panel Width="112" Height="112" VerticalAlignment="Center">
+                                        <v:RecapRing Done="{Binding RingDone}" Planned="{Binding RingPlanned}" Thickness="10"
+                                                     Fill="{DynamicResource Accent}" Track="{DynamicResource Track}"/>
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="0">
+                                            <TextBlock Text="{Binding RingText}" FontSize="26" FontWeight="ExtraBold" FontFamily="{StaticResource Mono}"
+                                                       HorizontalAlignment="Center"/>
+                                            <TextBlock Text="{Binding RingCaption}" FontSize="10" FontWeight="Bold" LetterSpacing="1.2"
+                                                       Classes="muted" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Panel>
+                                    <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                        <TextBlock Classes="kicker" Text="WORKOUTS"/>
+                                        <TextBlock Text="{Binding Headline}" FontSize="20" FontWeight="ExtraBold" TextWrapping="Wrap"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasStreak}">
+                                            <v:Icon Data="{StaticResource IcFlame}" Stroke="{DynamicResource FlameText}" StrokeThickness="2.2"
+                                                    Width="14" Height="14" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding StreakText}" FontSize="15" FontWeight="ExtraBold" FontFamily="{StaticResource Mono}"
+                                                       Foreground="{DynamicResource FlameText}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="day streak" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource FlameText}"
+                                                       VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding StreakExtra}" FontSize="11" Classes="muted" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <v:Icon Data="{StaticResource IcTrophy}" Stroke="{DynamicResource PrYellowInk}" StrokeThickness="2.2"
+                                                    Width="14" Height="14" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding PrCountText}" FontSize="15" FontWeight="ExtraBold" FontFamily="{StaticResource Mono}"
+                                                       Foreground="{DynamicResource PrYellowInk}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding PrLabel}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrYellowInk}"
+                                                       VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding Days}" Margin="-2.5">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RecapDayViewModel">
+                                            <Button Classes="day" Command="{Binding OpenCommand}" IsEnabled="{Binding CanOpen}"
+                                                    AutomationProperties.Name="{Binding Day}">
+                                                <Border Classes="tile" Classes.rest="{Binding IsRest}" Classes.missed="{Binding IsMissed}"
+                                                        Classes.upcoming="{Binding IsUpcoming}" Classes.vacation="{Binding IsVacation}"
+                                                        Classes.today="{Binding IsToday}">
+                                                    <StackPanel Spacing="5" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                        <TextBlock Text="{Binding Day}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                                        <Panel HorizontalAlignment="Center" Height="14">
+                                                            <v:Icon Data="{StaticResource IcCheck}" Stroke="{DynamicResource AccentInk}" StrokeThickness="3"
+                                                                    Width="14" Height="14" IsVisible="{Binding IsDone}"/>
+                                                            <v:Icon Data="{StaticResource IcMadeUp}" Stroke="{DynamicResource Ink}" StrokeThickness="2.6"
+                                                                    Width="14" Height="14" IsVisible="{Binding IsMadeUp}"/>
+                                                            <v:Icon Data="{StaticResource IcX}" Stroke="{DynamicResource MissRed}" StrokeThickness="3"
+                                                                    Width="14" Height="14" IsVisible="{Binding IsMissed}"/>
+                                                            <v:Icon Data="{StaticResource IcMoon}" Stroke="{DynamicResource IceText}" StrokeThickness="2.4"
+                                                                    Width="13" Height="13" IsVisible="{Binding IsVacation}"/>
+                                                            <Border Width="12" Height="2" Background="{DynamicResource Muted}" VerticalAlignment="Center"
+                                                                    IsVisible="{Binding ShowsDash}"/>
+                                                            <Border Width="10" Height="10" CornerRadius="3" BorderBrush="{DynamicResource ColdText}"
+                                                                    BorderThickness="1.5" VerticalAlignment="Center" IsVisible="{Binding ShowsOpen}"/>
+                                                        </Panel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding VolumeText}" FontSize="12" Classes="muted" HorizontalAlignment="Center"
+                                           IsVisible="{Binding VolumeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <TextBlock Text="{Binding BaselineNote}" Classes="note" HorizontalAlignment="Center" TextAlignment="Center"
+                                           IsVisible="{Binding BaselineNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ===== PRs ===== -->
+                        <Border Classes="card" Padding="16" IsVisible="{Binding HasPrs}">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="cardTitle" Text="PRs"/>
+                                    <TextBlock Grid.Column="1" Classes="cardWhen" Text="one per exercise per day"/>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding TopPrs}" ItemTemplate="{StaticResource PrRow}"/>
+                                <ItemsControl ItemsSource="{Binding MorePrs}" ItemTemplate="{StaticResource PrRow}" IsVisible="{Binding IsMorePrsOpen}" Margin="0,-4,0,0"/>
+                                <StackPanel Spacing="4" IsVisible="{Binding HasMorePrs}">
+                                    <Border Classes="rule"/>
+                                    <Button Classes="link" Padding="0" MinHeight="36" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                            Command="{Binding ToggleMorePrsCommand}">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="{Binding MorePrsTitle}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Ink}"
+                                                       VerticalAlignment="Center"/>
+                                            <v:Icon Grid.Column="1" Data="{StaticResource IcChevronDown}" StrokeThickness="2.2" Width="14" Height="14"
+                                                    Stroke="{DynamicResource Muted}" Classes="chevron" Classes.open="{Binding IsMorePrsOpen}"/>
+                                        </Grid>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ===== Friends: your new badges, then points and badge counts ===== -->
+                        <Border Classes="card" Padding="16" IsVisible="{Binding ShowFriendsCard}">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="cardTitle" Text="{Binding FriendsTitle}"/>
+                                    <TextBlock Grid.Column="1" Classes="cardWhen" Text="{Binding FriendsWhen}"/>
+                                </Grid>
+                                <TextBlock Text="{Binding NoBadgesText}" FontSize="13" Classes="soft" TextWrapping="Wrap"
+                                           IsVisible="{Binding NoBadgesText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <StackPanel Spacing="4" IsVisible="{Binding HasOwnBadges}">
+                                    <TextBlock Classes="kicker" Text="YOUR NEW BADGES"/>
+                                    <ItemsControl ItemsSource="{Binding OwnBadges}" Margin="0,4,0,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Columns="4" RowSpacing="10"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:RecapBadgeRowViewModel">
+                                                <StackPanel Spacing="4" VerticalAlignment="Top">
+                                                    <v:BadgeView Width="46" Height="46" HorizontalAlignment="Center" Glyph="{Binding Glyph}"
+                                                                 Text="{Binding Text}" Look="{Binding Look}"/>
+                                                    <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                               TextAlignment="Center" Margin="2,0" MaxLines="2"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                                <TextBlock Text="Loading friends…" FontSize="12" Classes="muted" IsVisible="{Binding IsFriendsLoading}"/>
+                                <StackPanel Spacing="2" IsVisible="{Binding HasFriendRows}">
+                                    <TextBlock Classes="kicker" Text="POINTS AND BADGES" Margin="0,0,0,2"/>
+                                    <ItemsControl ItemsSource="{Binding FriendRows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:RecapFriendRowViewModel">
+                                                <Border Classes="friend" Classes.you="{Binding IsYou}">
+                                                    <Button Classes="friendRow" Command="{Binding OpenCommand}" IsEnabled="{Binding CanOpen}">
+                                                        <Grid ColumnDefinitions="28,Auto,*,Auto,12" ColumnSpacing="10">
+                                                            <TextBlock Text="{Binding Rank}" Classes="place" Classes.gold="{Binding IsGold}"
+                                                                       Classes.silver="{Binding IsSilver}" Classes.bronze="{Binding IsBronze}"
+                                                                       FontFamily="{StaticResource Mono}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            <v:AvatarView Grid.Column="1" Width="30" Height="30" Choice="{Binding Avatar}" Initials="{Binding Initials}"/>
+                                                            <StackPanel Grid.Column="2" Spacing="0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold" TextTrimming="CharacterEllipsis"
+                                                                           Foreground="{DynamicResource Ink}"/>
+                                                                <TextBlock Text="{Binding BadgesText}" FontSize="11" Classes="muted"/>
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="3" Text="{Binding PointsText}" FontSize="13" FontWeight="Bold"
+                                                                       FontFamily="{StaticResource Mono}" VerticalAlignment="Center" Foreground="{DynamicResource Ink}"/>
+                                                            <v:Icon Grid.Column="4" Data="{StaticResource IcChevronRight}" StrokeThickness="2" Width="12" Height="12"
+                                                                    Stroke="{DynamicResource Muted}" VerticalAlignment="Center" IsVisible="{Binding CanOpen}"/>
+                                                        </Grid>
+                                                    </Button>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                                <TextBlock Classes="note" Text="{Binding FriendsNote}"
+                                           IsVisible="{Binding FriendsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <TextBlock Classes="note" Text="{Binding NotShownNote}"
+                                           IsVisible="{Binding NotShownNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasFriendRows}">
+                                    <TextBlock Text="Tap a friend to compare badges" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Classes="link" FontSize="14" FontWeight="Bold" MinHeight="32" Padding="0"
+                                            Content="Friends board ›" Command="{Binding ShowFriendsCommand}"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasNoFriends}">
+                                    <TextBlock Text="Compare points and badges" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Classes="link" FontSize="14" FontWeight="Bold" MinHeight="32" Padding="0"
+                                            Content="Add friends ›" Command="{Binding ShowFriendsCommand}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</UserControl>

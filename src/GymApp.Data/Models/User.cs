@@ -29,6 +29,8 @@ public class User
     public bool BadgeHistorySheetPending { get; set; } // that backfill found badges: show "You earned N badges from your history" once
     public int CurrentStreak { get; set; }
     public int LongestStreak { get; set; }
+    /// <summary>The Monday of the week whose "last week" card on Home was closed (0.28.0 recap), so it stays closed.</summary>
+    public DateOnly? RecapCardClosedWeek { get; set; }
     /// <summary>The first day rest days stopped adding to the streak by themselves (0.18.1): the day this user's app
     /// first recalculated the streak on that version. Null until then. Rest days before it still count +1.</summary>
     public DateOnly? StreakRestRuleFrom { get; set; }

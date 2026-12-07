@@ -136,4 +136,14 @@ public class ReportUserDialogTests : IDisposable
         Assert.Null(_vm.Error);
         Assert.True(_vm.IsWaiting);
     }
+
+    [Fact] public void AWaitAlreadyOver_IsNoWait_AndDoesNotLoop()
+    {
+        _reports.WaitUntil = DateTime.UtcNow.AddMinutes(-1);   // a stale timer firing after the wait ended
+
+        _vm.Open(_bob, "bob", _ => Task.CompletedTask);
+
+        Assert.False(_vm.IsWaiting);
+        Assert.Null(_vm.WaitNotice);
+    }
 }

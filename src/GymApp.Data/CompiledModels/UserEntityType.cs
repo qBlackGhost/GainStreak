@@ -21,7 +21,7 @@ namespace GymApp.Data.CompiledModels
                 "GymApp.Data.Models.User",
                 typeof(User),
                 baseEntityType,
-                propertyCount: 38,
+                propertyCount: 39,
                 navigationCount: 4,
                 foreignKeyCount: 2,
                 unnamedIndexCount: 5,
@@ -205,6 +205,13 @@ namespace GymApp.Data.CompiledModels
                 typeof(int?),
                 propertyInfo: typeof(User).GetProperty("ProteinGoalGrams", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(User).GetField("<ProteinGoalGrams>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
+            var recapCardClosedWeek = runtimeEntityType.AddProperty(
+                "RecapCardClosedWeek",
+                typeof(DateOnly?),
+                propertyInfo: typeof(User).GetProperty("RecapCardClosedWeek", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(User).GetField("<RecapCardClosedWeek>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 nullable: true);
 
             var rememberTokenHash = runtimeEntityType.AddProperty(

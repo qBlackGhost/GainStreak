@@ -45,6 +45,7 @@ public abstract class PhonePlatform(string? serverUrl) : IPlatform
     public bool HasUsernameChange => true;
     public bool HasBackup => true;
     public bool HasTips => true;
+    public bool HasRecap => true;
     public virtual bool BackSendsEscape => false;
     public virtual string? SystemBackupName => null;
 

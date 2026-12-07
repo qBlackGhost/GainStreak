@@ -46,7 +46,7 @@ public class BackupServiceTests : IDisposable
         ctx.SaveChanges();
 
         ctx.UserDayExercises.Add(new UserDayExercise { UserId = userId, SplitDayId = day, ExerciseId = custom.Id, Order = 2 });
-        ctx.WorkoutLogs.Add(new WorkoutLog { UserId = userId, Date = Day1, SplitDayId = day, GymId = osmGym.Id, Verified = true });
+        ctx.WorkoutLogs.Add(new WorkoutLog { UserId = userId, Date = Day1, SplitDayId = day, Name = "Push", GymId = osmGym.Id, Verified = true });
         ctx.WorkoutLogs.Add(new WorkoutLog { UserId = userId, Date = Day2, ExerciseIds = $"{builtIn},{custom.Id}", GymId = ownGym.Id });
         foreach (var (date, ex) in new[] { (Day1, builtIn), (Day1, custom.Id), (Day2, custom.Id) })
             ctx.SetLogs.Add(new SetLog { UserId = userId, ExerciseId = ex, Date = date, SetNumber = 1, Kind = SetKind.Working, Reps = 8, WeightKg = 40 });
@@ -165,6 +165,7 @@ public class BackupServiceTests : IDisposable
             read.UserDayExercises.Where(x => x.UserId == alex && x.SplitDayId == dayId).OrderBy(x => x.Order).Select(x => ValueTuple.Create(x.ExerciseId, x.Order)));
         var logs = read.WorkoutLogs.Where(w => w.UserId == alex).OrderBy(w => w.Date).ToList();
         Assert.Equal(dayId, logs[0].SplitDayId);
+        Assert.Equal("Push", logs[0].Name);   // the workout's saved name (0.28.0 recap)
         Assert.Equal($"{builtIn},{newCustom.Id}", logs[1].ExerciseIds);
         Assert.Equal(3, read.SetLogs.Count(s => s.UserId == alex));
         Assert.Equal(2, read.SetLogs.Count(s => s.UserId == alex && s.ExerciseId == newCustom.Id));

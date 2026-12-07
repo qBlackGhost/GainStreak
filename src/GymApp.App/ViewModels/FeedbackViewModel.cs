@@ -79,7 +79,8 @@ public partial class FeedbackViewModel(ErrorLog errorLog, IFeedbackService feedb
     {
         _waitEnd?.Cancel();
         _waitEnd = null;
-        if (feedback.WaitUntil is not { } until)
+        // A wait already over (or one that ends right now) is no wait: don't arm a zero-length timer that would call this again.
+        if (feedback.WaitUntil is not { } until || until <= DateTime.UtcNow)
         {
             WaitNotice = null;
             return;

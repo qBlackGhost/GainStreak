@@ -59,8 +59,11 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
                          GymSummaryService gymSummary, IAccountService accounts, PointsHistoryViewModel pointsHistory,
                          InboxService inbox, IPlatform platform, LiveWorkoutService liveWorkouts,
                          LiveWorkoutWatcher watcher, INotificationScheduler notifications, ILocationProvider location,
-                         CardioService cardio, VacationService vacations, AwayWatcher away, FoodService food)
+                         CardioService cardio, VacationService vacations, AwayWatcher away, FoodService food, RecapService recap)
     {
+        _recap = recap;
+        HasRecap = platform.HasRecap;
+        Week = new WeekCardViewModel { HasRecap = HasRecap, OpenRecap = () => shell().ShowRecap() };
         _food = food;
         _vacations = vacations;
         _away = away;
@@ -163,7 +166,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
     /// <summary>The open session's card. While it's open Home is in focus mode: only the streak card and the card.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLive), nameof(ShowDashboard), nameof(ShowStreakNote), nameof(ShowStartCardio))]
+    [NotifyPropertyChangedFor(nameof(IsLive), nameof(ShowDashboard), nameof(ShowStreakNote), nameof(ShowStartCardio), nameof(ShowRecapCard))]
     public partial LiveWorkoutCardViewModel? Live { get; set; }
 
     /// <summary>The iPhone's Live Activity follows the card: shown while it's open, ended when it goes (0.20.0).</summary>
@@ -182,7 +185,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
     /// <summary>The open cardio timer's card, under the streak card. Home stays as it is around it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCardio), nameof(ShowDashboard), nameof(ShowEndedNoteCard), nameof(ShowStreakNote), nameof(ShowStartCardio), nameof(ShowGauge), nameof(GymPromptOnScreen), nameof(ShareQuestionOnScreen))]
+    [NotifyPropertyChangedFor(nameof(IsCardio), nameof(ShowDashboard), nameof(ShowRecapCard), nameof(ShowEndedNoteCard), nameof(ShowStreakNote), nameof(ShowStartCardio), nameof(ShowGauge), nameof(GymPromptOnScreen), nameof(ShareQuestionOnScreen))]
     public partial CardioCardViewModel? Cardio { get; set; }
 
     public bool IsCardio => Cardio is not null;
@@ -357,7 +360,42 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
     // ===== Dashboard cards =====
     public TodayWorkoutCardViewModel TodayWorkout { get; }
-    public WeekCardViewModel Week { get; } = new();
+    public WeekCardViewModel Week { get; }
+
+    // ===== The weekly recap (0.28.0, phones): This week's link and line, and the Monday/Tuesday "last week" card =====
+    private readonly RecapService _recap;
+    public bool HasRecap { get; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasRecapCard), nameof(ShowRecapCard))]
+    public partial RecapHomeCardViewModel? RecapCard { get; set; }
+    public bool HasRecapCard => RecapCard is not null;
+    public bool ShowRecapCard => HasRecapCard && ShowDashboard;
+
+    /// <summary>This week's line, and on Monday and Tuesday last week's card unless it was closed for that week.</summary>
+    private async Task RefreshRecapAsync(int userId, DateOnly today)
+    {
+        try
+        {
+            var week = await _recap.GetWeekAsync(userId, today, today, withBadges: false);
+            Week.RecapLine = WeeklyRecap.HomeLine(week.Ring, week.Prs.Count);
+            var lastMonday = PointsCalculator.MondayOf(today).AddDays(-7);
+            RecapCard = WeeklyRecap.ShowsLastWeekCard(today, week.FirstMonday, await _recap.GetCardClosedWeekAsync(userId))
+                ? new RecapHomeCardViewModel(await _recap.GetWeekAsync(userId, lastMonday, today, withBadges: false),
+                    () => _shell().ShowRecap(lastMonday), () => CloseRecapCardAsync(userId, lastMonday))
+                : null;
+        }
+        catch (Exception)
+        {
+            Week.RecapLine = null;   // the row still shows; the recap opens from the link
+            RecapCard = null;
+        }
+    }
+
+    private async Task CloseRecapCardAsync(int userId, DateOnly monday)
+    {
+        RecapCard = null;
+        try { await _recap.CloseCardAsync(userId, monday); }
+        catch (Exception) { /* it comes back next time Home loads */ }
+    }
     public RecentPrsCardViewModel RecentPrs { get; } = new();
 
     [ObservableProperty] public partial string TodayTitle { get; set; } = "";
@@ -871,7 +909,8 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         try
         {
             var today = AppClock.Today;
-            TodayWorkout.Apply(await _workouts.GetTodayWorkoutAsync(userId, today));
+            var units = (await _profiles.GetAsync(userId, today))?.Profile.Units ?? UnitSystem.Metric;
+            TodayWorkout.Apply(await _workouts.GetTodayWorkoutAsync(userId, today), units);
 
             var chips = await _streaks.GetWeekAsync(userId, today);
             var names = new Dictionary<DateOnly, string>();
@@ -882,8 +921,9 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
                 if (day.HasSplit) names[c.Date] = day.IsTraining ? day.Title : "Rest";
             }
             Week.Apply(chips, names);
+            if (HasRecap) await RefreshRecapAsync(userId, today);
 
-            RecentPrs.Apply(await _sets.GetRecentPrsAsync(userId));
+            RecentPrs.Apply(await _sets.GetRecentPrsAsync(userId), units);
             ShowSetsHint = HasCheckIn && _today is { Logged: false } && !HasMissedDay && await _sets.HasSetsTodayAsync(userId, today);
             GymsThisMonth = (await _gymSummary.GetMonthAsync(userId, today.Year, today.Month)).DistinctGyms
                 .ToString(CultureInfo.InvariantCulture);

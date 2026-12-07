@@ -1572,6 +1572,9 @@ namespace GymApp.Data.Migrations
                     b.Property<int?>("ProteinGoalGrams")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateOnly?>("RecapCardClosedWeek")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("RememberTokenHash")
                         .HasColumnType("TEXT");
 
@@ -1890,6 +1893,9 @@ namespace GymApp.Data.Migrations
 
                     b.Property<int?>("GymId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
 
                     b.Property<int?>("SplitDayId")
                         .HasColumnType("INTEGER");

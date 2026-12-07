@@ -26,4 +26,9 @@ public class WorkoutLog
     /// <summary>A rest day's cardio session on its own (0.28.0): no strength workout behind it. The day counts for the
     /// streak like a verified rest-day workout, and earns its cardio points, but no workout points.</summary>
     public bool CardioOnly { get; set; }
+
+    /// <summary>The workout's name when it was logged (0.28.0): the split day's name ("Legs"), so the recap's day preview
+    /// still says it after the split changes. Null for a rest day's hand-picked workout and for cardio alone; logs from
+    /// before 0.28.0 were filled from their split day where it still existed.</summary>
+    public string? Name { get; set; }
 }

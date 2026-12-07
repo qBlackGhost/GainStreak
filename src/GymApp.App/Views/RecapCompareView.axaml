@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.RecapCompareView"
+             x:DataType="vm:RecapCompareViewModel">
+    <!-- You and a friend for the recap's week (0.28.0, section 3 of docs/mockups/PHASE_28_recap.html): the badges reached
+         by both, only you and only them; a hidden badge you have never earned is a "?". The How to do it sheet's frame: a
+         sheet from the bottom on phones. -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <Style Selector="TextBlock.kicker">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="LetterSpacing" Value="1.5"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+        <Style Selector="Border.count">
+            <Setter Property="Padding" Value="8,10"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Control}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+    </UserControl.Styles>
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:RecapBadgeRowViewModel">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,6">
+                <v:BadgeView Width="34" Height="34" Glyph="{Binding Glyph}" Text="{Binding Text}" Look="{Binding Look}"/>
+                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold"/>
+                    <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding DateText}" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+            </Grid>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+    <Border x:Name="Scrim" Classes="scrim" Background="{DynamicResource Scrim}" Padding="24">
+        <v:Sheet MaxWidth="460" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,12,18,20" CornerRadius="22"
+                 Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="10" TextElement.Foreground="{DynamicResource Ink}">
+                    <Border Classes="phoneOnly" Width="40" Height="5" CornerRadius="3" Background="{DynamicResource Control}" HorizontalAlignment="Center"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{DynamicResource Muted}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" AutomationProperties.Name="Close" Command="{Binding CloseCommand}">
+                            <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4"/>
+                        </Button>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Border Classes="count">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding YouCount}" FontSize="20" FontWeight="ExtraBold" FontFamily="{StaticResource Mono}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="You" FontSize="12" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Classes="count">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding ThemCount}" FontSize="20" FontWeight="ExtraBold" FontFamily="{StaticResource Mono}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{Binding Username}" FontSize="12" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <TextBlock Text="{Binding EmptyText}" FontSize="13" Foreground="{DynamicResource Soft}" TextWrapping="Wrap" IsVisible="{Binding IsEmpty}"/>
+                    <StackPanel IsVisible="{Binding HasBoth}">
+                        <TextBlock Classes="kicker" Text="BOTH"/>
+                        <ItemsControl ItemsSource="{Binding Both}"/>
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding HasOnlyYou}">
+                        <TextBlock Classes="kicker" Text="ONLY YOU"/>
+                        <ItemsControl ItemsSource="{Binding OnlyYou}"/>
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding HasOnlyThem}">
+                        <TextBlock Classes="kicker" Text="{Binding OnlyThemTitle}"/>
+                        <ItemsControl ItemsSource="{Binding OnlyThem}"/>
+                    </StackPanel>
+
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                        <TextBlock Text="All their badges" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Classes="link" FontSize="14" FontWeight="Bold" MinHeight="32" Padding="0"
+                                Content="{Binding AllLabel}" Command="{Binding OpenAllCommand}"/>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+        </v:Sheet>
+    </Border>
+</UserControl>

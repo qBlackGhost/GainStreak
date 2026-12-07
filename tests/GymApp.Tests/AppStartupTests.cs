@@ -1,6 +1,8 @@
 using GymApp.App;
 using GymApp.App.ViewModels;
+using GymApp.Data;
 using GymApp.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests;
@@ -48,5 +50,28 @@ public sealed class AppStartupTests
         Assert.Contains("couldn't open its data", error);
         Assert.Contains(data.Path, error);
         Assert.Contains("Startup", File.ReadAllText(Path.Combine(data.Path, ErrorLog.FileName)));
+    }
+
+    [Fact] public async Task ALeftoverMigrationLock_DoesNotKeepTheAppFromStarting()
+    {
+        using var data = new TempDataDirectory();
+        await using (var first = Build())
+        {
+            Assert.Null(await AppStartup.PrepareAsync(first, localSocial: true));
+            // What a killed process leaves behind: EF's lock row, never released
+            await using var db = await first.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync();
+            await db.Database.ExecuteSqlRawAsync(
+                "CREATE TABLE IF NOT EXISTS \"__EFMigrationsLock\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK___EFMigrationsLock\" PRIMARY KEY, \"Timestamp\" TEXT NOT NULL)");
+            await db.Database.ExecuteSqlRawAsync("DELETE FROM \"__EFMigrationsLock\"");
+            await db.Database.ExecuteSqlRawAsync("INSERT INTO \"__EFMigrationsLock\" (\"Id\", \"Timestamp\") VALUES (1, '2026-12-04 16:34:39.7096986+00:00')");
+            Assert.Equal(1, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS \"Value\" FROM \"__EFMigrationsLock\"").SingleAsync());
+        }
+
+        await using var second = Build();
+        var start = Task.Run(() => AppStartup.PrepareAsync(second, localSocial: true));
+        // Without the fix this never finishes: MigrateAsync waits for the lock for good
+        var finished = await Task.WhenAny(start, Task.Delay(TimeSpan.FromSeconds(60)));
+        Assert.Same(start, finished);
+        Assert.Null(await start);
     }
 }

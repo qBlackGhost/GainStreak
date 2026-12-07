@@ -70,6 +70,10 @@ public interface IPlatform
     /// screen beside the Workouts title. The phones only; the desktop (frozen) hides them, the TestBench turns them on.</summary>
     bool HasTips => false;
 
+    /// <summary>The weekly recap (0.28.0): Home's "Recap ›" link and line on This week, the Monday/Tuesday "last week" card
+    /// and the Recap screen. The phones only; the desktop (frozen) hides them, the TestBench turns them on.</summary>
+    bool HasRecap => false;
+
     /// <summary>The system back button also arrives as an Escape key press (Android). The shell then drops Escape, or
     /// one press would go back twice: once in a sheet's own Escape handler, once through BackRequested.</summary>
     bool BackSendsEscape => false;

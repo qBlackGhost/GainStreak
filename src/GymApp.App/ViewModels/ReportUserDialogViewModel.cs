@@ -57,7 +57,8 @@ public partial class ReportUserDialogViewModel(IFriendService friends, IUserRepo
     {
         _waitEnd?.Cancel();
         _waitEnd = null;
-        if (reports.WaitUntil is not { } until)
+        // A wait already over (or one that ends right now) is no wait: don't arm a zero-length timer that would call this again.
+        if (reports.WaitUntil is not { } until || until <= DateTime.UtcNow)
         {
             WaitNotice = null;
             return;

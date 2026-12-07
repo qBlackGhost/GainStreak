@@ -125,6 +125,7 @@ public static class AppServices
         sc.AddTransient<ExerciseService>();
         sc.AddTransient<DayExerciseService>();
         sc.AddTransient<SetService>();
+        sc.AddTransient(sp => new RecapService(sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), sp.GetRequiredService<BadgeService>()));
         sc.AddTransient<LiveWorkoutService>();
         sc.AddTransient<CardioService>();   // the cardio timer after a workout (0.18.2)
         sc.AddTransient<WorkoutMenuService>();
@@ -134,6 +135,7 @@ public static class AppServices
         sc.AddTransient<ExerciseViewModel>();
         sc.AddTransient<CustomExercisesViewModel>();
         sc.AddTransient<TipsViewModel>();
+        sc.AddTransient<RecapViewModel>();
         sc.AddTransient<ExerciseFormViewModel>();
         sc.AddTransient<AvatarPickerViewModel>();
         sc.AddTransient<ProfileService>();

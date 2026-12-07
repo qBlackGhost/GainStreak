@@ -51,10 +51,20 @@ public partial class WeekCardViewModel : ObservableObject
         Chips = chips.Select(c => new WeekChipViewModel(c, names.GetValueOrDefault(c.Date, ""))).ToList();
         HasVacation = chips.Any(c => c.Kind == WeekChipKind.Vacation);
     }
+
+    /// <summary>The weekly recap (0.28.0, phones): "Recap ›" beside the title and one line under the days.</summary>
+    public bool HasRecap { get; init; }
+    public Action? OpenRecap { get; init; }
+
+    /// <summary>"3 of 4 workouts · 2 PRs so far"; null until the recap's numbers are in.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasRecapLine))] public partial string? RecapLine { get; set; }
+    public bool HasRecapLine => HasRecap && RecapLine is not null;
+
+    [RelayCommand] private void ShowRecap() => OpenRecap?.Invoke();
 }
 
 /// <summary>One exercise on the "Today's workout" card.</summary>
-public class TodayExerciseViewModel(TodayExercise e)
+public class TodayExerciseViewModel(TodayExercise e, UnitSystem units = UnitSystem.Metric)
 {
     public string Name { get; } = e.Name;
     public string Plan { get; } = e.WarmupSets > 0
@@ -63,7 +73,7 @@ public class TodayExerciseViewModel(TodayExercise e)
     /// <summary>"1 + 3": warm-up + working sets.</summary>
     public string Sets { get; } = $"{e.WarmupSets} + {e.WorkingSets}";
     public string LastTime { get; } = e.LastTopSet is { } s
-        ? $"{NumberParsing.FormatKg(s.WeightKg)} kg × {s.Reps}"
+        ? DashboardWeight.Set(s.WeightKg, s.Reps, units)
         : "First time";
 }
 
@@ -106,9 +116,9 @@ public partial class TodayWorkoutCardViewModel(Func<MainViewModel> shell, bool c
 
     [RelayCommand] private void ToggleExpanded() => Expanded = !Expanded;
 
-    public void Apply(TodayWorkoutInfo info)
+    public void Apply(TodayWorkoutInfo info, UnitSystem units = UnitSystem.Metric)
     {
-        Exercises = info.Exercises.Select(e => new TodayExerciseViewModel(e)).ToList();
+        Exercises = info.Exercises.Select(e => new TodayExerciseViewModel(e, units)).ToList();
         Title = !info.HasSplit ? "No split selected" : info.DayName ?? "Rest day";
         ShowPickSplit = !info.HasSplit;
         ShowBuildLink = info.DayName is not null && info.Exercises.Count == 0;
@@ -122,10 +132,19 @@ public partial class TodayWorkoutCardViewModel(Func<MainViewModel> shell, bool c
     [RelayCommand] private void PickSplit() => shell().ShowSplits();
 }
 
-public class RecentPrViewModel(RecentPr pr)
+/// <summary>A set on Home's cards, in the user's units: "60 kg × 8", "132.3 lb × 8".</summary>
+internal static class DashboardWeight
+{
+    public static string Set(double kg, int reps, UnitSystem units) =>
+        units == UnitSystem.Imperial
+            ? $"{Units.FormatWeight(kg, units)} × {reps}"
+            : $"{NumberParsing.FormatKg(kg)} kg × {reps}";   // keeps two decimals (81.25), which FormatWeight rounds
+}
+
+public class RecentPrViewModel(RecentPr pr, UnitSystem units = UnitSystem.Metric)
 {
     public string Exercise { get; } = pr.ExerciseName;
-    public string Value { get; } = $"{NumberParsing.FormatKg(pr.WeightKg)} kg × {pr.Reps}";
+    public string Value { get; } = DashboardWeight.Set(pr.WeightKg, pr.Reps, units);
     public string Date { get; } = pr.Date.ToString("d MMM", CultureInfo.InvariantCulture);
 }
 
@@ -137,7 +156,8 @@ public partial class RecentPrsCardViewModel : ObservableObject
     public bool HasAny => Items.Count > 0;
     partial void OnItemsChanged(IReadOnlyList<RecentPrViewModel> value) => OnPropertyChanged(nameof(HasAny));
 
-    public void Apply(IReadOnlyList<RecentPr> prs) => Items = prs.Select(p => new RecentPrViewModel(p)).ToList();
+    public void Apply(IReadOnlyList<RecentPr> prs, UnitSystem units = UnitSystem.Metric) =>
+        Items = prs.Select(p => new RecentPrViewModel(p, units)).ToList();
 }
 
 /// <summary>One row of the dashboard's friends board.</summary>

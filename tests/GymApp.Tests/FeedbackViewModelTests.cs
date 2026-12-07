@@ -256,4 +256,14 @@ public class FeedbackViewModelTests : IDisposable
         Assert.False(_vm.IsWaiting);
         Assert.True(_vm.SendCommand.CanExecute(null));
     }
+
+    [Fact] public void AWaitAlreadyOver_IsNoWait_AndDoesNotLoop()
+    {
+        _service.WaitUntil = DateTime.UtcNow.AddMinutes(-1);
+
+        _vm.Open(() => { });
+
+        Assert.False(_vm.IsWaiting);
+        Assert.Equal(FeedbackViewModel.FooterDefault, _vm.FooterText);
+    }
 }

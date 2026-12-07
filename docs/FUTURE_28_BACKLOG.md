@@ -517,7 +517,14 @@ before designing; every item below needs its design drafted as options first.
   ("heavy lifts: 2 to 3 minutes, lighter work: about a minute") is just a tip and is allowed; it has no countdown, no
   notification and no Live Activity change.
 
-## 6. Weekly and monthly recap (no schema change expected)
+## 6. Weekly and monthly recap
+
+**Design approved 4 December** (`docs/mockups/PHASE_28_recap.html`, draft v9). It replaces what this section said
+before where they differ: the muscle map comes first and counts exercises; a workouts ring, not volume, is the
+headline; friends' points and badges share one card; workout names are saved with each log (a migration). The weekly
+recap is free except the muscle map; the **monthly recap is Premium**; both are free until Premium launches
+(`FUTURE_PREMIUM.md`). Build order: the weekly recap (in progress), its share image (native code in both phone apps,
+and the iPhone's photo-library permission text), then the monthly recap.
 
 The deeper insights (overload suggestions, plateau detection, per-muscle volume, trends, year in review) are premium,
 see `FUTURE_PREMIUM.md`. The free insight is the recap.
@@ -609,6 +616,49 @@ notification, not only after the user has opened the Inbox once.
 0.28.0. The rest now sits where it fits: encryption in **1**, the same-day prefill in **2c**, the ring in **2g**, the
 time left in **2l**, previous sets under the PR card in **3**, and checkboxes here. The loading screen items (30 November) are here too.
 
+## 11. Pounds on the workout screens (4 December)
+
+- **Today:** units (metric or imperial) apply to body data, calories, badges, widgets and, since 4 December, Home's
+  Recent PRs and the last-time weights on Today's workout. The live workout, the exercise page and the other workout
+  screens still show and take kg for everyone, so an imperial user sees both.
+- **Wanted:** show and type lifting weights in lb for imperial users. Weights stay stored in kg.
+- **Open:** typing and rounding (a value typed in lb must read back unchanged), plate-friendly steps in lb (the drop
+  set's 2.5 kg rounding, the rep range's weight step, **Per side** and bar weights), the Live Activity, the Android
+  notification, shared splits and backups. Check every hardcoded "kg" in `GymApp.App`, the services and both heads.
+- **Affects the recap (6):** its weights should match what the workout screens show.
+- Both phones; mostly shared code. Draft any changed controls first.
+
+## 12. Muscle map follow-ups (4 December; Premium)
+
+The muscle map (`docs/mockups/muscle_map.html`) is the main feature of the weekly and monthly recap (draft
+`docs/mockups/PHASE_28_recap.html`), Premium and free until Premium launches. It counts **exercises**, not sets.
+
+- **Secondary muscles.** Each exercise has one `Exercise.MuscleGroup`, so a squat shades the quads but not the glutes.
+  Add secondary muscles for the built-in exercises and decide how they count and shade, and what custom exercises do.
+  Wanted before Premium launches.
+- **Tapping a muscle.** Tap a muscle on the map to see what trained it in the period (the exercises and their days),
+  and a way to close it. Targets must work on a narrow phone, where small muscles are hard to hit.
+
+## 13. The line under the per side weight is cut off (4 December, bug)
+
+- **Seen:** under **Per side (kg)**, next to **Reps**, the total reads "= 40 kg (15 × 2 + 10 ba" with the end cut off.
+- **Check first:** which screen and build it's from. The live workout card's line was made to wrap during beginner help
+  (`LiveWorkoutCardView.axaml` ~284); also check the exercise page's total (`ExerciseView.axaml` ~497).
+- **Wanted:** the whole line shows on a narrow phone, also with long numbers (127.5 × 2 + 20 bar). Both phones.
+
+## 14. Sign in with Google and Apple (4 December)
+
+- Let people create an account and sign in with Google or Apple, next to username and password.
+- **Open:** linking to an existing account, how a username is chosen on first sign-in, what replaces the password where
+  the app asks for it (change username or email, delete account, a new phone), and Apple's rule that an app offering
+  Google sign-in must also offer a privacy-friendly option such as Sign in with Apple.
+- Needs the server, `Contracts` (optional additions only) and native code in both phone apps. Draft the screens first.
+
+## 15. Redesign the top-left logo (4 December)
+
+- Redesign the flame logo at the top left of the screen (the app bar). Draft options first.
+- **Open:** whether the app icon, the splash and the widgets change with it.
+
 ## Before the 1.0 App Store launch
 
 - **Wipe all badges to zero** when 1.0 launches on the App Store (a one-time reset on the first start of 1.0, with
@@ -631,5 +681,11 @@ Everything below ships as **0.28.0** (one version, one changelog entry); the ord
 8. Training-day reminder body (done).
 9. Look and feel: the lime checkboxes, a shorter loading screen and its animation, the points animation.
 10. PR card, then reactions and weekly challenges (server work, last).
+11. Pounds on the workout screens (added 4 December; its place in the order isn't decided).
+12. Muscle map follow-ups: secondary muscles and tapping a muscle (added 4 December; before Premium launches).
+13. The cut-off line under the per side weight (bug; added 4 December).
+14. Sign in with Google and Apple (added 4 December; server work).
+15. Redesign the top-left logo (added 4 December).
+The place of 13 to 15 in the order isn't decided.
 
 Each item still gets its design reviewed and drafted before it's built, and the server stays compatible with 0.21.0.

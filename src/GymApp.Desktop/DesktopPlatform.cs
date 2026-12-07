@@ -47,6 +47,7 @@ public sealed class DesktopPlatform : IPlatform
     public bool HasUsernameChange { get; init; }
     public bool HasBackup { get; init; }
     public bool HasTips { get; init; }
+    public bool HasRecap { get; init; }
 
     public void OpenStorePage() { }
 

@@ -25,9 +25,14 @@ public static class WeekRow
     /// Days before it can't have been missed, so they show as rest days, not as a row of red crosses on a new
     /// account. Null keeps every missed day.</param>
     public static IReadOnlyList<WeekChip> Build(IReadOnlyList<TrainingDayOutcome> timeline, DateOnly today,
+        IReadOnlySet<DateOnly>? frozen = null, DateOnly? since = null) =>
+        BuildWeek(PointsCalculator.MondayOf(today), timeline, today, frozen, since);
+
+    /// <summary>The same row for any week (the weekly recap, 0.28.0): the week starting <paramref name="monday"/>, judged
+    /// as of <paramref name="today"/>.</summary>
+    public static IReadOnlyList<WeekChip> BuildWeek(DateOnly monday, IReadOnlyList<TrainingDayOutcome> timeline, DateOnly today,
         IReadOnlySet<DateOnly>? frozen = null, DateOnly? since = null)
     {
-        var monday = PointsCalculator.MondayOf(today);
         var byDate = timeline.ToDictionary(t => t.Date, t => t.Outcome);
         return Enumerable.Range(0, 7).Select(i =>
         {

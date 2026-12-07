@@ -98,6 +98,17 @@
                 <SolidColorBrush x:Key="SkyTint" Color="#07161B"/>
                 <SolidColorBrush x:Key="SkyTintLine" Color="#16485A"/>
                 <SolidColorBrush x:Key="SkyTrack" Color="#0F2B35"/>
+                <!-- The recap's muscle map (0.28.0): untrained muscle, body silhouette, outlines, and the three levels
+                     (under half, half or more, on target) -->
+                <SolidColorBrush x:Key="MuscleNone" Color="#4A4A4A"/>
+                <SolidColorBrush x:Key="MuscleBody" Color="#353535"/>
+                <SolidColorBrush x:Key="MuscleEdge" Color="#0B0B0B"/>
+                <SolidColorBrush x:Key="MuscleL1" Color="#56671F"/>
+                <SolidColorBrush x:Key="MuscleL2" Color="#8FAE2C"/>
+                <SolidColorBrush x:Key="MuscleL3" Color="#C6F432"/>
+                <SolidColorBrush x:Key="MedalGold" Color="#FFD400"/>
+                <SolidColorBrush x:Key="MedalSilver" Color="#C9D3DD"/>
+                <SolidColorBrush x:Key="MedalBronze" Color="#E0894A"/>
                 <!-- Behind popups -->
                 <SolidColorBrush x:Key="Scrim" Color="#B8000000"/>
                 <!-- Panels floating over the map -->
@@ -185,6 +196,15 @@
                 <SolidColorBrush x:Key="SkyTint" Color="#E4F6FC"/>
                 <SolidColorBrush x:Key="SkyTintLine" Color="#9FD8EB"/>
                 <SolidColorBrush x:Key="SkyTrack" Color="#D3EEF7"/>
+                <SolidColorBrush x:Key="MuscleNone" Color="#CFCFC8"/>
+                <SolidColorBrush x:Key="MuscleBody" Color="#DEDED8"/>
+                <SolidColorBrush x:Key="MuscleEdge" Color="#FFFFFF"/>
+                <SolidColorBrush x:Key="MuscleL1" Color="#D3E59A"/>
+                <SolidColorBrush x:Key="MuscleL2" Color="#A3C93C"/>
+                <SolidColorBrush x:Key="MuscleL3" Color="#5F8210"/>
+                <SolidColorBrush x:Key="MedalGold" Color="#9A7400"/>
+                <SolidColorBrush x:Key="MedalSilver" Color="#6B7785"/>
+                <SolidColorBrush x:Key="MedalBronze" Color="#A0521C"/>
                 <SolidColorBrush x:Key="Scrim" Color="#66141412"/>
                 <SolidColorBrush x:Key="Glass" Color="#EBFFFFFF"/>
                 <!-- Switches that are on: the lime fill with a black knob, not the system's blue -->

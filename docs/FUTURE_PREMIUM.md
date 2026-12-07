@@ -17,9 +17,20 @@ from notes are deferred.
 ## What stays free (don't paywall)
 
 Logging workouts, streaks, points, friends and the basic leaderboard, the beginner help (build a workout, tips and
-form tips, the basic weight increase hint), the weekly and monthly recap, the PR card,
+form tips, the basic weight increase hint), the weekly recap (except its muscle map), the PR card,
 the basic PR list, and **file or iCloud backup and CSV export**: people must be able to take their data out. Premium
 adds convenience and depth on top, never a lock on the user's own data.
+
+## Free until Premium launches (4 December)
+
+Built in the 0.28 line and shown as "✦ Premium · free for now", then moved behind Premium at launch
+(draft `docs/mockups/PHASE_28_recap.html`):
+
+- **The muscle map**, the main feature of the weekly and monthly recap. It counts exercises per muscle against the
+  app's own weekly targets. After launch the weekly recap keeps everything else for free and shows one small locked
+  row. Follow-ups wanted before launch: secondary muscles and tapping a muscle (`FUTURE_28_BACKLOG.md` section 12).
+- **The monthly recap**, with its deeper insights and tips. Year in review (section 4) stays separate.
+- Proposed, to confirm before launch: accounts made before Premium launches keep both.
 
 ## 1. Premium plumbing (build first)
 

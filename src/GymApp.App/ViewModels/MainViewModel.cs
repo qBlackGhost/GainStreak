@@ -150,7 +150,7 @@ public partial class MainViewModel : ViewModelBase
         nameof(SplitsViewModel) or nameof(SplitDetailViewModel) => AppTab.Splits,
         nameof(WorkoutsViewModel) or nameof(DayViewModel) or nameof(ExerciseViewModel)
             or nameof(CustomExercisesViewModel) or nameof(TipsViewModel) => AppTab.Workouts,
-        nameof(HomeViewModel) => AppTab.Home,
+        nameof(HomeViewModel) or nameof(RecapViewModel) => AppTab.Home,
         nameof(CaloriesViewModel) => AppTab.Calories,
         nameof(FriendsViewModel) or nameof(GymsViewModel) or nameof(FriendBadgesViewModel) => AppTab.Friends,   // the Leaderboard / Map toggle
         _ => null,   // Login, Register, ProfileSetup; Profile and Inbox (the app bar)
@@ -662,6 +662,14 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>Tips (0.28.0, backlog 5b): the phones' "i" beside the Workouts title.</summary>
     public void ShowTips() => Open(_sp.GetRequiredService<TipsViewModel>, root: false);
+
+    /// <summary>The weekly recap (0.28.0, phones): the week containing <paramref name="anyDay"/>, this week when null.</summary>
+    public void ShowRecap(DateOnly? anyDay = null) => Open(() =>
+    {
+        var vm = _sp.GetRequiredService<RecapViewModel>();
+        _ = vm.LoadAsync(anyDay);
+        return vm;
+    }, root: false);
 
     public void ShowCustomExercises(MenuDay day, string splitName) => Open(() =>
     {

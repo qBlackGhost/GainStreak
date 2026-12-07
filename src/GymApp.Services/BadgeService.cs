@@ -28,6 +28,9 @@ public sealed record BadgeHistorySheet(int Count, bool Recounted, IReadOnlyList<
 /// first check, or the 0.28.0 recount).</summary>
 public sealed record BadgeCheck(IReadOnlyList<BadgeUnlock> Unlocks, bool Backfilled);
 
+/// <summary>A badge tier reached in a period (the weekly recap, 0.28.0); <see cref="On"/> null when the day isn't known.</summary>
+public sealed record ReachedBadge(string Id, int Tier, DateOnly? On);
+
 /// <summary>
 /// Badges on this phone (Phase 25): builds <see cref="BadgeInputs"/> from the database, runs
 /// <see cref="BadgeEvaluator"/> and stores what was earned. Stored tiers only ever go up, so a badge is kept even when
@@ -173,6 +176,40 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
         var tier = Math.Max(p.Tier, row.Tier);
         double? target = tiers.Count == 0 ? null : tier < tiers.Count ? tiers[tier] : null;
         return p with { Earned = true, Tier = tier, EarnedOn = row.EarnedOn, Target = target };
+    }
+
+    /// <summary>
+    /// The badges and tiers the user reached from <paramref name="from"/> to <paramref name="until"/> (the weekly recap,
+    /// 0.28.0), oldest first: the history is evaluated as it stood the day before and on the last day, and each badge
+    /// whose tier went up counts, with the day its tier was reached when the rules know it. Badges that come from events
+    /// (a stored tier only) count by their stored date.
+    /// </summary>
+    public async Task<IReadOnlyList<ReachedBadge>> GetReachedAsync(int userId, DateOnly from, DateOnly until)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+        if (user is null || until < from) return [];
+        var stored = await db.EarnedBadges.AsNoTracking().Where(e => e.UserId == userId).ToDictionaryAsync(e => e.BadgeId);
+        var keys = stored.Keys.ToHashSet();
+        var before = BadgeEvaluator.Evaluate(await BuildInputsAsync(db, user, from.AddDays(-1), keys, asOfToday: true), from.AddDays(-1))
+            .ToDictionary(p => p.Id);
+        var end = BadgeEvaluator.Evaluate(await BuildInputsAsync(db, user, until, keys, asOfToday: true), until);
+
+        DateOnly? StoredIn(string id) =>
+            stored.TryGetValue(id, out var row) && row.EarnedOn >= from && row.EarnedOn <= until ? row.EarnedOn : null;
+        var reached = new List<ReachedBadge>();
+        foreach (var p in end.Where(p => p.Earned))
+        {
+            var was = before.GetValueOrDefault(p.Id);
+            if (was is { Earned: true } && was.Tier >= p.Tier) continue;
+            var on = p.EarnedOn is { } d && d >= from && d <= until ? d : StoredIn(p.Id);
+            reached.Add(new ReachedBadge(p.Id, p.Tier, on));
+        }
+        foreach (var row in stored.Values.Where(r => r.EarnedOn >= from && r.EarnedOn <= until))
+            if (reached.All(r => r.Id != row.BadgeId) && !before.ContainsKey(row.BadgeId) && BadgeCatalog.Find(row.BadgeId) is not null)
+                reached.Add(new ReachedBadge(row.BadgeId, row.Tier, row.EarnedOn));
+        return reached.Where(r => BadgeCatalog.Find(r.Id) is not null)
+            .OrderBy(r => r.On ?? until).ThenBy(r => r.Id).ToList();
     }
 
     /// <summary>The user's earned badges.</summary>
@@ -374,7 +411,10 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
     }
 
     /// <summary>Everything the evaluator needs, read from this phone's database.</summary>
-    internal static async Task<BadgeInputs> BuildInputsAsync(AppDbContext db, User user, DateOnly today, IReadOnlySet<string> earned)
+    /// <param name="asOfToday">The recap (0.28.0): the longest streak as of <paramref name="today"/> only, not the stored best,
+    /// so a past day's badges come out as they were then.</param>
+    internal static async Task<BadgeInputs> BuildInputsAsync(AppDbContext db, User user, DateOnly today, IReadOnlySet<string> earned,
+        bool asOfToday = false)
     {
         var userId = user.Id;
 
@@ -424,7 +464,7 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
             Sets = sets.Select(s => new BadgeSet(s.Date, s.ExerciseId, s.SetNumber, s.Kind, s.Reps, s.WeightKg,
                 Legs.Contains(s.MuscleGroup))).ToList(),
             PrAdjustments = adjustments,
-            LongestStreak = Math.Max(user.LongestStreak, streak.Longest),
+            LongestStreak = asOfToday ? streak.Longest : Math.Max(user.LongestStreak, streak.Longest),
             TrainingDays = trainingDays,
             ColdDays = dates.Count == 0 ? [] : StreakCalculator.ColdDays(dates, schedule, choices, today, rule),
             Calories = await db.CalorieLogs.AsNoTracking().Where(c => c.UserId == userId)

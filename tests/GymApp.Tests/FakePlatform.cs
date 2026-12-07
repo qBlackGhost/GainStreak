@@ -38,6 +38,7 @@ public sealed class FakePlatform : IPlatform
     public bool HasBadges { get; set; }
     public bool HasFoodLog { get; set; }
     public bool HasTips { get; set; }
+    public bool HasRecap { get; set; }
     public bool BackSendsEscape { get; set; }
     public IBarcodeScanner Scanner { get; set; } = new NoBarcodeScanner();
     IBarcodeScanner IPlatform.CreateBarcodeScanner() => Scanner;

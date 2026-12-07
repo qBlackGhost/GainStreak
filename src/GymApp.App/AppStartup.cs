@@ -15,6 +15,16 @@ namespace GymApp.App;
 /// </summary>
 public static class AppStartup
 {
+    /// <summary>
+    /// EF Core 9+ takes a lock row in <c>__EFMigrationsLock</c> for every <c>MigrateAsync</c>, even with nothing to apply,
+    /// and SQLite has no session lock to release it if the process dies: the row stays and every later start waits for
+    /// it forever (the app sits on its splash). A phone is killed mid-start easily (swiped away, out of memory, an
+    /// update), so the lock is dropped first; EF recreates the table. This app's database is opened by one copy of the
+    /// app at a time, so no live migration is lost.
+    /// </summary>
+    public static Task ClearStaleMigrationLockAsync(AppDbContext db) =>
+        db.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS \"__EFMigrationsLock\"");
+
     /// <returns>Null when the app is ready, or the message to show instead of it. The cause is in errors.log.</returns>
     public static async Task<string?> PrepareAsync(IServiceProvider services, bool localSocial)
     {
@@ -23,7 +33,10 @@ public static class AppStartup
         try
         {
             await using (var db = await services.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync())
+            {
+                await ClearStaleMigrationLockAsync(db);
                 await db.Database.MigrateAsync();
+            }
 
             // One-time points rebuild for users from before the ledger existed
             await services.GetRequiredService<PointsService>().BackfillAllAsync();

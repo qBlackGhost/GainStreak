@@ -309,8 +309,8 @@
         <Style Selector=".phone TextBlock.weekTitle"><Setter Property="FontSize" Value="18"/></Style>
         <Style Selector=".phone WrapPanel#WeekLegend">
             <Setter Property="Grid.Column" Value="0"/>
-            <Setter Property="Grid.Row" Value="2"/>
-            <Setter Property="Grid.ColumnSpan" Value="2"/>
+            <Setter Property="Grid.Row" Value="3"/>
+            <Setter Property="Grid.ColumnSpan" Value="3"/>
             <Setter Property="Margin" Value="0,-4,0,0"/>
         </Style>
         <Style Selector=".phone ItemsControl#WeekTiles"><Setter Property="Margin" Value="-2.5"/></Style>
@@ -1013,11 +1013,48 @@
                 <ContentControl Content="{Binding Cardio}" VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch"/>
             </Border>
 
+            <!-- ===== Last week's recap card (0.28.0, phones): Monday and Tuesday, closable ===== -->
+            <Border Classes="card" Padding="16" Background="{DynamicResource LimeTint}" BorderBrush="{DynamicResource LimeTintLineStrong}"
+                    DataContext="{Binding RecapCard}" IsVisible="{Binding $parent[UserControl].((vm:HomeViewModel)DataContext).ShowRecapCard}">
+                <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8" x:DataType="vm:RecapHomeCardViewModel">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding Kicker}" FontSize="11" FontWeight="Bold" LetterSpacing="1.5" Foreground="{DynamicResource AccentInk}"/>
+                        <TextBlock Text="{Binding Headline}" FontSize="18" FontWeight="ExtraBold" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="icon" Width="32" Height="32" VerticalAlignment="Top" AutomationProperties.Name="Close"
+                            Command="{Binding CloseCommand}">
+                        <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4" Width="14" Height="14"/>
+                    </Button>
+                    <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" ItemSpacing="14" LineSpacing="4">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="{Binding Workouts}" FontSize="15" FontWeight="ExtraBold" FontFamily="{StaticResource Mono}"/>
+                            <TextBlock Text="{Binding WorkoutsLabel}" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="{Binding PrsText}" FontSize="15" FontWeight="ExtraBold" FontFamily="{StaticResource Mono}"
+                                       Foreground="{DynamicResource PrYellowInk}"/>
+                            <TextBlock Text="{Binding PrsLabel}" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasStreak}">
+                            <TextBlock Text="{Binding StreakText}" FontSize="15" FontWeight="ExtraBold" FontFamily="{StaticResource Mono}"
+                                       Foreground="{DynamicResource FlameText}"/>
+                            <TextBlock Text="day streak" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </WrapPanel>
+                    <Button Grid.Row="2" Grid.ColumnSpan="2" Classes="btn primary" MinHeight="40" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" Content="See recap" Command="{Binding OpenCommand}"/>
+                </Grid>
+            </Border>
+
             <!-- ===== This week ===== -->
             <Border Classes="card weekCard" DataContext="{Binding Week}" IsVisible="{Binding $parent[UserControl].((vm:HomeViewModel)DataContext).ShowDashboard}">
-                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="14"
+                <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="14"
                       x:DataType="vm:WeekCardViewModel">
                         <TextBlock Classes="weekTitle" Text="This week" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <!-- The weekly recap (0.28.0, phones) -->
+                        <Button Grid.Column="2" Classes="link" FontSize="14" FontWeight="Bold" MinHeight="32" Padding="4,0"
+                                VerticalAlignment="Center" Content="Recap ›" Command="{Binding ShowRecapCommand}"
+                                IsVisible="{Binding HasRecap}"/>
                         <WrapPanel x:Name="WeekLegend" ItemSpacing="14" LineSpacing="4" VerticalAlignment="Center">
                             <WrapPanel.Styles>
                                 <Style Selector="TextBlock"><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Style>
@@ -1049,7 +1086,7 @@
                                 <TextBlock Text="Vacation"/>
                             </StackPanel>
                         </WrapPanel>
-                    <ItemsControl x:Name="WeekTiles" Grid.Row="1" Grid.ColumnSpan="2" ItemsSource="{Binding Chips}">
+                    <ItemsControl x:Name="WeekTiles" Grid.Row="1" Grid.ColumnSpan="3" ItemsSource="{Binding Chips}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
@@ -1082,6 +1119,8 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Text="{Binding RecapLine}" FontSize="12" Classes="muted"
+                               Margin="0,-6,0,0" IsVisible="{Binding HasRecapLine}"/>
                 </Grid>
             </Border>
 

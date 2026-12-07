@@ -189,7 +189,7 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
                 var gymId = verifiedGymId ?? await AutomaticGymAsync(db, userId);
                 db.WorkoutLogs.Add(new WorkoutLog
                 {
-                    UserId = userId, Date = date, SplitDayId = day.SplitDayId, GymId = gymId, CardioMinutes = cardioMinutes,
+                    UserId = userId, Date = date, SplitDayId = day.SplitDayId, Name = day.Name, GymId = gymId, CardioMinutes = cardioMinutes,
                     Verified = verifiedGymId is not null, FilledExercises = status.Filled, TotalExercises = status.Total
                 });
                 try
