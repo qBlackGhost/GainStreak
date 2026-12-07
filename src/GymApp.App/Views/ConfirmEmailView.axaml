@@ -13,7 +13,7 @@
     <ScrollViewer TextElement.Foreground="{DynamicResource Ink}">
         <StackPanel Classes="authColumn" Spacing="20">
             <StackPanel Spacing="12" HorizontalAlignment="Center">
-                <Image Source="{StaticResource GainStreakLogo}" Width="56" Height="56" HorizontalAlignment="Center"/>
+                <Image Source="{StaticResource GainStreakFlame}" Width="56" Height="56" HorizontalAlignment="Center"/>
                 <TextBlock FontSize="22" FontWeight="ExtraBold" LetterSpacing="0.6" HorizontalAlignment="Center"><Run Text="GAIN"/><Run Text="STREAK" Foreground="{DynamicResource AccentInk}"/></TextBlock>
             </StackPanel>
             <Border Classes="card authCard">

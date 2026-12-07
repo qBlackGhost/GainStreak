@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>GainStreak 0.28.0 · Top-left logo (backlog 15) · draft v1</title>
+<style>
+  :root{--lime:#C6F432}
+  body{margin:0;font:15px/1.45 -apple-system,"Inter",system-ui,sans-serif;background:#1b1b1b;color:#eee;padding:28px}
+  h1{font-size:22px;margin:0 0 4px} .sub{color:#aaa;margin:0 0 22px;max-width:900px}
+  .opts{display:grid;grid-template-columns:repeat(3,minmax(300px,1fr));gap:22px}
+  .opt{background:#262626;border-radius:16px;padding:16px}
+  .opt h2{font-size:17px;margin:0 0 2px} .opt p{margin:0 0 12px;color:#bbb;font-size:13px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;background:var(--lime);color:#000;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+  .phone{border-radius:18px;margin-bottom:10px;overflow:hidden}
+  .dark{background:#000;color:#fff} .light{background:#F4F4F1;color:#111}
+  .bar{display:flex;align-items:center;gap:6px;min-height:64px;padding:8px 14px;box-sizing:border-box;border-bottom:1px solid #222}
+  .light .bar{border-color:#E2E2DD}
+  .bar svg.logo{width:36px;height:36px;flex:none}
+  .pill{height:26px;border-radius:13px;padding:0 8px;display:flex;align-items:center;gap:3px;font:700 13px ui-monospace,Menlo,monospace;color:#FF8A2A;background:#1c1c1c}
+  .light .pill{background:#E9E9E4;color:#C25100}
+  .brand{flex:1;text-align:center;font-weight:800;letter-spacing:.04em;font-size:15px}
+  .dots{width:60px;height:24px;border-radius:12px;background:rgba(128,128,128,.25)}
+  .row{display:flex;gap:14px;align-items:center;padding:12px 14px}
+  .row figure{margin:0;text-align:center;font-size:11px;opacity:.7}
+  .row svg{display:block;margin:0 auto 4px}
+  .splash{display:flex;align-items:center;justify-content:center;height:96px}
+  .notes{background:#262626;border-radius:16px;padding:16px 20px;margin-top:22px;max-width:1100px}
+  .notes li{margin:4px 0} code{background:#333;border-radius:4px;padding:0 4px}
+</style></head>
+<body>
+<h1>Top-left logo · draft v1</h1>
+<p class="sub">Backlog 15. <b>Today</b> the app bar shows the app icon itself (<code>GainStreakLogo</code>: black tile, lime outline, stepped orange flame), 36 pt, and the splash shows it at 96 pt. Each option below is shown in the app bar on dark and light, at splash size, and as a home-screen app icon. Phones only.</p>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <!-- shared smooth flame, 100 grid -->
+  <path id="fl" d="M50 10 C53 25 74 36 74 60 A24 24 0 0 1 26 60 C26 49 32 42 37 35 C38 42 41 45 45 46 C44 33 45 21 50 10 Z"/>
+  <path id="fli" d="M50 48 C58 55 62 61 62 67 A12 12 0 0 1 38 67 C38 61 42 55 50 48 Z"/>
+  <linearGradient id="g1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF4A00"/><stop offset="1" stop-color="#FFB000"/></linearGradient>
+  <linearGradient id="g2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF4A00"/><stop offset=".6" stop-color="#FF8A2A"/><stop offset="1" stop-color="#C6F432"/></linearGradient>
+</defs></svg>
+
+<div class="opts" id="opts"></div>
+
+<div class="notes">
+<b>Open question (yours):</b> does the app icon, the splash and the widgets change with the logo? Today all three are the same artwork (<code>gainstreak-icon.svg</code> → <code>GainStreakLogo</code> → iOS <code>AppIcon-1024.png</code> / <code>LaunchIcon@3x.png</code>; Android <code>ic_launcher</code>). The widgets and Live Activity use the SF Symbol <code>flame.fill</code>, not the logo, so they only change if you want a custom flame there.
+<ul>
+<li><b>My recommendation:</b> option C (bare flame with the lime streak bar), and yes: change the app bar, the splash and the app icon together so the brand stays one image. Leave the widgets and Live Activity on the SF Symbol flame (colour-coded, system-sized, works in tinted mode).</li>
+<li>Changing the icon needs a new 1024 px icon and launch image; after the iOS <code>Info.plist</code>/asset change I delete <code>obj/&lt;config&gt;/net10.0-ios/&lt;rid&gt;/AppManifest.plist</code> and <code>nativelibraries/GymApp.iOS</code>. Android needs the adaptive icon layers regenerated.</li>
+<li>Bare-flame options (B, C, E) have no tile in the app bar, so they sit lighter next to the streak pill; the app icon keeps the black tile around them.</li>
+</ul></div>
+
+<script>
+const FL=(fill,extra='')=>`<use href="#fl" fill="${fill}" ${extra}/>`;
+const logos={
+ A:{name:'A · Today',desc:'Reference: black tile, lime outline, stepped flame. Not a candidate.',
+    bare:()=>`<rect x=".5" y=".5" width="99" height="99" rx="22" fill="#0B0B0B" stroke="#222"/><path d="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z" fill="#FF4A00" stroke="#C6F432" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/><path d="M50 45 C57 52 60 57 60 63 A10 10 0 0 1 40 63 C40 57 43 52 50 45 Z" fill="#FF9A00"/><path d="M50 55 C53 58 54.5 60.5 54.5 63.5 A4.5 4.5 0 0 1 45.5 63.5 C45.5 60.5 47 58 50 55 Z" fill="#FFD400"/>`,
+    tile:null},
+ B:{name:'B · Smooth flame',desc:'Bare smooth flame in the orange gradient with a yellow core. Cleaner and bigger in the bar, no box.',
+    bare:()=>`<g transform="translate(0 4)">${FL('url(#g1)')}<use href="#fli" fill="#FFD400"/></g>`,
+    tile:'#0B0B0B'},
+ C:{name:'C · Flame + streak bar',desc:'Smooth flame over a short lime bar: the "streak" underline. Lime keeps the brand colour.',
+    bare:()=>`<g transform="translate(0 -3) scale(.92) translate(4 0)">${FL('url(#g1)')}<use href="#fli" fill="#FFD400"/></g><rect x="26" y="88" width="48" height="8" rx="4" fill="#C6F432"/>`,
+    tile:'#0B0B0B',rec:true},
+ D:{name:'D · Lime tile, black flame',desc:'Lime rounded tile with a black flame cut-out. Loud, unmistakably the brand colour, works as a tile in the bar too.',
+    bare:()=>`<rect width="100" height="100" rx="24" fill="#C6F432"/><g transform="translate(15 15) scale(.7)">${FL('#0B0B0B')}<use href="#fli" fill="#C6F432"/></g>`,
+    tile:null},
+ E:{name:'E · Flame with a lime dumbbell',desc:'Smooth flame with a small lime dumbbell in its base: says "gym" and "fire" in one shape. Busier at 36 pt.',
+    bare:()=>`<g transform="translate(0 4)">${FL('url(#g1)')}</g><g stroke="#0B0B0B" stroke-width="5" stroke-linecap="round" transform="translate(0 4)"><path d="M33 62H67M37 53V71M63 53V71M30 57V67M70 57V67"/></g>`,
+    tile:'#0B0B0B'},
+ F:{name:'F · Lime-to-orange flame',desc:'Smooth flame fading from orange to lime at the tip: the two brand colours in one mark.',
+    bare:()=>`<g transform="translate(0 4)">${FL('url(#g2)')}</g>`,
+    tile:'#0B0B0B'}
+};
+function svg(k,size,tile){const l=logos[k];let inner=l.bare();
+  if(tile&&l.tile){inner=`<rect x=".5" y=".5" width="99" height="99" rx="22" fill="${l.tile}" stroke="#222"/><g transform="translate(14 14) scale(.72)">${inner}</g>`}
+  return `<svg class="logo" viewBox="0 0 100 100" width="${size}" height="${size}">${inner}</svg>`}
+const bar=(k,th)=>`<div class="phone ${th}"><div class="bar">${svg(k,36,false)}<span class="pill">🔥 12</span><span class="brand">GAINSTREAK</span><span class="dots"></span></div></div>`;
+let h='';
+for(const k in logos){const l=logos[k];
+ h+=`<div class="opt"><h2>${l.name}${l.rec?'<span class="tag">MY PICK</span>':''}</h2><p>${l.desc}</p>
+ ${bar(k,'dark')}${bar(k,'light')}
+ <div class="phone dark"><div class="row"><figure>${svg(k,56,false)}app bar 56</figure><figure>${svg(k,28,false)}28</figure>
+ <figure><div class="splash">${svg(k,96,false)}</div>splash 96</figure>
+ <figure>${l.tile||k==='A'||k==='D'?svg(k,60,true):svg(k,60,true)}app icon</figure></div></div></div>`}
+document.getElementById('opts').innerHTML=h;
+</script>
+<h1 style="margin-top:34px">v2 · App bar only: today's flame without the black tile</h1>
+<p class="sub">Per your note: same flame, no tile; app icon, splash and widgets untouched. Dark is as-is. On the light page a lime outline is weak, so the light variants differ: <b>L1</b> keeps the lime outline, <b>L2</b> swaps it for dark-green ink (<code>#4D7C0F</code>, the lime ink used elsewhere in light mode), <b>L3</b> drops the outline.</p>
+<div class="opts" id="v2"></div>
+<script>
+const flame=(o)=>`<svg class="logo" viewBox="14 8 72 84" width="${o.w*72/84}" height="${o.w}"><path d="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z" fill="#FF4A00" ${o.s?`stroke="${o.s}" stroke-width="7" stroke-linejoin="round" paint-order="stroke"`:''}/><path d="M50 45 C57 52 60 57 60 63 A10 10 0 0 1 40 63 C40 57 43 52 50 45 Z" fill="#FF9A00"/><path d="M50 55 C53 58 54.5 60.5 54.5 63.5 A4.5 4.5 0 0 1 45.5 63.5 C45.5 60.5 47 58 50 55 Z" fill="#FFD400"/></svg>`;
+const bar2=(th,o)=>`<div class="phone ${th}"><div class="bar">${flame(o)}<span class="pill">🔥 12</span><span class="brand">GAINSTREAK</span><span class="dots"></span></div></div>`;
+document.getElementById('v2').innerHTML=
+ `<div class="opt"><h2>Dark (all options)</h2><p>Lime outline, no tile. Flame 36 pt tall.</p>${bar2('dark',{w:36,s:'#C6F432'})}</div>`+
+ `<div class="opt"><h2>L1 · Light, lime outline</h2><p>Same as dark.</p>${bar2('light',{w:36,s:'#C6F432'})}</div>`+
+ `<div class="opt"><h2>L2 · Light, green outline <span class="tag">MY PICK</span></h2><p>Outline #4D7C0F: reads on the light page.</p>${bar2('light',{w:36,s:'#4D7C0F'})}</div>`+
+ `<div class="opt"><h2>L3 · Light, no outline</h2><p>Orange flame alone.</p>${bar2('light',{w:36,s:null})}</div>`;
+</script>
+</body></html>

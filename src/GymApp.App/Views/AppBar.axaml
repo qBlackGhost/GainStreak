@@ -30,7 +30,7 @@
         <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="8">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <Button Classes="bare" Click="OnHome" AutomationProperties.Name="GainStreak home">
-                    <Image Source="{StaticResource GainStreakLogo}" Width="36" Height="36"/>
+                    <Image Source="{StaticResource GainStreakFlame}" Width="36" Height="36"/>
                 </Button>
                 <Border Height="26" Padding="8,0" CornerRadius="13" Background="{DynamicResource Fill}" VerticalAlignment="Center"
                         AutomationProperties.Name="{Binding Streak, StringFormat='{}{0} day streak'}">

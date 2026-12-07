@@ -102,7 +102,7 @@
         <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="24,16">
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Orientation="Horizontal" Spacing="10">
-                    <Image Source="{StaticResource GainStreakLogo}" Width="32" Height="32"/>
+                    <Image Source="{StaticResource GainStreakFlame}" Width="32" Height="32"/>
                     <TextBlock FontSize="18" FontWeight="ExtraBold" LetterSpacing="0.4" VerticalAlignment="Center"><Run Text="GAIN"/><Run Text="STREAK" Foreground="{DynamicResource AccentInk}"/></TextBlock>
                 </StackPanel>
                 <Button Grid.Column="1" Classes="link" MinHeight="44" Padding="14,0" FontSize="14" FontWeight="SemiBold"

@@ -709,10 +709,10 @@ The muscle map (`docs/mockups/muscle_map.html`) is the main feature of the weekl
   Google sign-in must also offer a privacy-friendly option such as Sign in with Apple.
 - Needs the server, `Contracts` (optional additions only) and native code in both phone apps. Draft the screens first.
 
-## 15. Redesign the top-left logo (4 December)
+## 15. Redesign the top-left logo (4 December) (phones done 7 December)
 
 - Redesign the flame logo at the top left of the screen (the app bar). Draft options first.
-- **Open:** whether the app icon, the splash and the widgets change with it.
+- **Decided 7 December (`docs/mockups/PHASE_28_logo.html`):** keep the flame, remove the black tile in the app bar only (lime outline on dark and light); app icon, splash and widgets unchanged. Resource `GainStreakFlame`; the desktop sidebar keeps the tiled logo.
 
 ## 16. Exercise page: log in the live workout, new layout (7 December) (phones done 7 December; fixing past sets still open)
 

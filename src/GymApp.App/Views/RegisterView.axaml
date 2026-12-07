@@ -15,7 +15,7 @@
         <StackPanel Classes="authColumn" Spacing="20">
             <!-- Phones: the brand large and centred, then Log in / Create account -->
             <StackPanel Classes="phoneOnly" Spacing="12" HorizontalAlignment="Center">
-                <Image Source="{StaticResource GainStreakLogo}" Width="72" Height="72" HorizontalAlignment="Center"/>
+                <Image Source="{StaticResource GainStreakFlame}" Width="72" Height="72" HorizontalAlignment="Center"/>
                 <TextBlock FontSize="26" FontWeight="ExtraBold" LetterSpacing="1" HorizontalAlignment="Center"><Run Text="GAIN"/><Run Text="STREAK" Foreground="{DynamicResource AccentInk}"/></TextBlock>
             </StackPanel>
             <Border Classes="authSwitch phoneOnly">
@@ -26,7 +26,7 @@
             </Border>
             <!-- Brand -->
             <StackPanel Classes="wideOnly" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
-                <Image Source="{StaticResource GainStreakLogo}" Width="40" Height="40"/>
+                <Image Source="{StaticResource GainStreakFlame}" Width="40" Height="40"/>
                 <TextBlock FontSize="22" FontWeight="ExtraBold" LetterSpacing="0.4" VerticalAlignment="Center"><Run Text="GAIN"/><Run Text="STREAK" Foreground="{DynamicResource AccentInk}"/></TextBlock>
             </StackPanel>
 

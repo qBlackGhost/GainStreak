@@ -302,6 +302,19 @@
             </DrawingGroup>
         </DrawingImage>
 
+        <!-- The same flame without the black tile, for the phones' app bar (Phase 28, backlog 15). The 58×80 rect trims the logo's empty padding, so the flame fills its box -->
+        <DrawingImage x:Key="GainStreakFlame">
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M21 10H79V90H21Z"/>
+                <GeometryDrawing Geometry="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#C6F432" Thickness="7" LineJoin="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#FF4A00" Geometry="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z"/>
+                <GeometryDrawing Brush="#FF9A00" Geometry="M50 45 C57 52 60 57 60 63 A10 10 0 0 1 40 63 C40 57 43 52 50 45 Z"/>
+                <GeometryDrawing Brush="#FFD400" Geometry="M50 55 C53 58 54.5 60.5 54.5 63.5 A4.5 4.5 0 0 1 45.5 63.5 C45.5 60.5 47 58 50 55 Z"/>
+            </DrawingGroup>
+        </DrawingImage>
+
         <!-- Icons, on a 24×24 grid (see Icon.cs) -->
         <StreamGeometry x:Key="IcDumbbell">M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12</StreamGeometry>
         <StreamGeometry x:Key="IcGrid">M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z</StreamGeometry>

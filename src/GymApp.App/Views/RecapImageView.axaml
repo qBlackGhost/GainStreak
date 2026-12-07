@@ -19,7 +19,7 @@
             <!-- Header: wordmark, WEEK and the dates -->
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-                    <Image Source="{StaticResource GainStreakLogo}" Width="24" Height="24"/>
+                    <Image Source="{StaticResource GainStreakFlame}" Width="24" Height="24"/>
                     <TextBlock Text="GainStreak" FontSize="13" FontWeight="ExtraBold" VerticalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">

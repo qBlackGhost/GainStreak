@@ -282,7 +282,7 @@
         <Style Selector=".phone StackPanel#HeroLeftStack"><Setter Property="Spacing" Value="8"/></Style>
         <Style Selector=".phone StackPanel#GaugeStack"><Setter Property="Spacing" Value="6"/></Style>
         <Style Selector=".phone Viewbox#GaugeBox"><Setter Property="MaxWidth" Value="330"/></Style>
-        <Style Selector=".phone TextBlock#GaugeKicker"><Setter Property="FontSize" Value="19"/></Style>
+        <Style Selector=".phone TextBlock#GaugeKicker"><Setter Property="FontSize" Value="15"/><Setter Property="LetterSpacing" Value="1.8"/><Setter Property="Margin" Value="0,0,0,4"/></Style>
         <Style Selector=".phone TextBlock#GaugeSub"><Setter Property="FontSize" Value="20"/></Style>
         <Style Selector=".phone TextBlock.gaugeTitle">
             <Setter Property="FontSize" Value="78"/>
@@ -1582,12 +1582,13 @@
                         <Style Selector="TextBlock.bad"><Setter Property="Foreground" Value="{DynamicResource ErrorText}"/></Style>
                     </TextBlock.Styles>
                 </TextBlock>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,6,0,0">
+                <!-- Stacked: "Finish workout early" doesn't fit beside Continue on a phone -->
+                <StackPanel Spacing="10" Margin="0,6,0,0">
+                    <Button Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15"
+                            Content="Continue" Command="{Binding ContinueWorkoutCommand}"/>
                     <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15" Content="Finish workout early"
                             Command="{Binding FinishEarlyCommand}"/>
-                    <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15"
-                            Content="Continue" Command="{Binding ContinueWorkoutCommand}"/>
-                </Grid>
+                </StackPanel>
             </StackPanel>
         </v:Sheet>
     </Border>
