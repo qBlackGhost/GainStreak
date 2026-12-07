@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -78,6 +79,11 @@ public abstract class PhonePlatform(string? serverUrl) : IPlatform
     public bool CanShareImage => true;
 
     public abstract Task ShareImageAsync(byte[] png, string fileName, string? text);
+
+    /// <summary>The spreadsheet export (0.28.0): the share sheet with the CSV files.</summary>
+    public bool CanShareFiles => true;
+
+    public abstract Task ShareFilesAsync(IReadOnlyList<(string FileName, byte[] Content, string MimeType)> files);
 
     /// <summary>Debug builds: point the server address at <paramref name="debugServerUrl"/> (the Mac as the emulator or
     /// Simulator sees it) through the same override the desktop's GYMAPP_SERVER_URL uses. Call before Avalonia starts.</summary>

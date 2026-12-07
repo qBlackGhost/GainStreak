@@ -41,6 +41,7 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
   - A backup goes back into the account it came from, or into an account with no workouts yet. It's refused while a workout is running, and a backup from a newer GainStreak asks you to update first.
   - Your streak, points and badges come back with it, and Friends see them once the app syncs.
   - The Settings row shows when you last backed up. The phone's own iCloud or Google backup may already cover the phone itself; this file is yours to move and keep.
+  - **Export to a spreadsheet:** **Export CSV files** in the same sheet sends two files through the share sheet: `sets.csv` (every set, with date, workout, exercise, muscle, kind, weight and reps) and `workouts.csv` (each workout day, with exercises done, check-in at the gym, cardio minutes, sets and volume). Weights are in kg, with a pounds column too if you use imperial units. They open in Numbers, Excel or Google Sheets and can't be restored.
 - **Drop sets in the live workout (phones):** right after you log a working set, **＋ Drop after set 2** appears under the sets. Tap it to log a lighter set straight after, with no rest.
   - The weight starts about 20% lighter (to the nearest 2.5 kg) and the reps hint is the set before it. **Log drop** saves it and offers the next drop, lighter again; **Done** goes back to your next set. Up to 3 drops after a set.
   - After the last set of an exercise the card moves on as usual, and the next card offers **＋ Drop after Chest press set 3**, which takes you back for the drop.

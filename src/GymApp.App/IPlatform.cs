@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -123,4 +124,13 @@ public interface IPlatform
     /// target shows a name) and an optional <paramref name="text"/>. Throws when the sheet can't open.</summary>
     Task ShareImageAsync(byte[] png, string fileName, string? text) =>
         throw new NotSupportedException("This device can't share images.");
+
+    /// <summary>Whether <see cref="ShareFilesAsync"/> opens the system's share sheet with files (the spreadsheet export on
+    /// the Backup and restore sheet, 0.28.0). The phones; the desktop (frozen) can't, so the section hides.</summary>
+    bool CanShareFiles => false;
+
+    /// <summary>The system's share sheet with all <paramref name="files"/> together (Save to Files, Drive, mail). Throws
+    /// when the sheet can't open.</summary>
+    Task ShareFilesAsync(IReadOnlyList<(string FileName, byte[] Content, string MimeType)> files) =>
+        throw new NotSupportedException("This device can't share files.");
 }

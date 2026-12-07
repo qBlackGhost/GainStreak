@@ -54,6 +54,25 @@ public sealed class IosPlatform() : PhonePlatform(BuiltSettings.ServerUrl)
         return Task.CompletedTask;
     }
 
+    /// <summary>The share sheet with the files, written to a fresh temp folder (the system copies them out when the
+    /// target needs them). Older folders from earlier exports are removed first.</summary>
+    public override Task ShareFilesAsync(IReadOnlyList<(string FileName, byte[] Content, string MimeType)> files)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "gymapp-export");
+        if (Directory.Exists(root)) Directory.Delete(root, true);
+        var folder = Path.Combine(root, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var items = new List<NSObject>();
+        foreach (var (name, content, _) in files)
+        {
+            var path = Path.Combine(folder, name);
+            File.WriteAllBytes(path, content);
+            items.Add(NSUrl.FromFilename(path));
+        }
+        if (!Present([.. items])) throw new InvalidOperationException("There is no window to share from.");
+        return Task.CompletedTask;
+    }
+
     private static bool Present(NSObject[] items)
     {
         var root = UIApplication.SharedApplication.ConnectedScenes.OfType<UIWindowScene>()

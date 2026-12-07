@@ -111,6 +111,21 @@
                                 </StackPanel>
                             </Button>
                         </StackPanel>
+
+                        <!-- Export to a spreadsheet (phones): two CSV files through the share sheet -->
+                        <Border Height="1" Background="{DynamicResource Control}"/>
+                        <StackPanel Spacing="10" IsVisible="{Binding ShowExport}">
+                            <TextBlock Text="Export to a spreadsheet" FontSize="15" FontWeight="Bold"/>
+                            <TextBlock Text="CSV files you can open in Numbers, Excel or Google Sheets. They can't be restored." FontSize="13" Classes="soft" LineHeight="18"/>
+                            <Button Classes="btn outline big" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Command="{Binding ExportCsvCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <v:Icon Data="{StaticResource IcShare}" StrokeThickness="2.4" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding ExportLabel}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="{Binding ExportCountText}" FontSize="12" Classes="muted" HorizontalAlignment="Center"/>
+                        </StackPanel>
                     </StackPanel>
 
                     <!-- ===== The confirm step ===== -->

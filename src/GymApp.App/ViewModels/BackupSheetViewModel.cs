@@ -30,7 +30,12 @@ public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
     public const string RestoringNote = "Keep GainStreak open. The sheet can't be closed while this runs.";
     public const string SaveFailedText = "Couldn't save the backup. Nothing was changed. Try again, or pick another place.";
 
+    public const string ExportFailedText = "Could not export your data.";
+    public const string NothingToExportText = "No workouts or sets to export yet.";
+
     private readonly BackupService _backup;
+    private readonly CsvExportService? _export;
+    private readonly IPlatform? _platform;
     private readonly BackupHistory _history;
     private readonly IBackupFiles _files;
     private readonly int _userId;
@@ -41,8 +46,11 @@ public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
     /// <param name="systemBackupName">"iCloud" or "Google" (<c>IPlatform.SystemBackupName</c>), or null.</param>
     /// <param name="restored">After a restore, with the "Restored …" line: reloads the account and shows the line.</param>
     public BackupSheetViewModel(BackupService backup, BackupHistory history, IBackupFiles files, int userId,
-        string? systemBackupName, Action close, Func<string, Task> restored)
+        string? systemBackupName, Action close, Func<string, Task> restored,
+        CsvExportService? export = null, IPlatform? platform = null)
     {
+        _export = export;
+        _platform = platform;
         _backup = backup;
         _history = history;
         _files = files;
@@ -53,6 +61,7 @@ public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
                            "this phone. A backup file is yours to keep: use it to move to a new phone, between iPhone and " +
                            "Android, or after a reinstall.";
         ShowLastBackup();
+        _ = LoadExportCountsAsync();
     }
 
     public string SystemBackupText { get; }
@@ -63,7 +72,7 @@ public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
     [ObservableProperty] public partial bool HasLastBackup { get; private set; }
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(BackUpLabel), nameof(CanClose))]
-    [NotifyCanExecuteChangedFor(nameof(BackUpNowCommand), nameof(RestoreFromFileCommand), nameof(CloseCommand), nameof(ReplaceCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BackUpNowCommand), nameof(RestoreFromFileCommand), nameof(CloseCommand), nameof(ReplaceCommand), nameof(ExportCsvCommand))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(BackUpLabel))]
@@ -75,6 +84,71 @@ public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
     [ObservableProperty] public partial string? SavedFileName { get; private set; }
     [ObservableProperty] public partial string? SavedSizeText { get; private set; }
     [ObservableProperty] public partial string? SaveError { get; private set; }
+
+    // ----- the spreadsheet export
+
+    /// <summary>The "Export to a spreadsheet" section (a failure shows in the sheet's red <see cref="SaveError"/> box): phones that can share files, with the export service.</summary>
+    public bool ShowExport => _export is not null && _platform?.CanShareFiles == true;
+
+    /// <summary>"412 sets · 38 workouts", or <see cref="NothingToExportText"/>.</summary>
+    [ObservableProperty] public partial string ExportCountText { get; private set; } = "";
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ExportLabel))]
+    public partial bool IsExporting { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExportCsvCommand))]
+    public partial bool HasExportData { get; private set; }
+
+    public string ExportLabel => IsExporting ? "Exporting…" : "Export CSV files";
+
+    /// <summary>Reads the counts for the muted line. Until they arrive the button stays off.</summary>
+    public async Task LoadExportCountsAsync()
+    {
+        if (!ShowExport) return;
+        try
+        {
+            ShowExportCounts(await _export!.CountsAsync(_userId));
+        }
+        catch (Exception e) when (e is InvalidOperationException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            SaveError = ExportFailedText;
+        }
+    }
+
+    private void ShowExportCounts(CsvExportCounts counts)
+    {
+        HasExportData = counts.Sets > 0 || counts.Workouts > 0;
+        ExportCountText = HasExportData
+            ? $"{N(counts.Sets)} {(counts.Sets == 1 ? "set" : "sets")} · {N(counts.Workouts)} {(counts.Workouts == 1 ? "workout" : "workouts")}"
+            : NothingToExportText;
+    }
+
+    private bool CanExport() => !IsBusy && HasExportData;
+
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private async Task ExportCsvAsync()
+    {
+        if (!ShowExport) return;
+        SaveError = null;
+        IsBusy = IsExporting = true;
+        try
+        {
+            var result = await _export!.BuildAsync(_userId, AppClock.Today);
+            ShowExportCounts(result.Counts);
+            if (result.Files.Count == 0 || !HasExportData) return;
+            await _platform!.ShareFilesAsync(result.Files);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException
+                                   or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            SaveError = ExportFailedText;
+        }
+        finally
+        {
+            IsBusy = IsExporting = false;
+        }
+    }
 
     // ----- the confirm step
 

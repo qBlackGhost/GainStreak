@@ -1,7 +1,7 @@
 # Future: 0.28 backlog — data safety, live workout, beginner help, recap, social (all in 0.28.0)
 
 **Status: in progress, all of it ships as one 0.28.0 update** (the developer's call, 29–30 November 2026: one version,
-one changelog entry, commits named "0.28.0: …"). Done so far: the gym override layer (0b), backup and restore (1),
+one changelog entry, commits named "0.28.0: …"). Done so far: the gym override layer (0b), backup and restore and CSV export (1),
 drop sets (2a), per hand (2b), last time on the set (2c), quick swap (2d), add an exercise for today (2e), the Inbox badge (9), the training-day
 reminder body (7), and from the 27 November list the feedback cooldown and both bugs. A list of
 approved ideas, in the order to build them. Not a phase
@@ -109,8 +109,9 @@ Workouts live only on the device, so a lost phone loses all history. Build this 
   so a newer app can read an older backup, and what happens when a backup is from a newer schema than the app.
   Restore must go through the same migrations as a fresh start and be tested against a database with every migration
   applied.
-- **Export to CSV.** One file per kind of data (sets, body weight, calories), readable in a spreadsheet, shared through
-  the phone's share sheet. Read-only, no schema change.
+- **Export to CSV (done 7 December).** In the Backup and restore sheet: `sets.csv` and `workouts.csv` only (the
+  developer's pick; body weight and food left out), shared together through the share sheet, kg plus an lb column for
+  imperial users, UTF-8 with BOM, formula-safe text cells. Read-only, no schema change.
 - **Encryption** (27 November list). Open, to clarify with the developer first: encrypting the app's local database,
   the backup files (`.gainstreak`, built in 0.28.0), or both, and where the key lives (Keychain on iOS, Keystore on
   Android, or a password the user types for a backup). Any choice must keep the compiled model and migrations working
@@ -693,7 +694,7 @@ The muscle map (`docs/mockups/muscle_map.html`) is the main feature of the weekl
 Everything below ships as **0.28.0** (one version, one changelog entry); the order is the build order.
 
 1. Gym data cleanup: the Timișoara pilot and the override layer (done), then the other cities.
-2. Data safety: backup and restore (done), CSV export, encryption.
+2. Data safety: backup and restore (done), CSV export (done), encryption.
 3. Live workout: drop sets (done), per hand (done), last time on the set (done), quick swap (done), then the
    requested changes (add exercise (done), warm-ups in the progress, the ring cut off and more visible, top of page, streak
    line hidden, ring animation, cardio as its own session, time left).

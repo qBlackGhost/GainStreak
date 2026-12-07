@@ -153,6 +153,7 @@ public static class AppServices
         sc.AddSingleton(_ => new BackupHistory(platform.DataDirectory));
         sc.AddTransient(sp => new BackupService(sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), AppVersion.Current,
             sp.GetService<ISocialSyncHooks>()));
+        sc.AddTransient<CsvExportService>();   // the spreadsheet export on the same sheet
         sc.AddSingleton<IBackupFiles>(_ => new StorageBackupFiles(() => GymApplication.Storage));
         sc.AddTransient<ProfileSetupViewModel>();
         sc.AddTransient<ConfirmEmailViewModel>();

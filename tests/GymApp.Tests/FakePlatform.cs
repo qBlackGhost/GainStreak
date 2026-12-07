@@ -40,6 +40,15 @@ public sealed class FakePlatform : IPlatform
         SharedImages.Add((png, fileName, text));
         return Task.CompletedTask;
     }
+    public bool CanShareFiles { get; set; }
+    public bool FailToShareFiles { get; set; }
+    public List<IReadOnlyList<(string FileName, byte[] Content, string MimeType)>> SharedFiles { get; } = [];
+    public Task ShareFilesAsync(IReadOnlyList<(string FileName, byte[] Content, string MimeType)> files)
+    {
+        if (FailToShareFiles) throw new InvalidOperationException("no share sheet");
+        SharedFiles.Add(files);
+        return Task.CompletedTask;
+    }
     public int StorePageOpened { get; private set; }
     public void OpenStorePage() => StorePageOpened++;
 

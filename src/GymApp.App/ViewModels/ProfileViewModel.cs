@@ -76,7 +76,7 @@ public partial class ProfileViewModel : ViewModelBase
         VacationService vacations, IHealthStore healthStore, HealthSync healthSync, HealthImportService healthImport,
         IPushRegistration push, IPushNotifications pushDevice, ProfileBadgesViewModel? badges = null,
         BackupService? backup = null, BackupHistory? backupHistory = null, IBackupFiles? backupFiles = null,
-        SetService? sets = null)
+        SetService? sets = null, CsvExportService? csvExport = null)
     {
         _profiles = profiles; _accounts = accounts; _geocoding = geocoding; _cities = cities;
         _session = session; _shell = shell;
@@ -98,7 +98,7 @@ public partial class ProfileViewModel : ViewModelBase
         });
         _ = Vacation.LoadAsync();
         Badges = badges;
-        (_backup, _backupHistory, _backupFiles) = (backup, backupHistory, backupFiles);
+        (_backup, _backupHistory, _backupFiles, _csvExport) = (backup, backupHistory, backupFiles, csvExport);
         ShowBackupSummary();
         _sets = sets;
         _ = LoadDefaultRepRangeAsync();
@@ -365,6 +365,7 @@ public partial class ProfileViewModel : ViewModelBase
 
     private readonly BackupService? _backup;
     private readonly BackupHistory? _backupHistory;
+    private readonly CsvExportService? _csvExport;
     private readonly IBackupFiles? _backupFiles;
 
     /// <summary>The Backup and restore row: the phones and the TestBench, not the frozen desktop.</summary>
@@ -400,7 +401,8 @@ public partial class ProfileViewModel : ViewModelBase
                 await LoadDefaultRepRangeAsync();
                 ShowBackupSummary();
                 Info = restored;
-            });
+            },
+            _csvExport, GymApplication.Platform);
         _shell().OpenSheet(sheet);
     }
 
