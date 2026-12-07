@@ -145,7 +145,7 @@ public partial class ExerciseViewModel : ViewModelBase
         try
         {
             var r = await _sets.SaveOneSidedAsync(UserId, _exerciseId, value);
-            if (!r.Success) Error = r.Error;
+            if (!r.Success) Error = Units.AsUnit(r.Error, _units);
         }
         catch (Exception) { Error = "Could not save the setting."; }
     }
@@ -252,13 +252,25 @@ public partial class ExerciseViewModel : ViewModelBase
     /// <summary>For the Total / Per side pill: 0 = total, 1 = per side.</summary>
     public int WeightModeIndex => IsPerSide ? 1 : 0;
     public bool IsTotalMode => !IsPerSide;
-    public string WeightHeader => IsPerSide ? "KG / SIDE" : "KG";
+    public string WeightHeader => IsPerSide ? $"{WeightUnitText.ToUpperInvariant()} / SIDE" : WeightUnitText.ToUpperInvariant();
 
     [ObservableProperty] public partial string BarText { get; set; } = "";
     [ObservableProperty] public partial string? BarError { get; set; }
 
     /// <summary>The bar in kg; null when the field is empty (or not a number, which BarError reports).</summary>
-    private double? BarKg => NumberParsing.TryParseKg(BarText, out var kg) ? kg : null;
+    private double? BarKg => Units.TryParseLift(BarText, _units, out var kg) ? kg : null;
+
+    /// <summary>The user's unit for lifting weights (backlog 11), read when the page opens: typed and shown in it, stored in kg.</summary>
+    private UnitSystem _units = UnitSystem.Metric;
+    private string Unit => Units.WeightUnit(_units);
+    /// <summary>"kg" or "lb": the heading and hints of the weight column.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WeightHeader), nameof(WeightUnitTimes), nameof(WeightLabel), nameof(WeightHelp))]
+    public partial string WeightUnitText { get; set; } = "kg";
+    public string WeightUnitTimes => $" {WeightUnitText} × ";
+    public string WeightLabel => $"Weight ({WeightUnitText})";
+    public string WeightHelp => $"Weight in {WeightUnitText}. Warm-up sets never count toward your PR.";
+    private string W(double kg) => Units.LiftNumber(kg, _units);
 
     private int UserId => _session.CurrentUser!.Id;
 
@@ -320,10 +332,10 @@ public partial class ExerciseViewModel : ViewModelBase
         RepRangeText = range?.Text ?? "";
         var advice = range is { } on && Title != ""
             ? WeightHint.After(WeightHint.ForNextTime(_todaySaved, _last), on,
-                _repSetting.StepKg ?? WeightHint.DefaultStepKg(_exerciseId, _isBuiltIn, Title))
+                WeightHint.StepInUnit(_repSetting.StepKg ?? WeightHint.DefaultStepKg(_exerciseId, _isBuiltIn, Title), _units))
             : null;
         NextTimeText = advice is null ? null
-            : WeightHint.Text(advice, RepRangeSheetViewModel.PerDumbbell(_exerciseId, _isBuiltIn, Title), nextTime: true);
+            : WeightHint.Text(advice, RepRangeSheetViewModel.PerDumbbell(_exerciseId, _isBuiltIn, Title), nextTime: true, units: _units);
     }
 
     /// <summary>The line under "Rep range": the range's name, or with a profile default where the range comes from.</summary>
@@ -347,6 +359,8 @@ public partial class ExerciseViewModel : ViewModelBase
         _splitName = splitName;
         _exerciseId = exerciseId;
         _today = AppClock.Today;
+        _units = _sets.UnitsFor(UserId);
+        WeightUnitText = Unit;
         _ = LoadAsync();
     }
 
@@ -373,7 +387,7 @@ public partial class ExerciseViewModel : ViewModelBase
             var bar = UsesBar ? await _sets.GetBarSettingAsync(UserId, _exerciseId) : BarSetting.Total;
             _loading = true;
             IsPerSide = bar.PerSide;
-            BarText = bar.BarKg is { } barKg ? NumberParsing.FormatKg(barKg) : "";
+            BarText = bar.BarKg is { } barKg ? Units.BarNumber(barKg, _units) : "";
             IsOneSided = await _sets.IsOneSidedAsync(UserId, _exerciseId);
             _loading = false;
             _repSetting = HasRepRange ? await _sets.GetRepSettingAsync(UserId, _exerciseId) : RepSetting.None;
@@ -397,7 +411,7 @@ public partial class ExerciseViewModel : ViewModelBase
         LastDateText = HasLast ? _last[0].Date.ToString("ddd d MMM", CultureInfo.InvariantCulture) : "";
         LastSets = _last.Select((x, i) => new LastSetRow((i + 1).ToString(CultureInfo.InvariantCulture),
             x.Kind switch { SetKind.Warmup => "Warm-up", SetKind.Drop => "↓ Drop", _ => "Working" },
-            PerHand.Set(NumberParsing.FormatKg(x.WeightKg), x.Reps, x.Left, x.Right), x.Kind != SetKind.Working)).ToList();
+            PerHand.Set(W(x.WeightKg), x.Reps, x.Left, x.Right, Unit), x.Kind != SetKind.Working)).ToList();
     }
 
     /// <summary>Each row's placeholders are the last session's set of the same kind and position.</summary>
@@ -410,7 +424,7 @@ public partial class ExerciseViewModel : ViewModelBase
         {
             var match = r.IsDrop ? null : r.IsWarmup ? lastWarm.ElementAtOrDefault(warm++) : lastWork.ElementAtOrDefault(work++);
             // One side at a time: the boxes carry KG, L and R labels inside, so an empty box needs no placeholder
-            r.WeightPlaceholder = match is null ? (IsOneSided ? "" : "kg") : ShowWeight(match.WeightKg);
+            r.WeightPlaceholder = match is null ? (IsOneSided ? "" : Unit) : ShowWeight(match.WeightKg);
             r.RepsPlaceholder = match is null ? (IsOneSided ? "" : "reps")
                 : (IsOneSided ? match.Right ?? match.Reps : match.Reps).ToString(CultureInfo.InvariantCulture);
             r.LeftRepsPlaceholder = match is null ? "" : (match.Left ?? match.Reps).ToString(CultureInfo.InvariantCulture);
@@ -488,7 +502,7 @@ public partial class ExerciseViewModel : ViewModelBase
         try
         {
             var r = await _days.SetPlannedSetsAsync(UserId, _day.SplitDayId, _exerciseId, warmup, working);
-            if (!r.Success) Error = r.Error;
+            if (!r.Success) Error = Units.AsUnit(r.Error, _units);
         }
         catch (Exception)
         {
@@ -511,26 +525,26 @@ public partial class ExerciseViewModel : ViewModelBase
 
     /// <summary>A saved total as the weight field shows it: the total, or what goes on each side.</summary>
     private string ShowWeight(double totalKg) =>
-        NumberParsing.FormatKg(IsPerSide ? BarWeight.PerSide(totalKg, BarKg) : totalKg);
+        W(IsPerSide ? BarWeight.PerSide(totalKg, BarKg) : totalKg);
 
     /// <summary>The total a weight field stands for, whichever way it is typed.</summary>
     internal bool TryReadTotal(string text, out double totalKg)
     {
-        if (!NumberParsing.TryParseKg(text, out totalKg)) return false;
+        if (!Units.TryParseLift(text, _units, out totalKg)) return false;
         if (IsPerSide) totalKg = BarWeight.Total(totalKg, BarKg);
         return true;
     }
 
     private void ApplyTotalHint(SetRowViewModel row)
     {
-        if (!IsPerSide || !NumberParsing.TryParseKg(row.WeightText, out var side))
+        if (!IsPerSide || !Units.TryParseLift(row.WeightText, _units, out var side))
         {
             row.TotalHint = row.TotalDetail = "";
             return;
         }
         var bar = BarKg ?? 0;
-        row.TotalHint = $"{NumberParsing.FormatKg(BarWeight.Total(side, bar))} kg";
-        row.TotalDetail = bar > 0 ? $"({NumberParsing.FormatKg(side)} × 2 + {NumberParsing.FormatKg(bar)} bar)" : "(× 2)";
+        row.TotalHint = $"{W(BarWeight.Total(side, bar))} {Unit}";
+        row.TotalDetail = bar > 0 ? $"({W(side)} × 2 + {W(bar)} bar)" : "(× 2)";
     }
 
     [RelayCommand] private void SetTotalMode() => SwitchWeightMode(perSide: false);
@@ -554,7 +568,7 @@ public partial class ExerciseViewModel : ViewModelBase
     partial void OnBarTextChanged(string value)
     {
         if (_loading) return;
-        BarError = string.IsNullOrWhiteSpace(value) || BarKg is not null ? null : "Enter the bar in kg, or leave it empty.";
+        BarError = string.IsNullOrWhiteSpace(value) || BarKg is not null ? null : $"Enter the bar in {Unit}, or leave it empty.";
         RefreshPrompts();
         if (BarError is null) QueueBarSave();
     }
@@ -573,8 +587,8 @@ public partial class ExerciseViewModel : ViewModelBase
             var r = await _sets.SaveBarSettingAsync(UserId, _exerciseId, new BarSetting(IsPerSide, BarKg));
             if (!r.Success)
             {
-                if (r.Field == FormField.Weight) BarError = r.Error;
-                else Error = r.Error;
+                if (r.Field == FormField.Weight) BarError = Units.AsUnit(r.Error, _units);
+                else Error = Units.AsUnit(r.Error, _units);
             }
         }
         catch (Exception)
@@ -676,7 +690,7 @@ public partial class ExerciseViewModel : ViewModelBase
         var before = _history.Pr.Current;
         var hadPrToday = _history.Pr.Entries.Any(e => e.Date == _today && e.Kind == PrEntryKind.Pr);
         var result = await _sets.SaveDayAsync(UserId, _exerciseId, inputs);
-        if (!result.Success) { Error = result.Error; Info = null; return; }
+        if (!result.Success) { Error = Units.AsUnit(result.Error, _units); Info = null; return; }
 
         _history = await _sets.GetHistoryAsync(UserId, _exerciseId);
         await RebuildFromSavedAsync();
@@ -758,8 +772,8 @@ public partial class ExerciseViewModel : ViewModelBase
         }
         else
         {
-            BestText = $"{NumberParsing.FormatKg(cur.WeightKg)} kg × {cur.Reps}";
-            OneRmText = $"≈ {NumberParsing.FormatKg(Math.Round(cur.OneRepMaxKg, 1))} kg est. 1RM";
+            BestText = $"{Units.LiftText(cur.WeightKg, _units)} × {cur.Reps}";
+            OneRmText = $"≈ {Units.LiftText(Math.Round(cur.OneRepMaxKg, 1), _units)} est. 1RM";
             BestNote = cur.Kind == PrEntryKind.Manual ? "Edited by you" : $"Set on {FormatDate(cur.Date)}";
         }
 
@@ -768,9 +782,9 @@ public partial class ExerciseViewModel : ViewModelBase
         HasPr = pr.Current is not null;
         if (pr.Current is { } c)
         {
-            PrWeight = NumberParsing.FormatKg(c.WeightKg);
+            PrWeight = W(c.WeightKg);
             PrReps = c.Reps.ToString(CultureInfo.InvariantCulture);
-            PrOneRm = $"{NumberParsing.FormatKg(Math.Round(c.OneRepMaxKg, 1))} kg";
+            PrOneRm = Units.LiftText(Math.Round(c.OneRepMaxKg, 1), _units);
             PrDateText = c.Kind == PrEntryKind.Manual ? $"Edited {FormatShort(c.Date)}"
                        : c.Date == _today ? "Today" : c.Date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
         }
@@ -781,7 +795,7 @@ public partial class ExerciseViewModel : ViewModelBase
     private void ShowWeeks()
     {
         HasWeeks = _history.Sets.Any(s => s.Kind == SetKind.Working);
-        var page = WeeklyStats.Build(_history.Sets, _history.Pr.Entries, _today, _weekPage, ChartHeight);
+        var page = WeeklyStats.Build(_history.Sets, _history.Pr.Entries, _today, _weekPage, ChartHeight, _units);
         WeekBars = page.Bars;
         WeekRangeText = page.RangeText;
         HasOlderWeeks = page.HasOlder;
@@ -818,7 +832,7 @@ public partial class ExerciseViewModel : ViewModelBase
         var prDate = _history.Pr.Current is { Kind: not PrEntryKind.Manual } p ? p.Date : (DateOnly?)null;
         TopSets = tops.Select(x => new TopSetBar(
             x.Date.ToString("d MMM", CultureInfo.InvariantCulture),
-            NumberParsing.FormatKg(x.WeightKg),
+            W(x.WeightKg),
             Math.Max(6, Math.Round((x.WeightKg - lo) / (hi - lo) * ChartHeight)),
             x.Date == prDate)).ToList();
     }
@@ -827,7 +841,7 @@ public partial class ExerciseViewModel : ViewModelBase
     private void StartEditPr()
     {
         var cur = _history.Pr.Current;
-        PrWeightText = cur is null ? "" : NumberParsing.FormatKg(cur.WeightKg);
+        PrWeightText = cur is null ? "" : W(cur.WeightKg);
         PrRepsText = cur is null ? "" : cur.Reps.ToString(CultureInfo.InvariantCulture);
         PrOneRmInput = "";      // empty = estimate from weight and reps
         Error = null;
@@ -845,14 +859,14 @@ public partial class ExerciseViewModel : ViewModelBase
         {
             ClearPrErrors();
             Error = null;
-            if (!NumberParsing.TryParseKg(PrWeightText, out var kg)) PrWeightError = "Enter the weight in kg, e.g. 100 or 82.5.";
+            if (!Units.TryParseLift(PrWeightText, _units, out var kg)) PrWeightError = _units == UnitSystem.Metric ? "Enter the weight in kg, e.g. 100 or 82.5." : "Enter the weight in lb, e.g. 225 or 182.5.";
             if (!NumberParsing.TryParseReps(PrRepsText, out var reps)) PrRepsError = "Enter the number of reps.";
             if (PrWeightError is not null || PrRepsError is not null) return;
 
             double? oneRm = null;
             if (!string.IsNullOrWhiteSpace(PrOneRmInput))
             {
-                if (!NumberParsing.TryParseKg(PrOneRmInput, out var rm))
+                if (!Units.TryParseLift(PrOneRmInput, _units, out var rm))
                 {
                     PrOneRmError = "The 1RM must be a number, or leave it empty.";
                     return;
@@ -865,10 +879,10 @@ public partial class ExerciseViewModel : ViewModelBase
             {
                 switch (result.Field)
                 {
-                    case FormField.Weight: PrWeightError = result.Error; break;
-                    case FormField.Reps: PrRepsError = result.Error; break;
-                    case FormField.OneRepMax: PrOneRmError = result.Error; break;
-                    default: Error = result.Error; break;
+                    case FormField.Weight: PrWeightError = Units.AsUnit(result.Error, _units); break;
+                    case FormField.Reps: PrRepsError = Units.AsUnit(result.Error, _units); break;
+                    case FormField.OneRepMax: PrOneRmError = Units.AsUnit(result.Error, _units); break;
+                    default: Error = Units.AsUnit(result.Error, _units); break;
                 }
                 return;
             }

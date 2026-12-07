@@ -34,6 +34,10 @@ public static class BadgeDisplay
     };
 
     /// <summary>An amount of what <paramref name="id"/> counts, with its unit: "61 t", "1.3×", "940 min", "9 days".</summary>
+    /// <summary>A badge's rule or hint with its kg weights in the user's unit ("Lift 100 kg or more" → "Lift 220 lb or more").</summary>
+    public static string RuleText(string text, bool imperial) =>
+        Units.AsUnit(text, imperial ? UnitSystem.Imperial : UnitSystem.Metric) ?? text;
+
     public static string Amount(string id, double value, bool imperial)
     {
         switch (id)

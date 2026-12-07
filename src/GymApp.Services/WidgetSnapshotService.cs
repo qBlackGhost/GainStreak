@@ -111,8 +111,8 @@ public class WidgetSnapshotService(IDbContextFactory<AppDbContext> dbFactory, Wo
             true,
             new WidgetStreak(streak.Current, status, streak.VacationUntil is { } until ? WidgetFormat.Day(until) : null),
             new WidgetLevel(level.Number, level.Name, user.Points, level.Progress, level.NextName, level.PointsToNext(user.Points)),
-            await DayAsync(userId, today),
-            await DayAsync(userId, today.AddDays(1)),
+            await DayAsync(userId, today, units),
+            await DayAsync(userId, today.AddDays(1), units),
             await WeightAsync(db, userId, today, units),
             Steps(steps));
     }
@@ -133,11 +133,11 @@ public class WidgetSnapshotService(IDbContextFactory<AppDbContext> dbFactory, Wo
         };
     }
 
-    private async Task<WidgetDay> DayAsync(int userId, DateOnly date)
+    private async Task<WidgetDay> DayAsync(int userId, DateOnly date, UnitSystem units)
     {
         var day = await workouts.GetTodayWorkoutAsync(userId, date);
         var exercises = day.Exercises.Take(MaxExercises).Select(e => new WidgetExercise(e.Name,
-            e.LastTopSet is { } s ? $"{NumberParsing.FormatKg(s.WeightKg)} kg × {s.Reps}" : "First time")).ToList();
+            e.LastTopSet is { } s ? $"{Units.LiftText(s.WeightKg, units)} × {s.Reps}" : "First time")).ToList();
         return new WidgetDay(WidgetFormat.Day(date), day.HasSplit, day.DayName, exercises, day.Exercises.Count);
     }
 

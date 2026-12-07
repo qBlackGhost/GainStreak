@@ -48,9 +48,17 @@ public static class LiveWorkoutRules
 
     /// <summary>A drop's suggested weight: about 20% lighter than the set before it, to the nearest 2.5 kg, always lighter
     /// than that set and never below 0.</summary>
-    public static double DropWeight(double previousKg)
+    public static double DropWeight(double previousKg, UnitSystem units = UnitSystem.Metric)
     {
         if (previousKg <= 0) return 0;
+        if (units == UnitSystem.Imperial)
+        {
+            // The nearest 5 lb, always lighter than the set before
+            var lb = Units.KgToLb(previousKg);
+            var dropLb = Math.Round(lb * 0.8 / 5, MidpointRounding.AwayFromZero) * 5;
+            if (dropLb >= Math.Round(lb, 1)) dropLb = Math.Max(0, Math.Round(lb, 1) - 5);
+            return Math.Round(Units.LbToKg(dropLb), 2);
+        }
         var w = Math.Round(previousKg * 0.8 / 2.5, MidpointRounding.AwayFromZero) * 2.5;
         return w < previousKg ? w : Math.Max(0, previousKg - 2.5);
     }

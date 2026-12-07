@@ -387,7 +387,8 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             RecapCard = WeeklyRecap.ShowsLastWeekCard(today, week.FirstMonday, await _recap.GetCardClosedWeekAsync(userId))
                 ? new RecapHomeCardViewModel(await _recap.GetWeekAsync(userId, lastMonday, today, withBadges: false),
                     () => _shell().ShowRecap(lastMonday), () => CloseRecapCardAsync(userId, lastMonday),
-                    _platform.CanShareImage ? (png, name) => _platform.ShareImageAsync(png, name, null) : null)
+                    _platform.CanShareImage ? (png, name) => _platform.ShareImageAsync(png, name, null) : null,
+                    _sets.UnitsFor(userId) == UnitSystem.Imperial)
                 : null;
         }
         catch (Exception)

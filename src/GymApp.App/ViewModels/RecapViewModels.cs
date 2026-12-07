@@ -48,13 +48,18 @@ public sealed class RecapMuscleRowViewModel(MuscleProgress m)
 }
 
 /// <summary>A PR row: the exercise, the day and the set.</summary>
-public sealed class RecapPrRowViewModel(RecapPr pr)
+public static class RecapUnits
+{
+    public static UnitSystem Of(bool imperial) => imperial ? UnitSystem.Imperial : UnitSystem.Metric;
+}
+
+public sealed class RecapPrRowViewModel(RecapPr pr, bool imperial = false)
 {
     public string Exercise { get; } = pr.ExerciseName;
     public string DateText { get; } = pr.Date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
-    public string Value { get; } = WeeklyRecap.SetText(pr.WeightKg, pr.Reps);
+    public string Value { get; } = WeeklyRecap.SetText(pr.WeightKg, pr.Reps, RecapUnits.Of(imperial));
     /// <summary>"beat 97.5 kg × 8" in the day preview; empty when there was nothing to beat.</summary>
-    public string Beat { get; } = pr.BeatWeightKg is { } kg && pr.BeatReps is { } reps ? $"beat {WeeklyRecap.SetText(kg, reps)}" : "";
+    public string Beat { get; } = pr.BeatWeightKg is { } kg && pr.BeatReps is { } reps ? $"beat {WeeklyRecap.SetText(kg, reps, RecapUnits.Of(imperial))}" : "";
     public bool HasBeat => Beat.Length > 0;
 }
 
@@ -70,7 +75,7 @@ public sealed class RecapBadgeRowViewModel
         Look = item.Look;
         Name = masked ? "Hidden badge" : badge.Name;
         Detail = masked ? "Earn it to see what it is"
-               : detail ?? (badge.IsTiered ? item.Status : badge.Rule);
+               : detail ?? (badge.IsTiered ? item.Status : item.Rule);
         DateText = on?.ToString("ddd d", CultureInfo.InvariantCulture) ?? "";
     }
 
@@ -242,7 +247,7 @@ public partial class RecapViewModel : ViewModelBase
         IsSharing = true;
         try
         {
-            var image = RecapShareImage.From(week, HasMuscleMap);
+            var image = RecapShareImage.From(week, HasMuscleMap, _imperial);
             await _platform.ShareImageAsync(RenderImage(image), image.FileName, null);
             Error = null;
         }
@@ -327,13 +332,13 @@ public partial class RecapViewModel : ViewModelBase
         PrCountText = week.Prs.Count.ToString(CultureInfo.InvariantCulture);
         PrLabel = week.Prs.Count == 1 ? "new PR" : "new PRs";
         Days = week.Days.Select(d => new RecapDayViewModel(d, OpenDay)).ToList();
-        VolumeText = WeeklyRecap.VolumeText(week.VolumeKg, week.Sets);
+        VolumeText = WeeklyRecap.VolumeText(week.VolumeKg, week.Sets, RecapUnits.Of(_imperial));
         BaselineNote = week.IsFirstWeek && week.Prs.Count == 0 && week.Sets > 0
             ? "Your first session of each exercise sets its baseline. Beat it next time for your first PR."
             : null;
 
         // PRs
-        Prs = week.Prs.Select(p => new RecapPrRowViewModel(p)).ToList();
+        Prs = week.Prs.Select(p => new RecapPrRowViewModel(p, _imperial)).ToList();
         HasPrs = Prs.Count > 0;
         var shown = Prs.Count > ShownPrsWithoutList ? ShownPrs : Prs.Count;
         TopPrs = Prs.Take(shown).ToList();
@@ -453,7 +458,7 @@ public partial class RecapViewModel : ViewModelBase
             if (await _recap.GetDayAsync(user.Id, date) is { } detail)
             {
                 var shell = _shell();
-                shell.OpenSheet(new RecapDayPreviewViewModel(detail, shell.ClosePopup));
+                shell.OpenSheet(new RecapDayPreviewViewModel(detail, shell.ClosePopup, _imperial));
             }
         }
         catch (Exception) { /* the strip stays as it is */ }
@@ -527,11 +532,11 @@ public partial class RecapCompareViewModel : ViewModelBase
 }
 
 /// <summary>One exercise row of the day preview.</summary>
-public sealed class RecapDayExerciseRowViewModel(RecapDayExercise e)
+public sealed class RecapDayExerciseRowViewModel(RecapDayExercise e, bool imperial = false)
 {
     public string Name { get; } = e.Name;
     public string Sets { get; } = RecapDayText.SetsText(e.WorkingSets, e.DropSets);
-    public string Best { get; } = WeeklyRecap.SetText(e.BestKg, e.BestReps);
+    public string Best { get; } = WeeklyRecap.SetText(e.BestKg, e.BestReps, RecapUnits.Of(imperial));
 }
 
 /// <summary>
@@ -539,18 +544,18 @@ public sealed class RecapDayExerciseRowViewModel(RecapDayExercise e)
 /// workout's name, PRs first, each exercise with its sets and best set, and the volume. Read-only; X, a tap outside,
 /// Escape or Android's Back closes it.
 /// </summary>
-public partial class RecapDayPreviewViewModel(RecapDayDetail day, Action close) : ViewModelBase
+public partial class RecapDayPreviewViewModel(RecapDayDetail day, Action close, bool imperial = false) : ViewModelBase
 {
     public string Title { get; } = day.Date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
     public string Subtitle { get; } = day.Subtitle;
-    public IReadOnlyList<RecapPrRowViewModel> Prs { get; } = day.Prs.Select(p => new RecapPrRowViewModel(p)).ToList();
+    public IReadOnlyList<RecapPrRowViewModel> Prs { get; } = day.Prs.Select(p => new RecapPrRowViewModel(p, imperial)).ToList();
     public bool HasPrs => Prs.Count > 0;
-    public IReadOnlyList<RecapDayExerciseRowViewModel> Exercises { get; } = day.Exercises.Select(e => new RecapDayExerciseRowViewModel(e)).ToList();
+    public IReadOnlyList<RecapDayExerciseRowViewModel> Exercises { get; } = day.Exercises.Select(e => new RecapDayExerciseRowViewModel(e, imperial)).ToList();
     public bool HasExercises => Exercises.Count > 0;
     public string? CardioText { get; } = day.CardioMinutes is > 0 and var m ? $"Cardio · {m} min" : null;
     public bool HasVolume => day.Sets > 0;
     public string VolumeLine { get; } = RecapDayText.VolumeLine(day.Sets, day.Warmups);
-    public string VolumeKg { get; } = $"{Math.Round(day.VolumeKg).ToString("N0", CultureInfo.InvariantCulture)} kg";
+    public string VolumeKg { get; } = Units.LiftVolume(day.VolumeKg, RecapUnits.Of(imperial));
 
     [RelayCommand] private void Close() => close();
 }
@@ -561,7 +566,7 @@ public partial class RecapDayPreviewViewModel(RecapDayDetail day, Action close) 
 /// that week.
 /// </summary>
 public partial class RecapHomeCardViewModel(RecapWeek week, Action open, Func<Task> close,
-    Func<byte[], string, Task>? share = null) : ObservableObject
+    Func<byte[], string, Task>? share = null, bool imperial = false) : ObservableObject
 {
     public string Kicker { get; } = $"LAST WEEK · {WeeklyRecap.ShortRangeText(week.Monday)}";
     public string Headline { get; } = week.Headline;
@@ -587,7 +592,7 @@ public partial class RecapHomeCardViewModel(RecapWeek week, Action open, Func<Ta
         if (share is null) return;
         try
         {
-            var image = RecapShareImage.From(week, RecapViewModel.HasMuscleMap);
+            var image = RecapShareImage.From(week, RecapViewModel.HasMuscleMap, imperial);
             await share(RenderImage(image), image.FileName);
             ShareError = null;
         }

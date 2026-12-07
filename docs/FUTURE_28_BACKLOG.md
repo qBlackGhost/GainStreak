@@ -658,7 +658,7 @@ notification, not only after the user has opened the Inbox once.
 0.28.0. The rest now sits where it fits: encryption in **1**, the same-day prefill in **2c**, the ring in **2g**, the
 time left in **2l**, previous sets under the PR card in **3**, and checkboxes here. The loading screen items (30 November) are here too.
 
-## 11. Pounds on the workout screens (4 December)
+## 11. Pounds on the workout screens (4 December; done 7 December)
 
 - **Today:** units (metric or imperial) apply to body data, calories, badges, widgets and, since 4 December, Home's
   Recent PRs and the last-time weights on Today's workout. The live workout, the exercise page and the other workout
@@ -669,6 +669,12 @@ time left in **2l**, previous sets under the PR card in **3**, and checkboxes he
   notification, shared splits and backups. Check every hardcoded "kg" in `GymApp.App`, the services and both heads.
 - **Affects the recap (6):** its weights should match what the workout screens show.
 - Both phones; mostly shared code. Draft any changed controls first.
+- **Done 7 December:** the live card, exercise page, "I went today" popup, weight-step sheet, recap and widget last-time
+  follow the unit (`Units.LiftNumber/TryParseLift`, `SetService.UnitsFor`); stored in kg. Typed lb reads back unchanged
+  (0.1 lb). Drops round to 5 lb; weight steps are 2 / 5 / 10 lb (stored as kg equivalents). The Live Activity and
+  Android notification show no weights. Seen on the iOS simulator (iPhone 17e) and Android emulator in both units.
+  **Not confirmed:** the exercise page's sets-table weight box at 360 dp (a 5-character lb value was clipped; columns
+  now `14,110,1.5*,0.75*,44`, not re-seen), the check-in popup, and a real phone. Then fixed (not re-seen on a device): a round kg bar shows as the nearest 2.5 lb (20 kg → 45), per side drops step 5 lb per side, kg messages and the hidden-badge rules show lb.
 
 ## 12. Muscle map follow-ups (4 December; Premium)
 

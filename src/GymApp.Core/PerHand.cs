@@ -31,6 +31,6 @@ public static class PerHand
         left is { } l && right is { } r ? $"{l}/{r}" : reps.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>"20 kg · L 12 · R 10", or "20 kg × 12" for a set without sides.</summary>
-    public static string Set(string kg, int reps, int? left, int? right) =>
-        left is { } l && right is { } r ? $"{kg} kg · L {l} · R {r}" : $"{kg} kg × {reps}";
+    public static string Set(string kg, int reps, int? left, int? right, string unit = "kg") =>
+        left is { } l && right is { } r ? $"{kg} {unit} · L {l} · R {r}" : $"{kg} {unit} × {reps}";
 }

@@ -31,7 +31,7 @@ public static class WeeklyStats
         return Math.Max(1, (weeks + WeeksPerPage - 1) / WeeksPerPage);
     }
 
-    public static WeekPage Build(IEnumerable<SetEntry> sets, IEnumerable<PrEntry> prs, DateOnly today, int page, double chartHeight)
+    public static WeekPage Build(IEnumerable<SetEntry> sets, IEnumerable<PrEntry> prs, DateOnly today, int page, double chartHeight, UnitSystem units = UnitSystem.Metric)
     {
         var working = sets.Where(s => s.Kind == SetKind.Working).ToList();
         var pages = PageCount(working, today);
@@ -50,7 +50,7 @@ public static class WeeklyStats
 
         var bars = weeks.Zip(best, (w, s) => s is null
             ? new WeekBar(Short(w), "", 0, false, false)
-            : new WeekBar(Short(w), NumberParsing.FormatKg(s.WeightKg),
+            : new WeekBar(Short(w), Units.LiftNumber(s.WeightKg, units),
                 Math.Max(6, Math.Round((s.WeightKg - lo) / (hi - lo) * chartHeight)), prWeeks.Contains(w), true)).ToList();
         return new WeekPage(bars, $"{Short(weeks[0])} – {Short(weeks[^1].AddDays(6))}", page < pages - 1, page > 0);
     }

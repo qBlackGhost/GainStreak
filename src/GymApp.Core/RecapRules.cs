@@ -164,8 +164,8 @@ public static class WeeklyRecap
     }
 
     /// <summary>"26,680 kg lifted · 69 sets", or null with no sets.</summary>
-    public static string? VolumeText(double kg, int sets) =>
-        sets == 0 ? null : $"{Math.Round(kg).ToString("N0", Inv)} kg lifted · {Plural(sets, "set", "sets")}";
+    public static string? VolumeText(double kg, int sets, UnitSystem units = UnitSystem.Metric) =>
+        sets == 0 ? null : $"{Units.LiftVolume(kg, units)} lifted · {Plural(sets, "set", "sets")}";
 
     /// <summary>Home's This week line (no kilograms): "3 of 4 workouts · 2 PRs so far", "On vacation", "No workouts
     /// planned this week".</summary>
@@ -177,8 +177,8 @@ public static class WeeklyRecap
     }
 
     /// <summary>"82.5 kg × 6", "BW × 60" for a set with no weight. Kilograms, like the workout screens.</summary>
-    public static string SetText(double kg, int reps) =>
-        kg <= 0 ? $"BW × {reps}" : $"{NumberParsing.FormatKg(kg)} kg × {reps}";
+    public static string SetText(double kg, int reps, UnitSystem units = UnitSystem.Metric) =>
+        kg <= 0 ? $"BW × {reps}" : $"{Units.LiftText(kg, units)} × {reps}";
 
     public static string Plural(int n, string one, string many) => $"{n.ToString("N0", Inv)} {(n == 1 ? one : many)}";
 

@@ -489,12 +489,14 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
             .Where(s => s.UserId == userId && lastDays.Contains(s.Date) && s.Kind == SetKind.Working && s.Reps >= 1)
             .Select(s => new { s.ExerciseId, s.Date, s.Reps, s.WeightKg })
             .ToListAsync();
+        var units = await db.UserProfiles.AsNoTracking().Where(p => p.UserId == userId).Select(p => (UnitSystem?)p.Units)
+            .FirstOrDefaultAsync() ?? UnitSystem.Metric;
         var last = sets.GroupBy(s => s.ExerciseId).ToDictionary(g => g.Key, g =>
         {
             var day = g.Max(s => s.Date);
             var top = g.Where(s => s.Date == day).OrderByDescending(s => s.WeightKg).ThenByDescending(s => s.Reps).First();
             return (day, text: top.WeightKg > 0
-                ? $"{top.WeightKg.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} kg × {top.Reps}"
+                ? $"{Units.LiftText(top.WeightKg, units)} × {top.Reps}"
                 : $"BW × {top.Reps}");
         });
 

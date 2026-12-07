@@ -270,7 +270,7 @@
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsPerSide}">
                             <TextBlock Text="Bar" FontSize="13" Classes="light" VerticalAlignment="Center"/>
                             <TextBox TextInputOptions.ContentType="Number" Classes="barField" Width="68" MinHeight="38" FontSize="14"
-                                     PlaceholderText="kg" Text="{Binding BarText}" AutomationProperties.Name="Bar weight in kg, optional"/>
+                                     PlaceholderText="{Binding WeightUnitText, Mode=OneWay}" Text="{Binding BarText}" AutomationProperties.Name="{Binding BarAutomationName}"/>
                         </StackPanel>
                     </Grid>
                     <TextBlock Text="{Binding BarError}" Classes="error" FontSize="13"
@@ -280,7 +280,7 @@
                     <StackPanel Spacing="6">
                         <TextBlock Text="{Binding WeightLabel}" FontSize="12" FontWeight="SemiBold" Classes="soft"/>
                         <TextBox x:Name="WeightBox" Classes="liveField" Classes.up="{Binding BeatsWeight}" Text="{Binding WeightText}" TextInputOptions.ContentType="Number"
-                                 AutomationProperties.Name="Weight in kilos"/>
+                                 AutomationProperties.Name="{Binding WeightAutomationName}"/>
                         <TextBlock Text="{Binding TotalHint}" FontSize="12" Classes="muted mono" TextWrapping="Wrap"
                                    IsVisible="{Binding TotalHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         <!-- 0.27.1: dumbbell weights are typed per dumbbell -->

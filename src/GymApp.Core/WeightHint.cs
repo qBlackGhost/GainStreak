@@ -12,10 +12,33 @@ public static class WeightHint
 {
     public static IReadOnlyList<double> Steps { get; } = [1, 2, 2.5, 5];
 
+    /// <summary>The steps imperial users pick from, in lb (2, 5, 10), and what they are in kg as stored.</summary>
+    public static IReadOnlyList<double> StepsLb { get; } = [2, 5, 10];
+    public static IReadOnlyList<double> StepsLbAsKg { get; } = StepsLb.Select(l => Math.Round(Units.LbToKg(l), 2)).ToList();
+
+    /// <summary>The steps to choose from in a unit, in kg as stored.</summary>
+    public static IReadOnlyList<double> StepsFor(UnitSystem units) => units == UnitSystem.Metric ? Steps : StepsLbAsKg;
+
+    /// <summary>A step stored in either unit's list is valid.</summary>
+    public static bool IsValidStep(double kg) => Steps.Contains(kg) || StepsLbAsKg.Contains(kg);
+
+    /// <summary>A stored step in the user's unit's list: 1 and 2 kg are 2 lb, 2.5 kg is 5 lb, 5 kg is 10 lb, and back
+    /// (2 lb is 1 kg, 5 lb 2.5 kg, 10 lb 5 kg).</summary>
+    public static double StepInUnit(double kg, UnitSystem units)
+    {
+        if (units == UnitSystem.Metric)
+        {
+            var i = StepsLbAsKg.ToList().IndexOf(kg);
+            return i < 0 ? kg : new[] { 1, 2.5, 5 }[i];
+        }
+        if (StepsLbAsKg.Contains(kg)) return kg;
+        return kg <= 2 ? StepsLbAsKg[0] : kg <= 2.5 ? StepsLbAsKg[1] : StepsLbAsKg[2];
+    }
+
     /// <summary>The step until the user picks one: 2 kg per dumbbell, 2.5 kg otherwise.</summary>
-    public static double DefaultStepKg(int exerciseId, bool isBuiltIn, string exerciseName) =>
-        ExerciseGuide.DefaultStepKg(ExerciseGuide.For(exerciseId, isBuiltIn)?.Equipment
-            ?? (BarWeight.UsesDumbbells(exerciseName) ? ExerciseEquipment.Dumbbell : ExerciseEquipment.Barbell));
+    public static double DefaultStepKg(int exerciseId, bool isBuiltIn, string exerciseName, UnitSystem units = UnitSystem.Metric) =>
+        StepInUnit(ExerciseGuide.DefaultStepKg(ExerciseGuide.For(exerciseId, isBuiltIn)?.Equipment
+            ?? (BarWeight.UsesDumbbells(exerciseName) ? ExerciseEquipment.Dumbbell : ExerciseEquipment.Barbell)), units);
 
     /// <summary>
     /// The set the hint looks at: today's last working set, else (the first set of a workout) the first working set of
@@ -48,10 +71,10 @@ public static class WeightHint
     }
 
     /// <summary>"↑ Try 62.5 kg", "↓ Try an easier version", or with <paramref name="nextTime"/> "↑ Next time try 62.5 kg".</summary>
-    public static string Text(WeightAdvice advice, bool perDumbbell, bool nextTime = false)
+    public static string Text(WeightAdvice advice, bool perDumbbell, bool nextTime = false, UnitSystem units = UnitSystem.Metric)
     {
         var what = advice.WeightKg is { } kg
-            ? $"{NumberParsing.FormatKg(kg)} kg{(perDumbbell ? " per dumbbell" : "")}"
+            ? $"{Units.LiftText(kg, units)}{(perDumbbell ? " per dumbbell" : "")}"
             : advice.Up ? "a harder version" : "an easier version";
         return $"{(advice.Up ? "↑" : "↓")} {(nextTime ? "Next time try" : "Try")} {what}";
     }

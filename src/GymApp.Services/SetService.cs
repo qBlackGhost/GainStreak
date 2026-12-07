@@ -62,6 +62,13 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
     public const int MaxSetsPerExercisePerDay = 30;
     public const int MaxReps = 100;
     public const double MaxWeightKg = 1000;
+
+    /// <summary>The user's unit for lifting weights (backlog 11), read once when a workout screen opens; metric if unknown.</summary>
+    public UnitSystem UnitsFor(int userId)
+    {
+        using var db = dbFactory.CreateDbContext();
+        return db.UserProfiles.Where(p => p.UserId == userId).Select(p => (UnitSystem?)p.Units).FirstOrDefault() ?? UnitSystem.Metric;
+    }
     public const double MaxOneRepMaxKg = 2000;
     public const double MaxBarKg = 100;
 
@@ -391,7 +398,7 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
     {
         var own = setting.Off ? null : setting.Range;
         if (own is { } range && !RepRanges.IsValid(range.Min, range.Max)) return InvalidRange();
-        if (setting.StepKg is { } step && !WeightHint.Steps.Contains(step))
+        if (setting.StepKg is { } step && !WeightHint.IsValidStep(step))
             return new(false, "Pick one of the weight steps.", FormField.Weight);
 
         await using var db = await dbFactory.CreateDbContextAsync();

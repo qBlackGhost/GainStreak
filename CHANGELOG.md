@@ -4,6 +4,7 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
 
 ## 0.28.0
 
+- **Pounds in your workouts (phones):** if your units are imperial (Profile), the live workout, the exercise page, the "I went today" popup, the weight-step chooser and the recap now show and take **lb** instead of kg: weight boxes, Per side and bar, last time, the "↑ Try" hint, PR text, the top set chart and the lifted total. A weight you type reads back as typed (135 stays 135). Drop sets drop to the nearest 5 lb, and the weight step offers 2, 5 or 10 lb. Saved workouts don't change; switching units just shows them the other way. **Migration:** none.
 - **Per side total no longer cut off (phones):** under a bar exercise's weight, the line "= 40 kg (15 × 2 + 10 bar)" now wraps onto a second line on the exercise page and in the live workout instead of running off the edge, also with long numbers like 127.5 × 2 + 20 bar.
 - **Weekly recap (phones):** tap **Recap ›** on Home's This week card (it also shows "3 of 4 workouts · 2 PRs so far") to see a week at a time, with arrows back to your first week; this week shows "so far".
   - **Muscle map** first (Premium later, free for now): front and back figures coloured by how close each muscle got to its weekly target (the app's own guide), a colour key, and an **All muscles** list with each count. It counts exercises: each exercise counts once per day you train it, warm-ups don't.

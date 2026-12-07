@@ -30,13 +30,14 @@ public partial class RepRangeSheetViewModel : ViewModelBase
         RepSetting current, Action<RepSetting> saved, Action close)
     {
         _sets = sets;
+        _units = sets.UnitsFor(userId);
         _userId = userId;
         _exerciseId = exerciseId;
         _saved = saved;
         _close = close;
         ExerciseName = exerciseName;
         IsPerDumbbell = PerDumbbell(exerciseId, isBuiltIn, exerciseName);
-        DefaultStepKg = WeightHint.DefaultStepKg(exerciseId, isBuiltIn, exerciseName);
+        DefaultStepKg = WeightHint.DefaultStepKg(exerciseId, isBuiltIn, exerciseName, _units);
         _current = current;
         var compound = Compound(exerciseId, isBuiltIn);
         var usual = RepRanges.For(RepRanges.Recommended, compound);
@@ -54,7 +55,7 @@ public partial class RepRangeSheetViewModel : ViewModelBase
             if (!Picker.IsOff) UsesDefault = false;
             OnPropertyChanged(nameof(IsNoRange));
         };
-        StepKg = current.StepKg is { } step && WeightHint.Steps.Contains(step) ? step : DefaultStepKg;
+        StepKg = current.StepKg is { } step && WeightHint.IsValidStep(step) ? WeightHint.StepInUnit(step, _units) : DefaultStepKg;
     }
 
     /// <summary>Compound or isolation for the rep ranges: built-ins from the guide; null for the user's own.</summary>
@@ -66,6 +67,9 @@ public partial class RepRangeSheetViewModel : ViewModelBase
             ? guide.Equipment == ExerciseEquipment.Dumbbell
             : BarWeight.UsesDumbbells(exerciseName);
 
+    private readonly UnitSystem _units;
+    public bool IsMetric => _units == UnitSystem.Metric;
+    public bool IsImperial => !IsMetric;
     public string ExerciseName { get; }
     /// <summary>The kicker above "Rep range": the exercise's name in capitals.</summary>
     public string Kicker => ExerciseName.ToUpperInvariant();
@@ -103,11 +107,11 @@ public partial class RepRangeSheetViewModel : ViewModelBase
     // ===== Weight step: 1 / 2 / 2.5 / 5 behind "Change" =====
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StepText), nameof(StepIndex), nameof(IsStep1), nameof(IsStep2), nameof(IsStep25), nameof(IsStep5))]
+    [NotifyPropertyChangedFor(nameof(StepText), nameof(StepIndex), nameof(IsStep1), nameof(IsStep2), nameof(IsStep25), nameof(IsStep5), nameof(IsLb2), nameof(IsLb5), nameof(IsLb10))]
     public partial double StepKg { get; set; }
 
     /// <summary>"2.5 kg", after "Weight step".</summary>
-    public string StepText => $"{NumberParsing.FormatKg(StepKg)} kg";
+    public string StepText => Units.LiftText(StepKg, _units);
     /// <summary>" per dumbbell" after the step, for dumbbell exercises.</summary>
     public string StepSuffix => IsPerDumbbell ? " per dumbbell" : "";
     public int StepIndex => Math.Max(0, IndexOf(StepKg));
@@ -115,6 +119,9 @@ public partial class RepRangeSheetViewModel : ViewModelBase
     public bool IsStep2 => StepKg == 2;
     public bool IsStep25 => StepKg == 2.5;
     public bool IsStep5 => StepKg == 5;
+    public bool IsLb2 => StepKg == WeightHint.StepsLbAsKg[0];
+    public bool IsLb5 => StepKg == WeightHint.StepsLbAsKg[1];
+    public bool IsLb10 => StepKg == WeightHint.StepsLbAsKg[2];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowChange))]
@@ -127,14 +134,15 @@ public partial class RepRangeSheetViewModel : ViewModelBase
     [RelayCommand]
     private void PickStep(string index)
     {
-        if (int.TryParse(index, NumberStyles.None, CultureInfo.InvariantCulture, out var i) && i < WeightHint.Steps.Count)
-            StepKg = WeightHint.Steps[i];
+        if (int.TryParse(index, NumberStyles.None, CultureInfo.InvariantCulture, out var i) && i < WeightHint.StepsFor(_units).Count)
+            StepKg = WeightHint.StepsFor(_units)[i];
     }
 
-    private static int IndexOf(double step)
+    private int IndexOf(double step)
     {
-        for (var i = 0; i < WeightHint.Steps.Count; i++)
-            if (WeightHint.Steps[i] == step) return i;
+        var steps = WeightHint.StepsFor(_units);
+        for (var i = 0; i < steps.Count; i++)
+            if (steps[i] == step) return i;
         return -1;
     }
 

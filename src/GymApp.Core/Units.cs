@@ -47,6 +47,47 @@ public static class Units
             ? NumberParsing.FormatKg(Math.Round(kg, 1))
             : KgToLb(kg).ToString("0.#", CultureInfo.InvariantCulture);
 
+    // ===== Lifting weights (0.28.0, backlog 11): the workout screens show and take the user's unit; storage stays kg =====
+
+    /// <summary>"kg" or "lb".</summary>
+    public static string WeightUnit(UnitSystem units) => units == UnitSystem.Metric ? "kg" : "lb";
+
+    /// <summary>A lifted weight as a number in the user's unit: metric keeps up to two decimals (81.25), imperial one (132.3),
+    /// so what was typed reads back unchanged.</summary>
+    public static string LiftNumber(double kg, UnitSystem units) =>
+        units == UnitSystem.Metric
+            ? NumberParsing.FormatKg(kg)
+            : Math.Round(KgToLb(kg), 1, MidpointRounding.AwayFromZero).ToString("0.#", CultureInfo.InvariantCulture);
+
+    /// <summary>"60 kg" or "132.3 lb".</summary>
+    public static string LiftText(double kg, UnitSystem units) => $"{LiftNumber(kg, units)} {WeightUnit(units)}";
+
+    /// <summary>A weight typed in the user's unit, as kg (two decimals, so a lb value reads back unchanged).</summary>
+    public static bool TryParseLift(string? text, UnitSystem units, out double kg)
+    {
+        if (!NumberParsing.TryParseKg(text, out var v)) { kg = 0; return false; }
+        kg = units == UnitSystem.Metric ? v : Math.Round(LbToKg(v), 2);
+        return true;
+    }
+
+    /// <summary>A stored bar in the user's unit. A round kg bar (20, 15, 10) shows as the nearest 2.5 lb (45, 32.5, 22.5)
+    /// instead of 44.1; a bar typed in lb is never a round kg value, so it reads back as typed.</summary>
+    public static string BarNumber(double kg, UnitSystem units)
+    {
+        if (units == UnitSystem.Metric || Math.Abs(kg * 2 - Math.Round(kg * 2)) > 1e-9) return LiftNumber(kg, units);
+        return (Math.Round(KgToLb(kg) / 2.5, MidpointRounding.AwayFromZero) * 2.5).ToString("0.#", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>A message that names weights in kg ("Weight must be 0 to 1000 kg."), in the user's unit.</summary>
+    public static string? AsUnit(string? message, UnitSystem units) =>
+        message is null || units == UnitSystem.Metric ? message
+            : System.Text.RegularExpressions.Regex.Replace(message, @"(\d+(?:\.\d+)?) kg\b",
+                m => $"{Math.Round(KgToLb(double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)), MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)} lb");
+
+    /// <summary>A heavier-than-a-set total, whole: "26,680 kg" or "58,820 lb".</summary>
+    public static string LiftVolume(double kg, UnitSystem units) =>
+        $"{Math.Round(units == UnitSystem.Metric ? kg : KgToLb(kg), MidpointRounding.AwayFromZero).ToString("N0", CultureInfo.InvariantCulture)} {WeightUnit(units)}";
+
     /// <summary>A positive decimal, with a point or a comma (same rules as weights).</summary>
     public static bool TryParseNumber(string? text, out double value) =>
         NumberParsing.TryParseKg(text, out value);

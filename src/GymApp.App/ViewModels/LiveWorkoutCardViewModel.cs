@@ -67,6 +67,9 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     private readonly int _userId;
     private readonly Action<LiveWorkoutInfo> _changed;
     private readonly Func<LiveEndResult, Task> _ended;
+    /// <summary>The user's unit for lifting weights (backlog 11): weights are typed and shown in it, stored in kg.</summary>
+    private readonly UnitSystem _units;
+    private string Unit => Units.WeightUnit(_units);
 
     public LiveWorkoutCardViewModel(LiveWorkoutService service, SetService sets, ILocationProvider location, int userId,
         LiveWorkoutInfo info, Action<LiveWorkoutInfo> changed, Func<LiveEndResult, Task> ended, Action addGym,
@@ -77,6 +80,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         _howTo = howTo;
         _add = add;
         _sets = sets;
+        _units = sets.UnitsFor(userId);
         _location = location;
         _addGym = addGym;
         _userId = userId;
@@ -266,10 +270,10 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         if (current is null || info is null || next is not { Kind: SetKind.Working } || EditingIndex is not null || dropping
             || _repSettings.GetValueOrDefault(info.ExerciseId) is not { InUse: { } range } setting) return;
         SetRangeText = $" · {range.Text} reps";
-        var step = setting.StepKg ?? WeightHint.DefaultStepKg(info.ExerciseId, info.IsBuiltIn, info.Name);
+        var step = WeightHint.StepInUnit(setting.StepKg ?? WeightHint.DefaultStepKg(info.ExerciseId, info.IsBuiltIn, info.Name), _units);
         _advice = WeightHint.After(WeightHint.BeforeNext(LiveWorkoutService.Ordered(current.TodaySets), info.LastSession), range, step);
         if (_advice is not null)
-            WeightHintText = WeightHint.Text(_advice, RepRangeSheetViewModel.PerDumbbell(info.ExerciseId, info.IsBuiltIn, info.Name));
+            WeightHintText = WeightHint.Text(_advice, RepRangeSheetViewModel.PerDumbbell(info.ExerciseId, info.IsBuiltIn, info.Name), units: _units);
     }
 
     // The line goes once the box stands for the suggested total (after Use), and comes back if the box changes
@@ -312,7 +316,10 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     public bool IsTotalMode => !IsPerSide;
     /// <summary>For the Total / Per side pill: 0 = total, 1 = per side.</summary>
     public int WeightModeIndex => IsPerSide ? 1 : 0;
-    public string WeightLabel => IsPerSide ? "Per side (kg)" : "Weight (kg)";
+    public string WeightUnitText => Unit;
+    public string WeightAutomationName => $"Weight in {Spoken}";
+    public string BarAutomationName => $"Bar weight in {Unit}, optional";
+    public string WeightLabel => IsPerSide ? $"Per side ({Unit})" : $"Weight ({Unit})";
     [ObservableProperty] public partial string BarText { get; set; } = "";
     [ObservableProperty] public partial string? BarError { get; set; }
     /// <summary>The exercise already has a set today: Total / Per side and the bar are fixed for the rest of it, so its
@@ -340,7 +347,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     private bool _syncingBar;
     private Task _barSave = Task.CompletedTask;
 
-    private double? BarKg => NumberParsing.TryParseKg(BarText, out var kg) ? kg : null;
+    private double? BarKg => Units.TryParseLift(BarText, _units, out var kg) ? kg : null;
 
     // ===== The list, Finish and End =====
     public ObservableCollection<LiveExerciseRowViewModel> Rows { get; } = new();
@@ -551,7 +558,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         SyncBar(info);
         IsBarLocked = current is { TodaySets.Count: > 0 };
         LockedModeText = !IsPerSide ? "Total weight"
-            : BarKg is { } lockedBar and > 0 ? $"Per side · {Kg(lockedBar)} kg bar" : "Per side";
+            : BarKg is { } lockedBar and > 0 ? $"Per side · {Kg(lockedBar)} {Unit} bar" : "Per side";
         ShowLastTime(info, next, dropping);
         ShowRepHint(current, info, next, dropping);
         if (!keepFields) Prefill(current, info, next);
@@ -631,11 +638,11 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     }
 
     /// <summary>"80×8", or "20 · 12/10" (left/right) for a set done one side at a time.</summary>
-    private static string ChipNumbers(SetEntry s) =>
+    private string ChipNumbers(SetEntry s) =>
         s.Left is { } l && s.Right is { } r ? $"{Kg(s.WeightKg)} · {l}/{r}" : $"{Kg(s.WeightKg)}×{s.Reps}";
 
-    private static string SpokenNumbers(SetEntry s) =>
-        s.Left is { } l && s.Right is { } r ? $"{Kg(s.WeightKg)} kilos, left {l}, right {r}" : $"{Kg(s.WeightKg)} kilos × {s.Reps}";
+    private string SpokenNumbers(SetEntry s) =>
+        s.Left is { } l && s.Right is { } r ? $"{Kg(s.WeightKg)} {Spoken}, left {l}, right {r}" : $"{Kg(s.WeightKg)} {Spoken} × {s.Reps}";
 
     private static string SetName(CheckInExerciseInfo info, SetKind kind, int number) => kind switch
     {
@@ -678,7 +685,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         LastTimeLabel = t.kind == SetKind.Warmup
             ? last.Count > 1 ? $"Last time, warm-up {n}:" : "Last time, warm-up:"
             : $"Last time, set {n}:";
-        LastTimeText = PerHand.Set(Kg(match.WeightKg), match.Reps, match.Left, match.Right);
+        LastTimeText = PerHand.Set(Kg(match.WeightKg), match.Reps, match.Left, match.Right, Unit);
     }
 
     /// <summary>Option B of the "Beat it" hint: when the typed working set beats last time's matching one (a heavier
@@ -693,7 +700,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             if (typed.WeightKg > m.WeightKg)
             {
                 weight = true;
-                text = $"↑ +{Kg(typed.WeightKg - m.WeightKg)} kg on last time";
+                text = $"↑ +{Kg(typed.WeightKg - m.WeightKg)} {Unit} on last time";
             }
             else
             {
@@ -716,7 +723,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         if (IsDropping && current is not null && LiveWorkoutService.Ordered(current.TodaySets).LastOrDefault() is { } previous)
         {
             // About 20% lighter than the set before, same reps as the hint
-            WeightText = ShowWeight(LiveWorkoutRules.DropWeight(previous.WeightKg));
+            WeightText = ShowWeight(DropTotal(previous.WeightKg));
             SetRepsHints(previous);
             return;
         }
@@ -757,9 +764,18 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out reps) && reps <= SetService.MaxReps;
 
     /// <summary>The total the weight field stands for, whichever way it's typed.</summary>
+    /// <summary>The drop's total. In pounds, per side mode drops what goes on each side to a 5 lb step, so the plates stay round.</summary>
+    private double DropTotal(double previousKg)
+    {
+        if (_units != UnitSystem.Imperial || !IsPerSide || BarError is not null)
+            return LiveWorkoutRules.DropWeight(previousKg, _units);
+        var side = LiveWorkoutRules.DropWeight(BarWeight.PerSide(previousKg, BarKg), _units);
+        return BarWeight.Total(side, BarKg);
+    }
+
     private bool TryReadTotal(string text, out double totalKg)
     {
-        if (!NumberParsing.TryParseKg(text, out totalKg)) return false;
+        if (!Units.TryParseLift(text, _units, out totalKg)) return false;
         if (!IsPerSide) return true;
         if (BarError is not null) return false;
         totalKg = BarWeight.Total(totalKg, BarKg);
@@ -781,7 +797,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         IsDumbbell = info is not null && BarWeight.UsesDumbbells(info.Name);
         var setting = id is { } x && UsesBar ? _bars.GetValueOrDefault(x, BarSetting.Total) : BarSetting.Total;
         IsPerSide = setting.PerSide;
-        BarText = setting.BarKg is { } bar ? Kg(bar) : "";
+        BarText = setting.BarKg is { } bar ? Units.BarNumber(bar, _units) : "";
         BarError = null;
         _syncingBar = false;
         if (typed is { } kg) WeightText = ShowWeight(kg);
@@ -822,7 +838,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     partial void OnBarTextChanged(string value)
     {
         if (_syncingBar || IsBarLocked) return;
-        BarError = string.IsNullOrWhiteSpace(value) || BarKg is not null ? null : "Enter the bar in kg, or leave it empty.";
+        BarError = string.IsNullOrWhiteSpace(value) || BarKg is not null ? null : $"Enter the bar in {Unit}, or leave it empty.";
         UpdateTotalHint();
         Validate();
         if (BarError is null) QueueBarSave();
@@ -830,9 +846,9 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
 
     private void UpdateTotalHint()
     {
-        if (!IsPerSide || BarError is not null || !NumberParsing.TryParseKg(WeightText, out var side)) { TotalHint = null; return; }
+        if (!IsPerSide || BarError is not null || !Units.TryParseLift(WeightText, _units, out var side)) { TotalHint = null; return; }
         var bar = BarKg ?? 0;
-        TotalHint = $"= {Kg(BarWeight.Total(side, bar))} kg ({Kg(side)} × 2{(bar > 0 ? $" + {Kg(bar)} bar" : "")})";
+        TotalHint = $"= {Kg(BarWeight.Total(side, bar))} {Unit} ({Kg(side)} × 2{(bar > 0 ? $" + {Kg(bar)} bar" : "")})";
     }
 
     // Saves run one after another (typing the bar saves on each key), so the last value wins
@@ -851,7 +867,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         {
             await previous;
             var r = await _sets.SaveBarSettingAsync(_userId, exerciseId, setting);
-            if (!r.Success) BarError = r.Error;
+            if (!r.Success) BarError = Units.AsUnit(r.Error, _units);
         }
         catch (Exception)
         {
@@ -919,7 +935,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         try
         {
             var r = await _service.SaveSetAsync(_userId, current.ExerciseId, set, replaceIndex);
-            if (!r.Success || r.Workout is null) { Error = r.Error ?? "Could not save the set."; return; }
+            if (!r.Success || r.Workout is null) { Error = Units.AsUnit(r.Error, _units) ?? "Could not save the set."; return; }
             EditingIndex = null;
             _editOriginal = null;
             // A working set just logged can get drops after it
@@ -1034,7 +1050,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         try
         {
             var r = await _service.SaveSetAsync(_userId, current.ExerciseId, set);
-            if (!r.Success || r.Workout is null) { Error = r.Error ?? "Could not save the drop."; return; }
+            if (!r.Success || r.Workout is null) { Error = Units.AsUnit(r.Error, _units) ?? "Could not save the drop."; return; }
             _dropOffer = current.ExerciseId;
             Apply(r.Workout);
             SetLogged?.Invoke(this, EventArgs.Empty);
@@ -1132,7 +1148,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         {
             // Cardio is timed after the workout (0.18.2): Home asks once it's finished
             var r = await _service.FinishAsync(_userId);
-            if (!r.Success) { SheetError = r.Error; return; }
+            if (!r.Success) { SheetError = Units.AsUnit(r.Error, _units); return; }
             StartCardioWhenEnded = StartCardioAfter;
             CloseSheet();
             await _ended(r);
@@ -1155,7 +1171,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         try
         {
             var r = await _service.EndAsync(_userId);
-            if (!r.Success) { SheetError = r.Error; return; }
+            if (!r.Success) { SheetError = Units.AsUnit(r.Error, _units); return; }
             CloseSheet();
             await _ended(r);
         }
@@ -1169,7 +1185,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         }
     }
 
-    private static string Kg(double kg) => NumberParsing.FormatKg(kg);
+    private string Spoken => _units == UnitSystem.Metric ? "kilos" : "pounds";
+    private string Kg(double kg) => Units.LiftNumber(kg, _units);
 
     private string MissingInputText => IsOneSided
         ? "Enter the weight (0 for bodyweight) and the reps for each side."

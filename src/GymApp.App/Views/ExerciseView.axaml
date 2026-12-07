@@ -160,7 +160,7 @@
                 <StackPanel Spacing="14">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <TextBlock Text="Top set per session" Classes="cardTitle" FontWeight="Bold"/>
-                        <TextBlock Grid.Column="1" Text="kg" FontSize="12" Classes="muted" VerticalAlignment="Bottom"/>
+                        <TextBlock Grid.Column="1" Text="{Binding WeightUnitText, Mode=OneWay}" FontSize="12" Classes="muted" VerticalAlignment="Bottom"/>
                     </Grid>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
                         <ItemsControl ItemsSource="{Binding TopSets}" Height="124">
@@ -327,7 +327,7 @@
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <StackPanel Spacing="4" VerticalAlignment="Center">
                                 <TextBlock Text="Today's sets" Classes="h2"/>
-                                <TextBlock Classes="muted wideOnly" Text="Weight in kg. Warm-up sets never count toward your PR." FontSize="13"/>
+                                <TextBlock Classes="muted wideOnly" Text="{Binding WeightHelp}" FontSize="13"/>
                             </StackPanel>
                             <Button Grid.Column="1" Classes="btn outline small" MinHeight="40" VerticalAlignment="Top"
                                     Command="{Binding PrefillCommand}" IsVisible="{Binding HasLast}">
@@ -419,7 +419,7 @@
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsPerSide}">
                                         <TextBlock Text="Bar" FontSize="13" Classes="light" VerticalAlignment="Center"/>
                                         <TextBox TextInputOptions.ContentType="Number" Classes="field" Width="68" MinHeight="34" FontSize="14"
-                                                 PlaceholderText="kg" Text="{Binding BarText}" AutomationProperties.Name="Bar weight in kg, optional"/>
+                                                 PlaceholderText="{Binding WeightUnitText, Mode=OneWay}" Text="{Binding BarText}" AutomationProperties.Name="Bar weight, optional"/>
                                     </StackPanel>
                                 </Grid>
                                 <TextBlock Text="{Binding BarError}" Classes="error" FontSize="13"
@@ -429,7 +429,7 @@
 
                         <!-- The sets -->
                         <StackPanel Spacing="4" Grid.IsSharedSizeScope="True">
-                            <v:PhoneGrid ColumnDefinitions="32,190,*,*,40" ColumnSpacing="10" Margin="0,0,0,4" PhoneColumns="14,124,*,*,44" PhoneColumnSpacing="8"
+                            <v:PhoneGrid ColumnDefinitions="32,190,*,*,40" ColumnSpacing="10" Margin="0,0,0,4" PhoneColumns="14,110,1.5*,0.75*,44" PhoneColumnSpacing="8"
                                          IsVisible="{Binding !IsOneSided}">
                                 <TextBlock Text="SET" Classes="colHead wideOnly"/>
                                 <TextBlock Text="#" Classes="colHead phoneOnly"/>
@@ -442,7 +442,7 @@
                                     <DataTemplate x:DataType="vm:SetRowViewModel">
                                         <Border BorderBrush="{DynamicResource Fill}" BorderThickness="0,1,0,0" Padding="0,8">
                                             <StackPanel Spacing="6">
-                                                <v:PhoneGrid ColumnDefinitions="32,190,*,*,40" ColumnSpacing="10" PhoneColumns="14,124,*,*,44" PhoneColumnSpacing="8">
+                                                <v:PhoneGrid ColumnDefinitions="32,190,*,*,40" ColumnSpacing="10" PhoneColumns="14,110,1.5*,0.75*,44" PhoneColumnSpacing="8">
                                                     <TextBlock Text="{Binding Number}" Classes="mono soft" FontSize="14" FontWeight="Bold"
                                                                VerticalAlignment="Center"/>
                                                     <TextBlock Grid.Column="1" Text="↓ Drop" FontSize="14" FontWeight="SemiBold" Classes="soft"
@@ -458,7 +458,7 @@
                                                     </Border>
                                                     <TextBox TextInputOptions.ContentType="Number" Grid.Column="2" Classes="field" Classes.pr="{Binding IsNewPr}"
                                                              PlaceholderText="{Binding WeightPlaceholder}" Text="{Binding WeightText}" IsVisible="{Binding !IsOneSided}"
-                                                             AutomationProperties.Name="{Binding Number, StringFormat='Set {0} weight in kg'}"/>
+                                                             AutomationProperties.Name="{Binding Number, StringFormat='Set {0} weight'}"/>
                                                     <TextBox TextInputOptions.ContentType="Digits" Grid.Column="3" Classes="field" Classes.pr="{Binding IsNewPr}"
                                                              PlaceholderText="{Binding RepsPlaceholder}" Text="{Binding RepsText}" IsVisible="{Binding !IsOneSided}"
                                                              AutomationProperties.Name="{Binding Number, StringFormat='Set {0} reps'}"/>
@@ -477,7 +477,7 @@
                                                 <Grid Classes="sides" ColumnDefinitions="*,*,*" ColumnSpacing="8" IsVisible="{Binding IsOneSided}">
                                                     <TextBox TextInputOptions.ContentType="Number" Classes="field" Classes.pr="{Binding IsNewPr}"
                                                              PlaceholderText="{Binding WeightPlaceholder}" Text="{Binding WeightText}"
-                                                             AutomationProperties.Name="{Binding Number, StringFormat='Set {0} weight in kg'}">
+                                                             AutomationProperties.Name="{Binding Number, StringFormat='Set {0} weight'}">
                                                         <TextBox.InnerLeftContent>
                                                             <TextBlock Classes="inLabel" Text="{Binding $parent[ItemsControl].((vm:ExerciseViewModel)DataContext).WeightHeader}"/>
                                                         </TextBox.InnerLeftContent>
@@ -581,7 +581,7 @@
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                                     <Panel VerticalAlignment="Center">
                                         <TextBlock IsVisible="{Binding HasPr}"><Run Text="{Binding PrWeight}" FontSize="36" FontWeight="Black"
-                                                   Foreground="{DynamicResource AccentInk}"/><Run Text=" kg × " FontSize="17"
+                                                   Foreground="{DynamicResource AccentInk}"/><Run Text="{Binding WeightUnitTimes, Mode=OneWay}" FontSize="17"
                                                    FontWeight="ExtraBold"/><Run Text="{Binding PrReps}" FontSize="24" FontWeight="ExtraBold"/></TextBlock>
                                         <TextBlock Text="No PR yet" FontSize="24" FontWeight="ExtraBold" IsVisible="{Binding !HasPr}"/>
                                     </Panel>
@@ -611,7 +611,7 @@
                             <Panel Classes="wideOnly">
                             <StackPanel Spacing="6" IsVisible="{Binding HasPr}">
                                 <TextBlock>
-                                    <Run Text="{Binding PrWeight}" FontSize="48" FontWeight="ExtraBold"/><Run Text=" kg" FontSize="20"
+                                    <Run Text="{Binding PrWeight}" FontSize="48" FontWeight="ExtraBold"/><Run Text="{Binding WeightUnitText, Mode=OneWay, StringFormat=' {0}'}" FontSize="20"
                                          FontWeight="ExtraBold" Foreground="{DynamicResource Soft}"/><Run Text=" × " FontSize="28"
                                          FontWeight="ExtraBold" Foreground="{DynamicResource Faint}"/><Run Text="{Binding PrReps}" FontSize="48" FontWeight="ExtraBold"/>
                                 </TextBlock>
@@ -633,7 +633,7 @@
                                 <StackPanel Spacing="10">
                                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
                                         <StackPanel Spacing="6">
-                                            <TextBlock Text="Weight (kg)" FontSize="12" Classes="muted"/>
+                                            <TextBlock Text="{Binding WeightLabel}" FontSize="12" Classes="muted"/>
                                             <TextBox TextInputOptions.ContentType="Number" Classes="field" Text="{Binding PrWeightText}"/>
                                             <TextBlock Classes="fieldError" Text="{Binding PrWeightError}"
                                                        IsVisible="{Binding PrWeightError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>

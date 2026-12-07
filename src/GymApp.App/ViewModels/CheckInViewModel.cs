@@ -28,7 +28,7 @@ public partial class CheckInSetRowViewModel : ObservableObject
         Tag = kind switch { SetKind.Warmup => "W", SetKind.Drop => "↓", _ => number.ToString(CultureInfo.InvariantCulture) };
         WeightText = weightText;
         RepsText = repsText;
-        WeightHint = previous is null ? "—" : NumberParsing.FormatKg(previous.WeightKg);
+        WeightHint = previous is null ? "—" : Units.LiftNumber(previous.WeightKg, _owner?.Units ?? UnitSystem.Metric);
         RepsHint = previous is null ? "—" : previous.Reps.ToString(CultureInfo.InvariantCulture);
         IsComplete = ToInput() is not null;
     }
@@ -42,6 +42,9 @@ public partial class CheckInSetRowViewModel : ObservableObject
 
     /// <summary>Placeholders: the same set from the previous workout, only a suggestion until "Fill from previous workout".</summary>
     public string WeightHint { get; }
+    /// <summary>" kg ×" or " lb ×", after the weight box.</summary>
+    public string UnitTimes => $" {Units.WeightUnit(_owner?.Units ?? UnitSystem.Metric)} ×";
+    public string WeightName => $"{Label} {Units.WeightUnit(_owner?.Units ?? UnitSystem.Metric)}";
     public string RepsHint { get; }
 
     [ObservableProperty] public partial string WeightText { get; set; } = "";
@@ -63,7 +66,7 @@ public partial class CheckInSetRowViewModel : ObservableObject
 
     /// <summary>The set, when both kg and reps are valid.</summary>
     public SetInput? ToInput() =>
-        NumberParsing.TryParseKg(WeightText, out var kg) && NumberParsing.TryParseReps(RepsText, out var reps)
+        Units.TryParseLift(WeightText, _owner?.Units ?? UnitSystem.Metric, out var kg) && NumberParsing.TryParseReps(RepsText, out var reps)
             ? _sides is { } x && x.Reps == reps ? new SetInput(Kind, reps, kg, x.Left, x.Right) : new SetInput(Kind, reps, kg)
             : null;
 }
@@ -83,9 +86,9 @@ public partial class CheckInExerciseViewModel : ObservableObject
             ? $"{info.WarmupSets} warm-up + {info.WorkingSets} working"
             : $"{info.WorkingSets} working";
         _lastSession = info.LastSession;
-        LastSessionText = LastSessionSummary(info.LastSession);
+        LastSessionText = LastSessionSummary(info.LastSession, _owner?.Units ?? UnitSystem.Metric);
         var top = info.LastSession.FirstOrDefault(x => x.Kind == SetKind.Working) ?? info.LastSession.FirstOrDefault();
-        SubText = top is null ? PlanSummary : $"{PlanSummary} · last {NumberParsing.FormatKg(top.WeightKg)} × {top.Reps}";
+        SubText = top is null ? PlanSummary : $"{PlanSummary} · last {Units.LiftNumber(top.WeightKg, _owner?.Units ?? UnitSystem.Metric)} × {top.Reps}";
         Fill(info.TodaySets.Count > 0 ? info.TodaySets : null, info.WarmupSets, info.WorkingSets);
     }
 
@@ -103,10 +106,10 @@ public partial class CheckInExerciseViewModel : ObservableObject
     public string? LastSessionText { get; }
     public bool HasLastSession => LastSessionText is not null;
 
-    internal static string? LastSessionSummary(IReadOnlyList<SetEntry> sets)
+    internal static string? LastSessionSummary(IReadOnlyList<SetEntry> sets, UnitSystem units = UnitSystem.Metric)
     {
         if (sets.Count == 0) return null;
-        static string Set(SetEntry s) => $"{NumberParsing.FormatKg(s.WeightKg)}×{PerHand.Reps(s.Reps, s.Left, s.Right)}";
+        string Set(SetEntry s) => $"{Units.LiftNumber(s.WeightKg, units)}×{PerHand.Reps(s.Reps, s.Left, s.Right)}";
         var warmups = sets.Where(s => s.Kind == SetKind.Warmup).Select(Set).ToList();
         var working = sets.Where(s => s.Kind != SetKind.Warmup).OrderBy(s => s.SetNumber)
             .Select(s => s.Kind == SetKind.Drop ? "↓" + Set(s) : Set(s)).ToList();
@@ -144,7 +147,7 @@ public partial class CheckInExerciseViewModel : ObservableObject
         {
             Rows.Add(Row(SetKind.Working, i, working));
             foreach (var d in i < drops.Count ? drops[i] : [])
-                Rows.Add(new(_owner, SetKind.Drop, i + 1, NumberParsing.FormatKg(d.WeightKg),
+                Rows.Add(new(_owner, SetKind.Drop, i + 1, Units.LiftNumber(d.WeightKg, _owner?.Units ?? UnitSystem.Metric),
                     d.Reps.ToString(CultureInfo.InvariantCulture), null, d));
         }
     }
@@ -154,7 +157,7 @@ public partial class CheckInExerciseViewModel : ObservableObject
         // The same set last time (n-th warm-up or n-th working set), shown as the placeholder
         var previous = _lastSession.Where(s => s.Kind == kind).ElementAtOrDefault(i);
         return i < sets.Count
-            ? new(_owner, kind, i + 1, NumberParsing.FormatKg(sets[i].WeightKg), sets[i].Reps.ToString(CultureInfo.InvariantCulture), previous,
+            ? new(_owner, kind, i + 1, Units.LiftNumber(sets[i].WeightKg, _owner?.Units ?? UnitSystem.Metric), sets[i].Reps.ToString(CultureInfo.InvariantCulture), previous,
                 sets[i])
             : new(_owner, kind, i + 1, "", "", previous);
     }
@@ -188,6 +191,8 @@ public partial class CheckInViewModel : ViewModelBase
     {
         _workouts = workouts;
         _sets = sets;
+        Units = sets.UnitsFor(userId);
+        _units = Units;
         _menu = menu;
         _shell = shell;
         _userId = userId;
@@ -196,6 +201,10 @@ public partial class CheckInViewModel : ViewModelBase
         _ = LoadAsync(null);
     }
 
+    /// <summary>The unit weights are typed and shown in (backlog 11); stored in kg.</summary>
+    public UnitSystem Units { get; }
+    private readonly UnitSystem _units;
+    public string WeightUnit => GymApp.Core.Units.WeightUnit(Units);
     public ObservableCollection<CheckInExerciseViewModel> Exercises { get; } = new();
     public ObservableCollection<CheckInDay> PickableDays { get; } = new();
 
@@ -364,7 +373,7 @@ public partial class CheckInViewModel : ViewModelBase
             }
 
             var result = await _workouts.LogTodayAsync(_userId, _day?.SplitDayId, cardioMinutes: cardio);
-            if (!result.Success) { Error = result.Error; return; }
+            if (!result.Success) { Error = GymApp.Core.Units.AsUnit(result.Error, _units); return; }
             _logged(result);
         }
         catch (Exception)

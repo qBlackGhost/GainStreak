@@ -40,7 +40,7 @@ public sealed class BadgeItemViewModel
     public BadgeLook Look => BadgeLooks.For(Badge, IsEarned, Tier, IsMasked);
 
     /// <summary>The rule, or the hint while it's hidden.</summary>
-    public string Rule => IsMasked ? Badge.Hint ?? "" : Badge.Rule;
+    public string Rule => BadgeDisplay.RuleText(IsMasked ? Badge.Hint ?? "" : Badge.Rule, Imperial);
 
     /// <summary>"Fire · 100 days", "Elephant", "Earned", "Locked", or "Hidden".</summary>
     public string Status => IsMasked ? "Hidden" : BadgeDisplay.Status(Badge, IsEarned, Tier, Imperial);
@@ -265,7 +265,7 @@ public partial class BadgeUnlockViewModel : ViewModelBase
         : Current.Badge.IsTiered && Current.Tier < BadgeCatalog.MaxTier
             ? $"{BadgeCatalog.TierName(Current.Badge, Current.Tier)} reached. Next: {BadgeCatalog.TierName(Current.Badge, Current.Tier + 1)} at {BadgeDisplay.Threshold(Current.Badge, Current.Tier + 1, Current.Imperial)}."
             : Current.Badge.IsTiered ? "The top tier. Nothing left to climb here."
-            : Current.Badge.Rule;
+            : BadgeDisplay.RuleText(Current.Badge.Rule, Current.Imperial);
 
     public string NextLabel => HasMore ? "Next" : IsHistory ? "See my badges" : "Done";
 

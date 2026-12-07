@@ -206,8 +206,8 @@
                                                                 <TextBlock Classes="chipText chipTag" Text="{Binding Tag}"/>
                                                                 <TextBox TextInputOptions.ReturnKeyType="Next" TextInputOptions.ContentType="Number" Classes="chipBox" Width="44" Text="{Binding WeightText}"
                                                                          PlaceholderText="{Binding WeightHint}"
-                                                                         AutomationProperties.Name="{Binding Label, StringFormat='{}{0} kg'}"/>
-                                                                <TextBlock Classes="chipText" Text=" kg ×"/>
+                                                                         AutomationProperties.Name="{Binding WeightName}"/>
+                                                                <TextBlock Classes="chipText" Text="{Binding UnitTimes}"/>
                                                                 <TextBox TextInputOptions.ReturnKeyType="Next" TextInputOptions.ContentType="Digits" Classes="chipBox" Width="34" Text="{Binding RepsText}"
                                                                          PlaceholderText="{Binding RepsHint}"
                                                                          AutomationProperties.Name="{Binding Label, StringFormat='{}{0} reps'}"/>

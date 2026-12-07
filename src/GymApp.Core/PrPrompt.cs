@@ -14,8 +14,9 @@ public static class PrPrompts
     /// <param name="pr">The current best (PrHistory.Current), or null if there is none yet.</param>
     /// <param name="weightKg">What is typed in the weight field so far, null if empty.</param>
     /// <param name="reps">What is typed in the reps field so far, null if empty.</param>
-    public static PrPrompt For(PrEntry? pr, double? weightKg, int? reps = null)
+    public static PrPrompt For(PrEntry? pr, double? weightKg, int? reps = null, UnitSystem units = UnitSystem.Metric)
     {
+        string Kg(double kg) => Units.LiftText(kg, units);
         if (pr is null)
             return new("No PR yet. Your first working set sets it.", PrStatus.Info);
 
@@ -58,5 +59,4 @@ public static class PrPrompts
             : null;
     }
 
-    private static string Kg(double kg) => $"{kg.ToString("0.##", CultureInfo.InvariantCulture)} kg";
 }

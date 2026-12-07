@@ -59,7 +59,16 @@
                                     AutomationProperties.Name="Change the weight step"/>
                         </Grid>
                         <Border x:Name="StepPill" Padding="2" CornerRadius="11" Background="{DynamicResource Fill}" IsVisible="{Binding IsChangingStep}">
-                            <v:SegmentedPill SelectedIndex="{Binding StepIndex}" PillInset="0" PillCornerRadius="9">
+                            <Panel>
+                            <v:SegmentedPill SelectedIndex="{Binding StepIndex}" PillInset="0" PillCornerRadius="9" IsVisible="{Binding IsImperial}">
+                                <Button Classes="seg" Classes.on="{Binding IsLb2}" MinHeight="40" Padding="0" Content="2 lb"
+                                        Command="{Binding PickStepCommand}" CommandParameter="0"/>
+                                <Button Classes="seg" Classes.on="{Binding IsLb5}" MinHeight="40" Padding="0" Content="5 lb"
+                                        Command="{Binding PickStepCommand}" CommandParameter="1"/>
+                                <Button Classes="seg" Classes.on="{Binding IsLb10}" MinHeight="40" Padding="0" Content="10 lb"
+                                        Command="{Binding PickStepCommand}" CommandParameter="2"/>
+                            </v:SegmentedPill>
+                            <v:SegmentedPill SelectedIndex="{Binding StepIndex}" PillInset="0" PillCornerRadius="9" IsVisible="{Binding IsMetric}">
                                 <Button Classes="seg" Classes.on="{Binding IsStep1}" MinHeight="40" Padding="0" Content="1 kg"
                                         Command="{Binding PickStepCommand}" CommandParameter="0"/>
                                 <Button Classes="seg" Classes.on="{Binding IsStep2}" MinHeight="40" Padding="0" Content="2 kg"
@@ -69,6 +78,7 @@
                                 <Button Classes="seg" Classes.on="{Binding IsStep5}" MinHeight="40" Padding="0" Content="5 kg"
                                         Command="{Binding PickStepCommand}" CommandParameter="3"/>
                             </v:SegmentedPill>
+                            </Panel>
                         </Border>
                         <TextBlock Text="{Binding Error}" Classes="error" FontSize="13" TextWrapping="Wrap"
                                    IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
