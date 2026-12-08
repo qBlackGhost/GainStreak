@@ -1,0 +1,87 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GainStreak 0.28.0 · Points animation (backlog 10) · draft v7</title><style>
+:root{--pg:#e9e9e4;--pgInk:#1b1b1b;--pgMuted:#5d5d58;--pgCard:#fff}
+@media(prefers-color-scheme:dark){:root{--pg:#121212;--pgInk:#eee;--pgMuted:#a3a39e;--pgCard:#1c1c1c}}
+*{box-sizing:border-box}body{margin:0;background:var(--pg);color:var(--pgInk);font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;padding:22px 16px 60px}
+h1{font-size:26px;margin:0 0 6px}p{color:var(--pgMuted);max-width:880px;line-height:1.5;margin:0 0 6px}
+.ctl{display:flex;gap:16px;align-items:center;margin:14px 0;flex-wrap:wrap;font-size:13px}
+button{background:#C6F432;border:0;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;color:#000}
+.row{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;margin-top:22px;align-items:flex-start}
+figure{margin:0;width:340px;display:flex;flex-direction:column;gap:10px;align-items:center}
+figcaption{font-size:13px;line-height:1.45;color:var(--pgMuted);text-align:center}.ttl{font-weight:800;font-size:15px;color:var(--pgInk)}
+.pick{display:inline-block;font-size:11px;font-weight:800;background:#C6F432;color:#000;border-radius:999px;padding:2px 9px;margin-left:6px}
+.phone{--bg:#000;--sf:#0B0B0B;--track:#222;--ink:#fff;--soft:#B5B5B5;--muted:#9A9A9A;--line:#222;--lime:#C6F432;--flame:#FFB066;
+ width:340px;height:470px;border-radius:36px;border:8px solid #161616;background:var(--bg);padding:14px;display:flex;flex-direction:column;gap:10px;color:var(--ink);overflow:hidden;position:relative}
+.phone.lt{--bg:#F4F4F1;--sf:#fff;--track:#E2E2DD;--ink:#0B0B0B;--soft:#4A4A47;--muted:#62625E;--line:#E2E2DD}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.k{font-size:10px;letter-spacing:1.5px;color:var(--muted);font-weight:600;text-transform:uppercase}
+.big{font-size:22px;font-weight:900}.sm{font-size:12px;color:var(--soft)}
+.lvl{display:flex;gap:10px;align-items:center}.badge{width:38px;height:38px;border-radius:12px;background:var(--lime);color:#000;font-weight:900;font-size:19px;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:8px;border-radius:99px;background:var(--track);overflow:hidden}.bar i{display:block;height:100%;width:2%;background:var(--lime);border-radius:99px}
+.pts{font-weight:800}.chip{align-self:flex-start;background:var(--lime);color:#000;font-weight:800;font-size:13px;border-radius:99px;padding:3px 11px;opacity:0}
+.lvup{font-weight:800;font-size:12px;color:var(--lime);opacity:0}.lt .lvup{color:#4F6B00}
+.fin{align-items:center;text-align:center;padding:22px 14px}.fin .tick{font-size:34px}
+.go .chip{animation:chip 2.4s ease-out forwards}.go .bar i{animation:fill 1.5s .5s cubic-bezier(.3,.7,.3,1) forwards}
+.go .num{animation:none}
+@keyframes chip{0%{opacity:0;transform:translateY(10px) scale(.9)}15%{opacity:1;transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
+@keyframes fill{from{width:2%}to{width:100%}}
+.rm .chip{animation:none!important;opacity:1}.rm .bar i{animation:none!important}
+.dim{opacity:.35}
+.notes{background:var(--pgCard);border-radius:16px;padding:14px 20px;margin-top:26px;max-width:960px}.notes li{margin:4px 0;line-height:1.5}code{font-size:12px}
+
+.bar i{transition:background .7s ease,box-shadow .7s ease,filter .7s ease}
+.bar i.hot{background:linear-gradient(90deg,#C81D00,#FF4A00 40%,#FF9A00 75%,#FFD400);box-shadow:0 0 12px rgba(255,90,0,.55)}
+.badge{position:relative;overflow:visible}.badge .n{position:relative;z-index:3}
+.bf{position:absolute;left:-2px;right:-2px;bottom:-2px;height:125%;opacity:0;pointer-events:none;transform-origin:50% 100%;z-index:2}
+.burn{animation:sq 1.2s ease-in forwards}
+@keyframes sq{0%{filter:none}40%{filter:brightness(1.2) saturate(1.3);background:#FFB066}70%{background:#FF4A00;color:#FFD400;transform:scale(1.08)}100%{background:var(--lime);transform:scale(1)}}
+.burn .bf{animation:bfire 1.2s ease-out forwards}
+@keyframes bfire{0%{opacity:0;transform:scaleY(.2)}30%{opacity:1;transform:scaleY(1)}75%{opacity:1;transform:scaleY(1.12)}100%{opacity:0;transform:scaleY(1.25) translateY(-6px)}}
+.n.out{animation:nout .3s forwards}.n.in{animation:nin .45s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes nout{to{opacity:0;transform:translateY(-6px) scale(.6)}}
+@keyframes nin{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+.rm .bf{display:none}
+</style></head><body>
+<h1>Points animation · draft v7</h1>
+<p>Backlog 10. When a workout or cardio session earns points, "+N pts" lands and the level bar fills to its new value, rolling into the next level when the points cross one. Today: Home shows a text line (<code>PointsNotice</code>, "+25 Workout") and the bar just jumps. No rule changes: it reads <code>PointsSync</code>.</p>
+<div class="ctl"><button onclick="play()">Replay all</button>
+<label><input type="radio" name="sc" value="a" checked> Normal: 2 → 27 pts</label>
+<label><input type="radio" name="sc" value="b"> Level up: 90 → 115 pts</label>
+<label><input type="checkbox" id="rm"> Reduce Motion (bar just updates)</label></div>
+<div class="row" id="row"></div>
+<div class="notes"><b>Open questions</b><ul>
+<li><b>Where it plays:</b> A, B or C. <b>My pick: C.</b> The moment of reward is right after Finish, but the level card people know lives on Home; C does both with one view and one animation, and the finish screen is only an addition (shown when points were earned).</li>
+<li><b>Cardio:</b> the same strip shows at the end of a cardio session in A/C; B shows it once for workout + cardio together.</li>
+<li><b>Fill (v3):</b> like the live workout arc: while the bar grows it turns the fire red-orange-yellow (<code>FireBrush</code>, with a glow), then settles back to lime. <b>Level up:</b> at the full bar the app's flame rises over the level square, which heats lime to amber to orange-red and back; the 1 rises away as smoke and the 2 pops out of the fire, then the bar empties and fills to the remainder (fire-coloured, then lime). About 3 s; a normal gain about 1.5 s.</li>
+<li><b>Skippable:</b> a tap anywhere jumps to the end state. <b>Reduce Motion</b> (<code>IPlatform.ReduceMotion</code>): no motion; the chip and the new bar value show at once.</li>
+<li><b>Build:</b> one shared control (<code>PointsGainView</code>, animating a bar width and a counter in Avalonia, <code>Transitions</code>/<code>DispatcherTimer</code>) used by the finished-workout screen and Home's level card; both phones. No schema, server or Contracts change. Nothing is replayed when Home merely opens (only when points were just earned), and the text notice stays as the Reduce Motion / accessibility fallback.</li></ul></div>
+<script>
+const FL=`<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M50 8 L68 32 H58 C69 43 74 52 74 63 A24 24 0 0 1 26 63 C26 52 31 43 42 32 H32 Z" fill="#FF4A00"/><path d="M50 42 C58 50 62 56 62 64 A12 12 0 0 1 38 64 C38 56 42 50 50 42 Z" fill="#FF9A00"/><path d="M50 56 C53 59 55 62 55 65 A5 5 0 0 1 45 65 C45 62 47 59 50 56 Z" fill="#FFD400"/></svg>`;
+const sc=()=>document.querySelector('input[name=sc]:checked').value;
+function strip(id){return `<div class="lvl"><div class="badge" id="bd${id}"><span class="n" id="b${id}">1</span><div class="bf">${FL}</div></div><div style="flex:1;display:flex;flex-direction:column;gap:5px"><div class="sm"><b>Beginner</b> · <span class="pts" id="p${id}">${sc()==='b'?90:2} pts</span></div><div class="bar"><i id="f${id}" style="width:${sc()==='b'?90:2}%"></i></div><div class="sm" id="h${id}">${sc()==='b'?'10 points to Novice':'98 points to Novice'}</div></div></div><div class="chip" id="c${id}">+${sc()==='b'?25:25} pts</div><div class="lvup" id="u${id}">Level up: Novice</div>`}
+const V=[
+['A · On the finished-workout screen','After Finish, the "Workout logged" state shows the strip; the chip pops, the bar fills. Cardio shows it again on its own end screen. Home stays as today.',(i)=>`<div class="card fin"><div class="tick">✓</div><div class="big">Workout logged</div><div class="sm">5 exercises · 18 sets</div></div><div class="card">${strip(i)}</div><div class="card dim"><div class="k">Home</div><div class="sm">Level card here updates silently, as today.</div></div>`],
+['B · Once on Home','Nothing on the finish screen. When the user is back on Home after the workout (and cardio), the level card plays one animation for everything earned.',(i)=>`<div class="card dim"><div class="k">Finish screen</div><div class="sm">Workout logged ✓ (as today)</div></div><div class="card"><div class="k">Level</div>${strip(i)}</div><div class="card dim"><div class="sm">Streak · week ring</div></div>`],
+['C · Both: finish screen, then Home settles','The strip plays on the finish screen (A). Home then already shows the new value with no replay, only a short lime pulse on the badge on the first visit.',(i)=>`<div class="card fin"><div class="tick">✓</div><div class="big">Workout logged</div><div class="sm">5 exercises · 18 sets</div></div><div class="card">${strip(i)}</div><div class="card dim"><div class="k">Home, next visit</div><div class="sm">Beginner · 27 pts, bar already full to 27%</div></div>`]];
+function play(){const lv=sc()==='b',rm=document.getElementById('rm').checked;
+ document.getElementById('row').innerHTML=V.map((v,i)=>`<figure><div class="ttl">${v[0]}${i==2?'<span class="pick">PICK</span>':''}</div><div class="phone ${i==1?'lt':''}" id="ph${i}">${v[2](i)}</div><figcaption>${v[1]}</figcaption></figure>`).join('');
+ V.forEach((_,i)=>{const ph=document.getElementById('ph'+i);ph.classList.toggle('rm',rm);
+  const g=x=>document.getElementById(x+i);
+  const f=g('f'),p=g('p'),h=g('h'),b=g('b'),u=g('u'),c=g('c'),bd=g('bd');
+  const set=(w)=>{f.style.width=w+'%'};
+  const T=(fn,ms)=>setTimeout(fn,ms);
+  set(lv?90:2);
+  const end=()=>{ if(lv){set(15);p.textContent='115 pts';b.textContent='2';h.textContent='85 points to Adept';u.style.opacity=1}else{set(27);p.textContent='27 pts';h.textContent='73 points to Novice'}};
+  if(rm){end();c.style.opacity=1;return}
+  T(()=>{c.style.transition='all .3s';c.style.opacity=1},100);
+  // like the live workout arc: the bar turns fire red-orange while it grows, then settles back to lime
+  T(()=>{f.classList.add('hot');f.style.transition='width .9s cubic-bezier(.3,.7,.3,1),background .7s,box-shadow .7s';
+   if(lv){set(100);
+    T(()=>{ // level up: the square burns under the app's flame, the 1 goes up in smoke and the 2 comes out of the fire
+      bd.classList.add('burn');T(()=>b.classList.add('out'),350);
+      T(()=>{b.textContent='2';b.classList.remove('out');b.classList.add('in');u.style.transition='opacity .4s';u.style.opacity=1;p.textContent='115 pts';h.textContent='85 points to Adept'},700);
+      T(()=>{f.style.transition='none';set(0);requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='width .6s ease-out,background .7s,box-shadow .7s';set(15)}))},1100);
+      T(()=>f.classList.remove('hot'),2300)},1000)}
+   else{set(27);p.textContent='27 pts';h.textContent='73 points to Novice';T(()=>f.classList.remove('hot'),1200)}},600);
+  T(()=>{c.style.opacity=0},3000)});}
+document.querySelectorAll('input').forEach(e=>e.onchange=play);play();
+</script></body></html>

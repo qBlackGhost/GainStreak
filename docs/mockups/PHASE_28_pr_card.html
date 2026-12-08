@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GainStreak 0.28.0 · PR card (backlog 10) · draft v1</title><style>
+:root{--pg:#e9e9e4;--pgInk:#1b1b1b;--pgMuted:#5d5d58;--pgCard:#fff}
+@media(prefers-color-scheme:dark){:root{--pg:#121212;--pgInk:#eee;--pgMuted:#a3a39e;--pgCard:#1c1c1c}}
+*{box-sizing:border-box}body{margin:0;background:var(--pg);color:var(--pgInk);font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;padding:22px 16px 60px}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:34px 0 4px}p{color:var(--pgMuted);max-width:880px;line-height:1.5;margin:0 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;margin-top:16px;align-items:flex-start}
+figure{margin:0;display:flex;flex-direction:column;gap:10px;align-items:center;width:360px}
+figcaption{font-size:13px;line-height:1.45;color:var(--pgMuted);text-align:center}.ttl{font-weight:800;font-size:15px}
+.pick{display:inline-block;font-size:11px;font-weight:800;background:#C6F432;color:#000;border-radius:999px;padding:2px 9px;margin-left:6px}
+/* share image 360x450 (rendered 3x to 1080x1350, like the recap); tokens: Share* in GainStreakResources.axaml */
+.img{width:360px;height:450px;background:#000;color:#fff;border-radius:6px;padding:26px 24px;display:flex;flex-direction:column;position:relative;overflow:hidden;--lime:#C6F432;--pr:#FFD400;--muted:#9A9A9A;--line:#222;--tile:#161616;--flame:#FFB066}
+.img.lt{background:#F4F4F1;color:#0B0B0B;--muted:#62625E;--line:#E2E2DD;--tile:#fff;--pr:#E0A800}
+.ic{width:16px;height:16px;flex:none}.kick .ic{width:15px;height:15px;margin-right:6px}.tile .ic{margin-right:4px}.kick{display:flex;align-items:center;font-size:11px;letter-spacing:2px;font-weight:700;color:var(--pr);text-transform:uppercase}
+.ex{font-size:26px;font-weight:900;line-height:1.1;margin-top:6px}.dt{font-size:12px;color:var(--muted);margin-top:4px}
+.hero{font-size:76px;font-weight:900;line-height:1;letter-spacing:-2px}.hero small{font-size:28px;letter-spacing:0;color:var(--muted);font-weight:700}
+.gain{display:inline-block;background:var(--pr);color:#1A1603;font-weight:900;border-radius:99px;padding:4px 12px;font-size:14px}
+.foot{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.foot b{color:var(--lime)}.lt .foot b{color:#4F6B00}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.cmp{display:flex;align-items:center;gap:10px}.cmp .t{flex:1;background:var(--tile);border:1px solid var(--line);border-radius:16px;padding:12px}.cmp .t.n{border-color:var(--pr)}
+.cmp .v{font-size:30px;font-weight:900}.cmp .l{font-size:10px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
+.bars{display:flex;align-items:flex-end;gap:7px;height:110px}.bars i{flex:1;background:var(--line);border-radius:5px 5px 2px 2px}.lt .bars i{background:#D5D5CF}.bars i.p{background:var(--pr)}
+.glow{position:absolute;right:-70px;top:-70px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,212,0,.28),transparent 65%)}
+.lt .glow{background:radial-gradient(circle,rgba(224,168,0,.25),transparent 65%)}
+.tile{border:1px solid var(--line);background:var(--tile);border-radius:14px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.notes{background:var(--pgCard);border-radius:16px;padding:14px 20px;margin-top:26px;max-width:960px}.notes li{margin:5px 0;line-height:1.5}code{font-size:12px}
+.phone{--bg:#000;--sf:#0B0B0B;--line:#222;--ink:#fff;--muted:#9A9A9A;width:300px;border-radius:32px;border:8px solid #161616;background:var(--bg);padding:12px;display:flex;flex-direction:column;gap:9px;color:var(--ink);font-size:12px}
+.phone .card{background:var(--sf);border:1px solid var(--line);border-radius:16px;padding:11px;display:flex;flex-direction:column;gap:6px}
+.btn{align-self:flex-start;border:1px solid #C6F432;color:#C6F432;border-radius:99px;padding:4px 12px;font-weight:700;font-size:12px}
+.btn.f{background:#C6F432;color:#000}
+</style></head><body>
+<h1>PR card · draft v1</h1>
+<p>Backlog 10 (item "PR card", free per <code>FUTURE_PREMIUM.md</code>). A shareable picture of one personal record, drawn locally by the same control family as the weekly recap image (<code>RecapImageView</code>: laid out at 360 × 450, rendered at 3× to a 1080 × 1350 PNG, shared by <code>IPlatform.ShareImageAsync</code>, on both phones). Data is all local (<code>SetLog</code> and the PR rules): <b>no server, Contracts or migration change</b>. Dark by default as the recap; light shown for comparison. Shown: Bench Press 100 kg × 5, previous PR 95 kg × 5.</p>
+
+<h2>1 · The card</h2>
+<div class="row" id="cards"></div>
+
+<h2>2 · Where it is shared from</h2>
+<div class="row">
+<figure><div class="ttl">X · Exercise page, Overview <span class="pick">PICK</span></div>
+<div class="phone"><div class="card"><div class="mu" style="font-size:10px;letter-spacing:1.5px;color:#FFD400">PERSONAL RECORD</div><div style="font-size:26px;font-weight:900">100 kg × 5</div><div style="color:#9A9A9A">6 Dec · up 5 kg</div><div style="display:flex;gap:8px"><span class="btn">Edit PR</span><span class="btn f">Share ↗</span></div></div></div>
+<figcaption>A Share button beside Edit PR on the existing PR card. Always available, for any exercise with a PR.</figcaption></figure>
+<figure><div class="ttl">Y · After Finish, on a new PR</div>
+<div class="phone"><div class="card"><div style="font-weight:800;font-size:16px">Workout logged ✓</div><div class="tile"><span style="display:flex;align-items:center"><span style="color:#FFD400"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></span><span>Bench Press · new PR 100 kg × 5</span></span><span class="btn f">Share ↗</span></div><div class="tile"><span style="display:flex;align-items:center"><span style="color:#FFD400"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></span><span>Row · new PR 70 kg × 8</span></span><span class="btn f">Share ↗</span></div></div></div>
+<figcaption>A row per new PR on the finished-workout screen (the moment people want to share). Needs the finish screen to know the session's new PRs (PRs count per session already).</figcaption></figure>
+</div>
+
+<div class="notes"><b>Open questions</b><ul>
+<li><b>Which card:</b> A, B or C. <b>My pick: B</b> (before and after): it says what changed ("+5 kg") at a glance, uses data we already have, and reads well without knowing the app. A is the simplest; C needs the last 6 sessions' top sets and looks best but is busiest.</li>
+<li><b>Where from:</b> X, Y or both. <b>My pick: both</b>, sharing one code path (X is the cheap base; Y adds a list on the finish screen).</li>
+<li><b>Light or dark:</b> follow the app theme like the recap, or always dark? <b>My pick: always dark</b> (consistent look in feeds; the recap's image does the same, as far as the Share* tokens go).</li>
+<li><b>Units:</b> in kg or lb following the unit setting (backlog 11). <b>Footer:</b> "GainStreak" with the flame logo (no username, no link, nothing personal). Weight shown per the exercise's rules (per hand, drop sets never count).</li>
+<li><b>Premium later:</b> extra card styles are a Premium item already in <code>FUTURE_PREMIUM.md</code>; the card is built as one layout per style so adding styles is cheap.</li></ul></div>
+<script>
+const bars=[40,55,50,62,70,100].map((h,i,a)=>`<i class="${i==a.length-1?'p':''}" style="height:${h}%"></i>`).join('');
+const logo='<svg width="16" height="16" viewBox="0 0 100 100"><path d="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z" fill="#FF4A00" stroke="#C6F432" stroke-width="7"/></svg>';
+const foot=`<div class="foot">${logo}<b>GainStreak</b><span style="margin-left:auto">Bench Press · 6 Dec 2026</span></div>`;
+const head=`<div class="kick"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>Personal record</div><div class="ex">Bench Press</div><div class="dt">6 December 2026</div>`;
+const C={
+A:['A · Big number','One huge number and the gain. Simplest, most readable in a feed.',(c)=>`<div class="img ${c}"><div class="glow"></div>${head}<div class="mid"><div class="hero">100<small> kg</small></div><div style="font-size:22px;font-weight:800">× 5 reps</div><div><span class="gain">+5 kg</span></div></div>${foot}</div>`],
+B:['B · Before and after','Previous PR next to the new one, with the gain underneath.',(c)=>`<div class="img ${c}"><div class="glow"></div>${head}<div class="mid"><div class="cmp"><div class="t"><div class="l">Before</div><div class="v" style="color:var(--muted)">95<small style="font-size:14px"> kg</small></div><div class="l">× 5 · 2 Nov</div></div><div style="font-size:22px;color:var(--pr)">→</div><div class="t n"><div class="l">Now</div><div class="v">100<small style="font-size:14px"> kg</small></div><div class="l">× 5 · today</div></div></div><div style="text-align:center"><span class="gain">+5 kg · +5.3%</span></div></div>${foot}</div>`],
+C:['C · Progress bars','New PR as the last bar of your recent top sets, so the climb is visible.',(c)=>`<div class="img ${c}"><div class="glow"></div>${head}<div style="margin-top:14px"><span class="hero" style="font-size:54px">100</span><small style="font-size:22px;color:var(--muted);font-weight:700"> kg × 5</small></div><div class="mid"><div class="bars">${bars}</div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span>Oct</span><span>Nov</span><span>Dec</span></div><div><span class="gain">+5 kg</span></div></div>${foot}</div>`]};
+document.getElementById('cards').innerHTML=Object.entries(C).map(([k,v])=>`<figure><div class="ttl">${v[0]}${k=='B'?'<span class="pick">PICK</span>':''}</div>${v[2]('')}${k=='B'?v[2]('lt'):''}<figcaption>${v[1]}${k=='B'?' (second image: light, for comparison)':''}</figcaption></figure>`).join('');
+</script></body></html>

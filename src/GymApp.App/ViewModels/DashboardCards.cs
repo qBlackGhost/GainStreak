@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymApp.Core;
@@ -141,11 +142,14 @@ internal static class DashboardWeight
             : $"{NumberParsing.FormatKg(kg)} kg × {reps}";   // keeps two decimals (81.25), which FormatWeight rounds
 }
 
-public class RecentPrViewModel(RecentPr pr, UnitSystem units = UnitSystem.Metric)
+public class RecentPrViewModel(RecentPr pr, UnitSystem units = UnitSystem.Metric, Func<RecentPr, Task>? share = null)
 {
     public string Exercise { get; } = pr.ExerciseName;
     public string Value { get; } = DashboardWeight.Set(pr.WeightKg, pr.Reps, units);
     public string Date { get; } = pr.Date.ToString("d MMM", CultureInfo.InvariantCulture);
+    /// <summary>The share button (phones that can share a picture): the PR card for this record.</summary>
+    public bool CanShare { get; } = share is not null;
+    public System.Windows.Input.ICommand ShareCommand { get; } = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(() => share?.Invoke(pr) ?? Task.CompletedTask);
 }
 
 /// <summary>The "Recent PRs" card: the last 3. Hidden when there are none.</summary>
@@ -156,8 +160,8 @@ public partial class RecentPrsCardViewModel : ObservableObject
     public bool HasAny => Items.Count > 0;
     partial void OnItemsChanged(IReadOnlyList<RecentPrViewModel> value) => OnPropertyChanged(nameof(HasAny));
 
-    public void Apply(IReadOnlyList<RecentPr> prs, UnitSystem units = UnitSystem.Metric) =>
-        Items = prs.Select(p => new RecentPrViewModel(p, units)).ToList();
+    public void Apply(IReadOnlyList<RecentPr> prs, UnitSystem units = UnitSystem.Metric, Func<RecentPr, Task>? share = null) =>
+        Items = prs.Select(p => new RecentPrViewModel(p, units, share)).ToList();
 }
 
 /// <summary>One row of the dashboard's friends board.</summary>

@@ -281,11 +281,39 @@ public partial class ExerciseViewModel : ViewModelBase
     private string W(double kg) => Units.LiftNumber(kg, _units);
 
     private int UserId => _session.CurrentUser!.Id;
+    private readonly IPlatform? _platform;
+
+    // ===== Share the PR card (0.28.0, backlog 10; phones that can share a picture) =====
+    /// <summary>The Share button beside Edit PR, once the exercise has a PR.</summary>
+    public bool CanSharePr => HasPr && _platform?.CanShareImage == true;
+    partial void OnHasPrChanged(bool value) => OnPropertyChanged(nameof(CanSharePr));
+
+    /// <summary>Draws the PR card; the tests swap it for a fake (rendering needs the UI).</summary>
+    public Func<PrShareImage, byte[]> RenderPrImage { get; set; } = Views.PrImageView.RenderPng;
+
+    [RelayCommand]
+    private async Task SharePrAsync()
+    {
+        if (_platform is null || _history.Pr.Current is not { } cur) return;
+        try
+        {
+            // The record it beat: the entry before the current one (a first PR has none)
+            var entries = _history.Pr.Entries;
+            var prev = entries.Count > 1 ? entries[^2] : null;
+            var image = PrShareImage.From(Title, cur.Date, cur.WeightKg, cur.Reps, prev?.WeightKg, prev?.Reps, prev?.Date, _today, _units);
+            await _platform.ShareImageAsync(RenderPrImage(image), image.FileName, null);
+        }
+        catch (Exception)
+        {
+            Error = "Could not share your PR.";
+        }
+    }
 
     public ExerciseViewModel(SetService sets, DayExerciseService days, SessionService session, Func<MainViewModel> shell,
         IPlatform? platform = null)
     {
         _sets = sets; _days = days; _session = session; _shell = shell;
+        _platform = platform;
         _hasTips = platform?.HasTips == true;
         HasLiveWorkout = platform?.HasLiveWorkout == true;
     }

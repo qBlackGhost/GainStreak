@@ -408,13 +408,26 @@
                         Padding="10,8,14,8" CornerRadius="16" Background="{DynamicResource Surface}"
                         BorderBrush="{DynamicResource Line}" BorderThickness="1">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                        <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource Accent}" VerticalAlignment="Top">
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock Text="LVL" Foreground="Black" FontSize="9" FontWeight="Bold" LetterSpacing="0.8"
-                                           HorizontalAlignment="Center"/>
-                                <TextBlock Text="{Binding LevelNumber}" Foreground="Black" FontSize="19" FontWeight="Black"
-                                           HorizontalAlignment="Center" Margin="0,-3,0,0"/>
-                            </StackPanel>
+                        <!-- Level-up (0.28.0, draft PHASE_28_points_animation.html v7): the app's flame rises over the square, which
+                             heats up and turns into the next number (HomeView.axaml.cs plays it) -->
+                        <Border x:Name="LevelBadge" Width="40" Height="40" CornerRadius="10" Background="{DynamicResource Accent}" VerticalAlignment="Top">
+                            <Panel>
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Text="LVL" Foreground="Black" FontSize="9" FontWeight="Bold" LetterSpacing="0.8"
+                                               HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="LevelNumberText" Text="{Binding LevelNumber}" Foreground="Black" FontSize="19" FontWeight="Black"
+                                               HorizontalAlignment="Center" Margin="0,-3,0,0"/>
+                                </StackPanel>
+                                <Viewbox x:Name="LevelFlame" Width="50" Height="56" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                                         Margin="0,0,0,-4" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="50%,100%">
+                                    <Viewbox.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Viewbox.RenderTransform>
+                                    <Grid Width="100" Height="100">
+                                        <Path Fill="#FF4A00" Data="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z"/>
+                                        <Path Fill="#FF9A00" Data="M50 45 C57 52 60 57 60 63 A10 10 0 0 1 40 63 C40 57 43 52 50 45 Z"/>
+                                        <Path Fill="#FFD400" Data="M50 55 C53 58 54.5 60.5 54.5 63.5 A4.5 4.5 0 0 1 45.5 63.5 C45.5 60.5 47 58 50 55 Z"/>
+                                    </Grid>
+                                </Viewbox>
+                            </Panel>
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -425,8 +438,7 @@
                                 <Button Grid.Column="1" Classes="link" FontSize="12" Content="History" VerticalAlignment="Center"
                                         Margin="0,-14" Command="{Binding ShowPointsHistoryCommand}"/>
                             </Grid>
-                            <ProgressBar Classes="lvl" Minimum="0" Maximum="1" Value="{Binding LevelProgress}"/>
-                            <TextBlock Text="{Binding LevelHint}" FontSize="12" Classes="muted"/>
+                            <ProgressBar x:Name="LevelBar" Classes="lvl" Minimum="0" Maximum="1" Value="{Binding LevelProgress}"/>
                             <TextBlock Text="{Binding PointsNotice}" FontSize="12" FontWeight="SemiBold"
                                        Foreground="{DynamicResource AccentInk}"
                                        IsVisible="{Binding PointsNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -1352,7 +1364,7 @@
                                                        TextAlignment="Right" TextWrapping="NoWrap"/>
                                         </Grid>
                                         <!-- Phones (the canvas): the set in lime over its date, on the right -->
-                                        <Grid Classes="phoneOnly" ColumnDefinitions="*,Auto" ColumnSpacing="12" MinHeight="52">
+                                        <Grid Classes="phoneOnly" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" MinHeight="52">
                                             <TextBlock Text="{Binding Exercise}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"
                                                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                                             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
@@ -1360,6 +1372,12 @@
                                                            Foreground="{DynamicResource AccentInk}" HorizontalAlignment="Right"/>
                                                 <TextBlock Text="{Binding Date}" Classes="muted" FontSize="11" HorizontalAlignment="Right"/>
                                             </StackPanel>
+                                            <!-- Share the PR card (0.28.0, backlog 10) -->
+                                            <Button Grid.Column="2" Classes="link" MinWidth="44" MinHeight="44" Padding="0" VerticalAlignment="Center"
+                                                    Margin="-6,0,-10,0" IsVisible="{Binding CanShare}" Command="{Binding ShareCommand}"
+                                                    AutomationProperties.Name="Share this PR">
+                                                <v:Icon Data="{StaticResource IcShare}" Stroke="{DynamicResource AccentInk}" Width="18" Height="18"/>
+                                            </Button>
                                         </Grid>
                                         </Panel>
                                     </Border>
@@ -1473,7 +1491,7 @@
 
     <!-- Cardio after a workout (0.18.2, restyled 0.28.0, option A of docs/mockups/PHASE_28_cardio_after_workout.html): right
          after Finish, over the whole page. The runner sits in a ring of three steps, 10, 20 and 30 minutes, all empty -->
-    <Border Background="{DynamicResource PageBg}" Padding="24" IsVisible="{Binding IsCardioPromptOpen}">
+    <Border Background="{DynamicResource PageBg}" Padding="24" IsVisible="{Binding CardioPromptOnScreen}">
         <StackPanel Width="360" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
             <Panel Width="96" Height="96" HorizontalAlignment="Center">
                 <Arc Width="90" Height="90" StartAngle="-85" SweepAngle="110" StrokeThickness="6" StrokeLineCap="Round" Stroke="{DynamicResource SkyTrack}"/>

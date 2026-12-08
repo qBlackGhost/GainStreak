@@ -53,7 +53,9 @@ public record ExerciseHistory(IReadOnlyList<SetEntry> Sets, IReadOnlyList<CorePr
 }
 
 /// <summary>A PR for the dashboard: the set that beat the previous best.</summary>
-public record RecentPr(int ExerciseId, string ExerciseName, DateOnly Date, double WeightKg, int Reps);
+/// <summary>A PR for the dashboard. The Prev* fields are the record it beat (null for a first one), for the PR card's "before".</summary>
+public record RecentPr(int ExerciseId, string ExerciseName, DateOnly Date, double WeightKg, int Reps,
+    double? PrevWeightKg = null, int? PrevReps = null, DateOnly? PrevDate = null);
 
 /// <param name="workouts">Keeps today's workout log's completion in line with the saved sets (Phase 18). Absent in
 /// tests that only check sets.</param>
@@ -212,10 +214,14 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
         var adjustmentsBy = adjustments.ToLookup(a => a.ExerciseId);
 
         return sets.GroupBy(s => s.ExerciseId)
-            .SelectMany(g => PrCalculator.Compute(g.Select(s => s.Entry),
-                    adjustmentsBy[g.Key].Select(a => new CorePrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg)))
-                .Entries.Where(e => e.Kind == PrEntryKind.Pr)
-                .Select(e => new RecentPr(g.Key, names.GetValueOrDefault(g.Key, "Exercise"), e.Date, e.WeightKg, e.Reps)))
+            .SelectMany(g =>
+            {
+                var entries = PrCalculator.Compute(g.Select(s => s.Entry),
+                    adjustmentsBy[g.Key].Select(a => new CorePrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg))).Entries;
+                return entries.Select((e, i) => (e, prev: i > 0 ? entries[i - 1] : null)).Where(x => x.e.Kind == PrEntryKind.Pr)
+                    .Select(x => new RecentPr(g.Key, names.GetValueOrDefault(g.Key, "Exercise"), x.e.Date, x.e.WeightKg, x.e.Reps,
+                        x.prev?.WeightKg, x.prev?.Reps, x.prev?.Date));
+            })
             .OrderByDescending(p => p.Date).ThenBy(p => p.ExerciseName)
             .Take(count)
             .ToList();

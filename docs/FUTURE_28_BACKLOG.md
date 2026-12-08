@@ -662,15 +662,29 @@ notification, not only after the user has opened the Inbox once.
   between about 1.5 s and 8 s per start). iPhone sim Release: splash to Home's first frame 0.5 s warm (1.0 s first
   run), Home data 1.0-1.5 s after the splash. Steps 2 and 3 above weren't needed; still open: real-phone
   measurements and the slow-start line in `errors.log`.
-- **Points animation that fills the level bar** (1 December). When a workout or a cardio session earns points, a small
-  animation shows them landing: "+N pts" and the level bar (Home's level card: "Beginner · 2 pts", "98 points to
-  Novice") filling to its new value, and rolling over into the next level when the points cross one. Where it plays is
-  still open, so draft both and pick: (a) **on the finished-workout screen** (the "Workout logged" state after Finish)
-  and again **after a cardio session ends**, on that screen, each showing the points it just gave; or (b) **once, at the
-  end, on the main screen** (Home), when the user is back on it after the workout and any cardio. Points come from
-  `PointsCalculator` through the existing points notice (`PointsNotice` and `PointsLostNotice` in `HomeViewModel`), so
-  the animation reads what is already computed and changes no rule. Respect reduce-motion (the bar just updates), and
-  keep it short. Draft it first (a visual before UI work). Both phones; shared view code.
+- **Points animation that fills the level bar** (1 December; done 8 December, drafts `docs/mockups/PHASE_28_points_animation.html`
+  v7, developer's picks). Plays on Home's level card (there is no separate finished-workout screen: Home is what shows
+  after Finish and after cardio, so option C became "the card itself", with no extra strip and no "+N pts" chip; the text
+  notice `PointsNotice` stays). `HomeViewModel.ApplyPoints` sets `PointsGain` (a `PointsGainInfo`: old and new level and
+  progress) when a sync added points and the card had already shown a level; `HomeView.PointsGain.cs` plays it one step
+  per frame: the bar grows from the old value in fire colours (red-orange with a glow, like the live arc) and settles back
+  to the accent (900 ms + 700 ms); on a level-up it runs to full, the app's flame (`LevelFlame` in `HomeView.axaml`)
+  rises over the level square, which goes amber then orange-red then back to lime, the old number fades out and the next
+  pops in, then the bar empties and fills to the remainder (about 3.2 s). It waits while the cardio question, a running
+  workout or cardio hide the card (5 minutes at most), and is skipped with Reduce Motion (`IPlatform.ReduceMotion`) or when
+  the card is scrolled off screen. No rule changes, no schema. Both phones (shared view code); the desktop gets it too.
+  The points show after the cardio question (9 December change): while it is up `ApplyPoints` keeps them in
+  `_pendingPoints`; Skip applies them, Finish cardio applies its own sync, both through `BadgesThenPointsAsync`: the badge sheet shows first
+  (`MainViewModel.WaitForBadgeSheetAsync` waits for it to close), then the points play, then the gym and share questions
+  return 1 s after the animation (`BadgesFirst` and `GainHold` hold them). Order: finish, cardio, badges, level animation, popups; the card compares with the total it shown (`_shownTotal`), so points earned
+  during a live workout still play. Badges-first order (9 December): tests pass, not yet seen on a screen. The animation itself was seen on the iOS
+  simulator 8 December; not yet on Android or real phones.
+- **PR card** (done 8 December, `docs/mockups/PHASE_28_pr_card.html` option B, entries X and Y, always dark). The shared
+  image-drawing is `PrImageView` (360 × 450 laid out, 1080 × 1350 PNG, like `RecapImageView`) fed by `PrShareImage` (pure,
+  tested). Shared from the exercise page's PR card (share icon beside Edit PR, `ExerciseViewModel.SharePrCommand`) and from
+  Home's Recent PRs rows (the PR just set is the top row after Finish). Before = the previous PR entry (`RecentPr` got
+  optional `Prev*` fields; no server or Contracts change); gain "+5 kg · +5.3%" or "+1 rep"; a first PR says "First record".
+  Follows the unit setting. The finish screen has no list of its own (see above). Shown on phones that can share a picture.
 
 **The 27 November list, sorted:** the feedback and report cooldown, drag to reorder and the vacation prompt shipped in
 0.28.0. The rest now sits where it fits: encryption in **1**, the same-day prefill in **2c**, the ring in **2g**, the

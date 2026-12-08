@@ -281,6 +281,18 @@ public class SetServiceTests : IDisposable
         Assert.All(top, p => Assert.False(string.IsNullOrEmpty(p.ExerciseName)));
     }
 
+    [Fact] public async Task RecentPrs_CarryTheRecordTheyBeat()
+    {
+        await Save(_alice, 1, 0, Work(60, 8));   // baseline
+        await Save(_alice, 1, 2, Work(70, 8));
+        await Save(_alice, 1, 4, Work(80, 5));
+
+        var all = await _svc.GetRecentPrsAsync(_alice, count: 10);
+        Assert.Equal([(80.0, 5, 70.0, 8, D(2))], all.Where(p => p.Date == D(4))
+            .Select(p => (p.WeightKg, p.Reps, p.PrevWeightKg!.Value, p.PrevReps!.Value, p.PrevDate!.Value)));
+        Assert.Equal((60.0, D(0)), all.Where(p => p.Date == D(2)).Select(p => (p.PrevWeightKg!.Value, p.PrevDate!.Value)).Single());
+    }
+
     [Fact] public async Task RecentPrs_NoneWithoutSets() =>
         Assert.Empty(await _svc.GetRecentPrsAsync(_alice));
 

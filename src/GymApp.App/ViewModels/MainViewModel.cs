@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Threading;
@@ -496,6 +497,22 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>Home holds the badge sheets while "Add a cardio session?" is up (0.28.0).</summary>
     public bool BadgeNewsHeld { get; set; }
+
+    /// <summary>Completes when no badge sheet is up: at once with none, else when it closes (Next goes on inside it).</summary>
+    public Task WaitForBadgeSheetAsync()
+    {
+        if (Popup is not (BadgeUnlockViewModel)) return Task.CompletedTask;
+        var done = new TaskCompletionSource();
+        PropertyChangedEventHandler? handler = null;
+        handler = (_, e) =>
+        {
+            if (e.PropertyName != nameof(Popup) || Popup is BadgeUnlockViewModel) return;
+            PropertyChanged -= handler;
+            done.TrySetResult();
+        };
+        PropertyChanged += handler;
+        return done.Task;
+    }
 
     /// <summary>A workout or cardio session just ended (0.28.0): the badges it earned, and any that came up while it was
     /// open, show one after another (Next / Done). Checks for new badges first, so a badge that the workout's own log

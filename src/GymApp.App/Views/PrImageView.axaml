@@ -1,0 +1,60 @@
+<Border xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="GymApp.App.Views.PrImageView"
+        Width="360" Height="450" Background="{StaticResource ShareBackground}" Padding="24,24,24,18"
+        TextElement.Foreground="{StaticResource ShareInk}">
+    <!-- The PR card (0.28.0, docs/mockups/PHASE_28_pr_card.html option B), laid out at 360 × 450 and rendered at 3× to a
+         1080 × 1350 PNG, like the recap's image: always dark (the Share* tokens), drawn off screen with plain panels and text. -->
+    <DockPanel>
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="7" Margin="0,10,0,0">
+            <Image Source="{StaticResource GainStreakFlame}" Width="20" Height="20"/>
+            <TextBlock Grid.Column="1" Text="GainStreak" FontSize="12" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="2" x:Name="DateText" FontSize="10" Foreground="{StaticResource ShareFaint}" VerticalAlignment="Center"/>
+        </Grid>
+        <Border DockPanel.Dock="Bottom" Height="1" Background="{StaticResource ShareLine}"/>
+
+        <StackPanel DockPanel.Dock="Top" Spacing="4">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Viewbox Width="15" Height="15">
+                    <Grid Width="24" Height="24">
+                        <Path Data="{StaticResource IcTrophy}" Stroke="{StaticResource SharePr}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round"/>
+                    </Grid>
+                </Viewbox>
+                <TextBlock Text="PERSONAL RECORD" FontSize="11" FontWeight="Bold" LetterSpacing="2" Foreground="{StaticResource SharePr}"/>
+            </StackPanel>
+            <TextBlock x:Name="ExerciseText" FontSize="26" FontWeight="Black" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+
+        <StackPanel VerticalAlignment="Center" Spacing="14">
+            <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
+                <Border x:Name="BeforeTile" Background="{StaticResource ShareTile}" BorderBrush="{StaticResource ShareLine}" BorderThickness="1"
+                        CornerRadius="16" Padding="12">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="BEFORE" FontSize="10" FontWeight="SemiBold" LetterSpacing="1.5" Foreground="{StaticResource ShareMuted}"/>
+                        <TextBlock FontSize="30" FontWeight="Black" Foreground="{StaticResource ShareMuted}">
+                            <Run x:Name="BeforeValue"/><Run x:Name="BeforeUnit" FontSize="14"/>
+                        </TextBlock>
+                        <TextBlock x:Name="BeforeSub" FontSize="10" Foreground="{StaticResource ShareMuted}"/>
+                    </StackPanel>
+                </Border>
+                <!-- drawn, not a glyph: the phones' fonts have no arrow character (it came out as a box) -->
+                <Viewbox x:Name="Arrow" Grid.Column="1" Width="22" Height="22" VerticalAlignment="Center">
+                    <Grid Width="24" Height="24">
+                        <Path Data="M4 12 H20 M14 6 L20 12 L14 18" Stroke="{StaticResource SharePr}" StrokeThickness="2.4" StrokeLineCap="Round" StrokeJoin="Round"/>
+                    </Grid>
+                </Viewbox>
+                <Border x:Name="NowTile" Grid.Column="2" Background="{StaticResource ShareTile}" BorderBrush="{StaticResource SharePr}" BorderThickness="1"
+                        CornerRadius="16" Padding="12">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="NOW" FontSize="10" FontWeight="SemiBold" LetterSpacing="1.5" Foreground="{StaticResource ShareMuted}"/>
+                        <TextBlock FontSize="30" FontWeight="Black"><Run x:Name="NowValue"/><Run x:Name="NowUnit" FontSize="14"/></TextBlock>
+                        <TextBlock x:Name="NowSub" FontSize="10" Foreground="{StaticResource ShareMuted}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <Border x:Name="GainPill" HorizontalAlignment="Center" Background="{StaticResource SharePr}" CornerRadius="999" Padding="14,5">
+                <TextBlock x:Name="GainText" FontSize="14" FontWeight="Black" Foreground="#1A1603"/>
+            </Border>
+        </StackPanel>
+    </DockPanel>
+</Border>

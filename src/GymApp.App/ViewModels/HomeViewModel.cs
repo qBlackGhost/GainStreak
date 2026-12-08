@@ -209,11 +209,67 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     public bool StartCardioLeads => IsRestOpen;
 
     /// <summary>"Continue with a cardio session?", right after Finish.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(GymPromptOnScreen), nameof(ShareQuestionOnScreen), nameof(ShowStartCardio))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GymPromptOnScreen), nameof(ShareQuestionOnScreen), nameof(ShowStartCardio), nameof(CardioPromptOnScreen))]
     public partial bool IsCardioPromptOpen { get; set; }
 
     /// <summary>Badges wait while the cardio prompt is up (0.28.0): they come after the cardio, or when it is skipped.</summary>
-    partial void OnIsCardioPromptOpenChanged(bool value) => HoldBadgeNews(value);
+    partial void OnIsCardioPromptOpenChanged(bool value) => HoldBadgeNews(value || GainHold);
+
+    /// <summary>Popups wait for the points animation (0.28.0): while points were just earned and the level card has not played
+    /// them yet, the cardio question, the gym and sharing questions and the badge news stay back, so Home is visible. The view
+    /// clears it when the animation ends or is skipped; a timer clears it too, in case the card never plays.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GymPromptOnScreen), nameof(ShareQuestionOnScreen), nameof(CardioPromptOnScreen))]
+    public partial bool GainHold { get; set; }
+
+    public bool CardioPromptOnScreen => IsCardioPromptOpen && !GainHold;
+
+    /// <summary>After the cardio (done or skipped) the badge sheets come first, then the level card plays the points, then
+    /// the gym and sharing questions: they all wait while this is set (0.28.0).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GymPromptOnScreen), nameof(ShareQuestionOnScreen))]
+    public partial bool BadgesFirst { get; set; }
+
+    /// <summary>Badges, then the points: shows the badge sheet the workout earned (and waits until it is closed), then
+    /// applies <paramref name="points"/> so the level card plays them. Never throws: the points show whatever happens.</summary>
+    private async Task BadgesThenPointsAsync(PointsSync? points)
+    {
+        BadgesFirst = true;
+        try
+        {
+            var shell = _shell();
+            await shell.PresentBadgeNewsAfterSessionAsync();
+            await shell.WaitForBadgeSheetAsync();
+        }
+        catch (Exception) { /* no shell (tests): straight to the points */ }
+        finally
+        {
+            ApplyPoints(points);
+            BadgesFirst = false;   // after the points, so GainHold takes over without a gap
+        }
+    }
+    private int _gainHoldRun;
+
+    /// <summary>The safety release only counts while Home can show the card: a live workout (or the cardio screen) keeps the
+    /// hold, so the animation still plays, and the popups wait for it, when the workout ends.</summary>
+    private void ArmGainTimer(int run)
+        => _ = Task.Delay(8000).ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (run != _gainHoldRun) return;
+            if (IsLive || IsCardio) ArmGainTimer(run); else GainHold = false;
+        }));
+
+    partial void OnGainHoldChanged(bool value)
+    {
+        if (value)
+        {
+            HoldBadgeNews(true);
+            ArmGainTimer(++_gainHoldRun);
+            return;
+        }
+        _gainHoldRun++;
+        if (IsCardioPromptOpen) return;   // the cardio question still holds them
+        HoldBadgeNews(false);
+        _ = _shell().PresentBadgeNewsAfterSessionAsync();
+    }
 
     private void HoldBadgeNews(bool held)
     {
@@ -264,9 +320,12 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     [RelayCommand]
     private void SkipCardio()
     {
+        // Home comes back with the old level; the badges that waited show first, then the card plays the points
+        var pending = _pendingPoints;
+        _pendingPoints = null;
         IsCardioPromptOpen = false;
         CardioPromptError = null;
-        _ = _shell().PresentBadgeNewsAfterSessionAsync();   // no cardio: the badges that waited show now
+        _ = BadgesThenPointsAsync(pending);
     }
 
     /// <summary>Finish cardio, or the timer stopped by itself: the card goes and Home shows the day's points with it.</summary>
@@ -275,8 +334,10 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         if (Cardio is null) return;
         Cardio = null;
         _watcher.ShowCardioActivity(null);
-        _ = _shell().PresentBadgeNewsAfterSessionAsync();   // badges that waited for the session (0.28.0)
-        if (result is { Log.Points: { } points }) ApplyPoints(points);
+        var held = _pendingPoints;   // the workout's points waited for the cardio; this sync includes them
+        _pendingPoints = null;
+        // Badges that waited for the session show first, then the points
+        _ = BadgesThenPointsAsync(result is { Log.Points: { } points } ? points : held);
         await RefreshAsync();
         RefreshAppBarStreak();   // cardio on its own can add a streak day
     }
@@ -406,6 +467,24 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     }
     public RecentPrsCardViewModel RecentPrs { get; } = new();
 
+    /// <summary>Draws the PR card; the tests swap it for a fake (rendering needs the UI).</summary>
+    public Func<PrShareImage, byte[]> RenderPrImage { get; set; } = Views.PrImageView.RenderPng;
+
+    /// <summary>Shares the PR card for a recent PR through the phone's share sheet (0.28.0, backlog 10).</summary>
+    private async Task SharePrAsync(RecentPr pr, UnitSystem units)
+    {
+        try
+        {
+            var image = PrShareImage.From(pr.ExerciseName, pr.Date, pr.WeightKg, pr.Reps, pr.PrevWeightKg, pr.PrevReps, pr.PrevDate,
+                AppClock.Today, units);
+            await _platform.ShareImageAsync(RenderPrImage(image), image.FileName, null);
+        }
+        catch (Exception)
+        {
+            Error = "Could not share your PR.";
+        }
+    }
+
     [ObservableProperty] public partial string TodayTitle { get; set; } = "";
     [ObservableProperty] public partial string TodayHint { get; set; } = "";
     [ObservableProperty] public partial string LogLabel { get; set; } = "I went today";
@@ -464,16 +543,22 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     [ObservableProperty] public partial string LevelTitle { get; set; } = "";
     [ObservableProperty] public partial string PointsText { get; set; } = "";
     [ObservableProperty] public partial double LevelProgress { get; set; }
-    [ObservableProperty] public partial string LevelHint { get; set; } = "";
     [ObservableProperty] public partial string? PointsNotice { get; set; }
+
+    /// <summary>Set each time points were just earned (0.28.0): the level card plays the fill, and the burn on a level-up.
+    /// A new object each time, so the view sees every change. Null until then.</summary>
+    [ObservableProperty] public partial PointsGainInfo? PointsGain { get; set; }
+    private PointsSync? _pendingPoints;   // earned at the end of a workout, shown after the cardio question
+    private int _shownTotal;       // the points total the level card shows
+    private bool _levelShown;   // the card has shown a level before: the first sync only fills it in
 
     // ===== Gym (optional, after check-in; never affects points or the streak) =====
     [ObservableProperty, NotifyPropertyChangedFor(nameof(GymPromptOnScreen))]
     public partial bool ShowGymPrompt { get; set; }
 
     /// <summary>0.27.1: the toasts wait while "Continue with a cardio session?" covers Home, so they don't sit over it.</summary>
-    public bool GymPromptOnScreen => ShowGymPrompt && !IsCardioPromptOpen && !IsCardio;
-    public bool ShareQuestionOnScreen => ShowShareQuestion && !IsCardioPromptOpen && !IsCardio;
+    public bool GymPromptOnScreen => ShowGymPrompt && !IsCardioPromptOpen && !IsCardio && !GainHold && !BadgesFirst;
+    public bool ShareQuestionOnScreen => ShowShareQuestion && !IsCardioPromptOpen && !IsCardio && !GainHold && !BadgesFirst;
     [ObservableProperty] public partial bool HasLastGym { get; set; }
     [ObservableProperty] public partial string LastGymLabel { get; set; } = "";
     [ObservableProperty] public partial bool ShowGymLink { get; set; }
@@ -931,7 +1016,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             Week.Apply(chips, names);
             if (HasRecap) await RefreshRecapAsync(userId, today);
 
-            RecentPrs.Apply(await _sets.GetRecentPrsAsync(userId), units);
+            RecentPrs.Apply(await _sets.GetRecentPrsAsync(userId), units, _platform.CanShareImage ? pr => SharePrAsync(pr, units) : null);
             ShowSetsHint = HasCheckIn && _today is { Logged: false } && !HasMissedDay && await _sets.HasSetsTodayAsync(userId, today);
             GymsThisMonth = (await _gymSummary.GetMonthAsync(userId, today.Year, today.Month)).DistinctGyms
                 .ToString(CultureInfo.InvariantCulture);
@@ -1528,16 +1613,25 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
     /// <summary>Updates the level card. A sync that added points shows a short notice (and "Level up" when the
     /// level rose); a drop only updates the card, without a message.</summary>
-    private void ApplyPoints(PointsSync? sync)
+    private void ApplyPoints(PointsSync? sync, bool force = false)
     {
         if (sync is null) return;
+        // While "Continue with a cardio session?" is up the level card keeps its old value: the points show once the
+        // cardio is done (CardioEndedAsync) or skipped (SkipCardio), so the animation plays on Home, after the question
+        if (IsCardioPromptOpen && !force) { _pendingPoints = sync; return; }
         var level = sync.NewLevel;
+        // Points earned while Home was not looking (the live workout logs at half, then the finish adds nothing new) still
+        // count: the card compares with the total it shows, not only with what this sync added
+        var earned = _levelShown ? Math.Max(sync.Added.Sum(a => a.Amount), sync.NewTotal - _shownTotal) : 0;
+        var gain = earned > 0 ? PointsGainInfo.From(LevelNumber, LevelProgress, level.Number, level.Progress, earned) : null;
+        _levelShown = true;
+        _shownTotal = sync.NewTotal;
+        if (earned > 0 && gain is null) GainHold = false;   // nothing to play: popups needn't wait
 
         LevelNumber = level.Number;
         LevelTitle = level.Name;
-        PointsText = $"{N(sync.NewTotal)} pts";
+        PointsText = level.NextFrom is { } nextFrom ? $"{N(sync.NewTotal)} / {N(nextFrom)} pts" : $"{N(sync.NewTotal)} pts";   // 2 / 100 pts; the top level has no goal
         LevelProgress = level.Progress;
-        LevelHint = level.PointsToNext(sync.NewTotal) is { } left ? $"{N(left)} points to {level.NextName}" : "Max level";
 
         if (sync.Added.Count > 0)
         {
@@ -1547,6 +1641,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             if (sync.LeveledUp) parts.Add($"Level up: {level.Name}");
             PointsNotice = string.Join(" · ", parts);
         }
+        if (gain is not null) { GainHold = true; PointsGain = gain; }
 
         if (_session.CurrentUser is { } u) u.Points = sync.NewTotal;   // keep the in-memory session user in sync
     }
@@ -1579,4 +1674,18 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     private void ShowFriends() => _shell().ShowFriends();
     [RelayCommand]
     private void ShowLeaderboard() => _shell().ShowFriends();   // the leaderboard is on the friends screen
+}
+
+/// <summary>What the level card animates after points were earned (0.28.0, draft PHASE_28_points_animation.html): the bar
+/// runs from where it was to where it is now, and on a level-up it runs to full first, the level square burns and turns
+/// into the next number, then the bar fills to the remainder. Pure, so it can be tested.</summary>
+public sealed record PointsGainInfo(int FromLevel, double FromProgress, int ToLevel, double ToProgress, int Added)
+{
+    public bool LeveledUp => ToLevel > FromLevel;
+
+    /// <summary>Null when the card shows nothing new (no points, or the level went down).</summary>
+    public static PointsGainInfo? From(int fromLevel, double fromProgress, int toLevel, double toProgress, int added)
+        => added <= 0 || toLevel < fromLevel
+            ? null
+            : new PointsGainInfo(fromLevel, Math.Clamp(fromProgress, 0, 1), toLevel, Math.Clamp(toProgress, 0, 1), added);
 }

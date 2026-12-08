@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>GainStreak 0.28.0 · Lime checkboxes (backlog 10) · draft v1</title>
+<style>
+  :root{--lime:#C6F432;--ink-d:#C6F432;--ink-l:#4D7C0F}
+  body{margin:0;font:15px/1.45 -apple-system,"Inter",system-ui,sans-serif;background:#1b1b1b;color:#eee;padding:28px}
+  h1{font-size:22px;margin:0 0 4px} .sub{color:#aaa;margin:0 0 22px;max-width:900px}
+  .opts{display:grid;grid-template-columns:repeat(3,minmax(300px,1fr));gap:22px}
+  .opt{background:#262626;border-radius:16px;padding:16px}
+  .opt h2{font-size:17px;margin:0 0 2px} .opt p{margin:0 0 12px;color:#bbb;font-size:13px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;background:var(--lime);color:#000;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+  .phone{border-radius:22px;padding:16px;margin-bottom:12px}
+  .dark{background:#000;color:#fff} .light{background:#F4F4F1;color:#111}
+  .card{border-radius:14px;padding:12px 14px}
+  .dark .card{background:#0B0B0B;border:1px solid #222} .light .card{background:#fff;border:1px solid #E2E2DD}
+  .lbl{font-size:11px;letter-spacing:.08em;font-weight:700;opacity:.55;margin:0 0 8px}
+  .row{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;user-select:none;font-size:14px}
+  .row + .row{border-top:1px solid rgba(128,128,128,.18)}
+  .muted{opacity:.6}
+  .box{width:22px;height:22px;flex:none;position:relative;transition:background .12s ease,border-color .12s ease,transform .18s cubic-bezier(.3,1.6,.5,1)}
+  .box svg{position:absolute;inset:0;width:22px;height:22px}
+  .box path{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .18s ease .06s}
+  .on .box path{stroke-dashoffset:0}
+  .on .box{transform:scale(1.08)} .on.settled .box{transform:scale(1)}
+  /* A: filled lime square, black tick */
+  .A .box{border-radius:6px;border:2px solid #555}
+  .light .A .box{border-color:#B9B9B2}
+  .A .on .box{background:var(--lime);border-color:var(--lime)}
+  .A path{stroke:#000}
+  /* B: outline, tick in lime ink */
+  .B .box{border-radius:6px;border:2px solid #555}
+  .light .B .box{border-color:#B9B9B2}
+  .dark .B .on .box{border-color:var(--ink-d)} .light .B .on .box{border-color:var(--ink-l)}
+  .dark .B path{stroke:var(--ink-d)} .light .B path{stroke:var(--ink-l)}
+  /* C: round, filled lime, black tick */
+  .C .box{border-radius:50%;border:2px solid #555}
+  .light .C .box{border-color:#B9B9B2}
+  .C .on .box{background:var(--lime);border-color:var(--lime)}
+  .C path{stroke:#000}
+  .notes{background:#262626;border-radius:16px;padding:16px 20px;margin-top:22px;max-width:1100px}
+  .notes li{margin:4px 0} code{background:#333;border-radius:4px;padding:0 4px}
+  .rm{margin:0 0 18px;font-size:13px;color:#bbb} .rm label{cursor:pointer}
+  .rmon .box,.rmon .box path{transition:none!important} .rmon .on .box{transform:none}
+</style></head>
+<body>
+<h1>Lime checkboxes · draft v1</h1>
+<p class="sub">Backlog 10. Today every checkbox uses Avalonia's default (the system's accent colour). One shared style in <code>GainStreakStyles.axaml</code> changes all nine (Register terms, Feedback "attach report", Report user "also block", Share friend list, gym picker, Home's gym prompt, Add food "liquid"). <b>Tap any row</b> to see the animation: the box fills in 120 ms, the tick draws in 180 ms with a small 8% pop. Phones only; the desktop picks it up too, being shared styles, but needs no layout.</p>
+<p class="rm"><label><input type="checkbox" id="rm"> Simulate the phone's Reduce Motion: no pop, no drawing, the tick just appears</label></p>
+
+<div class="opts" id="opts"></div>
+
+<div class="notes">
+<b>My pick: A.</b> The filled lime square matches the lime buttons and pills (black on lime in both themes, like <code>Accent</code>), reads clearly as "on" at a glance on black and on the light page, and keeps the square shape people expect for a checkbox. B is quieter but the thin lime tick on white (dark-green ink in light mode) is weaker. C reads as a radio button or a to-do circle, which the friend list in Share could be confused by.
+<ul>
+<li>Unchecked: 2 px border in <code>Line2</code>-like grey (dark #555, light #B9B9B2), no fill. Hit area stays 44 pt high where the row is.</li>
+<li>Pressed: the border turns lime. Disabled: 40% opacity. The label text keeps its current colour and size.</li>
+<li>Reduce Motion (<code>IPlatform.ReduceMotion</code>): fill and tick change at once.</li>
+<li>No layout change on any screen: same 22 pt box as the default control, same label spacing.</li>
+</ul></div>
+
+<template id="t">
+  <div class="phone dark"><div class="card"><p class="lbl">DARK</p>
+    <div class="row on settled"><span class="box"><svg viewBox="0 0 22 22"><path d="M6 11.5l3.3 3.3L16 8"/></svg></span>I agree to the Terms of Use</div>
+    <div class="row"><span class="box"><svg viewBox="0 0 22 22"><path d="M6 11.5l3.3 3.3L16 8"/></svg></span><span class="muted">Don't ask me again</span></div>
+    <div class="row on settled"><span class="box"><svg viewBox="0 0 22 22"><path d="M6 11.5l3.3 3.3L16 8"/></svg></span>maria.k</div>
+  </div></div>
+  <div class="phone light"><div class="card"><p class="lbl">LIGHT</p>
+    <div class="row on settled"><span class="box"><svg viewBox="0 0 22 22"><path d="M6 11.5l3.3 3.3L16 8"/></svg></span>Attach a crash report</div>
+    <div class="row"><span class="box"><svg viewBox="0 0 22 22"><path d="M6 11.5l3.3 3.3L16 8"/></svg></span>It's a liquid (per 100 ml)</div>
+    <div class="row on settled"><span class="box"><svg viewBox="0 0 22 22"><path d="M6 11.5l3.3 3.3L16 8"/></svg></span>Also block this user</div>
+  </div></div>
+</template>
+<script>
+const info={A:["Filled lime square",true,"Lime fill, black tick, rounded 6. Same as the lime buttons."],
+            B:["Lime outline",false,"No fill: the border and tick turn lime (dark green ink on light)."],
+            C:["Round lime",false,"Like A, but a circle."]};
+const opts=document.getElementById('opts'),t=document.getElementById('t');
+for(const k of "ABC"){const d=document.createElement('div');d.className='opt';
+  d.innerHTML=`<h2>${k} · ${info[k][0]}${info[k][1]?'<span class="tag">MY PICK</span>':''}</h2><p>${info[k][2]}</p>`;
+  const w=document.createElement('div');w.className=k;w.appendChild(t.content.cloneNode(true));d.appendChild(w);opts.appendChild(d);}
+document.querySelectorAll('.row').forEach(r=>r.onclick=()=>{r.classList.remove('settled');r.classList.toggle('on');
+  setTimeout(()=>r.classList.add('settled'),180);});
+document.getElementById('rm').onchange=e=>document.body.classList.toggle('rmon',e.target.checked);
+</script>
+</body></html>

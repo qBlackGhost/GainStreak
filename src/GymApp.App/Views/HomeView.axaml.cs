@@ -116,6 +116,7 @@ public partial class HomeView : UserControl
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
+        OnPointsGainVm(e.PropertyName);
         if (e.PropertyName is nameof(HomeViewModel.ShowDoneRow) or nameof(HomeViewModel.HasFoodLog)) PlaceTodayCard();
         if (e.PropertyName is nameof(HomeViewModel.IsCardio) or nameof(HomeViewModel.ShowGauge)) FitCardioSoon();
     }
