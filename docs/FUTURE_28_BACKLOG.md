@@ -676,7 +676,7 @@ time left in **2l**, previous sets under the PR card in **3**, and checkboxes he
   **Not confirmed:** the exercise page's sets-table weight box at 360 dp (a 5-character lb value was clipped; columns
   now `14,110,1.5*,0.75*,44`, not re-seen), the check-in popup, and a real phone. Then fixed (not re-seen on a device): a round kg bar shows as the nearest 2.5 lb (20 kg → 45), per side drops step 5 lb per side, kg messages and the hidden-badge rules show lb.
 
-## 12. Muscle map follow-ups (4 December; Premium)
+## 12. Muscle map follow-ups (4 December; Premium) (phones done 8 December)
 
 The muscle map (`docs/mockups/muscle_map.html`) is the main feature of the weekly and monthly recap (draft
 `docs/mockups/PHASE_28_recap.html`), Premium and free until Premium launches. It counts **exercises**, not sets.
@@ -686,6 +686,12 @@ The muscle map (`docs/mockups/muscle_map.html`) is the main feature of the weekl
   Wanted before Premium launches.
 - **Tapping a muscle.** Tap a muscle on the map to see what trained it in the period (the exercises and their days),
   and a way to close it. Targets must work on a narrow phone, where small muscles are hard to hit.
+
+**Done 8 December** (draft `docs/mockups/PHASE_28_muscle_map_followups.html`, options A/B/A approved): built-in exercises have
+helper muscles in `GymApp.Core/SecondaryMuscles.cs` (by seeded id, no migration) that count **half** an exercise;
+"exercises done" counts main muscles only; custom exercises have none (an optional "Also works" picker would need a
+migration, left for later). Tapping a muscle (figures, chips, All muscles rows) opens a panel under the map with its
+exercises and days; taps snap to the nearest muscle within 14 pt. The share image has the new counts and a footer line.
 
 ## 13. The line under the per side weight is cut off (4 December, bug; done 7 December)
 

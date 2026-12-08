@@ -40,6 +40,35 @@ public class RecapRuleTests
         Assert.Equal(Muscle.Back, map.Muscles[0].Muscle);   // most-trained first
     }
 
+    [Fact] public void TheMap_CountsHelperMusclesHalf_ForBuiltInExercisesOnly()
+    {
+        MuscleSet B(int day, int exercise, Muscle m, string name) => new(D(day), exercise, m, SetKind.Working, name, true);
+        var map = MuscleMap.Count(
+        [
+            B(0, 1, Muscle.Chest, "Bench Press"),            // helpers: Shoulders, Triceps
+            B(1, 13, Muscle.Shoulders, "Overhead Press"),    // helper: Triceps
+            B(2, 13, Muscle.Shoulders, "Overhead Press"),
+            S(3, 1, Muscle.Chest),                           // not built-in (a custom exercise with a clashing id): no helpers
+        ], Mon, D(6));
+        var triceps = map.Of(Muscle.Triceps)!;
+        Assert.Equal(1.5, triceps.Count);                    // three helper days
+        Assert.Equal(0, triceps.Primary);
+        Assert.All(triceps.Work, w => Assert.True(w.Secondary));
+        Assert.Equal(new[] { "Bench Press", "Overhead Press", "Overhead Press" }, triceps.Work.Select(w => w.Name));
+        Assert.Equal(2.5, map.Of(Muscle.Shoulders)!.Count);  // two main days and half a bench day
+        Assert.Equal(2, map.Of(Muscle.Chest)!.Count);
+        Assert.Equal(4, map.Exercises);                      // "exercises done" ignores helpers
+        Assert.Equal(MuscleLevel.Half, map.LevelOf(Muscle.Shoulders));
+    }
+
+    [Fact] public void HelperMuscles_AreListedOncePerExercise()
+    {
+        foreach (var id in Enumerable.Range(1, 84))
+            Assert.Equal(SecondaryMuscles.For(id).Count, SecondaryMuscles.For(id).Distinct().Count());
+        Assert.Empty(SecondaryMuscles.For(5));      // Cable Fly: an isolation lift
+        Assert.Empty(SecondaryMuscles.For(999));    // custom
+    }
+
     [Theory]
     [InlineData(0, 4, MuscleLevel.None)]
     [InlineData(1, 4, MuscleLevel.UnderHalf)]

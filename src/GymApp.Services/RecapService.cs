@@ -128,9 +128,9 @@ public class RecapService(IDbContextFactory<AppDbContext> dbFactory, BadgeServic
         // The week's sets: the muscle map, volume and the strip's "something logged"
         var weekSets = await db.SetLogs.AsNoTracking()
             .Where(s => s.UserId == userId && s.Date >= monday && s.Date <= sunday)
-            .Select(s => new { s.Date, s.ExerciseId, s.SetNumber, s.Kind, s.Reps, s.WeightKg, s.Exercise.MuscleGroup })
+            .Select(s => new { s.Date, s.ExerciseId, s.SetNumber, s.Kind, s.Reps, s.WeightKg, s.Exercise.MuscleGroup, s.Exercise.Name, BuiltIn = s.Exercise.OwnerUserId == null })
             .ToListAsync();
-        var muscles = MuscleMap.Count(weekSets.Select(s => new MuscleSet(s.Date, s.ExerciseId, (Muscle)s.MuscleGroup, s.Kind)),
+        var muscles = MuscleMap.Count(weekSets.Select(s => new MuscleSet(s.Date, s.ExerciseId, (Muscle)s.MuscleGroup, s.Kind, s.Name, s.BuiltIn)),
             monday, sunday);
         var (volume, setCount) = WeeklyRecap.Volume(weekSets.Select(s => new SetEntry(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg)));
 

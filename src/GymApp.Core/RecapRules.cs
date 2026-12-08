@@ -6,31 +6,42 @@ namespace GymApp.Core;
 /// half or more, on target. One lime in three strengths on the map.</summary>
 public enum MuscleLevel { None, UnderHalf, Half, OnTarget }
 
-/// <summary>One logged set as the muscle map reads it: the day, the exercise, its one muscle group and the set's kind.</summary>
-public sealed record MuscleSet(DateOnly Date, int ExerciseId, Muscle Muscle, SetKind Kind);
+/// <summary>One logged set as the muscle map reads it: the day, the exercise, its muscle group and the set's kind.
+/// <paramref name="BuiltIn"/>: a built-in exercise, which has secondary muscles (<see cref="SecondaryMuscles"/>);
+/// <paramref name="Name"/> is for the list shown when a muscle is tapped.</summary>
+public sealed record MuscleSet(DateOnly Date, int ExerciseId, Muscle Muscle, SetKind Kind, string Name = "", bool BuiltIn = false);
 
-/// <summary>A muscle's exercises in the period against its target.</summary>
-public sealed record MuscleProgress(Muscle Muscle, int Count, int Target)
+/// <summary>One exercise on one day that trained a muscle; <paramref name="Secondary"/> when the muscle is only its helper.</summary>
+public sealed record MuscleWork(DateOnly Date, int ExerciseId, string Name, bool Secondary);
+
+/// <summary>A muscle's exercises in the period against its target. A secondary muscle counts half an exercise.</summary>
+public sealed record MuscleProgress(Muscle Muscle, double Count, int Target, IReadOnlyList<MuscleWork>? WorkList = null)
 {
     public MuscleLevel Level => MuscleMap.LevelOf(Count, Target);
+    /// <summary>What trained it, oldest day first.</summary>
+    public IReadOnlyList<MuscleWork> Work => WorkList ?? [];
+    /// <summary>Whole exercises that have it as their main muscle.</summary>
+    public int Primary => Work.Count(w => !w.Secondary);
 }
 
 /// <summary>The muscle map of a period: every muscle group, most-trained first.</summary>
 public sealed record MuscleSummary(IReadOnlyList<MuscleProgress> Muscles)
 {
-    /// <summary>"20 exercises done": an exercise counts once per day it was trained.</summary>
-    public int Exercises => Muscles.Sum(m => m.Count);
+    /// <summary>"20 exercises done": an exercise counts once per day it was trained, for its main muscle only.</summary>
+    public int Exercises => Muscles.Sum(m => m.Primary);
     /// <summary>"9 of 11 muscles".</summary>
     public int Trained => Muscles.Count(m => m.Count > 0);
     public int Total => Muscles.Count;
     public int OnTarget => Muscles.Count(m => m.Level == MuscleLevel.OnTarget);
-    public bool IsEmpty => Exercises == 0;
+    public bool IsEmpty => Muscles.All(m => m.Count <= 0);
     public MuscleLevel LevelOf(Muscle muscle) => Muscles.FirstOrDefault(m => m.Muscle == muscle)?.Level ?? MuscleLevel.None;
+    public MuscleProgress? Of(Muscle muscle) => Muscles.FirstOrDefault(m => m.Muscle == muscle);
 }
 
 /// <summary>
 /// The recap's muscle map (0.28.0). It counts EXERCISES, not sets: an exercise with at least one Working or Drop set on a
-/// day counts once that day, for its one muscle group (no secondary muscles). Two back exercises on one day count 2; the
+/// day counts once that day for its main muscle group and half for each secondary muscle of a built-in exercise
+/// (<see cref="SecondaryMuscles"/>); "exercises done" counts main muscles only. Two back exercises on one day count 2; the
 /// same exercise on two days counts 2; warm-ups never count. The weekly targets are the app's own guide.
 /// </summary>
 public static class MuscleMap
@@ -46,7 +57,7 @@ public static class MuscleMap
     };
 
     /// <summary>0 is not trained; at or over the target is on target; half of it or more (rounded up) is half.</summary>
-    public static MuscleLevel LevelOf(int count, int target) =>
+    public static MuscleLevel LevelOf(double count, int target) =>
         count <= 0 ? MuscleLevel.None
         : count >= target ? MuscleLevel.OnTarget
         : count * 2 >= target ? MuscleLevel.Half
@@ -55,14 +66,22 @@ public static class MuscleMap
     /// <summary>The map of <paramref name="from"/> to <paramref name="until"/> (both included), against the weekly targets.</summary>
     public static MuscleSummary Count(IEnumerable<MuscleSet> sets, DateOnly from, DateOnly until)
     {
-        var counts = sets
+        // One entry per exercise per day; its main muscle counts 1, each secondary muscle 0.5
+        var work = sets
             .Where(s => s.Kind is SetKind.Working or SetKind.Drop && s.Date >= from && s.Date <= until)
-            .Select(s => (s.Date, s.ExerciseId, s.Muscle))
-            .Distinct()
-            .GroupBy(s => s.Muscle)
-            .ToDictionary(g => g.Key, g => g.Count());
+            .GroupBy(s => (s.Date, s.ExerciseId))
+            .SelectMany(g => g.First() is var f
+                ? new[] { (f.Muscle, new MuscleWork(f.Date, f.ExerciseId, f.Name, false)) }
+                    .Concat(f.BuiltIn
+                        ? SecondaryMuscles.For(f.ExerciseId).Where(m => m != f.Muscle).Select(m => (m, new MuscleWork(f.Date, f.ExerciseId, f.Name, true)))
+                        : [])
+                : [])
+            .GroupBy(w => w.Item1, w => w.Item2)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<MuscleWork>)[.. g.OrderBy(w => w.Date).ThenBy(w => w.Secondary)]);
         return new MuscleSummary(All
-            .Select(m => new MuscleProgress(m, counts.GetValueOrDefault(m), WeekTarget(m)))
+            .Select(m => work.GetValueOrDefault(m) is { } w
+                ? new MuscleProgress(m, w.Sum(x => x.Secondary ? 0.5 : 1), WeekTarget(m), w)
+                : new MuscleProgress(m, 0, WeekTarget(m)))
             .OrderByDescending(m => m.Count).ThenBy(m => (int)m.Muscle)
             .ToList());
     }

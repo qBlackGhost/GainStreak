@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymApp.App.Views;
@@ -36,8 +37,11 @@ public partial class RecapDayViewModel(RecapDay day, Action<DateOnly>? open = nu
 }
 
 /// <summary>A muscle in the map's "All muscles" list: its count against its target.</summary>
-public sealed class RecapMuscleRowViewModel(MuscleProgress m)
+public sealed class RecapMuscleRowViewModel(MuscleProgress m, ICommand? select = null)
 {
+    public Muscle Muscle { get; } = m.Muscle;
+    /// <summary>Tapping the row opens the muscle's list on the map.</summary>
+    public ICommand? SelectCommand { get; } = select;
     public string Name { get; } = m.Muscle.ToString();
     public string Count { get; } = m.Count.ToString(CultureInfo.InvariantCulture);
     public string Target { get; } = $"/{m.Target}";
@@ -45,6 +49,23 @@ public sealed class RecapMuscleRowViewModel(MuscleProgress m)
     public bool IsLevel1 { get; } = m.Level == MuscleLevel.UnderHalf;
     public bool IsLevel2 { get; } = m.Level == MuscleLevel.Half;
     public bool IsLevel3 { get; } = m.Level == MuscleLevel.OnTarget;
+}
+
+/// <summary>A muscle's chip under the map: the way to reach small muscles and untrained ones.</summary>
+public sealed class RecapMuscleChipViewModel(Muscle muscle, bool selected, ICommand select)
+{
+    public string Name { get; } = muscle.ToString();
+    public bool IsSelected { get; } = selected;
+    public ICommand SelectCommand { get; } = new RelayCommand(() => select.Execute(muscle));
+}
+
+/// <summary>One exercise in a tapped muscle's list: its name, the day and whether the muscle is only its helper.</summary>
+public sealed class RecapMuscleWorkViewModel(MuscleWork w)
+{
+    public string Name { get; } = w.Name;
+    public string Day { get; } = w.Date.ToString("ddd", CultureInfo.InvariantCulture);
+    public bool IsSecondary { get; } = w.Secondary;
+    public string AlsoText { get; } = w.Secondary ? "  also works" : "";
 }
 
 /// <summary>A PR row: the exercise, the day and the set.</summary>
@@ -167,6 +188,32 @@ public partial class RecapViewModel : ViewModelBase
     [ObservableProperty] public partial bool IsAllMusclesOpen { get; set; }
 
     [RelayCommand] private void ToggleAllMuscles() => IsAllMusclesOpen = !IsAllMusclesOpen;
+
+    // Tapping a muscle (backlog 12): the figures, the chips and the rows all set SelectedMuscle; tapping it again closes it
+    [ObservableProperty] public partial Muscle? SelectedMuscle { get; set; }
+    [ObservableProperty] public partial bool IsMuscleOpen { get; set; }
+    [ObservableProperty] public partial string MuscleTitle { get; set; } = "";
+    [ObservableProperty] public partial string MuscleCountText { get; set; } = "";
+    [ObservableProperty] public partial IReadOnlyList<RecapMuscleWorkViewModel> MuscleWorkRows { get; set; } = [];
+    [ObservableProperty] public partial bool MuscleHasWork { get; set; }
+    [ObservableProperty] public partial IReadOnlyList<RecapMuscleChipViewModel> MuscleChips { get; set; } = [];
+
+    [RelayCommand] private void SelectMuscle(Muscle muscle) => SelectedMuscle = SelectedMuscle == muscle ? null : muscle;
+    [RelayCommand] private void CloseMuscle() => SelectedMuscle = null;
+
+    partial void OnSelectedMuscleChanged(Muscle? value) => ShowMuscle(value);
+
+    private void ShowMuscle(Muscle? muscle)
+    {
+        MuscleChips = MuscleMap.All.Select(x => new RecapMuscleChipViewModel(x, x == muscle, SelectMuscleCommand)).ToList();
+        var progress = muscle is { } m ? Muscles?.Of(m) : null;
+        IsMuscleOpen = progress is not null;
+        if (progress is null) return;
+        MuscleTitle = progress.Muscle.ToString();
+        MuscleCountText = $"{progress.Count.ToString(CultureInfo.InvariantCulture)}/{progress.Target} exercises";
+        MuscleWorkRows = progress.Work.Select(w => new RecapMuscleWorkViewModel(w)).ToList();
+        MuscleHasWork = progress.Work.Count > 0;
+    }
 
     // ===== Workouts ring =====
     [ObservableProperty] public partial string RingText { get; set; } = "";
@@ -307,16 +354,18 @@ public partial class RecapViewModel : ViewModelBase
 
         // Muscle map
         Muscles = week.Muscles;
+        SelectedMuscle = null;
+        ShowMuscle(null);
         HasMap = !week.Muscles.IsEmpty;
         MapEmptyText = week.Ring.AllVacation ? "On vacation: nothing to map this week." : "No exercises logged this week.";
         ExercisesText = week.Muscles.Exercises.ToString(CultureInfo.InvariantCulture);
         TrainedText = week.Muscles.Trained.ToString(CultureInfo.InvariantCulture);
         MusclesOfText = $"of {week.Muscles.Total} muscles";
         MapNote = week.IsFirstWeek && week.IsCurrent
-            ? "Your first week: the map fills in as you train. Each exercise counts once per day; warm-ups don't count."
-            : "Each exercise counts once per day you train it. Warm-ups don't count.";
+            ? "Your first week: the map fills in as you train. Each exercise counts once per day, and half for its helper muscles; warm-ups don't count."
+            : "Each exercise counts once per day you train it, and half for its helper muscles. Warm-ups don't count.";
         AllMusclesTitle = $"All muscles · {week.Muscles.OnTarget} on target";
-        MuscleRows = week.Muscles.Muscles.Select(m => new RecapMuscleRowViewModel(m)).ToList();
+        MuscleRows = week.Muscles.Muscles.Select(m => new RecapMuscleRowViewModel(m, SelectMuscleCommand)).ToList();
 
         // Ring
         RingText = WeeklyRecap.RingText(week.Ring);

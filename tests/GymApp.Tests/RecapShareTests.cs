@@ -46,7 +46,7 @@ public class RecapShareTests
         Assert.Equal(["Bench Press 82.5 kg × 6", "Barbell Row 70 kg × 8", "Romanian Deadlift 100 kg × 8"],
             image.Prs.Select(p => $"{p.Exercise} {p.Value}"));
         Assert.Null(image.MorePrsText);
-        Assert.Equal("Exercises counted once a day · warm-ups not counted", image.Footer);
+        Assert.Equal("Once a day · helper muscles count half · no warm-ups", image.Footer);
         Assert.Equal("GainStreak-week-2026-11-23.png", image.FileName);
     }
 

@@ -45,6 +45,8 @@
         <Style Selector="Ellipse.dot.l2"><Setter Property="Fill" Value="{DynamicResource MuscleL2}"/></Style>
         <Style Selector="Ellipse.dot.l3"><Setter Property="Fill" Value="{DynamicResource MuscleL3}"/></Style>
         <Style Selector="v|MuscleMapFigure">
+            <Setter Property="Selected" Value="{DynamicResource Ink}"/>
+            <Setter Property="IsTappable" Value="True"/>
             <Setter Property="Body" Value="{DynamicResource MuscleBody}"/>
             <Setter Property="Edge" Value="{DynamicResource MuscleEdge}"/>
             <Setter Property="None" Value="{DynamicResource MuscleNone}"/>
@@ -208,14 +210,55 @@
                                              Foreground="{DynamicResource Ink}"/><Run Text=" "/><Run Text="{Binding MusclesOfText}"/></TextBlock>
                                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                                         <StackPanel Spacing="6">
-                                            <v:MuscleMapFigure Height="250" HorizontalAlignment="Center" Summary="{Binding Muscles}"/>
+                                            <v:MuscleMapFigure Height="250" HorizontalAlignment="Center" Summary="{Binding Muscles}"
+                                                               SelectedMuscle="{Binding SelectedMuscle, Mode=TwoWay}"/>
                                             <TextBlock Text="Front view" FontSize="11" FontWeight="SemiBold" Classes="muted" HorizontalAlignment="Center"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Spacing="6">
-                                            <v:MuscleMapFigure Height="250" HorizontalAlignment="Center" IsBack="True" Summary="{Binding Muscles}"/>
+                                            <v:MuscleMapFigure Height="250" HorizontalAlignment="Center" IsBack="True" Summary="{Binding Muscles}"
+                                                               SelectedMuscle="{Binding SelectedMuscle, Mode=TwoWay}"/>
                                             <TextBlock Text="Back view" FontSize="11" FontWeight="SemiBold" Classes="muted" HorizontalAlignment="Center"/>
                                         </StackPanel>
                                     </Grid>
+                                    <!-- Every muscle as a chip: the reliable way to reach the small ones, and the only way to open an untrained one -->
+                                    <ItemsControl ItemsSource="{Binding MuscleChips}" HorizontalAlignment="Center">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel ItemSpacing="6" HorizontalAlignment="Center"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:RecapMuscleChipViewModel">
+                                                <Button Classes="offChip" Classes.on="{Binding IsSelected}" HorizontalAlignment="Center"
+                                                        Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Name}">
+                                                    <Border Classes="chipFace">
+                                                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Classes="note" Text="Tap a muscle to see what trained it." HorizontalAlignment="Center" IsVisible="{Binding !IsMuscleOpen}"/>
+                                    <!-- The tapped muscle: what trained it and on which days -->
+                                    <Border Background="{DynamicResource Fill}" CornerRadius="14" Padding="14,6,4,8" IsVisible="{Binding IsMuscleOpen}">
+                                        <StackPanel Spacing="4">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <TextBlock VerticalAlignment="Center" FontSize="14"><Run Text="{Binding MuscleTitle}" FontWeight="Bold"/><Run Text="  "/><Run Text="{Binding MuscleCountText}" Foreground="{DynamicResource Muted}"/></TextBlock>
+                                                <Button Grid.Column="1" Classes="icon" Width="44" Height="44" Command="{Binding CloseMuscleCommand}" AutomationProperties.Name="Close">
+                                                    <TextBlock Text="✕" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Button>
+                                            </Grid>
+                                            <TextBlock Text="Not trained this week." FontSize="13" Classes="soft" IsVisible="{Binding !MuscleHasWork}"/>
+                                            <ItemsControl ItemsSource="{Binding MuscleWorkRows}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:RecapMuscleWorkViewModel">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,5,10,5">
+                                                            <TextBlock FontSize="13" TextWrapping="Wrap"><Run Text="{Binding Name}"/><Run Text="{Binding AlsoText}" Foreground="{DynamicResource Muted}" FontSize="11"/></TextBlock>
+                                                            <TextBlock Grid.Column="1" Text="{Binding Day}" FontSize="13" Classes="soft"/>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
                                     <WrapPanel HorizontalAlignment="Center" ItemSpacing="12" LineSpacing="4">
                                         <WrapPanel.Styles>
                                             <Style Selector="TextBlock"><Setter Property="FontSize" Value="11"/><Setter Property="Foreground" Value="{DynamicResource Soft}"/></Style>
@@ -242,7 +285,9 @@
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:RecapMuscleRowViewModel">
-                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="7" Margin="0,3,14,3">
+                                                    <Button Classes="link" Padding="0" MinHeight="40" Margin="0,0,10,0" HorizontalContentAlignment="Stretch" Command="{Binding SelectCommand}"
+                                                            CommandParameter="{Binding Muscle}" AutomationProperties.Name="{Binding Name}">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="7">
                                                         <Ellipse Classes="dot" Classes.l1="{Binding IsLevel1}" Classes.l2="{Binding IsLevel2}"
                                                                  Classes.l3="{Binding IsLevel3}"/>
                                                         <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" VerticalAlignment="Center"/>
@@ -250,6 +295,7 @@
                                                             <Run Text="{Binding Count}" FontWeight="Bold"/><Run Text="{Binding Target}" Foreground="{DynamicResource Muted}"/>
                                                         </TextBlock>
                                                     </Grid>
+                                                    </Button>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>

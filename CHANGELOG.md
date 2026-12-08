@@ -4,6 +4,7 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
 
 ## 0.28.0
 
+- **Muscle map: helper muscles and tapping (phones):** an exercise now also works its helper muscles, which count **half an exercise** on the map. A bench press counts 1 for Chest and half for Shoulders and Triceps, so a muscle can read 2.5/4. "Exercises done" still counts each exercise once, and your own exercises have no helper muscles yet. **Tap a muscle** on the front or back figure, on its chip under the map or on its row in All muscles to see what trained it and on which days (helpers marked "also works"); tap it again or press ✕ to close. A tap just beside a thin muscle picks it too. The share picture uses the new counts. **Migration:** none.
 - **Flame logo without the black box (phones):** the flame at the top left of every screen, and on the log in, create account, forgot password, confirm email and profile setup screens, now sits directly on the page with its lime outline, instead of inside a black rounded square. The app icon and the start screen are unchanged.
 - **Popup buttons no longer cut off (phones):** in "Continue your workout?", **Continue** and **Finish workout early** now sit one above the other, so the text fits.
 - **Calmer gauge label (phones):** the small text above the big word on Home's gauge (for example "WORKOUT IN PROGRESS") is smaller and less spread out, with a bit more room below it.
