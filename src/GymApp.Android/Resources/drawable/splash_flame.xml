@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Android 12+ system splash icon (0.28.0): the same flame as the app's own SplashView (96 dp, centred),
+     so the hand-over from the system splash to it doesn't change shape. No black tile. The system shows only the middle 192 dp of the
+     288 dp icon (a circle), so the flame sits well inside. The mipmap icon has a black square baked in, which the
+     system turned into a visible circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp" android:height="288dp"
+    android:viewportWidth="288" android:viewportHeight="288">
+    <group android:translateX="96" android:translateY="96" android:scaleX="0.96" android:scaleY="0.96">
+        <path android:fillColor="#FF4A00" android:strokeColor="#C6F432" android:strokeWidth="4" android:strokeLineJoin="round"
+            android:pathData="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z"/>
+        <path android:fillColor="#FF9A00"
+            android:pathData="M50 45 C57 52 60 57 60 63 A10 10 0 0 1 40 63 C40 57 43 52 50 45 Z"/>
+        <path android:fillColor="#FFD400"
+            android:pathData="M50 55 C53 58 54.5 60.5 54.5 63.5 A4.5 4.5 0 0 1 45.5 63.5 C45.5 60.5 47 58 50 55 Z"/>
+    </group>
+</vector>

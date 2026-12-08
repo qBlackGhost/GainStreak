@@ -3,7 +3,64 @@
              x:Class="GymApp.App.Views.SplashView"
              Background="{DynamicResource PageBg}">
     <!-- The phones' first frame (16c): shown at once while the database opens and the session restores off the UI
-         thread, then replaced by the app -->
-    <Image Source="{StaticResource GainStreakLogo}" Width="96" Height="96"
-           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+         thread, then replaced by the app. The logo sits where the native launch screen's does (96 pt, centred).
+         Loading animation (0.28.0, backlog 10, draft PHASE_28_loading.html option B): a lime line climbs both sides of
+         the flame from the bottom, the small yellow core is there from the start, the amber and then the orange-red
+         layer up around it. With Reduce Motion the finished flame is shown still (set in code). No black tile (8 December). -->
+    <UserControl.Styles>
+        <Style Selector="Viewbox.animate Grid#Reveal">
+            <Style.Animations>
+                <Animation Duration="0:0:1.7" IterationCount="INFINITE" Easing="CubicEaseInOut">
+                    <KeyFrame Cue="0%"><Setter Property="Height" Value="0"/></KeyFrame>
+                    <KeyFrame Cue="50%"><Setter Property="Height" Value="90"/></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Height" Value="90"/></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <!-- Amber and orange grow by size (a scale animation on the panels didn't take effect) -->
+        <Style Selector="Viewbox.animate Path#Amber">
+            <Style.Animations>
+                <Animation Duration="0:0:1.7" IterationCount="INFINITE" Easing="CubicEaseOut">
+                    <KeyFrame Cue="0%"><Setter Property="Width" Value="0"/><Setter Property="Height" Value="0"/></KeyFrame>
+                    <KeyFrame Cue="45%"><Setter Property="Width" Value="0"/><Setter Property="Height" Value="0"/></KeyFrame>
+                    <KeyFrame Cue="74%"><Setter Property="Width" Value="20"/><Setter Property="Height" Value="28"/></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Width" Value="20"/><Setter Property="Height" Value="28"/></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Viewbox.animate Ellipse#Orange">
+            <Style.Animations>
+                <Animation Duration="0:0:1.7" IterationCount="INFINITE" Easing="CubicEaseOut">
+                    <KeyFrame Cue="0%"><Setter Property="Width" Value="0"/><Setter Property="Height" Value="0"/></KeyFrame>
+                    <KeyFrame Cue="63%"><Setter Property="Width" Value="0"/><Setter Property="Height" Value="0"/></KeyFrame>
+                    <KeyFrame Cue="94%"><Setter Property="Width" Value="90"/><Setter Property="Height" Value="90"/></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Width" Value="90"/><Setter Property="Height" Value="90"/></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+    </UserControl.Styles>
+
+    <Panel HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Viewbox x:Name="Moving" Width="96" Height="96">
+            <Grid Width="100" Height="100">
+                <!-- The outline, dim until the climbing line covers it -->
+                <Path Opacity="0.22" Stroke="#C6F432" StrokeThickness="4" StrokeJoin="Round"
+                      Data="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z"/>
+                <!-- Orange-red grows from the middle, kept inside the flame by the clip -->
+                <Grid Width="100" Height="100" Clip="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z">
+                    <Ellipse x:Name="Orange" Width="0" Height="0" Margin="0,16,0,0" Fill="#FF4A00"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <Path x:Name="Amber" Width="0" Height="0" Margin="0,18,0,0" Stretch="Fill" Fill="#FF9A00"
+                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                      Data="M50 45 C57 52 60 57 60 63 A10 10 0 0 1 40 63 C40 57 43 52 50 45 Z"/>
+                <Path Fill="#FFD400" Data="M50 55 C53 58 54.5 60.5 54.5 63.5 A4.5 4.5 0 0 1 45.5 63.5 C45.5 60.5 47 58 50 55 Z"/>
+                <!-- The climbing line: the full outline shown through a window that rises from the bottom -->
+                <Grid x:Name="Reveal" Height="0" VerticalAlignment="Bottom" ClipToBounds="True">
+                    <Path Height="100" VerticalAlignment="Bottom" Stretch="None" Stroke="#C6F432" StrokeThickness="4" StrokeJoin="Round"
+                          Data="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z"/>
+                </Grid>
+            </Grid>
+        </Viewbox>
+    </Panel>
 </UserControl>

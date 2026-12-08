@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>GainStreak 0.28.0 · Loading animation (backlog 10) · draft v2</title>
+<style>
+  :root{--lime:#C6F432;--page:#000;--tile:#0B0B0B;--line:#222}
+  body{margin:0;font:15px/1.45 -apple-system,"Inter",system-ui,sans-serif;background:#1b1b1b;color:#eee;padding:28px}
+  h1{font-size:22px;margin:0 0 4px} .sub{color:#aaa;margin:0 0 18px;max-width:940px}
+  .opts{display:grid;grid-template-columns:repeat(3,minmax(280px,1fr));gap:22px}
+  .opt{background:#262626;border-radius:16px;padding:16px}
+  .opt h2{font-size:17px;margin:0 0 2px} .opt p{min-height:76px;margin:0 0 12px;color:#bbb;font-size:13px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;background:var(--lime);color:#000;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+  .phones{display:flex;gap:12px}
+  .phone{flex:1;height:300px;border-radius:22px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .dark{background:#000} .light{background:#F4F4F1}
+  .cap{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:11px;opacity:.45;color:#888}
+  .logo{width:96px;height:96px;position:relative}
+  .logo svg{width:96px;height:96px;overflow:visible;display:block}
+  .tile{fill:#0B0B0B;stroke:#222;stroke-width:1}
+  .light .tile{stroke:#DDD}
+  .rm-note{display:none}
+  .notes{background:#262626;border-radius:16px;padding:16px 20px;margin-top:22px;max-width:1100px}
+  .notes li{margin:4px 0} code{background:#333;border-radius:4px;padding:0 4px}
+  .ctl{margin:0 0 18px;font-size:13px;color:#bbb;display:flex;gap:18px;align-items:center}
+  .ctl label{cursor:pointer} button{background:var(--lime);border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}
+
+  /* A: the flame breathes (scale + soft glow), the tile stays still */
+  .A .flame{transform-origin:50px 62px;animation:breathe 1.4s ease-in-out infinite}
+  .A .glow{animation:glow 1.4s ease-in-out infinite;opacity:0}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+  @keyframes glow{0%,100%{opacity:0}50%{opacity:.55}}
+
+  /* B: two lime lines rise from the bottom up both sides over a dim outline, meet at the tip, then the flame shines */
+  .B .rise{stroke-dasharray:100;stroke-dashoffset:100;animation:draw 1.9s ease-in-out infinite}
+  @keyframes draw{0%{stroke-dashoffset:100}45%,100%{stroke-dashoffset:0}}
+  .B .shine,.C .shine{animation:shine 1.9s ease-out infinite;opacity:0;transform-origin:50px 62px}
+  @keyframes shine{0%,45%{opacity:0;transform:scale(1)}58%{opacity:.8;transform:scale(1.06)}100%{opacity:0;transform:scale(1.02)}}
+  .B .fl,.C .fl{transform-origin:50px 62px;animation:pop 1.9s ease-out infinite}
+  @keyframes pop{0%,45%{transform:scale(1);filter:brightness(1)}58%{transform:scale(1.06);filter:brightness(1.25)}100%{transform:scale(1);filter:brightness(1)}}
+  .B .base{opacity:.22}
+  .B .grow{transform-origin:50px 58px;transform:scale(0);animation:grow 1.9s cubic-bezier(.2,.7,.3,1) infinite}
+  .B .grow2{transform-origin:50px 63px;transform:scale(0);animation:grow2 1.9s cubic-bezier(.2,.7,.3,1) infinite}
+  .B .grow3{transform-origin:50px 63px;transform:scale(0);animation:grow3 1.9s cubic-bezier(.2,.7,.3,1) infinite}
+  @keyframes grow{0%,56%{transform:scale(0)}84%,100%{transform:scale(1)}}
+  @keyframes grow2{0%,40%{transform:scale(0)}66%,100%{transform:scale(1)}}
+  @keyframes grow3{0%,60%{transform:scale(0)}86%,100%{transform:scale(1)}}
+  /* C: one bright segment runs once round the full outline from the bottom, then the flame shines */
+  .C .comet{stroke-dasharray:22 78;stroke-dashoffset:0;animation:orbit 1.9s linear infinite}
+  @keyframes orbit{0%{stroke-dashoffset:0}45%,100%{stroke-dashoffset:-100}}
+  .C .comet{opacity:1}
+  .rmon *{animation:none!important}
+  .rmon .A .glow,.rmon .shine{opacity:0} .rmon .B .rise{stroke-dashoffset:0} .rmon .B .grow,.rmon .B .grow2,.rmon .B .grow3{transform:scale(1)} .rmon .B .base{opacity:1} .rmon .C .comet{opacity:0}
+</style></head>
+<body>
+<h1>Loading animation · draft v6</h1>
+<p class="sub">Backlog 10. What the first screen does while the app opens. The phone shows its <b>native launch screen</b> first (iOS launch screen, Android splash screen): a still logo that can't run our code. The app's first view (<code>SplashView</code>) then appears with the logo at the same place and size (96 pt on the page colour), so the hand-over doesn't flash, and <b>that</b> is where the animation runs. The app opens in about 1 to 1.5 s once warm, so the animation is seen for roughly a second: all three are built to look right after one cycle and never delay Home. Dark and light shown (the phone starts in the last theme).</p>
+<div class="ctl"><button onclick="replay()">Replay</button><label><input type="checkbox" id="rm"> Simulate Reduce Motion: a still logo, as today</label></div>
+
+<div class="opts" id="opts"></div>
+
+<div class="notes">
+<b>v6: the small yellow core is there from the start, then the amber layers up around it, then the orange-red out to the outline. v4: the shine is now the flame filling from the middle (the amber and yellow middle always showing, the orange filling up around it), no flash. v3: B now has a thinner outline (4 instead of 7) and the shine is on the flame itself (brighter fire plus a warm orange glow, no green).</b> Your idea is B and C. B: the lime line starts at the bottom and rises up the left and right sides until they meet at the tip, then the flame shines. C: the line spins once round the flame, then it shines. A (breathing) stays as a calm fallback. <b>My pick: B.</b> It follows the flame's own shape (rising = gaining), ends on the shine, and the two sides meeting at the tip is a clear "done" beat; C is the same idea as a spinner. Note: in B the outline starts dim and lights up, so the first moment differs slightly from the native still logo (a quick dim, then it draws); C keeps the full outline from frame 0, so it hands over with no change at all.<ul>
+<li><b>Where it can run:</b> only in the shared <code>SplashView</code> (Avalonia, both phones, same code). The native iOS launch screen cannot animate. The Android 12+ splash screen can take an animated icon, but it is capped at about 1 s, the old (pre-12) splash can't, and it would be a second animation to keep in step with this one, so the native part stays still.</li>
+<li><b>Hand-over:</b> frame 0 of A and C is exactly today's still logo, so nothing jumps; B dims its outline first (see above). When Home is ready the splash is simply replaced, mid-animation, as now. No minimum display time: the animation never makes the app slower.</li>
+<li><b>Reduce Motion</b> (<code>IPlatform.ReduceMotion</code>, already on both phones): no animation at all, the still logo as today.</li>
+<li><b>Light and dark:</b> the logo tile is black in both themes (the app icon); only the page behind it changes. The glow in A is lime at low opacity, so it is visible on both.</li>
+<li><b>Cost and risk:</b> a small Avalonia animation in <code>SplashView.axaml</code> (a few lines, started when the splash loads, stopped when it's replaced). No schema, server or contract change; both phones share the file.</li>
+</ul></div>
+
+<script>
+const LOGO=(extra)=>`<svg viewBox="0 0 100 100">
+<defs><clipPath id="flameClip"><path d="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z"/></clipPath>
+<filter id="blur"><feGaussianBlur stdDeviation="5"/></filter></defs>
+<path class="tile" d="M22.5 0.5H77.5A22 22 0 0 1 99.5 22.5V77.5A22 22 0 0 1 77.5 99.5H22.5A22 22 0 0 1 0.5 77.5V22.5A22 22 0 0 1 22.5 0.5Z"/>
+${extra}</svg>`;
+const FL='M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z';
+const flame=`<path d="${FL}" fill="none" stroke="#C6F432" stroke-width="7" stroke-linejoin="round"/>
+<path d="${FL}" fill="#FF4A00"/><path d="M50 45 C57 52 60 57 60 63 A10 10 0 0 1 40 63 C40 57 43 52 50 45 Z" fill="#FF9A00"/>
+<path d="M50 55 C53 58 54.5 60.5 54.5 63.5 A4.5 4.5 0 0 1 45.5 63.5 C45.5 60.5 47 58 50 55 Z" fill="#FFD400"/>`;
+const V={
+ A:{t:'A · The flame breathes',d:'Flame scales 1 → 1.07 and back with a soft lime glow, 1.4 s loop. Tile still.',svg:LOGO(`<circle class="glow" cx="50" cy="60" r="26" fill="#C6F432" filter="url(#blur)"/><g class="flame">${flame}</g>`)},
+ B:{t:'B · Lines rise, then the flame fills from the middle',d:'A lime line climbs each side from the bottom and they meet at the tip; only the small yellow core is there at the start; the amber layers up around it, then the orange-red out to the outline. 1.9 s loop, thin outline.',svg:LOGO(`<defs><clipPath id="bclip"><path d="${FL}"/></clipPath></defs><path class="base" d="${FL}" fill="none" stroke="#C6F432" stroke-width="4" stroke-linejoin="round"/><g clip-path="url(#bclip)"><circle class="grow" cx="50" cy="58" r="40" fill="#FF4A00"/></g><g class="grow2"><path d="M50 45 C57 52 60 57 60 63 A10 10 0 0 1 40 63 C40 57 43 52 50 45 Z" fill="#FF9A00"/></g><g><path d="M50 55 C53 58 54.5 60.5 54.5 63.5 A4.5 4.5 0 0 1 45.5 63.5 C45.5 60.5 47 58 50 55 Z" fill="#FFD400"/></g><path class="rise" pathLength="100" d="M50 82 A21 21 0 0 0 71 61 C71 50 66 42 57 33 H65 L50 15" fill="none" stroke="#C6F432" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path class="rise" pathLength="100" d="M50 82 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 L50 15" fill="none" stroke="#C6F432" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`)},
+ C:{t:'C · A line spins round, then the flame shines',d:'The outline stays lime; a bright segment runs once round it from the bottom, then the flame flashes. 1.9 s loop.',svg:LOGO(`<g class="fl"><path d="${FL}" fill="#FF4A00"/><path d="M50 45 C57 52 60 57 60 63 A10 10 0 0 1 40 63 C40 57 43 52 50 45 Z" fill="#FF9A00"/><path d="M50 55 C53 58 54.5 60.5 54.5 63.5 A4.5 4.5 0 0 1 45.5 63.5 C45.5 60.5 47 58 50 55 Z" fill="#FFD400"/></g><path d="${FL}" fill="none" stroke="#C6F432" stroke-width="7" stroke-linejoin="round"/><circle class="shine" cx="50" cy="60" r="28" fill="#C6F432" filter="url(#blur)"/><path class="comet" pathLength="100" d="M50 82 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 L50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 50 82" fill="none" stroke="#F4FFB8" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>`)}
+};
+function build(){document.getElementById('opts').innerHTML=Object.entries(V).map(([k,v])=>`<div class="opt"><h2>${v.t}${k==='B'?'<span class="tag">PICK</span>':''}</h2><p>${v.d}</p>
+<div class="phones"><div class="phone dark ${k}"><div class="logo">${v.svg}</div><div class="cap">dark</div></div><div class="phone light ${k}"><div class="logo">${v.svg}</div><div class="cap">light</div></div></div></div>`).join('')}
+function replay(){build()}
+document.getElementById('rm').onchange=e=>document.body.classList.toggle('rmon',e.target.checked);
+build();
+</script>
+</body></html>

@@ -640,10 +640,28 @@ notification, not only after the user has opened the Inbox once.
       animation below is still worth it.
     - Don't install an Android Release build over the Debug one: the install uninstalls the app first and wipes its
       data (7 December).
-- **A small animation while the app loads** (30 November). Something light on the loading screen, for example the
-  flame logo pulsing or filling, instead of a still logo. The native splash (iOS launch screen, Android splash
-  screen) can't animate, so it goes on the app's first view, which matches the native splash so the handover doesn't
-  flash. Respect reduce-motion. Draft it first (a visual before UI work). Both phones.
+- **A small animation while the app loads** (30 November; done 8 December, option B of
+  `docs/mockups/PHASE_28_loading.html`, as the developer refined it). `SplashView` (the app's first view, shared by both
+  phones; the native iOS and Android splash stays still) draws the flame in a 1.7 s loop: a lime line (4 pt, thinner
+  than the logo's) climbs both sides from the bottom over a dim outline and meets at the tip, the small yellow core is
+  there from the start, then the amber and the orange-red grow out from the middle (a clipped ellipse and scaled
+  shapes, animated by size in `SplashView.axaml`), with no black tile. Reduce Motion (`IPlatform.ReduceMotion`) shows
+  the finished flame still (set in `SplashView.axaml.cs`). The native screens match: iOS `LaunchIcon@3x.png` is the bare
+  flame on transparent, Android 12+ uses `drawable/splash_flame.xml` (the mipmap icon has the black square baked in,
+  which the system showed as a circle). The simulator caches launch screens: only an uninstall and reinstall shows a
+  changed one. The animation is mandatory (developer's choice, 8 December): `SplashView.WaitForCycleEndAsync` holds
+  Home until the next whole 1.7 s loop ends, counted from the splash's first drawn frame and at least one full loop
+  (so the fastest start now shows Home after about 2 s; a slower one after the loop it is in). Not on a start error,
+  and not with Reduce Motion. Avalonia gotchas: a type selector doesn't match a
+  subclass (`UserControl.x` missed `SplashView`), and `RenderTransform` can't be animated, only
+  `ScaleTransform.ScaleX/ScaleY`.
+- **Startup, 8 December:** the database's one-off EF set-up (service provider, compiled model, first query) now starts
+  on a background thread from the heads (`AppStartup.WarmUpDatabaseInBackground`, called in `AndroidApp` and
+  `AppDelegate` before Avalonia starts), so it overlaps Avalonia's start. Android emulator Debug, slow cold start:
+  splash to end of startup work 5.1-6.4 s before, about 1.5 s after (Home about 3-4 s sooner; emulator timings swing
+  between about 1.5 s and 8 s per start). iPhone sim Release: splash to Home's first frame 0.5 s warm (1.0 s first
+  run), Home data 1.0-1.5 s after the splash. Steps 2 and 3 above weren't needed; still open: real-phone
+  measurements and the slow-start line in `errors.log`.
 - **Points animation that fills the level bar** (1 December). When a workout or a cardio session earns points, a small
   animation shows them landing: "+N pts" and the level bar (Home's level card: "Beginner · 2 pts", "98 points to
   Novice") filling to its new value, and rolling over into the next level when the points cross one. Where it plays is

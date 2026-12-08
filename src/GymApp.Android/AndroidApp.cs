@@ -14,7 +14,9 @@ public class AndroidApp(nint javaReference, JniHandleOwnership transfer)
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
     {
         PhonePlatform.UseDebugServer(BuiltSettings.DebugServerUrl);
-        GymApplication.Platform = new AndroidPlatform(this);
+        var platform = new AndroidPlatform(this);
+        GymApplication.Platform = platform;
+        GymApp.App.AppStartup.WarmUpDatabaseInBackground(platform.DataDirectory);
         return base.CustomizeAppBuilder(builder).WithInterFont();
     }
 }

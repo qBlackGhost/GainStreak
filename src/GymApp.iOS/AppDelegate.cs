@@ -17,7 +17,9 @@ public partial class AppDelegate : AvaloniaAppDelegate<GymApplication>
     {
         GymApp.App.StartupTrace.Mark("app builder");
         PhonePlatform.UseDebugServer(BuiltSettings.DebugServerUrl);
-        GymApplication.Platform = new IosPlatform();
+        var platform = new IosPlatform();
+        GymApplication.Platform = platform;
+        GymApp.App.AppStartup.WarmUpDatabaseInBackground(platform.DataDirectory);
         // Before launching ends, so a tap that started the app is delivered too (16g, and pushes from Phase 22)
         UNUserNotificationCenter.Current.Delegate = _notifications;
         IosPushNotifications.Register();   // a token whatever the permission, ready when friend notifications go on

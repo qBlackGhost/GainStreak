@@ -97,11 +97,15 @@ public partial class GymApplication : Application
             StartupTrace.Mark("splash shown");
             WireForeground();
             WirePush();
-            _ = Task.Run(() => AppStartup.PrepareAsync(Services, LocalSocial, waitForServer: false)).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            _ = Task.Run(() => AppStartup.PrepareAsync(Services, LocalSocial, waitForServer: false)).ContinueWith(t => Dispatcher.UIThread.Post(async () =>
             {
                 var error = t.IsFaulted ? "GainStreak couldn't start. The details were saved to errors.log." : t.Result;
                 if (t.Exception is { } e) Services.GetRequiredService<ErrorLog>().Write(e, "Startup");
                 StartupTrace.Mark("prepare done");
+                // The loading animation always plays to the end of its cycle (about 1.9 s) before the app shows, and
+                // repeats while the app is still loading (0.28.0, backlog 10). Not for a start error, and not with Reduce Motion
+                if (error is null && host.Content is SplashView splash) await splash.WaitForCycleEndAsync();
+                StartupTrace.Mark("splash cycle done");
                 host.Content = error is not null ? StartupErrorView(error) : CreateShellView();
                 StartupTrace.Mark("shell created");
                 Dispatcher.UIThread.Post(() => StartupTrace.Mark("shell first frame"), DispatcherPriority.Background);

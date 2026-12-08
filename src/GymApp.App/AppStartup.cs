@@ -68,6 +68,29 @@ public static class AppStartup
         }
     }
 
+    /// <summary>EF's one-off setup (its service provider, the compiled model, the first query's pipeline) costs 1-4 s on
+    /// the phones and used to start only after the splash. The heads call this from their first line of app code, so
+    /// it overlaps Avalonia's own start instead of following it. Reads only; any failure is left for
+    /// <see cref="PrepareAsync"/> to meet and report in its own try block.</summary>
+    public static void WarmUpDatabaseInBackground(string dataDirectory)
+    {
+        AppDbContext.DataDirectory = dataDirectory;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await using var db = new AppDbContext();
+                // The same query as PointsService.BackfillAllAsync, so its translation is cached for it
+                await db.Users.Where(u => !u.PointsBackfilled).Select(u => u.Id).ToListAsync();
+            }
+            catch
+            {
+                // A missing table on a first install, for one: the migration comes next
+            }
+            StartupTrace.Mark("ef warm-up");
+        });
+    }
+
     /// <returns>Null when the app is ready, or the message to show instead of it. The cause is in errors.log.</returns>
     public static async Task<string?> PrepareAsync(IServiceProvider services, bool localSocial, bool waitForServer = true)
     {
