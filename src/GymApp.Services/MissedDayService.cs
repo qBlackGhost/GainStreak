@@ -40,8 +40,14 @@ public class MissedDayService(IDbContextFactory<AppDbContext> dbFactory, StreakS
         if (streak is not { Status: StreakStatus.NeedsChoice, OwedDay: { } missed }) return null;
 
         await using var db = await dbFactory.CreateDbContextAsync();
+        if (await SessionOpenOnAsync(db, userId, missed)) return null;
         return await BuildPromptAsync(db, userId, streak.Current, missed, day);
     }
+
+    /// <summary>A live workout that started on <paramref name="missed"/> and is still running past midnight (0.28.0):
+    /// that day isn't missed yet, so the choice waits until the session ends.</summary>
+    private static Task<bool> SessionOpenOnAsync(AppDbContext db, int userId, DateOnly missed) =>
+        db.LiveWorkouts.AnyAsync(l => l.UserId == userId && l.EndedAt == null && l.Date == missed);
 
     /// <summary>
     /// Stores the choice for yesterday's missed day, then recalculates the streak and syncs points. Refused (with a
@@ -57,6 +63,8 @@ public class MissedDayService(IDbContextFactory<AppDbContext> dbFactory, StreakS
 
         await using (var db = await dbFactory.CreateDbContextAsync())
         {
+            if (await SessionOpenOnAsync(db, userId, missed))
+                return new MissedDayResult(false, "Your workout from yesterday is still running. Finish it first.");
             var prompt = await BuildPromptAsync(db, userId, streak.Current, missed, day);
             if (prompt.Options.All(o => o.Choice != choice))
                 return new MissedDayResult(false, prompt.Notes.FirstOrDefault() ?? "That option isn't available.");

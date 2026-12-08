@@ -10,7 +10,7 @@ namespace GymApp.App;
 /// <summary>
 /// Phase 18b: watches an open live workout while the app comes and goes. Going to the background with a set logged
 /// schedules "Continue your workout?" for 12 minutes later; coming back cancels it and, after 12 minutes or more away,
-/// asks Home for the return popup. A session past 4 hours or midnight is ended on coming back and once a minute while
+/// asks Home for the return popup. A session past 4 hours is ended on coming back and once a minute while
 /// the app is open (<see cref="TickAsync"/>), and Home shows the one-time note. Everything lives in the database, so it
 /// all works after the phone kills the app. Nothing happens where there's no live workout (the desktop). It also keeps
 /// the iPhone's Live Activity (0.20.0) in step with the open workout, and ends it when the workout goes.
@@ -80,7 +80,7 @@ public sealed class LiveWorkoutWatcher(LiveWorkoutService live, INotificationSch
         catch (Exception e) { log.Write(e, "Live workout (foreground)"); }
     }
 
-    /// <summary>Once a minute while the app is open: the 4-hour and midnight stop.</summary>
+    /// <summary>Once a minute while the app is open: the 4-hour stop.</summary>
     public async Task TickAsync()
     {
         if (UserId is not { } userId) return;

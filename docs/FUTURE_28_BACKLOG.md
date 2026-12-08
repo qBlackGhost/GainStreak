@@ -327,7 +327,9 @@ The original notes follow.
   existing unlock sheet (`BadgeUnlockViewModel`: Next between badges, Done on the last). Any other screen change also
   retries, so nothing is lost if an end path is missed. Both phones, shared code. Not checked on a phone yet.
 
-### 2n. Workouts across midnight (2 December request, needs rethinking)
+### 2n. Workouts across midnight (2 December request; decided and built 8 December, see `docs/PHASE_28_midnight.md`)
+
+- **Done (phones, shared code):** a session belongs to the day it started and stops only after 4 hours (no midnight cut; cardio too); the Live Activity/notification end time follows; the missed-day choice for the start day waits while its session is open. Tests added. Not checked on a phone yet. The notes below are the original request.
 
 - **Today:** a live workout can't run across midnight. `LiveWorkoutRules.StopAt` ends a session at 4 hours or at midnight,
   whichever is first (`MustStop`, `StopsAtMidnight`; `LiveWorkout.AutoStop` is "Midnight" or "FourHours"), and the stop

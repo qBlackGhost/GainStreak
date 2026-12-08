@@ -102,20 +102,12 @@ public static class LiveWorkoutRules
         return plan.Where(e => !skipped.Contains(e)).Concat(skipped).ToList();
     }
 
-    /// <summary>A session must stop 4 hours after it started, or once the day changed (midnight).</summary>
+    /// <summary>A session must stop 4 hours after it started. Midnight no longer stops it (0.28.0): a late workout
+    /// belongs to the day it started and may run past 00:00. <paramref name="date"/> is kept for the callers.</summary>
     public static bool MustStop(DateTime startedAt, DateOnly date, DateTime now) => StopAt(startedAt, date) <= now;
 
-    /// <summary>When a session stops by itself: 4 hours after it started, or at midnight, whichever comes first.</summary>
-    public static DateTime StopAt(DateTime startedAt, DateOnly date)
-    {
-        var fourHours = startedAt + MaxLength;
-        var midnight = date.AddDays(1).ToDateTime(TimeOnly.MinValue);
-        return fourHours < midnight ? fourHours : midnight;
-    }
-
-    /// <summary>Whether the stop at <see cref="StopAt"/> is the midnight one.</summary>
-    public static bool StopsAtMidnight(DateTime startedAt, DateOnly date) =>
-        StopAt(startedAt, date) == date.AddDays(1).ToDateTime(TimeOnly.MinValue);
+    /// <summary>When a session stops by itself: 4 hours after it started.</summary>
+    public static DateTime StopAt(DateTime startedAt, DateOnly date) => startedAt + MaxLength;
 
     /// <summary>
     /// Sets done out of the planned ones, for the Live Activity (0.20.0; warm-ups count since 0.28.0): each exercise

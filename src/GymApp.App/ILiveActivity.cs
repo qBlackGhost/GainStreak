@@ -7,7 +7,7 @@ namespace GymApp.App;
 /// <param name="Percent">Working sets done out of the planned ones (<c>LiveWorkoutRules.SetProgress</c>), 0 to 100.</param>
 /// <param name="NextExercise">The exercise on the card; null once every exercise is done.</param>
 /// <param name="StartedAt">Local time, for the running workout timer.</param>
-/// <param name="EndsAt">Local time the session stops by itself (4 hours, or midnight): the activity goes stale then.</param>
+/// <param name="EndsAt">Local time the session stops by itself (4 hours): the activity goes stale then.</param>
 /// <param name="TimeLeft">"≈ 20 min left" (0.28.0); null once every set is done.</param>
 public record LiveActivityState(string DayName, int Percent, int DoneSets, int PlannedSets, string? NextExercise,
     DateTime StartedAt, DateTime EndsAt, string? TimeLeft = null);
@@ -18,7 +18,7 @@ public record LiveActivityState(string DayName, int Percent, int DoneSets, int P
 /// <param name="RunningSince">Local time the timer last started running; null while paused or away from the gym.</param>
 /// <param name="Points">Earned so far, 0 to 3.</param>
 /// <param name="LeftGym">The timer paused because the phone left the gym: the notification offers to save.</param>
-/// <param name="EndsAt">Local time the session stops by itself (midnight).</param>
+/// <param name="EndsAt">Local time the session stops by itself (4 hours).</param>
 public record CardioActivityState(int Seconds, DateTime? RunningSince, int Points, bool LeftGym, DateTime EndsAt);
 
 /// <summary>

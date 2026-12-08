@@ -25,7 +25,7 @@ public record CardioEndResult(bool Success, string? Error = null, int Minutes = 
 /// the day's workout log through <see cref="WorkoutService.SetCardioForTodayAsync"/>, so they earn points as typed
 /// minutes did. When the workout was verified at a gym, the card checks the phone's position while it runs
 /// (<see cref="CheckAsync"/>, rules in <see cref="CardioRules"/>); the position itself is never stored. Like a live
-/// workout it stops by itself after 4 hours or at midnight, and what it counted is saved.
+/// workout it stops by itself after 4 hours, and what it counted is saved.
 /// </summary>
 /// <param name="clock">For tests; the app uses <see cref="AppClock"/>, so the TestBench can move it.</param>
 public class CardioService(IDbContextFactory<AppDbContext> dbFactory, WorkoutService workouts, TimeProvider? clock = null)
@@ -57,7 +57,7 @@ public class CardioService(IDbContextFactory<AppDbContext> dbFactory, WorkoutSer
         return (await GetOpenAsync(userId), null);
     }
 
-    /// <summary>The open timer, or null. One past 4 hours or midnight is stopped and saved here first.</summary>
+    /// <summary>The open timer, or null. One past 4 hours is stopped and saved here first.</summary>
     public async Task<CardioInfo?> GetOpenAsync(int userId)
     {
         await using (var db = await dbFactory.CreateDbContextAsync())
@@ -70,7 +70,7 @@ public class CardioService(IDbContextFactory<AppDbContext> dbFactory, WorkoutSer
         return null;
     }
 
-    /// <summary>Saves and ends a timer past 4 hours or midnight. True when it did.</summary>
+    /// <summary>Saves and ends a timer past 4 hours. True when it did.</summary>
     public async Task<bool> StopIfDueAsync(int userId)
     {
         int minutes, id;

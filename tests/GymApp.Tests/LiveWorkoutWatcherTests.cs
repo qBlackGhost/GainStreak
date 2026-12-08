@@ -205,7 +205,7 @@ public sealed class LiveWorkoutWatcherTests : IDisposable
         Assert.Null(await _live.GetStopNoteAsync(_alice));
     }
 
-    [Fact] public async Task AtMidnight_TheSessionStops_AndTheNoteSaysItDidntCount()
+    [Fact] public async Task ALateSession_StopsAfterFourHours_AndTheNoteSaysItDidntCount()
     {
         _clock.Now = new DateTime(2026, 10, 5, 23, 30, 0);
         var w = Watcher();
@@ -216,10 +216,10 @@ public sealed class LiveWorkoutWatcherTests : IDisposable
         Assert.False(w.ReturnPending);
 
         var note = Assert.IsType<LiveStopNote>(await _live.GetStopNoteAsync(_alice));
-        Assert.True(note.AtMidnight);
+        Assert.False(note.AtMidnight);
         Assert.False(note.Counted);
         using var db = _db.CreateDbContext();
-        Assert.Equal(new DateTime(2026, 10, 6, 0, 0, 0), db.LiveWorkouts.Single().EndedAt);
+        Assert.Equal(new DateTime(2026, 10, 6, 3, 30, 0), db.LiveWorkouts.Single().EndedAt);
     }
 
     [Fact] public async Task EndingItYourself_LeavesNoNote()

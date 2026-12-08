@@ -44,7 +44,7 @@ public record LiveWorkoutInfo(int Id, DateOnly Date, int? SplitDayId, string Day
 public record LiveStartResult(bool Success, string? Error = null, LiveWorkoutInfo? Workout = null, bool NeedsDay = false,
     IReadOnlyList<CheckInDay>? PickableDays = null);
 
-/// <summary>A session that stopped by itself (4 hours, or midnight), for Home's one-time note: how much was done and,
+/// <summary>A session that stopped by itself (4 hours; midnight until 0.28.0), for Home's one-time note: how much was done and,
 /// when it counted, the points the workout earned.</summary>
 public record LiveStopNote(int Id, bool AtMidnight, int Filled, int Total, bool Counted, int WorkoutPoints);
 
@@ -68,8 +68,7 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
     private DateTime Now => clock is null ? AppClock.Now : clock.GetLocalNow().DateTime;
     private DateOnly Today => DateOnly.FromDateTime(Now);
 
-    /// <summary>The open session, or null. A session past <see cref="LiveWorkoutRules.MustStop"/> (4 hours, or
-    /// midnight) is ended here first.</summary>
+    /// <summary>The open session, or null. A session past <see cref="LiveWorkoutRules.MustStop"/> (4 hours) is ended here first.</summary>
     public async Task<LiveWorkoutInfo?> GetOpenAsync(int userId)
     {
         LiveWorkout? open;
@@ -80,7 +79,7 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
             if (LiveWorkoutRules.MustStop(open.StartedAt, open.Date, Now))
             {
                 open.EndedAt = LiveWorkoutRules.StopAt(open.StartedAt, open.Date);
-                open.AutoStop = LiveWorkoutRules.StopsAtMidnight(open.StartedAt, open.Date) ? LiveWorkout.Midnight : LiveWorkout.FourHours;
+                open.AutoStop = LiveWorkout.FourHours;
                 await db.SaveChangesAsync();
                 return null;
             }
@@ -97,7 +96,7 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
         return open is not null && !LiveWorkoutRules.MustStop(open.StartedAt, open.Date, Now);
     }
 
-    /// <summary>Ends an open session that's past 4 hours or midnight. True when it did (Home then shows the note).
+    /// <summary>Ends an open session that's past 4 hours. True when it did (Home then shows the note).
     /// Checked on coming back to the front and once a minute while the app is open.</summary>
     public async Task<bool> StopIfDueAsync(int userId)
     {

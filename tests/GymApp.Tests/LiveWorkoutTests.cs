@@ -99,11 +99,14 @@ public class LiveWorkoutRulesTests
         Assert.True(LiveWorkoutRules.MustStop(start, Day, start.AddHours(4)));
     }
 
-    [Fact] public void MustStop_AtMidnight()
+    [Fact] public void MustStop_NotAtMidnight_ALateStartRunsOn()
     {
-        var start = new DateTime(2026, 10, 5, 22, 30, 0);
-        Assert.False(LiveWorkoutRules.MustStop(start, Day, new DateTime(2026, 10, 5, 23, 59, 59)));
-        Assert.True(LiveWorkoutRules.MustStop(start, Day, new DateTime(2026, 10, 6, 0, 0, 0)));
+        var start = new DateTime(2026, 10, 5, 23, 0, 0);
+        Assert.False(LiveWorkoutRules.MustStop(start, Day, new DateTime(2026, 10, 6, 0, 0, 0)));
+        Assert.False(LiveWorkoutRules.MustStop(start, Day, new DateTime(2026, 10, 6, 2, 59, 59)));
+        Assert.Equal(new DateTime(2026, 10, 6, 3, 0, 0), LiveWorkoutRules.StopAt(start, Day));
+        var late = new DateTime(2026, 10, 5, 23, 50, 0);
+        Assert.Equal(new DateTime(2026, 10, 6, 3, 50, 0), LiveWorkoutRules.StopAt(late, Day));
     }
 
     [Theory]
@@ -535,12 +538,45 @@ public class LiveWorkoutServiceTests : IDisposable
         Assert.NotNull(db.LiveWorkouts.Single(l => l.UserId == _alice).EndedAt);
     }
 
-    [Fact] public async Task ASession_StopsAtMidnight()
+    [Fact] public async Task ASession_RunsPastMidnight_AndStopsAfterFourHours()
     {
         _clock.Now = new DateTime(2026, 10, 5, 23, 0, 0);
         await Start();
-        _clock.Now = new DateTime(2026, 10, 6, 0, 1, 0);
+        _clock.Now = new DateTime(2026, 10, 6, 1, 0, 0);
+        var open = await _svc.GetOpenAsync(_alice);
+        Assert.Equal(Mon, open!.Date);
+        Assert.True(await _svc.IsOpenAsync(_alice));
+        _clock.Now = new DateTime(2026, 10, 6, 3, 0, 0);
         Assert.Null(await _svc.GetOpenAsync(_alice));
+        using var db = _db.CreateDbContext();
+        Assert.Equal(LiveWorkout.FourHours, db.LiveWorkouts.Single(l => l.UserId == _alice).AutoStop);
+    }
+
+    [Fact] public async Task ASession_SetsAfterMidnight_AreSavedOnTheStartDay_AndFinishLogsThatDay()
+    {
+        _clock.Now = new DateTime(2026, 10, 5, 23, 30, 0);
+        await Start();
+        await FillExercise(_ex[0], warmup: true);
+        _clock.Now = new DateTime(2026, 10, 6, 0, 40, 0);
+        Assert.NotNull(await _svc.GetOpenAsync(_alice));
+        foreach (var e in _ex.Skip(1)) await FillExercise(e, warmup: false);
+        var r = await _svc.FinishAsync(_alice);
+        Assert.True(r.Success, r.Error);
+        using var db = _db.CreateDbContext();
+        Assert.All(db.SetLogs.Where(x => x.UserId == _alice), x => Assert.Equal(Mon, x.Date));
+        Assert.Single(db.WorkoutLogs.Where(w => w.UserId == _alice && w.Date == Mon));
+        Assert.Empty(db.WorkoutLogs.Where(w => w.UserId == _alice && w.Date == Mon.AddDays(1)));
+    }
+
+    [Fact] public async Task ASession_OpenAtMidnight_StartResumesItInsteadOfStartingANewDay()
+    {
+        _clock.Now = new DateTime(2026, 10, 5, 23, 30, 0);
+        await Start();
+        _clock.Now = new DateTime(2026, 10, 6, 0, 5, 0);
+        Assert.True(await _svc.IsOpenAsync(_alice));
+        var again = await _svc.StartAsync(_alice);
+        Assert.True(again.Success);
+        Assert.Equal(Mon, again.Workout!.Date);
     }
 
     // ===== A rest day's workout of hand-picked exercises (0.18.1) =====

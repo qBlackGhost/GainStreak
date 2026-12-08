@@ -311,14 +311,16 @@ public class CardioServiceTests : IDisposable
         Assert.Null(LoggedMinutes());
     }
 
-    [Fact] public async Task AtMidnight_ItStops_AndSavesWhatItCounted()
+    [Fact] public async Task PastMidnight_ItKeepsRunning_AndStopsAfterFourHours()
     {
         _clock.Now = new DateTime(2026, 11, 9, 23, 40, 0);
         await Log();
         await Start();
+        _clock.Now = new DateTime(2026, 11, 10, 0, 30, 0);
+        Assert.NotNull(await _svc.GetOpenAsync(_alice));
         _clock.Now = new DateTime(2026, 11, 10, 7, 0, 0);
         Assert.Null(await _svc.GetOpenAsync(_alice));
-        Assert.Equal(20, LoggedMinutes());
+        Assert.Equal(240, LoggedMinutes());   // 23:40 to the 4-hour stop at 03:40
     }
 
     [Fact] public async Task AStoppedCheckedTimer_CountsUpToItsLastCheckAtTheGym()
