@@ -156,10 +156,10 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     [ObservableProperty] public partial string Kicker { get; set; } = "";
     [ObservableProperty] public partial string ExerciseName { get; set; } = "";
     [ObservableProperty] public partial string SetLabel { get; set; } = "";
-    [ObservableProperty] public partial string? LastTimeText { get; set; }
-    /// <summary>"Last time, set 3:" (0.28.0, backlog 2c): the set on the card, matched to last time's set of the same kind
-    /// and number (or the last one it had).</summary>
-    [ObservableProperty] public partial string LastTimeLabel { get; set; } = "Last time";
+    /// <summary>The PR line (0.28.0, backlog 17): "85 kg × 6", the exercise's best on this split day (the all-time record when
+    /// the day never did it); null until there is one. Replaces the "Last time, set N" line, whose data still feeds the
+    /// prefill hints and the "Beat it" tag.</summary>
+    [ObservableProperty] public partial string? PrText { get; set; }
     /// <summary>"↑ +2.5 kg on last time": the typed working set beats last time's matching one (the PR rule).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasBeat))]
@@ -186,6 +186,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     [ObservableProperty] public partial bool ShowDropLinkTop { get; set; }
     /// <summary>Next, when no set is being changed and no drop is being logged.</summary>
     [ObservableProperty] public partial bool ShowNext { get; set; } = true;
+    /// <summary>"↓ Drop" beside Next (0.28.0, backlog 17): on a working set, so it can be logged with a drop after it.</summary>
+    [ObservableProperty] public partial bool ShowDropBeside { get; set; }
 
     /// <summary>The exercise whose working set (or drop) was just logged with Next: a drop can follow it until another
     /// set is logged or the card is moved by hand.</summary>
@@ -524,7 +526,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         {
             Kicker = "";
             ExerciseName = "";
-            LastTimeText = null;
+            PrText = null;
         }
 
         var next = current is null ? null : LiveWorkoutRules.NextSet(current);
@@ -546,6 +548,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         IsEditing = EditingIndex is not null;
         NotEditing = !IsEditing;
         ShowNext = NotEditing && !dropping;
+        ShowDropBeside = ShowNext && next is { Kind: SetKind.Working };
         ShowFocusDone = IsCurrentFilled && !IsEditing && !dropping;
         DropBackLabel = dropsSoFar == 0 ? "Cancel" : "Done";
         var offered = _dropOffer is { } offerId ? plan.FirstOrDefault(x => x.ExerciseId == offerId) : null;
@@ -662,12 +665,12 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         return lower ? name.ToLowerInvariant() : name;
     }
 
-    /// <summary>Last time's set for the one on the card (0.28.0, backlog 2c): the same kind and number, else the last
-    /// one of that kind (as the weight that's filled in). The set being changed, else the next one; none for a drop.</summary>
+    /// <summary>The PR line, and last time's set for the one on the card (the same kind and number, else the last one of
+    /// that kind) for the "Beat it" tag. The set being changed, else the next one; none for a drop.</summary>
     private void ShowLastTime(CheckInExerciseInfo? info, LiveSet? next, bool dropping)
     {
         _lastMatch = null;
-        LastTimeText = null;
+        PrText = info?.PrNow is { } pr ? PerHand.Set(Kg(pr.WeightKg), pr.Reps, null, null, Unit) : null;
         if (info is null || dropping) return;
         (SetKind kind, int number)? target = next is null ? null : (next.Kind, next.Number);
         if (EditingIndex is { } index)
@@ -679,13 +682,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         }
         if (target is not { } t) return;
         var last = info.LastSession.Where(s => s.Kind == t.kind).ToList();
-        if ((last.ElementAtOrDefault(t.number - 1) ?? last.LastOrDefault()) is not { } match) return;
-        var n = last.IndexOf(match) + 1;
-        _lastMatch = match;
-        LastTimeLabel = t.kind == SetKind.Warmup
-            ? last.Count > 1 ? $"Last time, warm-up {n}:" : "Last time, warm-up:"
-            : $"Last time, set {n}:";
-        LastTimeText = PerHand.Set(Kg(match.WeightKg), match.Reps, match.Left, match.Right, Unit);
+        _lastMatch = last.ElementAtOrDefault(t.number - 1) ?? last.LastOrDefault();
     }
 
     /// <summary>Option B of the "Beat it" hint: when the typed working set beats last time's matching one (a heavier
@@ -722,9 +719,10 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         if (EditingIndex is not null) return;
         if (IsDropping && current is not null && LiveWorkoutService.Ordered(current.TodaySets).LastOrDefault() is { } previous)
         {
-            // About 20% lighter than the set before, same reps as the hint
-            WeightText = ShowWeight(DropTotal(previous.WeightKg));
-            SetRepsHints(previous);
+            // The drop that followed this set last workout when there was one, else about 20% lighter than the set before
+            var lastDrop = LastDrop(current, info);
+            WeightText = ShowWeight(lastDrop?.WeightKg ?? DropTotal(previous.WeightKg));
+            SetRepsHints(lastDrop ?? previous);
             return;
         }
         if (current is null || info is null || next is null)
@@ -733,11 +731,35 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             SetRepsHints(null);
             return;
         }
+        // Set N of the last workout, set by set (0.28.0, backlog 17); with fewer sets then, the set before it today (the
+        // weight) and last time's last set of that kind (the reps hint)
         var today = current.TodaySets.Where(s => s.Kind == next.Kind).OrderBy(s => s.SetNumber).LastOrDefault();
         var last = info.LastSession.Where(s => s.Kind == next.Kind).ToList();
-        var same = last.ElementAtOrDefault(next.Number - 1) ?? last.LastOrDefault();
-        WeightText = today is not null ? ShowWeight(today.WeightKg) : same is not null ? ShowWeight(same.WeightKg) : "";
-        SetRepsHints(same);
+        var exact = last.ElementAtOrDefault(next.Number - 1);
+        var hint = exact ?? last.LastOrDefault();
+        WeightText = exact is not null ? ShowWeight(exact.WeightKg)
+            : today is not null ? ShowWeight(today.WeightKg)
+            : hint is not null ? ShowWeight(hint.WeightKg) : "";
+        SetRepsHints(hint);
+    }
+
+    /// <summary>Last workout's drop at the same place: drop k after working set N, for the drop on the card now (the k-th
+    /// drop after today's N-th working set).</summary>
+    private static SetEntry? LastDrop(LiveExercise current, CheckInExerciseInfo? info)
+    {
+        if (info is null) return null;
+        var today = LiveWorkoutService.Ordered(current.TodaySets).Where(s => s.Kind != SetKind.Warmup).ToList();
+        var workingSoFar = today.Count(s => s.Kind == SetKind.Working);
+        var dropsSoFar = current.DropsAfterLastWorking ?? 0;
+        var last = LiveWorkoutService.Ordered(info.LastSession).Where(s => s.Kind != SetKind.Warmup).ToList();
+        var seen = 0;
+        var drop = 0;
+        foreach (var s in last)
+        {
+            if (s.Kind == SetKind.Working) { seen++; drop = 0; continue; }
+            if (seen == workingSoFar && ++drop == dropsSoFar + 1) return s;
+        }
+        return null;
     }
 
     /// <summary>Empty reps, with <paramref name="from"/>'s as the hints (each side's, for one side at a time).</summary>
@@ -914,20 +936,29 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private Task NextAsync() => SaveAsync(null);
+    private async Task NextAsync() => await SaveAsync(null);
+
+    /// <summary>"↓ Drop" beside Next: logs the set on the card, then goes straight to the drop after it (going back to the
+    /// exercise when that set filled it and moved the card on).</summary>
+    [RelayCommand]
+    private async Task LogAndDropAsync()
+    {
+        if (!await SaveAsync(null)) return;
+        await StartDropAsync();
+    }
 
     [RelayCommand]
-    private Task SaveEditAsync() => SaveAsync(EditingIndex);
+    private async Task SaveEditAsync() => await SaveAsync(EditingIndex);
 
-    private async Task SaveAsync(int? replaceIndex)
+    private async Task<bool> SaveAsync(int? replaceIndex)
     {
-        if (Current is not { } current) return;
+        if (Current is not { } current) return false;
         var kind = replaceIndex is null ? LiveWorkoutRules.NextSet(current)?.Kind : SetKind.Working;
-        if (kind is not { } k) return;
+        if (kind is not { } k) return false;
         if (Input(k) is not { } set)
         {
             Error = MissingInputText;
-            return;
+            return false;
         }
 
         IsSaving = true;
@@ -935,7 +966,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         try
         {
             var r = await _service.SaveSetAsync(_userId, current.ExerciseId, set, replaceIndex);
-            if (!r.Success || r.Workout is null) { Error = Units.AsUnit(r.Error, _units) ?? "Could not save the set."; return; }
+            if (!r.Success || r.Workout is null) { Error = Units.AsUnit(r.Error, _units) ?? "Could not save the set."; return false; }
             EditingIndex = null;
             _editOriginal = null;
             // A working set just logged can get drops after it
@@ -945,10 +976,12 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             Apply(r.Workout);
             SetLogged?.Invoke(this, EventArgs.Empty);
             if (!Info.IsVerified) _ = CheckLocationAsync();
+            return true;
         }
         catch (Exception)
         {
             Error = "Could not save the set.";
+            return false;
         }
         finally
         {

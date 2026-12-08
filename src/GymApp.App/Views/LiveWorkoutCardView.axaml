@@ -182,11 +182,9 @@
                             <TextBlock Text="How to do it" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <TextBlock FontSize="13" Classes="soft">
+                    <TextBlock FontSize="13" Classes="soft" IsVisible="{Binding !IsDropping}">
                         <Run Text="{Binding SetLabel}" FontWeight="Bold" Foreground="{DynamicResource Ink}"/><Run Text="{Binding SetRangeText}"/>
                     </TextBlock>
-                    <TextBlock Text="Lighter, no rest. Counts for volume, not PRs." FontSize="13" Classes="soft"
-                               IsVisible="{Binding IsDropping}"/>
                     <!-- Quick swap: what this replaces today, with Undo until its first set -->
                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Height="28" Padding="9,0" CornerRadius="8"
                             Background="{DynamicResource Fill}" Margin="0,4,0,0" IsVisible="{Binding IsSwapped}">
@@ -199,10 +197,14 @@
                             </Button>
                         </StackPanel>
                     </Border>
-                    <TextBlock FontSize="13" Classes="soft"
-                               IsVisible="{Binding LastTimeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <Run Text="{Binding LastTimeLabel}"/><Run Text=" "/><Run Text="{Binding LastTimeText}" FontFamily="{StaticResource Mono}"/>
-                    </TextBlock>
+                    <!-- 0.28.0 (backlog 17): the PR of this split day replaces "Last time, set N" -->
+                    <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding PrText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <v:Icon Data="{StaticResource IcTrophy}" Stroke="{DynamicResource PrYellowInk}" StrokeThickness="2.2" Width="15" Height="15"
+                                VerticalAlignment="Center"/>
+                        <TextBlock FontSize="13" Classes="soft" VerticalAlignment="Center">
+                            <Run Text="PR:"/><Run Text=" "/><Run Text="{Binding PrText}" FontFamily="{StaticResource Mono}"/>
+                        </TextBlock>
+                    </StackPanel>
                 </StackPanel>
                 <!-- 0.28.0: Swap (backlog 2d, option A) sits under Skip for now -->
                 <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Top">
@@ -347,8 +349,12 @@
                 </Grid>
 
                 <!-- Finish moved to the bottom (0.27.1), so it isn't the easy tap beside Next -->
-                <Grid IsVisible="{Binding ShowNext}">
-                    <Button Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="54" FontSize="16"
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowNext}">
+                    <!-- 0.28.0 (backlog 17, D1): logs the set and goes straight to the drop after it -->
+                    <Button Classes="btn outline" MinHeight="54" MinWidth="104" Margin="0,0,10,0" FontSize="15" HorizontalContentAlignment="Center"
+                            Foreground="{DynamicResource AccentInk}" Content="↓ Drop" Command="{Binding LogAndDropCommand}"
+                            IsVisible="{Binding ShowDropBeside}" IsEnabled="{Binding CanNext}" AutomationProperties.Name="Log the set and add a drop"/>
+                    <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="54" FontSize="16"
                             Command="{Binding NextCommand}" IsEnabled="{Binding CanNext}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock Text="Next" VerticalAlignment="Center"/>
@@ -431,19 +437,22 @@
             </StackPanel>
         </Border>
 
-        <!-- Cardio from inside the workout (0.28.0, option A2a): finish first, then the timer -->
-        <Button Classes="btn outline" HorizontalAlignment="Center" MinHeight="40" Padding="16,0" FontSize="13"
-                Command="{Binding OpenStartCardioCommand}" IsVisible="{Binding CanStartCardio}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <v:Icon Data="{StaticResource IcRun}" Width="16" Height="16" StrokeThickness="2.4" VerticalAlignment="Center"/>
-                <TextBlock Text="Start cardio" VerticalAlignment="Center"/>
-            </StackPanel>
-        </Button>
+        <!-- Cardio from inside the workout (0.28.0, option A2a): finish first, then the timer. Start cardio and Finish workout
+             share a line, both outlined (backlog 17) -->
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+            <Button Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="48" Padding="12,0" FontSize="14"
+                    Command="{Binding OpenStartCardioCommand}" IsVisible="{Binding CanStartCardio}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <v:Icon Data="{StaticResource IcRun}" Width="16" Height="16" StrokeThickness="2.4" VerticalAlignment="Center"/>
+                    <TextBlock Text="Start cardio" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="1" Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="48" Padding="12,0" FontSize="14"
+                    Content="Finish workout" Command="{Binding OpenFinishCommand}" IsVisible="{Binding CanFinish}"/>
+        </Grid>
 
-        <!-- One quiet link at the bottom: End workout below half (nothing is logged), Finish workout from half on -->
+        <!-- End workout stays one quiet link: below half nothing is logged -->
         <Button Classes="link" HorizontalAlignment="Center" MinHeight="40" FontSize="13" Foreground="{DynamicResource Muted}"
                 Content="End workout" Command="{Binding OpenEndCommand}" IsVisible="{Binding CanEnd}"/>
-        <Button Classes="link" HorizontalAlignment="Center" MinHeight="40" FontSize="13" Foreground="{DynamicResource Muted}"
-                Content="Finish workout" Command="{Binding OpenFinishCommand}" IsVisible="{Binding CanFinish}"/>
     </StackPanel>
 </UserControl>

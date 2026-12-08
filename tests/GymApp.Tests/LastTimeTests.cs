@@ -129,19 +129,53 @@ public class LastTimeCardTests : IDisposable
         Assert.Null(card.Error);
     }
 
-    [Fact] public async Task TheLine_FollowsTheSetOnTheCard()
+    [Fact] public async Task ThePrLine_ShowsTheDaysBest_AndRisesWithToday()
     {
         var card = await Card();
-        Assert.Equal(("Last time, set 1:", "80 kg × 10"), (card.LastTimeLabel, card.LastTimeText));
+        Assert.Equal("80 kg × 10", card.PrText);   // last workout's best on this day
+        await Log(card, "82.5", "5");
+        Assert.Equal("82.5 kg × 5", card.PrText);
+    }
+
+    [Fact] public async Task ThePrLine_IsHidden_WithNoHistory()
+    {
+        using (var db = _db.CreateDbContext()) { db.SetLogs.RemoveRange(db.SetLogs); db.SaveChanges(); }
+        var card = await Card();
+        Assert.Null(card.PrText);
+        Assert.Equal("", card.WeightText);
+    }
+
+    [Fact] public async Task TheFields_FollowLastWorkoutsSetNumbers()
+    {
+        var card = await Card();
+        Assert.Equal(("80", "10"), (card.WeightText, card.RepsPlaceholder));   // set 1
+        await Log(card, "85", "5");   // heavier today: set 2 still starts from last workout's set 2
+        Assert.Equal(("80", "8"), (card.WeightText, card.RepsPlaceholder));
+        await Log(card, "80", "8");
+        Assert.Equal(("75", "8"), (card.WeightText, card.RepsPlaceholder));   // set 3
+        await Log(card, "75", "8");
+        Assert.Equal(("75", "8"), (card.WeightText, card.RepsPlaceholder));   // set 4: no set 4 last time, so the set before
+        Assert.Equal("", card.RepsText);
+    }
+
+    [Fact] public async Task DropButton_LogsTheSet_ThenOpensTheDrop_EvenOnTheLastSet()
+    {
+        var card = await Card();
+        Assert.True(card.ShowDropBeside);
         await Log(card, "80", "10");
         await Log(card, "80", "8");
-        Assert.Equal(("Last time, set 3:", "75 kg × 8"), (card.LastTimeLabel, card.LastTimeText));
-        Assert.Equal("8", card.RepsPlaceholder);   // the reps hint is last time's set 3 too
         await Log(card, "75", "8");
-        Assert.Equal(("Last time, set 3:", "75 kg × 8"), (card.LastTimeLabel, card.LastTimeText));   // a 4th set: the last one it had
-
-        card.Chips[0].TapCommand.Execute(null);   // changing set 1 compares with last time's set 1
-        Assert.Equal("Last time, set 1:", card.LastTimeLabel);
+        card.WeightText = "75";
+        card.RepsText = "8";
+        await card.LogAndDropCommand.ExecuteAsync(null);   // the 4th and last set
+        Assert.Null(card.Error);
+        Assert.True(card.IsDropping);
+        Assert.Equal("60", card.WeightText);   // about 20% lighter than 75
+        card.RepsText = "10";
+        await card.LogDropCommand.ExecuteAsync(null);
+        var sets = _db.CreateDbContext().SetLogs.Where(x => x.UserId == _alice && x.Date == AppClock.Today)
+            .OrderBy(x => x.SetNumber).Select(x => x.Kind).ToList();
+        Assert.Equal([SetKind.Working, SetKind.Working, SetKind.Working, SetKind.Working, SetKind.Drop], sets);
     }
 
     [Fact] public async Task BeatingIt_ShowsByHowMuch_OnTheRightBox()

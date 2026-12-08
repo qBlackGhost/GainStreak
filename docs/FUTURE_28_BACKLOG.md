@@ -180,7 +180,7 @@ A drop set is a lighter set done right after a working set on the same exercise,
 the card (the edited set while changing one; hidden for a drop), the "Beat it" hint is **option B** (a lime edge on the box
 that beats it and a "↑ +2.5 kg on last time" tag, working sets only, `PrCalculator.Beats`), and the split day is read
 from each date's `WorkoutLog.SplitDayId` (no migration; `PrCalculator.LastSession(sets, before, sameDay)`). The weight box
-still starts from today's set before it when there is one (unchanged), so from set 2 on it can differ from the line.
+now starts from the same set of last workout (section 17); the card's line shows the PR instead.
 The original notes follow.
 
 Show what the user did last time, on the set they are about to log.
@@ -773,6 +773,29 @@ exercises and days; taps snap to the nearest muscle within 14 pt. The share imag
   sets form goes; otherwise fix it first.
 - Both phones; shared view code.
 
+## 17. Drop sets: add them to the current set (8 December)
+
+- **Idea (the developer's, 8 December):** a user should be able to add a drop set to the set they are on now, before
+  tapping Next or Finish. Today the **＋ Drop after set N** link only shows after the working set is logged with Next,
+  and after the last set of an exercise the card moves on, so adding the drop means going back to the previous
+  exercise. Most people do a drop set as the last set, and switching from exercise to exercise is inconvenient.
+- **Open (draft options first, visual draft and OK before building):** where the control sits on the card (a "Drop"
+  toggle or link beside Next / Finish on the current set), how it reads next to the existing drop mode (2a, design A + C:
+  prefilled `LiveWorkoutRules.DropWeight`, up to `MaxDropsPerSet`), whether Next on the last set then asks for the drop
+  weight and reps in one step, and what the Live Activity, the progress ring and "last time" show.
+- Keep the stored shape (`SetKind.Drop` after its working set) and the counting rules of 2a. Both phones.
+- **Built (8 December, phones), mockup `PHASE_28_live_workout_drop_pr.html`, chosen D1 + P1 + R2:**
+  - **D1:** a **↓ Drop** button beside Next on a working set (`LogAndDropCommand`): logs the set, then opens drop mode
+    on that exercise (going back to it when the set filled it). The "＋ Drop after set N" link stays after Next. The ring and
+    Live Activity/notification count planned sets only, so drops change nothing there.
+  - **P1:** the card's "Last time, set N" line is now **PR: 85 kg × 6** with the `IcTrophy` icon (yellow, as on the PR card):
+    the best working set of the exercise on this split day (`CheckInExerciseInfo.DayRecord`, from that day's
+    `WorkoutLog.SplitDayId` dates), else the all-time record, raised by today's sets; hidden with no history. Per hand
+    shows the larger side's reps. The last-time data still feeds the prefill hints and the Beat it tag.
+  - **R2:** weight in the box is set N of the last workout of this day (kind and number, as 2c), reps stay a grey hint;
+    with fewer sets last time the weight of the set before today, hint from its last set. Drop mode: the drop that
+    followed the same set last time, else 20% lighter. Overrides 2c's "box starts from today's set before it".
+
 ## Before the 1.0 App Store launch
 
 - **Wipe all badges to zero** when 1.0 launches on the App Store (a one-time reset on the first start of 1.0, with
@@ -801,6 +824,7 @@ Everything below ships as **0.28.0** (one version, one changelog entry); the ord
 14. Sign in with Google and Apple (added 4 December; server work).
 15. Redesign the top-left logo (added 4 December).
 16. Exercise page: log only in the live workout, and a new layout (added 7 December; phones done, past-set editing open).
-The place of 13 to 16 in the order isn't decided.
+17. Drop sets: add them to the current set, before Next / Finish (added 8 December).
+The place of 13 to 17 in the order isn't decided.
 
 Each item still gets its design reviewed and drafted before it's built, and the server stays compatible with 0.21.0.
