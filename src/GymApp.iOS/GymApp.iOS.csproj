@@ -64,7 +64,12 @@
   <ItemGroup Condition="'$(FreeAppleAccount)' == 'true'">
     <CustomEntitlements Remove="aps-environment" />
     <CustomEntitlements Include="com.apple.developer.associated-domains" Type="Remove" />
+    <CustomEntitlements Include="com.apple.developer.applesignin" Type="Remove" />
   </ItemGroup>
+  <!-- Also Sign in with Apple (Phase 28): no entitlement, so IosSocialSignIn hides Apple's button -->
+  <PropertyGroup Condition="'$(FreeAppleAccount)' == 'true'">
+    <DefineConstants>$(DefineConstants);NO_APPLE_SIGNIN</DefineConstants>
+  </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia.iOS" Version="12.1.3" />

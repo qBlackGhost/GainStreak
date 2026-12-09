@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:GymApp.App.ViewModels"
              xmlns:v="using:GymApp.App.Views"
+             xmlns:c="using:GymApp.Contracts"
              x:Class="GymApp.App.Views.ProfileView"
              x:DataType="vm:ProfileViewModel">
     <!-- After the "Gym App" design canvas (Profile artboard): body data and weight on the left, home city, account and
@@ -805,7 +806,7 @@
                                     <TextBlock Classes="fieldError" Text="{Binding EmailError}"
                                                IsVisible="{Binding EmailError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                 </StackPanel>
-                                <StackPanel Spacing="6">
+                                <StackPanel Spacing="6" IsVisible="{Binding AccountHasPassword}">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Text="Current password" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
                                         <Button Grid.Column="1" Classes="link showPassword phoneOnly" Content="{Binding EmailPasswordView.Label}"
@@ -816,15 +817,70 @@
                                     <TextBlock Classes="fieldError" Text="{Binding EmailPasswordError}"
                                                IsVisible="{Binding EmailPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                                <WrapPanel ItemSpacing="10" LineSpacing="10" HorizontalAlignment="Right">
                                     <Button Classes="btn outline small" MinHeight="40" Content="Cancel" Command="{Binding CancelEmailCommand}"/>
-                                    <Button Classes="btn primary" MinHeight="40" Padding="18,0" Content="Save email"
+                                    <Button Classes="btn primary" MinHeight="40" Padding="18,0" Content="{Binding SaveEmailLabel}"
                                             Command="{Binding SaveEmailCommand}"/>
-                                </StackPanel>
+                                </WrapPanel>
                             </StackPanel>
                             <TextBlock Text="You can sign in with your username or this email." FontSize="12" Classes="muted"/>
 
-                            <!-- Password -->
+                            <!-- Sign-in (Phase 28): Apple and Google, linked or not; the password row below completes it -->
+                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,14,0,0" IsVisible="{Binding ShowsSignInSection}">
+                                <StackPanel Spacing="10">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="Sign-in" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="How you sign in to GainStreak" FontSize="12" Classes="muted"/>
+                                    </StackPanel>
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" IsVisible="{Binding ShowAppleRow}">
+                                        <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource Fill2}">
+                                            <Path Data="{StaticResource AppleLogo}" Fill="{DynamicResource Ink}" Stretch="Uniform" Width="18" Height="18"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Apple" FontSize="12" Classes="muted"/>
+                                            <TextBlock Text="{Binding AppleStatus}" FontSize="15" FontWeight="SemiBold"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Classes="btn outline small" MinHeight="40" Content="{Binding AppleActionLabel}"
+                                                IsVisible="{Binding CanToggleApple}" VerticalAlignment="Center"
+                                                Command="{Binding ToggleProviderCommand}" CommandParameter="{x:Static c:SocialProviders.Apple}"/>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" IsVisible="{Binding ShowGoogleRow}">
+                                        <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource Fill2}">
+                                            <Image Source="{StaticResource GoogleG}" Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Google" FontSize="12" Classes="muted"/>
+                                            <TextBlock Text="{Binding GoogleStatus}" FontSize="15" FontWeight="SemiBold"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Classes="btn outline small" MinHeight="40" Content="{Binding GoogleActionLabel}"
+                                                IsVisible="{Binding CanToggleGoogle}" VerticalAlignment="Center"
+                                                Command="{Binding ToggleProviderCommand}" CommandParameter="{x:Static c:SocialProviders.Google}"/>
+                                    </Grid>
+                                    <!-- Link or unlink: the password, or for an account without one the provider's sheet -->
+                                    <StackPanel Spacing="10" IsVisible="{Binding IsConfirmingSignIn}">
+                                        <TextBlock Text="{Binding SignInActionText}" FontSize="13" Classes="soft" TextWrapping="Wrap"/>
+                                        <StackPanel Spacing="6" IsVisible="{Binding AccountHasPassword}">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Text="Password" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
+                                                <Button Grid.Column="1" Classes="link showPassword phoneOnly" Content="{Binding SignInPasswordView.Label}"
+                                                        Command="{Binding SignInPasswordView.ToggleCommand}"/>
+                                            </Grid>
+                                            <TextBox TextInputOptions.ContentType="Password" Classes="field" MaxLength="128" PasswordChar="{Binding SignInPasswordView.Mask}"
+                                                     Text="{Binding SignInPassword}" AutomationProperties.Name="Password"/>
+                                        </StackPanel>
+                                        <TextBlock Classes="fieldError" Text="{Binding SignInError}" TextWrapping="Wrap"
+                                                   IsVisible="{Binding SignInError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                        <WrapPanel ItemSpacing="10" LineSpacing="10" HorizontalAlignment="Right">
+                                            <Button Classes="btn outline small" MinHeight="40" Content="Cancel" Command="{Binding CancelSignInActionCommand}"/>
+                                            <Button Classes="btn primary" MinHeight="40" Padding="18,0" Content="{Binding SignInConfirmLabel}"
+                                                    Command="{Binding ConfirmSignInActionCommand}"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Password: "Add a password" for an account without one (Phase 28) -->
                             <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
                                 <StackPanel Spacing="10">
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" IsVisible="{Binding !IsChangingPassword}">
@@ -834,14 +890,16 @@
                                         </Border>
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                             <TextBlock Text="Password" FontSize="12" Classes="muted"/>
-                                            <TextBlock Text="●●●●●●●●" FontSize="15" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding PasswordRowText}" FontSize="15" FontWeight="SemiBold" Classes.soft="{Binding !AccountHasPassword}"/>
                                         </StackPanel>
-                                        <Button Grid.Column="2" Classes="btn outline small" MinHeight="40" Content="Change"
+                                        <Button Grid.Column="2" Classes="btn outline small" MinHeight="40" Content="{Binding PasswordButtonLabel}"
                                                 Command="{Binding ChangePasswordCommand}" VerticalAlignment="Center"/>
                                     </Grid>
                                     <StackPanel Spacing="10" IsVisible="{Binding IsChangingPassword}">
                                         <!-- One Show password for all three boxes, as on Create account -->
-                                        <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding PasswordFormNote}" FontSize="13" Classes="soft" TextWrapping="Wrap"
+                                                   IsVisible="{Binding !AccountHasPassword}"/>
+                                        <StackPanel Spacing="6" IsVisible="{Binding AccountHasPassword}">
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <TextBlock Text="Current password" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
                                                 <Button Grid.Column="1" Classes="link showPassword phoneOnly" Content="{Binding PasswordView.Label}"
@@ -853,7 +911,12 @@
                                                        IsVisible="{Binding CurrentPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                         </StackPanel>
                                         <StackPanel Spacing="6">
-                                            <TextBlock Text="New password" FontSize="12" Classes="muted"/>
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Text="New password" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
+                                                <!-- No current password box to carry Show password when there is none yet -->
+                                                <Button Grid.Column="1" Classes="link showPassword phoneOnly" Content="{Binding PasswordView.Label}"
+                                                        Command="{Binding PasswordView.ToggleCommand}" IsVisible="{Binding !AccountHasPassword}"/>
+                                            </Grid>
                                             <TextBox TextInputOptions.ContentType="Password" Classes="field" MaxLength="128" PasswordChar="{Binding PasswordView.Mask}"
                                                      Text="{Binding NewPassword}" AutomationProperties.Name="New password"/>
                                             <TextBlock Classes="fieldError" Text="{Binding NewPasswordError}" TextWrapping="Wrap"
@@ -866,11 +929,11 @@
                                             <TextBlock Classes="fieldError" Text="{Binding ConfirmNewPasswordError}" TextWrapping="Wrap"
                                                        IsVisible="{Binding ConfirmNewPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                         </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                                        <WrapPanel ItemSpacing="10" LineSpacing="10" HorizontalAlignment="Right">
                                             <Button Classes="btn outline small" MinHeight="40" Content="Cancel" Command="{Binding CancelPasswordCommand}"/>
-                                            <Button Classes="btn primary" MinHeight="40" Padding="18,0" Content="Save password"
+                                            <Button Classes="btn primary" MinHeight="40" Padding="18,0" Content="{Binding SavePasswordLabel}"
                                                     Command="{Binding SavePasswordCommand}"/>
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -891,7 +954,7 @@
                                     <StackPanel Spacing="10" IsVisible="{Binding IsConfirmingDelete}">
                                         <TextBlock Text="Delete your account?" FontSize="15" FontWeight="SemiBold"/>
                                         <TextBlock Text="{Binding DeleteWarning}" FontSize="13" Classes="soft" TextWrapping="Wrap"/>
-                                        <StackPanel Spacing="6">
+                                        <StackPanel Spacing="6" IsVisible="{Binding AccountHasPassword}">
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <TextBlock Text="Password" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
                                                 <Button Grid.Column="1" Classes="link showPassword phoneOnly" Content="{Binding DeletePasswordView.Label}"
@@ -899,14 +962,14 @@
                                             </Grid>
                                             <TextBox TextInputOptions.ContentType="Password" Classes="field" MaxLength="128" PasswordChar="{Binding DeletePasswordView.Mask}"
                                                      Text="{Binding DeletePassword}" AutomationProperties.Name="Password to delete the account"/>
-                                            <TextBlock Classes="fieldError" Text="{Binding DeleteError}" TextWrapping="Wrap"
-                                                       IsVisible="{Binding DeleteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                         </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                                        <TextBlock Classes="fieldError" Text="{Binding DeleteError}" TextWrapping="Wrap"
+                                                   IsVisible="{Binding DeleteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                        <WrapPanel ItemSpacing="10" LineSpacing="10" HorizontalAlignment="Right">
                                             <Button Classes="btn outline small" MinHeight="40" Content="Cancel" Command="{Binding CancelDeleteCommand}"/>
                                             <Button Classes="btn outline small" MinHeight="40" Padding="18,0" Foreground="{DynamicResource ErrorText}"
-                                                    Content="Delete everything" Command="{Binding DeleteAccountCommand}"/>
-                                        </StackPanel>
+                                                    Content="{Binding DeleteButtonLabel}" Command="{Binding DeleteAccountCommand}"/>
+                                        </WrapPanel>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -1123,10 +1186,23 @@
                         </Grid>
                     </Button>
                     <Border Classes="rowDivider"/>
+                    <!-- Phase 28: Apple and Google, on the Account page -->
+                    <StackPanel IsVisible="{Binding ShowsSignInSection}">
+                    <Button Classes="rowLink settingsRow" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:ProfilePage.Account}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                            <v:Icon Data="{StaticResource IcLock}" Stroke="{DynamicResource Soft}" StrokeThickness="2" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Classes="rowLabel" Text="Sign-in"/>
+                            <TextBlock Grid.Column="2" Classes="rowValue" Text="{Binding SignInSummary}"/>
+                            <v:Icon Grid.Column="3" Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Muted}" Width="16" Height="16" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Button>
+                    <Border Classes="rowDivider"/>
+                    </StackPanel>
                     <Button Classes="rowLink settingsRow" Command="{Binding OpenPasswordCommand}">
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
                             <v:Icon Data="{StaticResource IcLock}" Stroke="{DynamicResource Soft}" StrokeThickness="2" Width="18" Height="18" VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="1" Classes="rowLabel" Text="Password"/>
+                            <TextBlock Grid.Column="2" Classes="rowValue" Text="{Binding PasswordRowValue}"/>
                             <v:Icon Grid.Column="3" Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Muted}" Width="16" Height="16" VerticalAlignment="Center"/>
                         </Grid>
                     </Button>

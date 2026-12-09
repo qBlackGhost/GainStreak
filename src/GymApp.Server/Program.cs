@@ -7,6 +7,7 @@ using GymApp.Server.Endpoints;
 using GymApp.Server.Feedback;
 using GymApp.Server.Friends;
 using GymApp.Server.Push;
+using GymApp.Server.SignIn;
 using GymApp.Social;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +48,10 @@ catch (InvalidOperationException e) { missing ??= e.Message; }
 // Push notifications (Phase 22): APNs and FCM each optional; half-set or a key that doesn't parse is a startup error too
 PushSettings? push = null;
 try { push = PushSettings.Read(builder.Configuration); }
+catch (InvalidOperationException e) { missing ??= e.Message; }
+// Sign in with Google and Apple (Phase 28): all optional (off without client IDs); a half-set Apple key is a startup error
+SocialSignInSettings? social = null;
+try { social = SocialSignInSettings.Read(builder.Configuration); }
 catch (InvalidOperationException e) { missing ??= e.Message; }
 if (missing is not null)
 {
@@ -91,6 +96,19 @@ if (email is not null) builder.Services.AddSingleton<IEmailSender>(sp => Activat
 else if (builder.Environment.IsDevelopment()) builder.Services.AddSingleton<IEmailSender, LogEmailSender>();
 else builder.Services.AddSingleton<IEmailSender, NoEmailSender>();
 builder.Services.AddScoped<EmailCodeService>();
+builder.Services.AddSingleton(social!);
+builder.Services.AddHttpClient(HttpJwksSource.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(5));
+builder.Services.AddSingleton<IJwksSource, HttpJwksSource>();
+builder.Services.AddSingleton<SocialTokenVerifier>();
+builder.Services.AddScoped<SocialProofs>();
+builder.Services.AddSingleton<SocialChallengeSweep>();
+if (social!.AppleKey is { } appleKey)
+{
+    // No request logging: the form bodies carry the client secret and Apple's tokens
+    builder.Services.AddHttpClient(AppleRevoker.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(5)).RemoveAllLoggers();
+    builder.Services.AddSingleton<IAppleRevoker>(sp => ActivatorUtilities.CreateInstance<AppleRevoker>(sp, social.AppleClientId!, appleKey));
+}
+else builder.Services.AddSingleton<IAppleRevoker, NoAppleRevoker>();
 if (discordWebhook is not null)
 {
     // No request logging: it would print the webhook URL, and the URL is the secret. The forwarder logs failures itself
@@ -167,6 +185,7 @@ app.UseRateLimiter();
 
 app.MapHealthChecks("/health").AllowAnonymous().DisableRateLimiting();
 app.MapAccounts();
+app.MapSocialSignIn();   // Phase 28
 app.MapFriends();
 app.MapStats();
 app.MapCheckIns();

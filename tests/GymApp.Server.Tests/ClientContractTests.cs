@@ -30,7 +30,9 @@ public class ClientContractTests : ServerTest
         var (alice, me) = await RegisterAsync("alice");
         var fetched = (await alice.GetMeAsync()).Value!;
         Assert.NotNull(fetched.CreatedAt);                                       // 0.28.0
-        Assert.Equal(new MeResponse(me.Id, "alice", "alice@example.com", null), fetched with { CreatedAt = null });
+        Assert.True(fetched.HasPassword);                                        // 0.28.0 social sign-in
+        Assert.Empty(fetched.LinkedProviders!);
+        Assert.Equal(new MeResponse(me.Id, "alice", "alice@example.com", null), fetched with { CreatedAt = null, HasPassword = null, LinkedProviders = null });
 
         var taken = await Api().RegisterAsync(new RegisterRequest("ALICE", "x@example.com", DefaultPassword, "phone"));
         Assert.Equal((409, "That username is taken.", ProblemFields.Username), (taken.Status, taken.Detail, taken.Field));

@@ -159,7 +159,8 @@ public partial class MainViewModel : ViewModelBase
 
     private static bool IsBeforeSignIn(Type screen) =>
         screen == typeof(LoginViewModel) || screen == typeof(RegisterViewModel) || screen == typeof(ProfileSetupViewModel)
-        || screen == typeof(ConfirmEmailViewModel) || screen == typeof(ForgotPasswordViewModel);
+        || screen == typeof(ConfirmEmailViewModel) || screen == typeof(ForgotPasswordViewModel)
+        || screen == typeof(ChooseUsernameViewModel) || screen == typeof(LinkExistingAccountViewModel);
 
     /// <summary>Shows a screen. <paramref name="open"/> creates and loads it; it runs again when going back to it.</summary>
     private void Open(Func<ViewModelBase> open, bool root)
@@ -348,6 +349,23 @@ public partial class MainViewModel : ViewModelBase
         if (notice is not null) vm.Notice = notice;
         return vm;
     }, root: true);
+
+    /// <summary>Choose your username (Phase 28), after a first sign-in with Google or Apple. Its own root: Cancel goes
+    /// to Log in.</summary>
+    public void ShowChooseUsername(string provider, SocialSignUpOffer offer)
+    {
+        var vm = _sp.GetRequiredService<ChooseUsernameViewModel>();
+        vm.Start(provider, offer);   // once: going back to it keeps what was typed
+        Open(() => vm, root: true);
+    }
+
+    /// <summary>That email has an account (Phase 28): log in with the password once, then link the provider.</summary>
+    public void ShowLinkExistingAccount(string provider, string? email)
+    {
+        var vm = _sp.GetRequiredService<LinkExistingAccountViewModel>();
+        vm.Start(provider, email);
+        Open(() => vm, root: true);
+    }
 
     public void ShowProfileSetup() => Open(_sp.GetRequiredService<ProfileSetupViewModel>, root: true);
 

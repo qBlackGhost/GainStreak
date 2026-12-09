@@ -22,6 +22,8 @@ public static class RateLimits
     public const string InviteReset = "invite-reset";
     public const string Password = "password";
     public const string PushDevice = "push-device";
+    public const string SocialNonce = "social-nonce";
+    public const string SocialSignIn = "social-sign-in";
 
     public static IServiceCollection AddGymRateLimits(this IServiceCollection services) =>
         services.AddRateLimiter(o =>
@@ -47,6 +49,10 @@ public static class RateLimits
             o.AddPolicy(InviteReset, ctx => Fixed($"invite-reset:{UserOrIp(ctx)}", 10, TimeSpan.FromHours(1)));
             // A phone registers its push token after sign-in, when it changes and once a day: far below this
             o.AddPolicy(PushDevice, ctx => Fixed($"push-device:{UserOrIp(ctx)}", 20, TimeSpan.FromHours(1)));
+            // Social sign-in (Phase 28), per IP like register and login: a nonce comes before every provider sheet, and
+            // each sign-in or username try checks a token
+            o.AddPolicy(SocialNonce, ctx => PerIp(ctx, 30, TimeSpan.FromMinutes(1)));
+            o.AddPolicy(SocialSignIn, ctx => PerIp(ctx, 20, TimeSpan.FromMinutes(1)));
             o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
                 Fixed(UserOrIp(ctx), 120, TimeSpan.FromMinutes(1)));
         });

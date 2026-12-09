@@ -747,6 +747,10 @@ exercises and days; taps snap to the nearest muscle within 14 pt. The share imag
   the app asks for it (change username or email, delete account, a new phone), and Apple's rule that an app offering
   Google sign-in must also offer a privacy-friendly option such as Sign in with Apple.
 - Needs the server, `Contracts` (optional additions only) and native code in both phone apps. Draft the screens first.
+- **Built 9 December (not deployed, nothing committed):** options and decisions in `docs/PHASE_28_SOCIAL_SIGNIN.md`, draft in
+  `docs/mockups/PHASE_28_social_signin.html`. Server, shared screens and both heads are written and build; Apple (iPhone only)
+  and Google (both). Still open: the developer's Apple and Google accounts and IDs (listed in the note), a real sign-in on a
+  phone, the Android emulator and iOS Release checks, and the server deploy (`migrate`, then the `Google__*` and `Apple__*` settings).
 
 ## 15. Redesign the top-left logo (4 December) (phones done 7 December)
 
@@ -845,7 +849,7 @@ Everything below ships as **0.28.0** (one version, one changelog entry); the ord
 11. Pounds on the workout screens (added 4 December; its place in the order isn't decided).
 12. Muscle map follow-ups: secondary muscles and tapping a muscle (added 4 December; before Premium launches).
 13. The cut-off line under the per side weight (bug; added 4 December).
-14. Sign in with Google and Apple (added 4 December; server work).
+14. Sign in with Google and Apple (added 4 December; server work; built 9 December, waiting for the developer's accounts).
 15. Redesign the top-left logo (added 4 December).
 16. Exercise page: log only in the live workout, and a new layout (added 7 December; phones done, past-set editing open).
 17. Drop sets: add them to the current set, before Next / Finish (added 8 December).

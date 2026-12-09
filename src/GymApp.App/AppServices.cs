@@ -112,6 +112,11 @@ public static class AppServices
         sc.AddSingleton<Func<MainViewModel>>(sp => () => sp.GetRequiredService<MainViewModel>());
         sc.AddTransient<LoginViewModel>();
         sc.AddTransient<RegisterViewModel>();
+        // Sign in with Google and Apple (Phase 28): the head's sheet, and the two screens after a first sign-in
+        sc.AddSingleton(_ => platform.CreateSocialSignIn());
+        sc.AddTransient<SocialSignInFlow>();
+        sc.AddTransient<ChooseUsernameViewModel>();
+        sc.AddTransient<LinkExistingAccountViewModel>();
         sc.AddTransient<HomeViewModel>();
         sc.AddTransient<SplitService>();
         sc.AddTransient<SplitsViewModel>();

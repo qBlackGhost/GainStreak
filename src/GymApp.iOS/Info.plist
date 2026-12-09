@@ -4,6 +4,9 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>GainStreak</string>
+	<!-- The name system sheets use ("GainStreak" wants to use accounts.google.com); without it they show the project's -->
+	<key>CFBundleName</key>
+	<string>GainStreak</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>MinimumOSVersion</key>

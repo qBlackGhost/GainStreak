@@ -84,6 +84,53 @@ public sealed class SocialApiClient
     public Task<ApiResult> DeleteAccountAsync(DeleteAccountRequest request, CancellationToken ct = default) =>
         SendAsync(HttpMethod.Delete, "v1/me", request, ct);
 
+    // --- Sign in with Google and Apple (Phase 28). A server before 0.28.0 answers 404 (Refused) ---
+
+    /// <summary>The providers the server accepts and the public Google client IDs. Empty providers: show no buttons.</summary>
+    public Task<ApiResult<SocialConfigResponse>> GetSocialConfigAsync(CancellationToken ct = default) =>
+        SendAsync<SocialConfigResponse>(HttpMethod.Get, "v1/auth/social/config", null, ct, expiresSession: false);
+
+    /// <summary>A single-use nonce for the next provider sign-in (one per proof).</summary>
+    public Task<ApiResult<SocialNonceResponse>> GetSocialNonceAsync(CancellationToken ct = default) =>
+        SendAsync<SocialNonceResponse>(HttpMethod.Post, "v1/auth/social/nonce", null, ct, expiresSession: false);
+
+    /// <summary>Signs in with a provider: Ok with <see cref="SocialSignInResult.Auth"/> for a known sign-in, or with
+    /// <see cref="SocialSignInResult.SignUp"/> when the username step comes next. A Refused with
+    /// <see cref="ApiResult.SocialLinkRequired"/> means "sign in with the password, then link".</summary>
+    public async Task<ApiResult<SocialSignInResult>> SocialSignInAsync(SocialSignInRequest request, CancellationToken ct = default)
+    {
+        var result = await SendAsync<JsonElement>(HttpMethod.Post, "v1/auth/social", request, ct, expiresSession: false);
+        if (!result.IsOk) return ApiResult<SocialSignInResult>.From(result);
+        try
+        {
+            var value = result.Status == 202
+                ? new SocialSignInResult(null, result.Value.Deserialize<SocialSignUpOffer>(ApiFormat.Json))
+                : new SocialSignInResult(result.Value.Deserialize<AuthResponse>(ApiFormat.Json), null);
+            return value.Auth is null && value.SignUp is null
+                ? ApiResult<SocialSignInResult>.Offline()
+                : ApiResult<SocialSignInResult>.Ok(value, result.Status!.Value);
+        }
+        catch (JsonException)
+        {
+            return ApiResult<SocialSignInResult>.Offline();
+        }
+    }
+
+    /// <summary>The username step after a <see cref="SocialSignInResult.SignUp"/>; creates the account (201).</summary>
+    public Task<ApiResult<AuthResponse>> CompleteSocialSignUpAsync(SocialCompleteRequest request, CancellationToken ct = default) =>
+        SendAsync<AuthResponse>(HttpMethod.Post, "v1/auth/social/complete", request, ct, expiresSession: false);
+
+    /// <summary>Links a provider to the signed-in account; answers the account with its providers.</summary>
+    public Task<ApiResult<MeResponse>> LinkIdentityAsync(LinkIdentityRequest request, CancellationToken ct = default) =>
+        SendAsync<MeResponse>(HttpMethod.Post, "v1/me/identities", request, ct);
+
+    public Task<ApiResult<MeResponse>> UnlinkIdentityAsync(string provider, UnlinkIdentityRequest request, CancellationToken ct = default) =>
+        SendAsync<MeResponse>(HttpMethod.Delete, $"v1/me/identities/{Uri.EscapeDataString(provider)}", request, ct);
+
+    /// <summary>"Add a password" for an account made by social sign-in: <see cref="ChangePasswordAsync"/> with a proof.</summary>
+    public Task<ApiResult> SetPasswordAsync(string newPassword, SocialProof proof, CancellationToken ct = default) =>
+        ChangePasswordAsync(new ChangePasswordRequest("", newPassword, proof), ct);
+
     // --- Friends ---
 
     public Task<ApiResult<List<FoundUserResponse>>> SearchAsync(string query, CancellationToken ct = default) =>
@@ -242,7 +289,7 @@ public sealed class SocialApiClient
         return result.Outcome switch
         {
             ApiOutcome.Ok => ApiResult.Ok(result.Status!.Value),
-            ApiOutcome.Refused => ApiResult.Refused(result.Status!.Value, result.Detail, result.Field, result.RetryAt),
+            ApiOutcome.Refused => ApiResult.Refused(result.Status!.Value, result.Detail, result.Field, result.RetryAt, result.SocialLinkRequired),
             _ => ApiResult.Offline()
         };
     }
@@ -275,8 +322,8 @@ public sealed class SocialApiClient
                         : ApiResult<T>.Offline();
             else
             {
-                var (detail, field, retryAt) = await ReadProblemAsync(response, timeout.Token);
-                result = ApiResult<T>.Refused(status, detail, field, retryAt);
+                var (detail, field, retryAt, linkRequired) = await ReadProblemAsync(response, timeout.Token);
+                result = ApiResult<T>.Refused(status, detail, field, retryAt, linkRequired);
             }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -303,23 +350,26 @@ public sealed class SocialApiClient
         return result;
     }
 
-    /// <summary>The ProblemDetails' <c>detail</c>, <c>field</c> and <c>retryAt</c> (UTC); nulls if the body is empty or
-    /// isn't one.</summary>
-    private static async Task<(string? Detail, string? Field, DateTime? RetryAt)> ReadProblemAsync(HttpResponseMessage response, CancellationToken ct)
+    /// <summary>The ProblemDetails' <c>detail</c>, <c>field</c>, <c>retryAt</c> (UTC) and <c>socialLinkRequired</c>;
+    /// nulls if the body is empty or isn't one.</summary>
+    private static async Task<(string? Detail, string? Field, DateTime? RetryAt, bool LinkRequired)> ReadProblemAsync(
+        HttpResponseMessage response, CancellationToken ct)
     {
         try
         {
             var text = await response.Content.ReadAsStringAsync(ct);
-            if (string.IsNullOrWhiteSpace(text)) return (null, null, null);
+            if (string.IsNullOrWhiteSpace(text)) return (null, null, null, false);
             using var doc = JsonDocument.Parse(text);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object) return (null, null, null);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return (null, null, null, false);
             DateTime? retryAt = doc.RootElement.TryGetProperty(ProblemExtensions.RetryAt, out var r)
                 && r.ValueKind == JsonValueKind.String && r.TryGetDateTimeOffset(out var at) ? at.UtcDateTime : null;
-            return (StringProperty(doc.RootElement, "detail"), StringProperty(doc.RootElement, "field"), retryAt);
+            var linkRequired = doc.RootElement.TryGetProperty(ProblemExtensions.SocialLinkRequired, out var l)
+                && l.ValueKind == JsonValueKind.True;
+            return (StringProperty(doc.RootElement, "detail"), StringProperty(doc.RootElement, "field"), retryAt, linkRequired);
         }
         catch (JsonException)
         {
-            return (null, null, null);
+            return (null, null, null, false);
         }
     }
 

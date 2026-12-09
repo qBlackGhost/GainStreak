@@ -295,6 +295,8 @@ public sealed class NavigationTests : IAsyncLifetime
         { nameof(ProfileSetupViewModel), null },
         { nameof(ConfirmEmailViewModel), null },
         { nameof(ForgotPasswordViewModel), null },
+        { nameof(ChooseUsernameViewModel), null },
+        { nameof(LinkExistingAccountViewModel), null },
         { nameof(SplitsViewModel), AppTab.Splits },
         { nameof(SplitDetailViewModel), AppTab.Splits },
         { nameof(WorkoutsViewModel), AppTab.Workouts },

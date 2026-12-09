@@ -23,6 +23,12 @@
 	<array>
 		<string>applinks:gainstreak.app</string>
 	</array>
+	<!-- Sign in with Apple (Phase 28). Signed builds need the capability on the App ID com.gainstreak.app, and a profile
+	     made after it was added. Free-account builds drop it (see the csproj) -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
 	<key>application-identifier</key>
 	<string>$(AppIdentifierPrefix)$(CFBundleIdentifier)</string>
 </dict>

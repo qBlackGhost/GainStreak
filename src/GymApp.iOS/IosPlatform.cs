@@ -34,6 +34,8 @@ public sealed class IosPlatform() : PhonePlatform(BuiltSettings.ServerUrl)
 
     public override IPushNotifications CreatePushNotifications() => new IosPushNotifications();   // friend notifications (Phase 22)
 
+    public override ISocialSignIn CreateSocialSignIn() => new IosSocialSignIn();   // Apple and Google sign-in (Phase 28)
+
     /// <summary>Only once the App Store listing exists (<c>GymAppAppStoreId</c>, 16h).</summary>
     public override bool CanOpenStorePage => BuiltSettings.AppStoreId.Length > 0;
 

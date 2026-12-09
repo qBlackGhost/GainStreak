@@ -20,13 +20,15 @@ public class ApiResult
     public const string FallbackMessage = "Something went wrong. Try again.";
     public const string UpdateRequiredMessage = "This version of GainStreak is too old. Update the app to keep using friends and the leaderboard.";
 
-    protected ApiResult(ApiOutcome outcome, int? status, string? detail, string? field, DateTime? retryAt = null)
+    protected ApiResult(ApiOutcome outcome, int? status, string? detail, string? field, DateTime? retryAt = null,
+        bool socialLinkRequired = false)
     {
         Outcome = outcome;
         Status = status;
         Detail = detail;
         Field = field;
         RetryAt = retryAt;
+        SocialLinkRequired = socialLinkRequired;
     }
 
     public ApiOutcome Outcome { get; }
@@ -51,6 +53,10 @@ public class ApiResult
     /// (<see cref="Contracts.ProblemExtensions.RetryAt"/>). Null otherwise.</summary>
     public DateTime? RetryAt { get; }
 
+    /// <summary>A 409 from a social sign-in (Phase 28) because the provider's email belongs to an account with a
+    /// password: sign in with the password, then link (<see cref="Contracts.ProblemExtensions.SocialLinkRequired"/>).</summary>
+    public bool SocialLinkRequired { get; }
+
     /// <summary>What to show the user, or null on success.</summary>
     public string? Error => Outcome switch
     {
@@ -60,29 +66,36 @@ public class ApiResult
     };
 
     public static ApiResult Ok(int status = 200) => new(ApiOutcome.Ok, status, null, null);
-    public static ApiResult Refused(int status, string? detail, string? field = null, DateTime? retryAt = null) =>
-        new(ApiOutcome.Refused, status, detail, field, retryAt);
+    public static ApiResult Refused(int status, string? detail, string? field = null, DateTime? retryAt = null,
+        bool socialLinkRequired = false) =>
+        new(ApiOutcome.Refused, status, detail, field, retryAt, socialLinkRequired);
     public static ApiResult Offline() => new(ApiOutcome.Offline, null, null, null);
 }
 
 /// <summary>The result of a call that returns a value; <see cref="Value"/> is set only when <see cref="ApiResult.IsOk"/>.</summary>
 public sealed class ApiResult<T> : ApiResult
 {
-    private ApiResult(ApiOutcome outcome, T? value, int? status, string? detail, string? field, DateTime? retryAt = null)
-        : base(outcome, status, detail, field, retryAt) => Value = value;
+    private ApiResult(ApiOutcome outcome, T? value, int? status, string? detail, string? field, DateTime? retryAt = null,
+        bool socialLinkRequired = false)
+        : base(outcome, status, detail, field, retryAt, socialLinkRequired) => Value = value;
 
     public T? Value { get; }
 
     public static ApiResult<T> Ok(T value, int status = 200) => new(ApiOutcome.Ok, value, status, null, null);
-    public static new ApiResult<T> Refused(int status, string? detail, string? field = null, DateTime? retryAt = null) =>
-        new(ApiOutcome.Refused, default, status, detail, field, retryAt);
+    public static new ApiResult<T> Refused(int status, string? detail, string? field = null, DateTime? retryAt = null,
+        bool socialLinkRequired = false) =>
+        new(ApiOutcome.Refused, default, status, detail, field, retryAt, socialLinkRequired);
     public static new ApiResult<T> Offline() => new(ApiOutcome.Offline, default, null, null, null);
 
     /// <summary>A failed result as one with another value type, for passing it on.</summary>
     internal static ApiResult<T> From(ApiResult failed) => failed.Outcome switch
     {
-        ApiOutcome.Refused => Refused(failed.Status!.Value, failed.Detail, failed.Field, failed.RetryAt),
+        ApiOutcome.Refused => Refused(failed.Status!.Value, failed.Detail, failed.Field, failed.RetryAt, failed.SocialLinkRequired),
         ApiOutcome.Offline => Offline(),
         _ => throw new ArgumentException("Only a failed result can be passed on.", nameof(failed))
     };
 }
+
+/// <summary>What <see cref="SocialApiClient.SocialSignInAsync"/> came back with (Phase 28): exactly one is set.
+/// <see cref="Auth"/>: signed in. <see cref="SignUp"/>: a new sign-in, the username step comes next.</summary>
+public sealed record SocialSignInResult(Contracts.AuthResponse? Auth, Contracts.SocialSignUpOffer? SignUp);

@@ -24,12 +24,17 @@ public partial class ChangeUsernameSheetViewModel : ViewModelBase
     private readonly IAccountService _accounts;
     private readonly Action _close;
     private readonly Action<string> _renamed;
+    private readonly ProviderConfirmation? _confirm;
 
-    public ChangeUsernameSheetViewModel(IAccountService accounts, string currentUsername, Action close, Action<string> renamed)
+    /// <summary><paramref name="confirm"/>: the account has no password (Google or Apple only, Phase 28), so the
+    /// provider's sheet confirms the rename instead of the password box.</summary>
+    public ChangeUsernameSheetViewModel(IAccountService accounts, string currentUsername, Action close, Action<string> renamed,
+        ProviderConfirmation? confirm = null)
     {
         _accounts = accounts;
         _close = close;
         _renamed = renamed;
+        _confirm = confirm;
         CurrentUsername = currentUsername;
         AllowedAt = accounts.UsernameChangeAllowedAt;
         Refresh();
@@ -64,7 +69,10 @@ public partial class ChangeUsernameSheetViewModel : ViewModelBase
 
     public string? WaitNotice => AllowedAt is { } at ? Credentials.UsernameChangeTooSoonMessage(at) : null;
     public bool IsWaiting => AllowedAt is not null;
-    public string ChangeLabel => IsSaving ? "Changing…" : "Change";
+    public string ChangeLabel => IsSaving ? "Changing…" : _confirm?.Label ?? "Change";
+
+    /// <summary>The password box; hidden for an account without a password.</summary>
+    public bool AsksPassword => _confirm is null;
     public bool CanChange { get; private set; }
 
     public bool ShowHint => UsernameError is null;
@@ -132,7 +140,7 @@ public partial class ChangeUsernameSheetViewModel : ViewModelBase
             _ => (RulesHint, true, false)
         };
 
-        CanChange = IsHintOk && Password.Length > 0 && !IsOffline && !IsSaving;
+        CanChange = IsHintOk && (Password.Length > 0 || !AsksPassword) && !IsOffline && !IsSaving;
         OnPropertyChanged(nameof(CanChange));
         ChangeCommand.NotifyCanExecuteChanged();
     }
@@ -143,7 +151,10 @@ public partial class ChangeUsernameSheetViewModel : ViewModelBase
         IsSaving = true;
         try
         {
-            var r = await _accounts.ChangeUsernameAsync(NewUsername, Password);
+            AccountResult r;
+            if (_confirm is null) r = await _accounts.ChangeUsernameAsync(NewUsername, Password);
+            else if (await _confirm.AskAsync(e => Error = e) is { } proof) r = await _accounts.ChangeUsernameAsync(NewUsername, proof);
+            else return;
             if (r.Success)
             {
                 _close();
@@ -164,3 +175,7 @@ public partial class ChangeUsernameSheetViewModel : ViewModelBase
 
     [RelayCommand] private void Close() => _close();
 }
+
+/// <summary>How an account without a password confirms a change (Phase 28): the button's words ("Confirm with Google")
+/// and the provider's sheet, which returns the proof, or null after showing why not (nothing when the user closed it).</summary>
+public sealed record ProviderConfirmation(string Label, Func<Action<string?>, Task<GymApp.Contracts.SocialProof?>> AskAsync);

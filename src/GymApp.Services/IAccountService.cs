@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
+using GymApp.Contracts;
 using GymApp.Data.Models;
 
 namespace GymApp.Services;
@@ -71,6 +73,60 @@ public interface IAccountService
 
     /// <summary>Deletes the account and every local row of it, then signs out.</summary>
     Task<AccountResult> DeleteAccountAsync(string password);
+
+    // ===== Sign in with Google and Apple (Phase 28). Only the server has it: the local accounts (TestBench) keep these
+    // defaults, which say it isn't available, so the buttons never show there. =====
+
+    /// <summary>Whether the signed-in account has a password (false: Google or Apple only, so the account forms confirm
+    /// with the provider instead). Null when unknown (an older server, or offline since the app started): the forms
+    /// then ask for the password, as before.</summary>
+    bool? HasPassword => null;
+
+    /// <summary>The providers linked to the signed-in account (<see cref="SocialProviders"/> names), as last heard.</summary>
+    IReadOnlyList<string> LinkedProviders => [];
+
+    /// <summary>The providers the server accepts and its public Google client IDs; null when it has none, can't be
+    /// reached, or is too old. Kept once known, for the rest of the run.</summary>
+    Task<SocialConfigResponse?> GetSocialConfigAsync() => Task.FromResult<SocialConfigResponse?>(null);
+
+    /// <summary>A fresh single-use nonce for the next provider sheet.</summary>
+    Task<SocialNonceResult> GetSocialNonceAsync() => Task.FromResult(SocialNonceResult.Fail(SocialTexts.Unsupported));
+
+    /// <summary>Signs in with a provider's <paramref name="proof"/>: signed in, the username step, or "log in with the
+    /// password, then link".</summary>
+    Task<SocialSignInOutcome> SignInWithSocialAsync(SocialProof proof) =>
+        Task.FromResult(SocialSignInOutcome.Fail(proof.Provider, SocialTexts.Unsupported));
+
+    /// <summary>The username step after <see cref="SocialSignInKind.NeedsUsername"/>: creates the account and signs in
+    /// as a new account. <paramref name="email"/> only when the offer had none.</summary>
+    Task<AccountResult> CompleteSocialSignUpAsync(string ticket, string username, string? email = null) =>
+        Task.FromResult(AccountResult.Fail(SocialTexts.Unsupported));
+
+    /// <summary>Links the provider in <paramref name="proof"/> to the signed-in account. An account with a password
+    /// sends <paramref name="currentPassword"/>; one without, <paramref name="currentProof"/> from a provider it has.</summary>
+    Task<AccountResult> LinkSocialAsync(SocialProof proof, string? currentPassword, SocialProof? currentProof = null) =>
+        Task.FromResult(AccountResult.Fail(SocialTexts.Unsupported));
+
+    /// <summary>Unlinks <paramref name="provider"/>; the server refuses when it would leave no way to sign in.</summary>
+    Task<AccountResult> UnlinkSocialAsync(string provider, string? currentPassword, SocialProof? proof = null) =>
+        Task.FromResult(AccountResult.Fail(SocialTexts.Unsupported));
+
+    /// <summary>"Add a password" for an account without one, confirmed by a provider sign-in.</summary>
+    Task<AccountResult> SetPasswordAsync(string newPassword, SocialProof proof) =>
+        Task.FromResult(AccountResult.Fail(SocialTexts.Unsupported));
+
+    /// <summary><see cref="ChangeEmailAsync(string, string)"/> for an account without a password.</summary>
+    Task<AccountResult> ChangeEmailAsync(string newEmail, SocialProof proof) =>
+        Task.FromResult(AccountResult.Fail(SocialTexts.Unsupported));
+
+    /// <summary><see cref="ChangeUsernameAsync(string, string)"/> for an account without a password.</summary>
+    Task<AccountResult> ChangeUsernameAsync(string newUsername, SocialProof proof) =>
+        Task.FromResult(AccountResult.Fail(SocialTexts.Unsupported));
+
+    /// <summary><see cref="DeleteAccountAsync(string)"/> for an account without a password. An Apple proof carries its
+    /// authorization code, so the server can revoke the Apple sign-in.</summary>
+    Task<AccountResult> DeleteAccountAsync(SocialProof proof) =>
+        Task.FromResult(AccountResult.Fail(SocialTexts.Unsupported));
 }
 
 /// <summary>The outcome of an account action. <see cref="Field"/> is a <see cref="FormField"/> when the error belongs to one box.</summary>

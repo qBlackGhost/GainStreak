@@ -154,8 +154,7 @@ public class AccountService(
                 return;
             }
             await RefreshAsync(db, user, r.Value!, password: null);
-            EmailConfirmed = r.Value!.EmailConfirmed;
-            UsernameChangeAllowedAt = r.Value.UsernameChangeAllowedAt;
+            Remember(r.Value!);
             await db.SaveChangesAsync();
             session.Reload(user);
             return;
@@ -179,8 +178,7 @@ public class AccountService(
                 return false;
             }
             await RefreshAsync(db, user, r.Value!, password: null);
-            EmailConfirmed = r.Value!.EmailConfirmed;
-            UsernameChangeAllowedAt = r.Value.UsernameChangeAllowedAt;
+            Remember(r.Value!);
             user.RememberTokenHash = TokenHash(token);
             await db.SaveChangesAsync();
             session.SignIn(user);
@@ -263,13 +261,18 @@ public class AccountService(
         return new AccountResult(true);
     }
 
-    public async Task<AccountResult> ChangeEmailAsync(string newEmail, string currentPassword)
+    public Task<AccountResult> ChangeEmailAsync(string newEmail, string currentPassword) =>
+        ChangeEmailAsync(newEmail, currentPassword, proof: null);
+
+    public Task<AccountResult> ChangeEmailAsync(string newEmail, SocialProof proof) => ChangeEmailAsync(newEmail, "", proof);
+
+    private async Task<AccountResult> ChangeEmailAsync(string newEmail, string currentPassword, SocialProof? proof)
     {
         if (session.CurrentUser is not { } current) return AccountResult.Fail("Sign in first.");
         var email = Credentials.NormalizeEmail(newEmail);
         if (Credentials.CheckEmail(email) is { } emailError) return AccountResult.Fail(emailError, FormField.Email);
 
-        var r = await api.ChangeEmailAsync(new ChangeEmailRequest(currentPassword, email));
+        var r = await api.ChangeEmailAsync(new ChangeEmailRequest(currentPassword, email, proof));
         if (!r.IsOk) return Failed(r);
 
         await using var db = await dbFactory.CreateDbContextAsync();
@@ -289,7 +292,23 @@ public class AccountService(
 
         var r = await api.ChangePasswordAsync(new ChangePasswordRequest(currentPassword, newPassword));
         if (!r.IsOk) return Failed(r);
+        return await SavePasswordAsync(current, newPassword);
+    }
 
+    public async Task<AccountResult> SetPasswordAsync(string newPassword, SocialProof proof)
+    {
+        if (session.CurrentUser is not { } current) return AccountResult.Fail("Sign in first.");
+        if (Credentials.CheckPassword(newPassword) is { } passwordError) return AccountResult.Fail(passwordError, FormField.NewPassword);
+
+        var r = await api.SetPasswordAsync(newPassword, proof);
+        if (!r.IsOk) return Failed(r);
+        _hasPassword = true;
+        return await SavePasswordAsync(current, newPassword);
+    }
+
+    /// <summary>The new password's hash on the local row, so this phone signs in with it offline too.</summary>
+    private async Task<AccountResult> SavePasswordAsync(User current, string newPassword)
+    {
         await using var db = await dbFactory.CreateDbContextAsync();
         var user = await db.Users.FirstAsync(u => u.Id == current.Id);
         user.PasswordHash = PasswordHasher.Hash(newPassword, PasswordHasher.DeviceIterations);
@@ -298,13 +317,18 @@ public class AccountService(
         return AccountResult.Ok(user);
     }
 
-    public async Task<AccountResult> ChangeUsernameAsync(string newUsername, string currentPassword)
+    public Task<AccountResult> ChangeUsernameAsync(string newUsername, string currentPassword) =>
+        ChangeUsernameAsync(newUsername, currentPassword, proof: null);
+
+    public Task<AccountResult> ChangeUsernameAsync(string newUsername, SocialProof proof) => ChangeUsernameAsync(newUsername, "", proof);
+
+    private async Task<AccountResult> ChangeUsernameAsync(string newUsername, string currentPassword, SocialProof? proof)
     {
         if (session.CurrentUser is not { } current) return AccountResult.Fail("Sign in first.");
         var username = newUsername.Trim();
         if (Credentials.CheckUsername(username) is { } nameError) return AccountResult.Fail(nameError, FormField.Username);
 
-        var r = await api.ChangeUsernameAsync(new ChangeUsernameRequest(username, currentPassword));
+        var r = await api.ChangeUsernameAsync(new ChangeUsernameRequest(username, currentPassword, proof));
         if (r.IsOffline) return AccountResult.Fail(RenameNeedsConnectionMessage);
         // A server from before 0.28.0 has no such endpoint
         if (r.Status == 404) return AccountResult.Fail(RenameNotAvailableMessage);
@@ -324,7 +348,7 @@ public class AccountService(
             await RefreshAsync(db, user, me, password: null);
             await db.SaveChangesAsync();
         }
-        UsernameChangeAllowedAt = me.UsernameChangeAllowedAt;
+        Remember(me);
         await RenameInCacheAsync(dbFactory, current.Id, me.Username);
         current.Username = me.Username;
         session.NotifyUserUpdated();
@@ -334,11 +358,7 @@ public class AccountService(
     public async Task<UsernameChangeCheck> CheckUsernameChangeAsync()
     {
         var r = await api.GetMeAsync();
-        if (r.IsOk)
-        {
-            UsernameChangeAllowedAt = r.Value!.UsernameChangeAllowedAt;
-            EmailConfirmed = r.Value.EmailConfirmed;
-        }
+        if (r.IsOk) Remember(r.Value!);
         // Refused (too old a build, say) counts as not reachable for a rename too
         return new UsernameChangeCheck(r.IsOk, UsernameChangeAllowedAt);
     }
@@ -356,10 +376,14 @@ public class AccountService(
             });
     }
 
-    public async Task<AccountResult> DeleteAccountAsync(string password)
+    public Task<AccountResult> DeleteAccountAsync(string password) => DeleteAccountAsync(password, proof: null);
+
+    public Task<AccountResult> DeleteAccountAsync(SocialProof proof) => DeleteAccountAsync("", proof);
+
+    private async Task<AccountResult> DeleteAccountAsync(string password, SocialProof? proof)
     {
         if (session.CurrentUser is not { } current) return AccountResult.Fail("Sign in first.");
-        var r = await api.DeleteAccountAsync(new DeleteAccountRequest(password));
+        var r = await api.DeleteAccountAsync(new DeleteAccountRequest(password, proof));
         if (r.IsOffline) return AccountResult.Fail("Deleting your account needs a connection. Try again when you're online.");
         if (!r.IsOk) return Failed(r);
 
@@ -369,6 +393,97 @@ public class AccountService(
         tokens.Clear();
         session.SignOut();
         return new AccountResult(true);
+    }
+
+    // --- Sign in with Google and Apple (Phase 28) ---
+
+    private bool? _hasPassword;
+    private IReadOnlyList<string> _linked = [];
+    private SocialConfigResponse? _config;
+
+    /// <summary>The server's word when known; before it (offline since the app started), a local row without a password
+    /// hash is an account made with a provider (a password set or changed on this phone always leaves one).</summary>
+    public bool? HasPassword => _hasPassword ?? (session.CurrentUser is { PasswordHash: "" } ? false : null);
+
+    public IReadOnlyList<string> LinkedProviders => _linked;
+
+    public async Task<SocialConfigResponse?> GetSocialConfigAsync()
+    {
+        if (_config is not null) return _config;
+        var r = await api.GetSocialConfigAsync();
+        // Offline or refused (a server from before 0.28.0 answers 404): no buttons, ask again next time
+        if (!r.IsOk || r.Value!.Providers is not { Count: > 0 }) return null;
+        return _config = r.Value;
+    }
+
+    public async Task<SocialNonceResult> GetSocialNonceAsync()
+    {
+        var r = await api.GetSocialNonceAsync();
+        if (r.IsOffline) return SocialNonceResult.Fail(SocialTexts.NeedsConnection);
+        return r.IsOk ? new SocialNonceResult(r.Value!.Nonce, null) : SocialNonceResult.Fail(r.Error!);
+    }
+
+    public async Task<SocialSignInOutcome> SignInWithSocialAsync(SocialProof proof)
+    {
+        var r = await api.SocialSignInAsync(new SocialSignInRequest(proof.Provider, proof.IdToken, proof.Nonce, _device,
+            proof.AuthorizationCode));
+        if (r.IsOffline) return SocialSignInOutcome.Fail(proof.Provider, SocialTexts.NeedsConnection);
+        if (r.SocialLinkRequired)
+            return new SocialSignInOutcome(SocialSignInKind.LinkRequired, proof.Provider) { Email = SocialTokenPeek.Email(proof.IdToken) };
+        if (!r.IsOk) return SocialSignInOutcome.Fail(proof.Provider, r.Error!);
+        if (r.Value!.SignUp is { } offer) return new SocialSignInOutcome(SocialSignInKind.NeedsUsername, proof.Provider) { Offer = offer };
+
+        var auth = r.Value.Auth!;
+        int? localId;
+        await using (var db = await dbFactory.CreateDbContextAsync())
+            localId = await db.Users.Where(u => u.ServerUserId == auth.User.Id).Select(u => (int?)u.Id).FirstOrDefaultAsync();
+        var user = await SaveLinkedAsync(auth.User, password: null, localId, auth.Token);
+        return new SocialSignInOutcome(SocialSignInKind.SignedIn, proof.Provider) { Account = SignedIn(user, auth.Token) };
+    }
+
+    public async Task<AccountResult> CompleteSocialSignUpAsync(string ticket, string username, string? email = null)
+    {
+        username = username.Trim();
+        if (Credentials.CheckUsername(username) is { } nameError) return AccountResult.Fail(nameError, FormField.Username);
+        if (email is not null)
+        {
+            email = Credentials.NormalizeEmail(email);
+            if (Credentials.CheckEmail(email) is { } emailError) return AccountResult.Fail(emailError, FormField.Email);
+        }
+        var r = await api.CompleteSocialSignUpAsync(new SocialCompleteRequest(ticket, username, _device, email));
+        if (!r.IsOk) return Failed(r);
+        var user = await SaveLinkedAsync(r.Value!.User, password: null, localUserId: null, r.Value.Token);
+        return SignedIn(user, r.Value.Token, newAccount: true);
+    }
+
+    public async Task<AccountResult> LinkSocialAsync(SocialProof proof, string? currentPassword, SocialProof? currentProof = null)
+    {
+        if (session.CurrentUser is null) return AccountResult.Fail("Sign in first.");
+        var r = await api.LinkIdentityAsync(new LinkIdentityRequest(proof.Provider, proof.IdToken, proof.Nonce,
+            string.IsNullOrEmpty(currentPassword) ? null : currentPassword, currentProof));
+        if (!r.IsOk) return Failed(r);
+        Remember(r.Value!);
+        return new AccountResult(true);
+    }
+
+    public async Task<AccountResult> UnlinkSocialAsync(string provider, string? currentPassword, SocialProof? proof = null)
+    {
+        if (session.CurrentUser is null) return AccountResult.Fail("Sign in first.");
+        var r = await api.UnlinkIdentityAsync(provider,
+            new UnlinkIdentityRequest(string.IsNullOrEmpty(currentPassword) ? null : currentPassword, proof));
+        if (!r.IsOk) return Failed(r);
+        Remember(r.Value!);
+        return new AccountResult(true);
+    }
+
+    /// <summary>What this session keeps from the server's view of the account (not stored on the phone).</summary>
+    private void Remember(MeResponse me)
+    {
+        EmailConfirmed = me.EmailConfirmed;
+        UsernameChangeAllowedAt = me.UsernameChangeAllowedAt;
+        // An older server sends neither: unknown stays unknown, and the forms ask for the password as before
+        if (me.HasPassword is { } hasPassword) _hasPassword = hasPassword;
+        if (me.LinkedProviders is { } linked) _linked = linked.ToList();
     }
 
     // --- Helpers ---
@@ -386,6 +501,8 @@ public class AccountService(
     {
         EmailConfirmed = null;
         UsernameChangeAllowedAt = null;
+        _hasPassword = null;
+        _linked = [];
         tokens.Clear();
         if (session.CurrentUser is not { } user) return;
         await using var db = await dbFactory.CreateDbContextAsync();
@@ -395,7 +512,7 @@ public class AccountService(
 
     /// <summary>Creates or updates the local row for a server account (the row <paramref name="localUserId"/> if given),
     /// caching its username, email, password hash and sharing setting, and marks it as the holder of <paramref name="token"/>.</summary>
-    private async Task<User> SaveLinkedAsync(MeResponse me, string password, int? localUserId, string token)
+    private async Task<User> SaveLinkedAsync(MeResponse me, string? password, int? localUserId, string token)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         var user = localUserId is { } id ? await db.Users.FirstAsync(u => u.Id == id) : null;
@@ -406,8 +523,7 @@ public class AccountService(
         }
         user.ServerUserId = me.Id;
         user.RememberTokenHash = TokenHash(token);
-        EmailConfirmed = me.EmailConfirmed;
-        UsernameChangeAllowedAt = me.UsernameChangeAllowedAt;
+        Remember(me);
         await RefreshAsync(db, user, me, password);
         await db.SaveChangesAsync();
         return user;
@@ -492,6 +608,7 @@ public class AccountService(
         ProblemFields.Email => FormField.Email,
         ProblemFields.Password => FormField.Password,
         ProblemFields.NewPassword => FormField.NewPassword,
+        ProblemFields.Proof => FormField.Proof,
         _ => null
     });
 

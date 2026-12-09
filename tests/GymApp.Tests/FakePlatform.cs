@@ -58,6 +58,9 @@ public sealed class FakePlatform : IPlatform
     public bool HasTips { get; set; }
     public bool HasRecap { get; set; }
     public bool BackSendsEscape { get; set; }
+    /// <summary>The provider sheets (Phase 28); none unless a test sets one.</summary>
+    public ISocialSignIn SocialSignIn { get; set; } = NoSocialSignIn.Instance;
+    ISocialSignIn IPlatform.CreateSocialSignIn() => SocialSignIn;
     public IBarcodeScanner Scanner { get; set; } = new NoBarcodeScanner();
     IBarcodeScanner IPlatform.CreateBarcodeScanner() => Scanner;
 

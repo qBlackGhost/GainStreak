@@ -64,6 +64,10 @@ public abstract class PhonePlatform(string? serverUrl) : IPlatform
     /// <summary>iOS's Home Screen widgets (Phase 24); Android has none.</summary>
     public virtual IHomeWidgets CreateHomeWidgets() => new NoHomeWidgets();
 
+    /// <summary>Virtual so the heads' own sheets are the ones used: a plain method in a head wouldn't replace
+    /// <see cref="IPlatform"/>'s default, and the buttons would never show.</summary>
+    public virtual ISocialSignIn CreateSocialSignIn() => NoSocialSignIn.Instance;
+
     /// <summary>Apple Health on iOS (Phase 20), Health Connect on Android (Phase 23).</summary>
     public virtual IHealthStore CreateHealthStore() => new NoHealthStore();
 

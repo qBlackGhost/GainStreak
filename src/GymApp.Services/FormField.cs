@@ -10,6 +10,8 @@ public static class FormField
     public const string Email = nameof(Email);
     public const string Password = nameof(Password);
     public const string NewPassword = nameof(NewPassword);
+    /// <summary>The Google or Apple confirmation (Phase 28) didn't check out: ask the provider again.</summary>
+    public const string Proof = nameof(Proof);
     public const string Name = nameof(Name);
     public const string Address = nameof(Address);
     public const string Days = nameof(Days);

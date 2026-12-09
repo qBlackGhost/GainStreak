@@ -90,6 +90,8 @@ public partial class GymApplication : Application
         {
             // The phones: a first frame at once (iOS ends an app that takes too long to draw one), then the app
             PhoneTouch.Install();
+            // Dark until the user's theme is known, so the status bar's icons show on the black loading screen
+            AppTheme.Apply(null);
             var host = new ContentControl { Content = new SplashView() };
             // MainView keeps clear of the notch and home indicator itself, so the tab bar can reach behind the latter
             TopLevel.SetAutoSafeAreaPadding(host, false);

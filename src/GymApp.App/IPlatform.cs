@@ -85,6 +85,10 @@ public interface IPlatform
     /// Android; null elsewhere.</summary>
     string? SystemBackupName => null;
 
+    /// <summary>Sign in with Google and Apple (Phase 28): the provider's sheet. Android: Google; iPhone: Apple and
+    /// Google. The desktop and the TestBench have none, so no provider button shows there.</summary>
+    ISocialSignIn CreateSocialSignIn() => NoSocialSignIn.Instance;
+
     /// <summary>The camera barcode scanner for the food log (Phase 26): iOS and Android have one; the desktop's is a no-op.</summary>
     IBarcodeScanner CreateBarcodeScanner() => new NoBarcodeScanner();
 

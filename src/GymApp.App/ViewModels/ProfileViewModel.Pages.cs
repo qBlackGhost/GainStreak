@@ -30,6 +30,7 @@ public partial class ProfileViewModel : IClosesOnBack
         {
             if (IsEditingEmail) CancelEmailCommand.Execute(null);
             if (IsChangingPassword) CancelPasswordCommand.Execute(null);
+            if (IsConfirmingSignIn) CancelSignInActionCommand.Execute(null);
         }
         if (oldValue == ProfilePage.DeleteAccount && IsConfirmingDelete) CancelDeleteCommand.Execute(null);
         if (newValue == ProfilePage.DeleteAccount && !IsConfirmingDelete) AskDeleteCommand.Execute(null);

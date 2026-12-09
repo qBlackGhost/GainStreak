@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.ChooseUsernameView"
+             x:DataType="vm:ChooseUsernameViewModel">
+    <!-- Choose your username (Phase 28, mockup frame 3): the step after a first sign-in with Google or Apple. Same
+         column, glow and card as Log in (AuthStyles) -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/AuthStyles.axaml"/>
+    </UserControl.Styles>
+    <Panel Background="{DynamicResource PageBg}">
+    <Ellipse Classes="authGlow phoneOnly"/>
+    <ScrollViewer TextElement.Foreground="{DynamicResource Ink}">
+        <StackPanel Classes="authColumn login">
+            <Image Source="{StaticResource GainStreakFlame}" Width="56" Height="56" HorizontalAlignment="Center"/>
+
+            <Border Classes="card authCard">
+                <StackPanel Spacing="18">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Choose your username" FontSize="28" FontWeight="ExtraBold"/>
+                        <TextBlock Text="{Binding Intro}" FontSize="14" Classes="soft"/>
+                    </StackPanel>
+
+                    <Border Classes="formError" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <v:Icon Data="{StaticResource IcInfo}" Stroke="{DynamicResource ErrorText}" Width="16" Height="16" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Error}" FontSize="13" Foreground="{DynamicResource ErrorText}" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Username" Classes="fieldLabel"/>
+                        <Panel>
+                            <TextBox TextInputOptions.ReturnKeyType="Done" TextInputOptions.AutoCapitalization="False" TextInputOptions.ShowSuggestions="False"
+                                     Classes="field" MaxLength="32" PlaceholderText="Pick a username" Text="{Binding Username}"
+                                     AutomationProperties.Name="Username"/>
+                            <v:Icon Classes="fieldIcon" Data="{StaticResource IcUser}"/>
+                        </Panel>
+                        <TextBlock Classes="fieldError" Text="{Binding UsernameError}"
+                                   IsVisible="{Binding UsernameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        <TextBlock Text="{x:Static vm:ChooseUsernameViewModel.RulesHint}" FontSize="12" Classes="muted"
+                                   IsVisible="{Binding UsernameError, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
+                    </StackPanel>
+
+                    <!-- Only when the provider gave no email -->
+                    <StackPanel Spacing="8" IsVisible="{Binding NeedsEmail}">
+                        <TextBlock Text="Email" Classes="fieldLabel"/>
+                        <Panel>
+                            <TextBox TextInputOptions.ContentType="Email" Classes="field" MaxLength="254" PlaceholderText="you@example.com"
+                                     Text="{Binding Email}" AutomationProperties.Name="Email"/>
+                            <v:Icon Classes="fieldIcon" Data="{StaticResource IcMail}"/>
+                        </Panel>
+                        <TextBlock Classes="fieldError" Text="{Binding EmailError}"
+                                   IsVisible="{Binding EmailError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+
+                    <Border Classes="authNote">
+                        <TextBlock Text="{Binding SignedInAs}" FontSize="13" LineHeight="18"/>
+                    </Border>
+
+                    <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <CheckBox Classes="terms" VerticalAlignment="Top" Padding="0" MinWidth="0" IsChecked="{Binding AgreedToTerms}" AutomationProperties.Name="I agree to the Terms of Use"/>
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <WrapPanel Orientation="Horizontal" ZIndex="1">
+                                    <TextBlock Text="I agree to the " FontSize="14" VerticalAlignment="Center"/>
+                                    <Button Classes="link terms" Content="Terms of Use" FontSize="14" Click="OnOpenTerms" VerticalAlignment="Center"/>
+                                </WrapPanel>
+                                <TextBlock Text="No abusive content or behaviour. Accounts that break the rules are suspended." FontSize="12" Classes="muted"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Classes="fieldError" Text="{Binding TermsError}"
+                                   IsVisible="{Binding TermsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+
+                    <Button Classes="btn primary block" Content="Create account" Command="{Binding CreateCommand}" IsDefault="True"/>
+                    <Button Classes="link" Content="Cancel" FontSize="14" HorizontalAlignment="Center" Command="{Binding CancelCommand}"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Classes="muted" Text="{Binding FootText}" FontSize="11" LineHeight="15" TextAlignment="Center"
+                       HorizontalAlignment="Center" MaxWidth="320"/>
+        </StackPanel>
+    </ScrollViewer>
+    </Panel>
+</UserControl>

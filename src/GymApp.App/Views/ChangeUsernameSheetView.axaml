@@ -92,7 +92,7 @@
                         <TextBlock Classes="fieldError" Text="{Binding UsernameError}" IsVisible="{Binding HasUsernameError}"/>
                     </StackPanel>
 
-                    <StackPanel Spacing="6">
+                    <StackPanel Spacing="6" IsVisible="{Binding AsksPassword}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="Current password" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
                             <Button Grid.Column="1" Classes="link showPassword phoneOnly" Content="{Binding PasswordView.Label}"

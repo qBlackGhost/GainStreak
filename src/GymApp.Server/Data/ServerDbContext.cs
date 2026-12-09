@@ -30,6 +30,11 @@ public class ServerDbContext(DbContextOptions<ServerDbContext> options) : DbCont
     public DbSet<OsmGymCountry> OsmGymCountries => Set<OsmGymCountry>();
     public DbSet<GymOverride> GymOverrides => Set<GymOverride>();
     public DbSet<UsernameChange> UsernameChanges => Set<UsernameChange>();
+    public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
+    public DbSet<SocialChallenge> SocialChallenges => Set<SocialChallenge>();
+
+    public const string IdentitySubjectIndex = "IX_UserIdentities_Provider_Subject";
+    public const string IdentityUserProviderIndex = "IX_UserIdentities_UserId_Provider";
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -79,6 +84,27 @@ public class ServerDbContext(DbContextOptions<ServerDbContext> options) : DbCont
             e.Property(c => c.NewUsername).HasMaxLength(Credentials.MaxUsernameLength);
             e.HasIndex(c => c.UserId);
             e.HasOne<User>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Google and Apple sign-ins (Phase 28); deleted with the account
+        b.Entity<UserIdentity>(e =>
+        {
+            e.Property(i => i.Provider).HasMaxLength(UserIdentity.MaxProviderLength);
+            e.Property(i => i.Subject).HasMaxLength(UserIdentity.MaxSubjectLength);
+            e.Property(i => i.Email).HasMaxLength(Credentials.MaxEmailLength);
+            e.HasIndex(i => new { i.Provider, i.Subject }).IsUnique().HasDatabaseName(IdentitySubjectIndex);
+            e.HasIndex(i => new { i.UserId, i.Provider }).IsUnique().HasDatabaseName(IdentityUserProviderIndex);
+            e.HasOne<User>().WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<SocialChallenge>(e =>
+        {
+            e.Property(c => c.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(c => c.Hash).HasMaxLength(64);
+            e.Property(c => c.Provider).HasMaxLength(UserIdentity.MaxProviderLength);
+            e.Property(c => c.Subject).HasMaxLength(UserIdentity.MaxSubjectLength);
+            e.Property(c => c.Email).HasMaxLength(Credentials.MaxEmailLength);
+            e.HasIndex(c => c.Hash).IsUnique();
+            e.HasIndex(c => c.ExpiresAt);   // the sweep
         });
 
         b.Entity<Session>(e =>

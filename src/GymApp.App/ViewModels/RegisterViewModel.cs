@@ -12,10 +12,15 @@ public partial class RegisterViewModel : ViewModelBase
     private readonly Func<MainViewModel> _shell;
     private readonly ErrorLog _log;
 
-    public RegisterViewModel(IAccountService accounts, Func<MainViewModel> shell, ErrorLog log)
+    public RegisterViewModel(IAccountService accounts, Func<MainViewModel> shell, ErrorLog log, SocialSignInFlow? social = null)
     {
         _accounts = accounts; _shell = shell; _log = log;
+        Social = new SocialButtons(social, accounts, shell, log, error => Error = error, "or continue with");
+        _ = Social.LoadAsync();
     }
+
+    /// <summary>Continue with Apple / Google (Phase 28), above the form; hidden where there are none.</summary>
+    public SocialButtons Social { get; }
 
     public PasswordVisibility PasswordView { get; } = new();
 

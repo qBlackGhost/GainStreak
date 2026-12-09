@@ -76,7 +76,7 @@ public partial class ProfileViewModel : ViewModelBase
         VacationService vacations, IHealthStore healthStore, HealthSync healthSync, HealthImportService healthImport,
         IPushRegistration push, IPushNotifications pushDevice, ProfileBadgesViewModel? badges = null,
         BackupService? backup = null, BackupHistory? backupHistory = null, IBackupFiles? backupFiles = null,
-        SetService? sets = null, CsvExportService? csvExport = null)
+        SetService? sets = null, CsvExportService? csvExport = null, SocialSignInFlow? social = null)
     {
         _profiles = profiles; _accounts = accounts; _geocoding = geocoding; _cities = cities;
         _session = session; _shell = shell;
@@ -105,6 +105,8 @@ public partial class ProfileViewModel : ViewModelBase
         ActivityOptions = Enum.GetValues<ActivityLevel>().Select(l => new ActivityOption(l, o => SelectedActivity = o)).ToList();
         ThemeIndex = (int)(session.CurrentUser?.ThemePreference ?? ThemePreference.Dark);
         WatchSettingsRows();
+        _social = social;
+        _ = LoadSignInAsync();
         _ = ReloadAsync();
     }
 
@@ -200,7 +202,8 @@ public partial class ProfileViewModel : ViewModelBase
     [ObservableProperty] public partial string? DeleteError { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveEmailCommand), nameof(SavePasswordCommand), nameof(DeleteAccountCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveEmailCommand), nameof(SavePasswordCommand), nameof(DeleteAccountCommand),
+        nameof(ConfirmSignInActionCommand))]
     public partial bool IsAccountBusy { get; set; }
     private bool CanChangeAccount() => !IsAccountBusy;
 
@@ -445,7 +448,7 @@ public partial class ProfileViewModel : ViewModelBase
             Initials = UserInitials.Of(name);
             if (Badges is not null) Badges.Initials = Initials;
             Info = $"You're now @{name}.";
-        });
+        }, AccountHasPassword ? null : new ProviderConfirmation(ConfirmLabel, ConfirmWithProviderAsync));
         _shell().OpenSheet(sheet);
         _ = sheet.LoadAsync();
     }
@@ -799,7 +802,10 @@ public partial class ProfileViewModel : ViewModelBase
             Info = null;
             Error = null;
             EmailError = EmailPasswordError = null;
-            var r = await _accounts.ChangeEmailAsync(NewEmail, EmailPassword);
+            AccountResult r;
+            if (AccountHasPassword) r = await _accounts.ChangeEmailAsync(NewEmail, EmailPassword);
+            else if (await ConfirmWithProviderAsync(e => EmailError = e) is { } proof) r = await _accounts.ChangeEmailAsync(NewEmail, proof);
+            else return;
             if (!r.Success)
             {
                 switch (r.Field)
@@ -853,7 +859,12 @@ public partial class ProfileViewModel : ViewModelBase
         IsAccountBusy = true;
         try
         {
-            var r = await _accounts.ChangePasswordAsync(CurrentPassword, NewPassword);
+            var added = !AccountHasPassword;
+            AccountResult r;
+            if (!added) r = await _accounts.ChangePasswordAsync(CurrentPassword, NewPassword);
+            else if (GymApp.Core.Credentials.CheckPassword(NewPassword) is { } weak) { NewPasswordError = weak; return; }
+            else if (await ConfirmWithProviderAsync(e => NewPasswordError = e) is { } proof) r = await _accounts.SetPasswordAsync(NewPassword, proof);
+            else return;
             if (!r.Success)
             {
                 switch (r.Field)
@@ -865,7 +876,12 @@ public partial class ProfileViewModel : ViewModelBase
                 return;
             }
             CancelPassword();
-            Info = "Password changed. Other devices have to sign in again.";
+            if (added)
+            {
+                RefreshSignIn();
+                Info = "Password added. You can sign in with it on any phone.";
+            }
+            else Info = "Password changed. Other devices have to sign in again.";
         }
         catch (Exception)
         {
@@ -908,7 +924,10 @@ public partial class ProfileViewModel : ViewModelBase
         IsAccountBusy = true;
         try
         {
-            var r = await _accounts.DeleteAccountAsync(DeletePassword);
+            AccountResult r;
+            if (AccountHasPassword) r = await _accounts.DeleteAccountAsync(DeletePassword);
+            else if (await ConfirmWithProviderAsync(e => DeleteError = e) is { } proof) r = await _accounts.DeleteAccountAsync(proof);
+            else return;
             if (!r.Success) DeleteError = r.Error;   // on success the app signs out to the login screen
         }
         catch (Exception)

@@ -15,21 +15,34 @@ public partial class LoginViewModel : ViewModelBase
     private readonly ErrorLog _log;
     private MoveOnlineOffer? _offer;
 
-    public LoginViewModel(IAccountService accounts, SessionService session, Func<MainViewModel> shell, ErrorLog log)
+    public LoginViewModel(IAccountService accounts, SessionService session, Func<MainViewModel> shell, ErrorLog log,
+        SocialSignInFlow? social = null)
     {
         _accounts = accounts; _shell = shell; _log = log;
         Notice = session.SignOutNotice;
+        Social = new SocialButtons(social, accounts, shell, log, error => { Notice = null; Error = error; }, "or continue with");
+        _ = Social.LoadAsync();
     }
+
+    /// <summary>Continue with Apple / Google (Phase 28), above the form; hidden where there are none.</summary>
+    public SocialButtons Social { get; }
 
     /// <summary>The username or the account email.</summary>
     public PasswordVisibility PasswordView { get; } = new();
 
     [ObservableProperty] public partial string Username { get; set; } = "";
     [ObservableProperty] public partial string Password { get; set; } = "";
-    [ObservableProperty] public partial string? Error { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSubtitle))]
+    public partial string? Error { get; set; }
 
     /// <summary>Why the app signed out on its own, e.g. "Your session ended. Sign in again."</summary>
-    [ObservableProperty] public partial string? Notice { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSubtitle))]
+    public partial string? Notice { get; set; }
+
+    /// <summary>The line under "Welcome back" makes room for a message, so the screen still fits a phone.</summary>
+    public bool ShowSubtitle => string.IsNullOrEmpty(Error) && string.IsNullOrEmpty(Notice);
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoginCommand), nameof(MoveOnlineCommand))]

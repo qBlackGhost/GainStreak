@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:c="using:GymApp.Contracts"
+             x:Class="GymApp.App.Views.SocialSignInButtons"
+             x:DataType="vm:SocialButtons"
+             IsVisible="{Binding IsVisible}">
+    <!-- Continue with Apple / Google (Phase 28), under the form on Log in and Create account
+         (docs/mockups/PHASE_28_login_one_screen.html).
+         Styles come from the screen's AuthStyles. Apple first; Android shows Google only; nothing without a server
+         that takes them -->
+    <StackPanel Spacing="10">
+        <Grid Classes="authOr" ColumnDefinitions="*,Auto,*" ColumnSpacing="12" Margin="0,0,0,2">
+            <Border/>
+            <TextBlock Grid.Column="1" Text="{Binding DividerText}" FontSize="12" Classes="muted" TextWrapping="NoWrap"/>
+            <Border Grid.Column="2"/>
+        </Grid>
+        <Button Classes="btn block provider light" IsVisible="{Binding ShowApple}"
+                Command="{Binding ContinueCommand}" CommandParameter="{x:Static c:SocialProviders.Apple}"
+                AutomationProperties.Name="Continue with Apple">
+            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                <Path Data="{StaticResource AppleLogo}" Fill="{Binding $parent[Button].Foreground}" Stretch="Uniform"
+                      Width="17" Height="17" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+                <TextBlock Text="Continue with Apple" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+            </StackPanel>
+        </Button>
+        <Button Classes="btn outline block provider google" IsVisible="{Binding ShowGoogle}"
+                Command="{Binding ContinueCommand}" CommandParameter="{x:Static c:SocialProviders.Google}"
+                AutomationProperties.Name="Continue with Google">
+            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                <Image Source="{StaticResource GoogleG}" Width="18" Height="18" VerticalAlignment="Center"/>
+                <TextBlock Text="Continue with Google" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+            </StackPanel>
+        </Button>
+    </StackPanel>
+</UserControl>

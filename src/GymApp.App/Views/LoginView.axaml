@@ -15,9 +15,9 @@
     <ScrollViewer TextElement.Foreground="{DynamicResource Ink}">
         <StackPanel Classes="authColumn login">
             <!-- Phones: the brand large and centred, then Log in / Create account -->
-            <StackPanel Classes="phoneOnly" Spacing="12" HorizontalAlignment="Center">
-                <Image Source="{StaticResource GainStreakFlame}" Width="72" Height="72" HorizontalAlignment="Center"/>
-                <TextBlock FontSize="26" FontWeight="ExtraBold" LetterSpacing="1" HorizontalAlignment="Center"><Run Text="GAIN"/><Run Text="STREAK" Foreground="{DynamicResource AccentInk}"/></TextBlock>
+            <StackPanel Classes="authBrand phoneOnly" HorizontalAlignment="Center">
+                <Image Source="{StaticResource GainStreakFlame}"/>
+                <TextBlock FontSize="26" FontWeight="ExtraBold" LetterSpacing="1" HorizontalAlignment="Center" VerticalAlignment="Center"><Run Text="GAIN"/><Run Text="STREAK" Foreground="{DynamicResource AccentInk}"/></TextBlock>
             </StackPanel>
             <Border Classes="authSwitch phoneOnly">
                 <v:SegmentedPill SlideGroup="auth" SelectedIndex="0" PillInset="0">
@@ -32,10 +32,11 @@
             </StackPanel>
 
             <Border Classes="card authCard">
-                <StackPanel Spacing="20">
-                    <StackPanel Spacing="6" IsVisible="{Binding IsSigningIn}">
-                        <TextBlock Text="Welcome back" FontSize="30" FontWeight="ExtraBold"/>
-                        <TextBlock Text="Sign in to log today's workout and keep your streak." FontSize="14" Classes="soft"/>
+                <StackPanel Classes="loginForm">
+                    <StackPanel Spacing="4" IsVisible="{Binding IsSigningIn}">
+                        <TextBlock Text="Welcome back" FontSize="28" FontWeight="ExtraBold"/>
+                        <TextBlock Text="Sign in to log today's workout and keep your streak." FontSize="13" Classes="soft"
+                                   IsVisible="{Binding ShowSubtitle}"/>
                     </StackPanel>
                     <StackPanel Spacing="6" IsVisible="{Binding IsMovingOnline}">
                         <TextBlock Text="Move this account online" FontSize="26" FontWeight="ExtraBold" TextWrapping="Wrap"/>
@@ -56,7 +57,7 @@
                     </Grid>
 
                     <!-- Sign in -->
-                    <StackPanel Spacing="20" IsVisible="{Binding IsSigningIn}">
+                    <StackPanel Classes="loginForm" IsVisible="{Binding IsSigningIn}">
                         <StackPanel Spacing="8">
                             <TextBlock Text="Username or email" Classes="fieldLabel"/>
                             <Panel>
@@ -81,8 +82,10 @@
 
                         <Button Classes="btn primary block" Content="Log in" Command="{Binding LoginCommand}"
                                 IsDefault="{Binding IsSigningIn}"/>
-                        <Button Classes="link" Content="Forgot password?" FontSize="14" HorizontalAlignment="Center"
+                        <Button Classes="link forgot" Content="Forgot password?" FontSize="14" HorizontalAlignment="Center"
                                 Command="{Binding GoToForgotPasswordCommand}"/>
+                        <!-- Phase 28: under the form, "or continue with" Apple / Google -->
+                        <v:SocialSignInButtons DataContext="{Binding Social}"/>
                     </StackPanel>
 
                     <!-- Move this account online: an email if it has none, another username if it's taken -->
@@ -114,13 +117,16 @@
                                 Command="{Binding CancelMoveOnlineCommand}"/>
                     </StackPanel>
 
-                    <Border Classes="authFootRow" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" IsVisible="{Binding IsSigningIn}">
-                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                            <TextBlock Text="New to GainStreak?" Classes="muted authFoot" VerticalAlignment="Center"/>
-                            <Button Classes="link authFoot" Content="Create an account" Command="{Binding GoToRegisterCommand}"
-                                    VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
+                    <!-- Phones have the Create account tab above. The wrapper, because a bound IsVisible beats the style -->
+                    <Panel Classes="wideOnly">
+                        <Border Classes="authFootRow" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" IsVisible="{Binding IsSigningIn}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                <TextBlock Text="New to GainStreak?" Classes="muted authFoot" VerticalAlignment="Center"/>
+                                <Button Classes="link authFoot" Content="Create an account" Command="{Binding GoToRegisterCommand}"
+                                        VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </Panel>
                 </StackPanel>
             </Border>
 

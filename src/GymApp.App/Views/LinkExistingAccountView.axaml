@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.LinkExistingAccountView"
+             x:DataType="vm:LinkExistingAccountViewModel">
+    <!-- That email has an account (Phase 28, mockup frame 4): never merged silently; the password once, then linked.
+         Same column, glow and card as Log in (AuthStyles) -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/AuthStyles.axaml"/>
+    </UserControl.Styles>
+    <Panel Background="{DynamicResource PageBg}">
+    <Ellipse Classes="authGlow phoneOnly"/>
+    <ScrollViewer TextElement.Foreground="{DynamicResource Ink}">
+        <StackPanel Classes="authColumn login">
+            <Image Source="{StaticResource GainStreakFlame}" Width="56" Height="56" HorizontalAlignment="Center"/>
+
+            <Border Classes="card authCard">
+                <StackPanel Spacing="18">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="That email has an account" FontSize="28" FontWeight="ExtraBold"/>
+                        <TextBlock Text="{Binding Intro}" FontSize="14" Classes="soft"/>
+                    </StackPanel>
+
+                    <Border Classes="formError" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <v:Icon Data="{StaticResource IcInfo}" Stroke="{DynamicResource ErrorText}" Width="16" Height="16" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Error}" FontSize="13" Foreground="{DynamicResource ErrorText}" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Only when the email couldn't be read from the provider's sign-in -->
+                    <StackPanel Spacing="8" IsVisible="{Binding AsksLogin}">
+                        <TextBlock Text="Username or email" Classes="fieldLabel"/>
+                        <Panel>
+                            <TextBox TextInputOptions.ReturnKeyType="Next" TextInputOptions.ContentType="Email" TextInputOptions.AutoCapitalization="False"
+                                     TextInputOptions.ShowSuggestions="False" Classes="field" PlaceholderText="you@example.com" Text="{Binding Login}"
+                                     AutomationProperties.Name="Username or email"/>
+                            <v:Icon Classes="fieldIcon" Data="{StaticResource IcUser}"/>
+                        </Panel>
+                    </StackPanel>
+
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="Password" Classes="fieldLabel" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Classes="link showPassword phoneOnly" Content="{Binding PasswordView.Label}"
+                                    Command="{Binding PasswordView.ToggleCommand}"/>
+                        </Grid>
+                        <Panel>
+                            <TextBox TextInputOptions.ContentType="Password" Classes="field" MaxLength="128" PasswordChar="{Binding PasswordView.Mask}"
+                                     PlaceholderText="Your password" Text="{Binding Password}" AutomationProperties.Name="Password"/>
+                            <v:Icon Classes="fieldIcon" Data="{StaticResource IcLock}"/>
+                        </Panel>
+                    </StackPanel>
+
+                    <Button Classes="btn primary block" Content="{Binding LinkLabel}" Command="{Binding LinkCommand}" IsDefault="True"/>
+                    <Grid ColumnDefinitions="*,*">
+                        <Button Classes="link" Content="Back" FontSize="14" HorizontalAlignment="Center" Command="{Binding BackCommand}"/>
+                        <Button Grid.Column="1" Classes="link" Content="Forgot password?" FontSize="14" HorizontalAlignment="Center"
+                                Command="{Binding ForgotPasswordCommand}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+    </Panel>
+</UserControl>

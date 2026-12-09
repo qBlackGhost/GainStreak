@@ -75,14 +75,6 @@
     <Style Selector=".phone Border.authFootRow">
         <Setter Property="Padding" Value="0,12,0,0"/>
     </Style>
-    <!-- Log in on phones: a little tighter, so the logo, the form and the note fit one screen -->
-    <Style Selector="StackPanel.authColumn.login">
-        <Setter Property="Spacing" Value="20"/>
-    </Style>
-    <Style Selector=".phone StackPanel.authColumn.login">
-        <Setter Property="Margin" Value="20,52,20,16"/>
-        <Setter Property="Spacing" Value="16"/>
-    </Style>
     <Style Selector="Border.authCard">
         <Setter Property="Padding" Value="32"/>
     </Style>
@@ -123,6 +115,32 @@
         </Setter>
     </Style>
 
+    <!-- Continue with Apple / Google (Phase 28): Apple's is the inverse button (black on light, white on dark, as Apple's
+         rules ask), Google's a surface button with a line. Both as tall as Log in -->
+    <Style Selector="Button.provider">
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="Button.provider.google">
+        <Setter Property="Background" Value="{DynamicResource Surface}"/>
+    </Style>
+    <Style Selector="Button.provider.google:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Fill}"/>
+    </Style>
+    <!-- The line between the buttons and the form, with a few words in its middle -->
+    <Style Selector="Grid.authOr > Border">
+        <Setter Property="Height" Value="1"/>
+        <Setter Property="Background" Value="{DynamicResource Divider}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <!-- After a first sign-in: what the provider said, in a lime-tinted note -->
+    <Style Selector="Border.authNote">
+        <Setter Property="Padding" Value="14,12"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource LimeTintLine}"/>
+        <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+    </Style>
+
     <!-- A whole-form message (wrong password, could not connect) -->
     <Style Selector="Border.formError">
         <Setter Property="Padding" Value="14,12"/>
@@ -130,5 +148,75 @@
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="BorderBrush" Value="{DynamicResource RedTintLine}"/>
         <Setter Property="Background" Value="{DynamicResource RedTint}"/>
+    </Style>
+    <!-- Last on purpose: a later style wins, and these override the phone sizes above -->
+    <!-- Log in on phones: tighter, so the logo, the form, Apple / Google and the note fit one screen. Centred when
+         there is room; it scrolls only when there isn't (a keyboard, very large text) -->
+    <Style Selector="StackPanel.authColumn.login">
+        <Setter Property="Spacing" Value="20"/>
+    </Style>
+    <Style Selector=".phone StackPanel.authColumn.login">
+        <Setter Property="Margin" Value="20,16"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Spacing" Value="14"/>
+    </Style>
+    <Style Selector="StackPanel.loginForm">
+        <Setter Property="Spacing" Value="20"/>
+    </Style>
+    <Style Selector=".phone StackPanel.loginForm">
+        <Setter Property="Spacing" Value="12"/>
+    </Style>
+    <Style Selector=".phone StackPanel.login TextBox.field">
+        <Setter Property="MinHeight" Value="48"/>
+    </Style>
+    <Style Selector=".phone StackPanel.login Button.btn.block">
+        <Setter Property="MinHeight" Value="48"/>
+    </Style>
+    <!-- The brand on phones: the flame over the name; beside it on a short phone -->
+    <Style Selector="StackPanel.authBrand">
+        <Setter Property="Spacing" Value="10"/>
+    </Style>
+    <Style Selector="StackPanel.authBrand > Image">
+        <Setter Property="Width" Value="72"/>
+        <Setter Property="Height" Value="72"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector=".short StackPanel.authBrand">
+        <Setter Property="Orientation" Value="Horizontal"/>
+    </Style>
+    <Style Selector=".short StackPanel.authBrand > Image">
+        <Setter Property="Width" Value="36"/>
+        <Setter Property="Height" Value="36"/>
+    </Style>
+    <Style Selector=".phone .short StackPanel.authColumn.login">
+        <Setter Property="Margin" Value="20,4"/>
+        <Setter Property="Spacing" Value="10"/>
+    </Style>
+    <Style Selector=".phone .short StackPanel.loginForm">
+        <Setter Property="Spacing" Value="8"/>
+    </Style>
+    <Style Selector=".phone .short StackPanel.login TextBox.field">
+        <Setter Property="MinHeight" Value="44"/>
+    </Style>
+    <Style Selector=".phone .short StackPanel.login Button.btn.block">
+        <Setter Property="MinHeight" Value="44"/>
+    </Style>
+    <!-- The link keeps its 44 pt touch area but takes less room, and the message box is slimmer, so an error still fits -->
+    <Style Selector=".phone .short Button.link.forgot">
+        <Setter Property="Margin" Value="0,-6"/>
+    </Style>
+    <Style Selector=".phone .short StackPanel.login Border.formError">
+        <Setter Property="Padding" Value="12,8"/>
+    </Style>
+    <!-- "I agree to the Terms of Use": on phones the box and the link keep their 44 pt touch areas (PhoneTouch) but take
+         only a line's room, so the box lines up with the words -->
+    <Style Selector="CheckBox.terms">
+        <Setter Property="Margin" Value="0,-2,0,0"/>
+    </Style>
+    <Style Selector=".phone CheckBox.terms">
+        <Setter Property="Margin" Value="0,-6,-22,0"/>
+    </Style>
+    <Style Selector=".phone Button.link.terms">
+        <Setter Property="Margin" Value="0,-12"/>
     </Style>
 </Styles>

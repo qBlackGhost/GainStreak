@@ -95,11 +95,11 @@
 
                     <StackPanel Spacing="6">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                            <CheckBox VerticalAlignment="Top" Margin="0,-2,0,0" Padding="0" MinWidth="0" IsChecked="{Binding AgreedToTerms}" AutomationProperties.Name="I agree to the Terms of Use"/>
+                            <CheckBox Classes="terms" VerticalAlignment="Top" Padding="0" MinWidth="0" IsChecked="{Binding AgreedToTerms}" AutomationProperties.Name="I agree to the Terms of Use"/>
                             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="4" ZIndex="1">
                                     <TextBlock Text="I agree to the" FontSize="14" VerticalAlignment="Center"/>
-                                    <Button Classes="link" Content="Terms of Use" FontSize="14" Click="OnOpenTerms" VerticalAlignment="Center"/>
+                                    <Button Classes="link terms" Content="Terms of Use" FontSize="14" Click="OnOpenTerms" VerticalAlignment="Center"/>
                                 </StackPanel>
                                 <TextBlock Text="No abusive content or behaviour. Accounts that break the rules are suspended." FontSize="12" Classes="muted" TextWrapping="Wrap"/>
                             </StackPanel>
@@ -111,7 +111,11 @@
                     <Button Classes="btn primary block" Content="Create account" Command="{Binding RegisterCommand}" IsDefault="True"
                             Margin="0,4,0,0"/>
 
-                    <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="0,18,0,0">
+                    <!-- Phase 28: under the form, "or continue with" Apple / Google -->
+                    <v:SocialSignInButtons DataContext="{Binding Social}"/>
+
+                    <!-- Phones have the Log in tab above -->
+                    <Border Classes="wideOnly" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="0,18,0,0">
                         <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                             <TextBlock Text="Already have an account?" FontSize="14" Classes="muted" VerticalAlignment="Center"/>
                             <Button Classes="link" Content="Sign in" FontSize="14" Command="{Binding GoToLoginCommand}"

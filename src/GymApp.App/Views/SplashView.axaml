@@ -1,8 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="GymApp.App.Views.SplashView"
-             Background="{DynamicResource PageBg}">
-    <!-- The phones' first frame (16c): shown at once while the database opens and the session restores off the UI
+             Background="Black">
+    <!-- Always black, like the native launch screen before it, whatever the theme.
+         The phones' first frame (16c): shown at once while the database opens and the session restores off the UI
          thread, then replaced by the app. The logo sits where the native launch screen's does (96 pt, centred).
          Loading animation (0.28.0, backlog 10, draft PHASE_28_loading.html option B): a lime line climbs both sides of
          the flame from the bottom, the small yellow core is there from the start, the amber and then the orange-red
