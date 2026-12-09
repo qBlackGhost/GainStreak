@@ -24,7 +24,7 @@ public class AuthService(IDbContextFactory<AppDbContext> dbFactory)
         if (await db.Users.AnyAsync(u => u.Email == email))
             return new(false, "An account with that email already exists.", Field: FormField.Email);
 
-        var user = new User { Username = username, Email = email, PasswordHash = PasswordHasher.Hash(password) };
+        var user = new User { Username = username, Email = email, PasswordHash = PasswordHasher.Hash(password, PasswordHasher.DeviceIterations) };
         db.Users.Add(user);
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException) { return new(false, "That username or email is already taken."); }
@@ -110,7 +110,7 @@ public class AuthService(IDbContextFactory<AppDbContext> dbFactory)
         if (!PasswordHasher.Verify(currentPassword, user.PasswordHash))
             return new(false, "That password is not right.", Field: FormField.Password);
 
-        user.PasswordHash = PasswordHasher.Hash(newPassword);
+        user.PasswordHash = PasswordHasher.Hash(newPassword, PasswordHasher.DeviceIterations);
         await db.SaveChangesAsync();
         return new(true, User: user);
     }

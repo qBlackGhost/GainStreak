@@ -124,6 +124,9 @@ public static class AccountEndpoints
         // Only after the password: a stranger can't find out that an account is suspended
         if (user!.SuspendedAt is not null) return Problems.Forbidden(Suspended);
 
+        // The password is right and in hand: bring an older hash up to today's work factor (saved with the session below)
+        if (PasswordHasher.NeedsRehash(user.PasswordHash)) user.PasswordHash = PasswordHasher.Hash(password);
+
         var now = clock.GetUtcNow().UtcDateTime;
         var token = SessionTokens.Start(db, user.Id, request.DeviceName, now);
         await db.SaveChangesAsync();

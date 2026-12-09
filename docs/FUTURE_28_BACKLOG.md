@@ -802,11 +802,23 @@ exercises and days; taps snap to the nearest muscle within 14 pt. The share imag
 - **Today:** `Core/PasswordHasher.cs` uses PBKDF2-SHA256 with a random 16-byte salt and 210,000 iterations (checked 9 December:
   sound otherwise, constant-time compare, dummy hash for unknown users, session tokens stored hashed). OWASP's current
   guidance for PBKDF2-SHA256 is 600,000.
-- **Wanted:** raise the iteration count and re-hash each user on their next successful login. The stored format
-  (`v1.<iterations>.<salt>.<key>`) already carries its count, so old hashes keep verifying and no migration is needed.
-- **Check before shipping:** the cost on Cloud Run's login endpoint and the lock-out rate limits; the local app's own
-  accounts (`AuthService`, `LocalAccountService`, `AccountService`) use the same class, so phones pay the cost on
-  sign-in too (time it on a real phone). Server change: run the server compat review and deploy as the CLAUDE.md says.
+- **Done (9 December, server-only, no visible change, no migration):** `PasswordHasher.ServerIterations` is 600,000
+  (OWASP's figure for PBKDF2-HMAC-SHA256, checked 9 December). The stored text `v1.<iterations>.<salt>.<key>` already
+  carried its count, so old hashes verify side by side; `NeedsRehash` + the server login re-hash an older hash after a
+  right password (saved with the session; a wrong password changes nothing). Verify now returns false for an unknown
+  version, a count outside 1,000 to 2,000,000 or damaged base64 instead of throwing. New accounts and password
+  changes on the server use 600,000.
+- **Phones keep 210,000** (`DeviceIterations`) for their own local copy (offline sign-in only), so sign-in on a phone
+  costs what it did. Not raised or timed on a real phone; raise it only if wanted.
+- **Argon2id: not worth it here.** OWASP ranks it first, but .NET has no built-in one; it would need a third-party
+  native or managed package on Cloud Run, plus the iOS/Android AOT builds if the shared class used it, for a
+  small-user-count server where 600,000 PBKDF2 is within OWASP's accepted options. Revisit only if a FIPS or
+  breach-driven reason appears; the `v1.` prefix leaves room for a `v2.` format.
+- **Cost (this Mac, M-series):** about 27 ms at 210,000 and 82 ms at 600,000 per hash. Cloud Run's shared vCPU is
+  usually 3 to 5 times slower, so expect roughly 0.25 to 0.4 s per sign-in, still under the one second OWASP suggests.
+  Check the first login's latency in the Cloud Run logs after deploying. Sign-in already hashes a dummy for unknown names.
+- **At deploy:** nothing special (no `migrate`). Users re-hash at their next sign-in; users who never sign in again keep
+  the 210,000 hash, which still verifies. Rolling back the server is safe: the old code reads any `v1.` count.
 
 ## Before the 1.0 App Store launch
 
@@ -837,7 +849,7 @@ Everything below ships as **0.28.0** (one version, one changelog entry); the ord
 15. Redesign the top-left logo (added 4 December).
 16. Exercise page: log only in the live workout, and a new layout (added 7 December; phones done, past-set editing open).
 17. Drop sets: add them to the current set, before Next / Finish (added 8 December).
-18. Stronger password hashing: more PBKDF2 iterations, re-hash on login (added 9 December; server).
+18. Stronger password hashing: more PBKDF2 iterations, re-hash on login (done 9 December; server-only).
 The place of 13 to 18 in the order isn't decided.
 
 Each item still gets its design reviewed and drafted before it's built, and the server stays compatible with 0.21.0.

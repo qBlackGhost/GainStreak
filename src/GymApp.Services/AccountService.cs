@@ -256,7 +256,7 @@ public class AccountService(
 
         // The cached copy too, or the old password would still sign in on this phone while offline
         await using var db = await dbFactory.CreateDbContextAsync();
-        var hash = PasswordHasher.Hash(newPassword);
+        var hash = PasswordHasher.Hash(newPassword, PasswordHasher.DeviceIterations);
         await db.Users.Where(u => u.ServerUserId != null && u.Email == email).ExecuteUpdateAsync(u => u
             .SetProperty(x => x.PasswordHash, hash)
             .SetProperty(x => x.RememberTokenHash, (string?)null));
@@ -292,7 +292,7 @@ public class AccountService(
 
         await using var db = await dbFactory.CreateDbContextAsync();
         var user = await db.Users.FirstAsync(u => u.Id == current.Id);
-        user.PasswordHash = PasswordHasher.Hash(newPassword);
+        user.PasswordHash = PasswordHasher.Hash(newPassword, PasswordHasher.DeviceIterations);
         await db.SaveChangesAsync();
         current.PasswordHash = user.PasswordHash;
         return AccountResult.Ok(user);
@@ -422,7 +422,7 @@ public class AccountService(
         // The row on a new phone is newer than the account: the date only ever moves back (Weigh-in Habit's cutoff)
         if (me.CreatedAt is { } created && created.ToUniversalTime() < user.CreatedAt) user.CreatedAt = created.ToUniversalTime();
         if (password is not null && !PasswordHasher.Verify(password, user.PasswordHash))
-            user.PasswordHash = PasswordHasher.Hash(password);
+            user.PasswordHash = PasswordHasher.Hash(password, PasswordHasher.DeviceIterations);
 
         if (user.Id == 0)
         {
