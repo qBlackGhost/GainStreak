@@ -1,16 +1,38 @@
 // Reviewed corrections to the imported OpenStreetMap gyms (0.28.0, docs/FUTURE_28_BACKLOG.md section 0b).
 // The server copies this file into its database with `gym-overrides` (Development: on start). Each line comes from an
 // approved review line (docs/GYM_REVIEW_*.md). An added gym's id is negative and must never change or be reused.
-// Next free id: -10
+// Next free id: -11
 {
   "hide": [
-    { "osm": "n13321949057", "note": "Timișoara A23: YogaShala Shangri La, a yoga studio, not a gym" }
+    { "osm": "n13321949057", "note": "Timișoara A23: YogaShala Shangri La, a yoga studio, not a gym" },
+    { "osm": "n12688650475", "note": "București 6c: Body Tailors Pilates, a pilates studio" },
+    { "osm": "n13086863188", "note": "București 6c: Luma Pilates Studio, a pilates studio" },
+    { "osm": "n13911752051", "note": "București 6c: Pilates House Morarilor, a pilates studio" },
+    { "osm": "n6484905501", "note": "București 6c: Pilates Rocks Studio, a pilates studio" },
+    { "osm": "n6484905499", "note": "București 6c: Shaya Pilates, a pilates studio" },
+    { "osm": "n10277931746", "note": "București 6c: Studio 35 Pilates, a pilates studio" },
+    { "osm": "n10786628505", "note": "București 6c: Magic Dance, a dance school" },
+    { "osm": "n12057549622", "note": "București 6c: Zumba Fitness, a dance-fitness class" },
+    { "osm": "n7018311385", "note": "București 6c: Cemtrul Ananda, not a gym" },
+    { "osm": "n6937143921", "note": "București 6c: Power Plate, a vibration-training studio" },
+    { "osm": "w450195002", "note": "București 6c: building tagged 'Sala de antrenament pentru box', not a public gym" },
+    { "osm": "n2817470949", "note": "Cluj C: merryZdance, a dance school" },
+    { "osm": "n2829535602", "note": "Cluj C: Alverna Spa, a spa" },
+    { "osm": "n13342047455", "note": "Cluj C: Runa Pilates, a pilates studio" },
+    { "osm": "n10035781460", "note": "Cluj C: Reshape Studio, not a gym" },
+    { "osm": "n13334582497", "note": "Cluj C: Bombshell, probably a studio (Medium)" },
+    { "osm": "n9559990967", "note": "Cluj C: Digi staff gym, a company gym not open to the public" },
+    { "osm": "n14270630466", "note": "Cluj C: army sports hall, not public" }
   ],
   "rename": [
     { "osm": "n6703100298", "name": "BeFit VOX", "address": "Calea Torontalului 69",
       "note": "Timișoara A8: World Class left VOX Technology Park; BeFit lists BeFit VOX at this address" },
     { "osm": "n4179532756", "name": "World Class Buziașului", "address": "Calea Buziașului 11",
-      "note": "Timișoara A9: Smartfit Studio 2 was taken over by World Class" }
+      "note": "Timișoara A9: Smartfit Studio 2 was taken over by World Class" },
+    { "osm": "n11735416869", "name": "Militari Wellness",
+      "note": "București 6a: unnamed in OSM; militariwellness.ro (the listed website) is Militari Wellness" },
+    { "osm": "n12107874913", "name": "Infinity Gym Pantelimon", "address": "Șoseaua Pantelimon 300",
+      "note": "București 6a: ~120 m from the Pantelimon club on infinitygym.ro (Șos. Pantelimon 300, Etaj 1)" }
   ],
   "add": [
     { "id": -1, "name": "Gym One 2", "address": "Strada Mureș 116A, Timișoara", "lat": 45.72862, "lon": 21.23306,
@@ -30,6 +52,8 @@
     { "id": -8, "name": "Stay Fit Giroc", "address": "Calea Timișoarei 13, Giroc", "lat": 45.70846, "lon": 21.23317,
       "note": "Timișoara B10: stayfit.ro (Glass Gallery)" },
     { "id": -9, "name": "27Fit", "address": "Calea Stan Vidrighin 14, Timișoara", "lat": 45.74362, "lon": 21.25424,
-      "note": "Timișoara B11: Wellhub listing" }
+      "note": "Timișoara B11: Wellhub listing" },
+    { "id": -10, "name": "18GYM Satu Mare", "address": "Strada Corneliu Coposu 6, Satu Mare", "lat": 47.79028, "lon": 22.87379,
+      "note": "Satu Mare: 18gym.ro store locator coordinates (docs/GYM_REVIEW_SATU_MARE_TARGU_NEAMT.md)" }
   ]
 }
