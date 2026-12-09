@@ -125,6 +125,112 @@ public class BackupServiceTests : IDisposable
         Assert.StartsWith("GainStreak-alex-", r.FileName);
     }
 
+    // ------------------------------------------------------------------ password-protected files
+
+    private const string Pw = "correct horse";
+
+    private static async Task<byte[]> ProtectedAsync(BackupService svc, int userId, string password = Pw)
+    {
+        var file = new MemoryStream();
+        await svc.WriteAsync(userId, file, password);
+        return file.ToArray();
+    }
+
+    [Fact] public async Task AProtectedBackup_RoundTrips()
+    {
+        Seed(_db, _alex);
+        var bytes = await ProtectedAsync(Svc(), _alex);
+        Assert.True(BackupCrypto.IsEncrypted(bytes));
+
+        using var phone = new TestDb();
+        var alex = phone.AddUser("alex");
+        var svc = Svc(phone);
+        Assert.Equal(BackupCheck.PasswordNeeded, (await svc.ReadAsync(alex, new MemoryStream(bytes))).Check);
+        var preview = await svc.ReadAsync(alex, new MemoryStream(bytes), Pw);
+        Assert.Equal(BackupCheck.Ok, preview.Check);
+        Assert.Equal(new BackupCounts(2, 3, 1), preview.Backup);
+        await svc.RestoreAsync(alex, preview);
+        using var read = phone.CreateDbContext();
+        Assert.Equal(3, read.SetLogs.Count(x => x.UserId == alex));
+    }
+
+    [Fact] public async Task AProtectedBackup_ReportsItsRealSize()
+    {
+        Seed(_db, _alex);
+        var file = new MemoryStream();
+        var r = await Svc().WriteAsync(_alex, file, Pw);
+        Assert.Equal(file.Length, r.Bytes);
+    }
+
+    [Fact] public async Task AWrongPassword_IsRefused_AndChangesNothing()
+    {
+        Seed(_db, _alex);
+        var bytes = await ProtectedAsync(Svc(), _alex);
+        var svc = Svc();
+        Assert.Equal(BackupCheck.WrongPassword, (await svc.ReadAsync(_alex, new MemoryStream(bytes), "not the password")).Check);
+        Assert.Equal(BackupCheck.WrongPassword, (await svc.ReadAsync(_alex, new MemoryStream(bytes), "")).Check);
+        using var read = _db.CreateDbContext();
+        Assert.Equal(3, read.SetLogs.Count(x => x.UserId == _alex));
+    }
+
+    [Fact] public async Task ATruncatedOrDamagedProtectedFile_IsRefused()
+    {
+        Seed(_db, _alex);
+        var bytes = await ProtectedAsync(Svc(), _alex);
+        var svc = Svc();
+        foreach (var cut in new[] { 3, 10, 40, bytes.Length / 2, bytes.Length - 1 })
+        {
+            var check = (await svc.ReadAsync(_alex, new MemoryStream(bytes[..cut]), Pw)).Check;
+            Assert.Contains(check, new[] { BackupCheck.NotABackup, BackupCheck.WrongPassword, BackupCheck.PasswordNeeded });
+        }
+        foreach (var at in new[] { 6, 12, 30, bytes.Length / 2, bytes.Length - 1 })   // iterations, salt, nonce, body, tag
+        {
+            var flipped = (byte[])bytes.Clone();
+            flipped[at] ^= 0x01;
+            Assert.NotEqual(BackupCheck.Ok, (await svc.ReadAsync(_alex, new MemoryStream(flipped), Pw)).Check);
+        }
+    }
+
+    [Fact] public async Task AnOldPlainBackup_StillRestores_EvenWithAPasswordGiven()
+    {
+        Seed(_db, _alex);
+        var plain = await BackupAsync(Svc(), _alex);
+        Assert.False(BackupCrypto.IsEncrypted(plain.ToArray()));
+        Assert.Equal(BackupCheck.Ok, (await Svc().ReadAsync(_alex, plain)).Check);
+        plain.Position = 0;
+        Assert.Equal(BackupCheck.Ok, (await Svc().ReadAsync(_alex, plain, "ignored")).Check);
+    }
+
+    [Fact] public async Task TwoProtectedBackups_DifferEvenWithTheSamePassword()
+    {
+        Seed(_db, _alex);
+        var a = await ProtectedAsync(Svc(), _alex);
+        var b = await ProtectedAsync(Svc(), _alex);
+        Assert.NotEqual(a, b);   // random salt and nonce
+    }
+
+    [Fact] public async Task AShortPassword_IsRefusedBeforeAnythingIsWritten()
+    {
+        var file = new MemoryStream();
+        await Assert.ThrowsAsync<ArgumentException>(() => Svc().WriteAsync(_alex, file, "short"));
+        Assert.Equal(0, file.Length);
+    }
+
+    [Fact] public void AHostileIterationCount_IsRefused_NotRun()
+    {
+        var bytes = BackupCrypto.Encrypt("hello"u8, Pw, 1000);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(5, 4), int.MaxValue);
+        Assert.Null(BackupCrypto.TryDecrypt(bytes, Pw));
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(5, 4), 0);
+        Assert.Null(BackupCrypto.TryDecrypt(bytes, Pw));
+    }
+
+    [Fact] public void ThePassword_IsNormalised_SoTheSameTextOpensItOnEveryPhone()
+    {
+        var bytes = BackupCrypto.Encrypt("data"u8, "caf\u00e9 pass!", 1000);               // é as one character
+        Assert.Equal("data"u8.ToArray(), BackupCrypto.TryDecrypt(bytes, "cafe\u0301 pass!")); // e + combining accent
+    }
+
     // ------------------------------------------------------------------ restoring
 
     [Fact] public async Task ANewPhone_GetsEverythingBack_WithItsOwnIds()

@@ -27,6 +27,10 @@ public enum BackupCheck
     OtherAccount,
     /// <summary>A live workout or cardio timer is running: finish it first.</summary>
     WorkoutInProgress,
+    /// <summary>A password-protected file, read without a password.</summary>
+    PasswordNeeded,
+    /// <summary>A password-protected file: the password is wrong, or the file is damaged or cut short.</summary>
+    WrongPassword,
 }
 
 /// <summary>What the confirm step compares: workouts, sets and weigh-ins.</summary>
@@ -140,8 +144,12 @@ public sealed class BackupService(IDbContextFactory<AppDbContext> dbFactory, str
     // ---------------------------------------------------------------------------------------------- writing
 
     /// <summary>Writes the account's backup to <paramref name="output"/>.</summary>
-    public async Task<BackupWritten> WriteAsync(int userId, Stream output)
+    /// <param name="password">When set (at least <see cref="BackupCrypto.MinPasswordLength"/> characters), the file is
+    /// password-protected (<see cref="BackupCrypto"/>); never stored.</param>
+    public async Task<BackupWritten> WriteAsync(int userId, Stream output, string? password = null)
     {
+        if (password is not null && !BackupCrypto.IsAcceptable(password))
+            throw new ArgumentException($"The password needs at least {BackupCrypto.MinPasswordLength} characters.", nameof(password));
         await using var db = await dbFactory.CreateDbContextAsync();
         var user = await db.Users.AsNoTracking().SingleAsync(u => u.Id == userId);
         var migration = (await db.Database.GetAppliedMigrationsAsync()).LastOrDefault() ?? "";
@@ -189,9 +197,21 @@ public sealed class BackupService(IDbContextFactory<AppDbContext> dbFactory, str
         };
 
         var counting = new CountingStream(output);
-        await using (var gzip = new GZipStream(counting, CompressionLevel.Optimal, leaveOpen: true))
-        await using (var writer = new Utf8JsonWriter(gzip))
+        if (password is null)
+        {
+            await using var gzip = new GZipStream(counting, CompressionLevel.Optimal, leaveOpen: true);
+            await using var writer = new Utf8JsonWriter(gzip);
             root.WriteTo(writer);
+        }
+        else
+        {
+            using var plain = new MemoryStream();
+            await using (var gzip = new GZipStream(plain, CompressionLevel.Optimal, leaveOpen: true))
+            await using (var writer = new Utf8JsonWriter(gzip))
+                root.WriteTo(writer);
+            var sealedBytes = await Task.Run(() => BackupCrypto.Encrypt(plain.GetBuffer().AsSpan(0, (int)plain.Length), password));
+            await counting.WriteAsync(sealedBytes);
+        }
         await output.FlushAsync();
         return new BackupWritten(FileName(user.Username, AppClock.Now), counting.Written, counts, createdAt);
     }
@@ -235,12 +255,25 @@ public sealed class BackupService(IDbContextFactory<AppDbContext> dbFactory, str
     // ---------------------------------------------------------------------------------------------- reading
 
     /// <summary>Reads <paramref name="input"/> and checks it against the account. Nothing changes.</summary>
-    public async Task<BackupPreview> ReadAsync(int userId, Stream input)
+    /// <param name="password">For a password-protected file; without it such a file gives <see cref="BackupCheck.PasswordNeeded"/>.</param>
+    public async Task<BackupPreview> ReadAsync(int userId, Stream input, string? password = null)
     {
         JsonObject? root;
         try
         {
-            await using var gzip = new GZipStream(input, CompressionMode.Decompress, leaveOpen: true);
+            using var raw = new MemoryStream();
+            await input.CopyToAsync(raw);
+            if (BackupCrypto.IsEncrypted(raw.GetBuffer().AsSpan(0, (int)raw.Length)))
+            {
+                if (password is null) return new BackupPreview { Check = BackupCheck.PasswordNeeded };
+                var bytes = raw.ToArray();
+                var opened = await Task.Run(() => BackupCrypto.TryDecrypt(bytes, password));
+                if (opened is null) return new BackupPreview { Check = BackupCheck.WrongPassword };
+                raw.SetLength(0);
+                raw.Write(opened);
+            }
+            raw.Position = 0;
+            await using var gzip = new GZipStream(raw, CompressionMode.Decompress, leaveOpen: true);
             root = (await JsonNode.ParseAsync(gzip)) as JsonObject;
         }
         catch (Exception e) when (e is InvalidDataException or JsonException or IOException or NotSupportedException)

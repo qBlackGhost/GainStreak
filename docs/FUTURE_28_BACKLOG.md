@@ -112,11 +112,10 @@ Workouts live only on the device, so a lost phone loses all history. Build this 
 - **Export to CSV (done 7 December).** In the Backup and restore sheet: `sets.csv` and `workouts.csv` only (the
   developer's pick; body weight and food left out), shared together through the share sheet, kg plus an lb column for
   imperial users, UTF-8 with BOM, formula-safe text cells. Read-only, no schema change.
-- **Encryption** (27 November list). Open, to clarify with the developer first: encrypting the app's local database,
-  the backup files (`.gainstreak`, built in 0.28.0), or both, and where the key lives (Keychain on iOS, Keystore on
-  Android, or a password the user types for a backup). Any choice must keep the compiled model and migrations working
-  on iOS (full AOT), never lose the user's data when a key is missing (a reinstall, a new phone), and keep a backup
-  restorable on the other platform. Both phones; the key store is a head's own code behind an `IPlatform` seam.
+- **Encryption** (27 November list; decided 9 December, `docs/PHASE_28_ENCRYPTION.md`). **No user-facing encryption in 0.28.0**:
+  a password option on backups was built and removed (too much for average users). The live database stays plain (the OS
+  protects it; SQLCipher is no longer free for .NET). `BackupCrypto` and `BackupService`'s optional `password` stay, tested
+  and unused by the UI, for Premium cloud backups or a later "protect this file" option.
 
 ## 2. Live workout updates
 
@@ -798,6 +797,17 @@ exercises and days; taps snap to the nearest muscle within 14 pt. The share imag
     with fewer sets last time the weight of the set before today, hint from its last set. Drop mode: the drop that
     followed the same set last time, else 20% lighter. Overrides 2c's "box starts from today's set before it".
 
+## 18. Stronger password hashing (9 December; server)
+
+- **Today:** `Core/PasswordHasher.cs` uses PBKDF2-SHA256 with a random 16-byte salt and 210,000 iterations (checked 9 December:
+  sound otherwise, constant-time compare, dummy hash for unknown users, session tokens stored hashed). OWASP's current
+  guidance for PBKDF2-SHA256 is 600,000.
+- **Wanted:** raise the iteration count and re-hash each user on their next successful login. The stored format
+  (`v1.<iterations>.<salt>.<key>`) already carries its count, so old hashes keep verifying and no migration is needed.
+- **Check before shipping:** the cost on Cloud Run's login endpoint and the lock-out rate limits; the local app's own
+  accounts (`AuthService`, `LocalAccountService`, `AccountService`) use the same class, so phones pay the cost on
+  sign-in too (time it on a real phone). Server change: run the server compat review and deploy as the CLAUDE.md says.
+
 ## Before the 1.0 App Store launch
 
 - **Wipe all badges to zero** when 1.0 launches on the App Store (a one-time reset on the first start of 1.0, with
@@ -809,7 +819,7 @@ exercises and days; taps snap to the nearest muscle within 14 pt. The share imag
 Everything below ships as **0.28.0** (one version, one changelog entry); the order is the build order.
 
 1. Gym data cleanup: the Timișoara pilot and the override layer (done), then the other cities.
-2. Data safety: backup and restore (done), CSV export (done), encryption.
+2. Data safety: backup and restore (done), CSV export (done), encryption (decided: not now).
 3. Live workout: drop sets (done), per hand (done), last time on the set (done), quick swap (done), then the
    requested changes (add exercise (done), warm-ups in the progress, the ring cut off and more visible, top of page, streak
    line hidden, ring animation, cardio as its own session, time left).
@@ -827,6 +837,7 @@ Everything below ships as **0.28.0** (one version, one changelog entry); the ord
 15. Redesign the top-left logo (added 4 December).
 16. Exercise page: log only in the live workout, and a new layout (added 7 December; phones done, past-set editing open).
 17. Drop sets: add them to the current set, before Next / Finish (added 8 December).
-The place of 13 to 17 in the order isn't decided.
+18. Stronger password hashing: more PBKDF2 iterations, re-hash on login (added 9 December; server).
+The place of 13 to 18 in the order isn't decided.
 
 Each item still gets its design reviewed and drafted before it's built, and the server stays compatible with 0.21.0.
