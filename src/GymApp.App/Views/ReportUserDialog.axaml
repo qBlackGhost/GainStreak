@@ -65,7 +65,10 @@
 
                 <TextBox Classes="field" Text="{Binding Note}" MaxLength="{Binding MaxNoteLength}" Height="64" AcceptsReturn="True"
                          TextWrapping="Wrap" PlaceholderText="Add details (optional)" AutomationProperties.Name="Details"/>
-                <CheckBox IsChecked="{Binding AlsoBlock}" Content="{Binding AlsoBlockLabel}" MinHeight="44"/>
+                <!-- A TextBlock, not string content: the checkbox would read "_" in a username as an access key and drop it -->
+                <CheckBox IsChecked="{Binding AlsoBlock}" MinHeight="44">
+                    <TextBlock Text="{Binding AlsoBlockLabel}" TextWrapping="Wrap"/>
+                </CheckBox>
 
                 <TextBlock Text="{Binding Error}" Classes="error" FontSize="13"
                            IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>

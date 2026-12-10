@@ -362,14 +362,44 @@
                             <ItemsControl ItemsSource="{Binding Friends}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:FriendRowViewModel">
-                                        <Border Classes="listRow">
+                                        <Panel>
+                                        <!-- Phones (Phase 28): the whole row opens the friend page; one line, the level and "Trained
+                                             together 3×" in green, or the level's name. Remove and Report are on the page -->
+                                        <Button Classes="rowTap" Command="{Binding OpenCommand}" IsVisible="{Binding CanOpenPage}"
+                                                AutomationProperties.Name="{Binding Username}">
+                                            <Border Classes="listRow" MinHeight="62" Padding="0,8">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                                                    <v:AvatarView Classes="face" Choice="{Binding Avatar}" Initials="{Binding Initials}"
+                                                                  Level="{Binding LevelNumber}"/>
+                                                    <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                                                        <v:NameBadgeRow Spacing="6">
+                                                            <TextBlock Text="{Binding Username}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                            <v:BadgeView Width="20" Height="20" VerticalAlignment="Center" IsVisible="{Binding HasFeatured}"
+                                                                         Glyph="{Binding Featured.Glyph}" Text="{Binding Featured.Text}" Look="{Binding Featured.Look}"/>
+                                                        </v:NameBadgeRow>
+                                                        <StackPanel Orientation="Horizontal" AutomationProperties.Name="{Binding Line}">
+                                                            <TextBlock Text="{Binding LineText}" FontSize="12" Classes="muted" VerticalAlignment="Center"
+                                                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                            <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasTogether}" VerticalAlignment="Center" Margin="4,0,0,0">
+                                                                <v:Icon Data="{StaticResource IcFriends}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.6"
+                                                                        Width="12" Height="12" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding TogetherText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentInk}"
+                                                                           VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                    <v:Icon Grid.Column="2" Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Faint}" StrokeThickness="2.4"
+                                                            Width="18" Height="18" VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                        </Button>
+                                        <!-- The desktop, as it was: the name, since when, Remove and Report -->
+                                        <Border Classes="listRow" IsVisible="{Binding IsDesktopRow}">
                                             <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="12" VerticalAlignment="Center">
                                                 <v:AvatarView Classes="face" Choice="{Binding Avatar}" Initials="{Binding Initials}"
                                                               Level="{Binding LevelNumber}"/>
-                                                <!-- Phones: the name opens their badges (Phase 25e) -->
-                                                <Button Grid.Column="1" Classes="rowTap" Command="{Binding OpenBadgesCommand}"
-                                                        VerticalAlignment="Center" AutomationProperties.Name="{Binding Username}">
-                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                                     <v:NameBadgeRow Spacing="6">
                                                         <TextBlock Text="{Binding Username}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
                                                                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
@@ -378,7 +408,6 @@
                                                     </v:NameBadgeRow>
                                                     <TextBlock Text="{Binding SinceText}" FontSize="12" Classes="muted"/>
                                                 </StackPanel>
-                                                </Button>
                                                 <Button Grid.Column="2" Classes="link" FontSize="12" Foreground="{DynamicResource Muted}"
                                                         Content="Cancel" Command="{Binding CancelRemoveCommand}"
                                                         IsVisible="{Binding IsConfirmingRemove}" VerticalAlignment="Center"/>
@@ -391,6 +420,7 @@
                                                 </Button>
                                             </Grid>
                                         </Border>
+                                        </Panel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

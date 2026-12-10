@@ -589,23 +589,9 @@ public partial class FriendBadgesViewModel : ViewModelBase
             }
             if (theirs.IsStale) Notice = "Offline: showing what was last fetched.";
 
-            var progress = theirs.Badges.Select(b => new BadgeProgress(b.Id, true, b.Tier, b.EarnedOn, 0, null)).ToList();
-            _all = BadgeItems.From(progress, settings.Imperial, today)
-                .Select(i =>
-                {
-                    var my = mine.GetValueOrDefault(i.Id);
-                    var both = my is { Earned: true };
-                    var masked = i.Badge.Hidden && !both;
-                    var item = masked ? new BadgeItemViewModel(i.Badge, i.Progress, settings.Imperial, masked: true) : i;
-                    var myTier = both && i.Badge.IsTiered ? BadgeCatalog.TierName(i.Badge, my!.Tier) : null;
-                    return new FriendBadgeTile(item, both, masked, myTier);
-                })
-                .ToList();
+            _all = Tiles(theirs, mine, settings.Imperial, today);
             // Now that your own badges are known, a hidden featured badge you've earned shows as itself
-            bool YouHave(string badgeId) => mine.GetValueOrDefault(badgeId) is { Earned: true };
-            Featured = FeaturedLook.From(featured, YouHave);
-            if (Featured is null && theirs.Featured is { } id && theirs.Badges.FirstOrDefault(b => b.Id == id) is { } f)
-                Featured = FeaturedLook.From(FeaturedBadge.Format(f.Id, f.Tier), YouHave);
+            Featured = FeaturedOf(featured, theirs, mine);
             OnPropertyChanged(nameof(HasFeatured));
             CountText = $"{_all.Count} / {BadgeItems.Total}";
             CommonText = $"{_all.Count(t => t.Both)} in common";
@@ -615,6 +601,36 @@ public partial class FriendBadgesViewModel : ViewModelBase
             IsLoading = false;
             Filter();
         }
+    }
+
+    /// <summary>A friend's badges as tiles, each compared with yours (<paramref name="mine"/>: your progress by id).
+    /// Also the friend page's first row (Phase 28).</summary>
+    internal static List<FriendBadgeTile> Tiles(FriendBadges theirs, IReadOnlyDictionary<string, BadgeProgress> mine,
+        bool imperial, DateOnly today)
+    {
+        var progress = theirs.Badges.Select(b => new BadgeProgress(b.Id, true, b.Tier, b.EarnedOn, 0, null)).ToList();
+        return BadgeItems.From(progress, imperial, today)
+            .Select(i =>
+            {
+                var my = mine.GetValueOrDefault(i.Id);
+                var both = my is { Earned: true };
+                var masked = i.Badge.Hidden && !both;
+                var item = masked ? new BadgeItemViewModel(i.Badge, i.Progress, imperial, masked: true) : i;
+                var myTier = both && i.Badge.IsTiered ? BadgeCatalog.TierName(i.Badge, my!.Tier) : null;
+                return new FriendBadgeTile(item, both, masked, myTier);
+            })
+            .ToList();
+    }
+
+    /// <summary>The friend's featured badge from the board's value, else from their shared badges; a hidden one you've
+    /// earned shows as itself.</summary>
+    internal static FeaturedLook? FeaturedOf(string? featured, FriendBadges? theirs, IReadOnlyDictionary<string, BadgeProgress> mine)
+    {
+        bool YouHave(string badgeId) => mine.GetValueOrDefault(badgeId) is { Earned: true };
+        var look = FeaturedLook.From(featured, YouHave);
+        if (look is null && theirs?.Featured is { } id && theirs.Badges.FirstOrDefault(b => b.Id == id) is { } f)
+            look = FeaturedLook.From(FeaturedBadge.Format(f.Id, f.Tier), YouHave);
+        return look;
     }
 
     partial void OnFilterIndexChanged(int value) => Filter();

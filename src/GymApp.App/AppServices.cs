@@ -105,6 +105,7 @@ public static class AppServices
         sc.AddTransient<FeaturedBadgePickerViewModel>();
         sc.AddTransient<ProfileBadgesViewModel>();
         sc.AddTransient<FriendBadgesViewModel>();
+        sc.AddTransient<FriendPageViewModel>();   // Phase 28
         sc.AddSingleton<LiveWorkoutWatcher>();   // the nudge, the return popup and the 4-hour stop (18b)
         sc.AddSingleton<AwayWatcher>();   // notices a trip away from the home city (0.19.0)
         sc.AddTransient<NearbyCityFinder>();   // "Show me gyms near me" on vacation (0.19.0)
@@ -177,6 +178,7 @@ public static class AppServices
         sc.AddTransient<PointsHistoryViewModel>();
         sc.AddSingleton<FeedbackViewModel>();   // one, so a half-written note survives closing the popup
         sc.AddTransient<FriendMapService>();
+        sc.AddTransient<FriendPageService>();
         sc.AddTransient<IInboxSource, FriendRequestInboxSource>();
         sc.AddTransient<IInboxSource, ShareInboxSource>();
         sc.AddTransient<SplitShareService>();

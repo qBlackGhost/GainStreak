@@ -312,6 +312,7 @@ public sealed class NavigationTests : IAsyncLifetime
         { nameof(ProfileViewModel), null },
         { nameof(BadgesViewModel), null },
         { nameof(FriendBadgesViewModel), AppTab.Friends },
+        { nameof(FriendPageViewModel), AppTab.Friends },
         { nameof(InboxViewModel), null },
     };
 

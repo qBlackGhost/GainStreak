@@ -554,22 +554,13 @@ The reminder that tells the user to go to the gym (the "Training day" reminder, 
   `ReminderPlanner` tests that check the body text must be updated.
 - The "Missed day" reminder ("Your streak is at stake") and "Welcome back" are unchanged.
 
-## 8. Social (needs the server)
+## 8. Social (changed 9 December; no server change)
 
-These change `Contracts` and the server. Plan each against `ClientContractTests` and `ClientVersionTests`, add optional
-fields only, and run the `server-compat-reviewer` agent. Server migrations are a separate command and the production
-server must run `migrate` before deploy.
+Reactions, nudges and weekly friend challenges were drafted and **not liked**: don't build or propose them. Sharing a PR
+as a card is built (a0d6c03); a "send to a friend" version stays an optional later idea.
 
-- **Share a PR as a card.** Render a PR as an image (exercise, weight, reps, date) and share it through the phone's
-  share sheet. Starts as an app-only image with no server change; a "send to a friend" version would reuse the shares
-  feature.
-- **Reactions or nudges.** A friend can react to a check-in or PR. Needs a server table, an endpoint, and a push
-  notification (Phase 22 exists). Open design: which reactions (a small fixed set), limits per day, and blocking
-  (`UserBlock`) must hide them.
-- **Weekly friend challenges.** For example most workouts or most volume among friends, using the existing leaderboard
-  rules in `GymApp.Social`. Needs both a `Remote*` and a `Local*` implementation (CLAUDE.md "Two wirings"). Open
-  design: how a challenge starts (one friend invites, or an automatic weekly one), how volume is uploaded (stats are
-  uploaded already; volume is not), and what happens when someone joins late.
+Chosen instead: a **friend page** and **"trained together"** (same gym, same day, last 30 days). Spec:
+`PHASE_28_SOCIAL.md`, mockup `mockups/PHASE_28_social.html`. **Built (10 December, phones)**; scrolling not yet checked on a real phone.
 
 ## 9. Inbox badge shows only after opening the Inbox (bug fix)
 

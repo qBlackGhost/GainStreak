@@ -1,0 +1,369 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.FriendPageView"
+             x:DataType="vm:FriendPageViewModel">
+    <!-- Phase 28, docs/mockups/PHASE_28_social.html: a friend's page. The header, You vs <name>, Trained together,
+         Gyms lately, Badges (the first row and See all badges), then Remove friend and Report. Phones only. -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <Style Selector="Button.bare">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="Button.bare:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.bare:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.bare:pressed"><Setter Property="Opacity" Value="0.7"/></Style>
+        <Style Selector="Button.tile">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="2,4"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="VerticalContentAlignment" Value="Top"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.tile:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.tile:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.tile:pressed"><Setter Property="Opacity" Value="0.7"/></Style>
+        <!-- Remove friend and Report: red outlined buttons at the bottom. Confirm remove fills red; Cancel stays neutral -->
+        <Style Selector="Button.manage">
+            <Setter Property="Background" Value="{DynamicResource RedTint}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource RedTintLine}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="MinHeight" Value="44"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource ErrorText}"/>
+        </Style>
+        <Style Selector="Button.manage:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.manage:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource RedTint}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource RedTintLine}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ErrorText}"/>
+        </Style>
+        <Style Selector="Button.manage:pressed"><Setter Property="Opacity" Value="0.7"/></Style>
+        <Style Selector="Button.manage.danger">
+            <Setter Property="BorderBrush" Value="{DynamicResource ErrorText}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="Button.manage.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.manage.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource ErrorText}"/>
+        </Style>
+        <Style Selector="Button.manage.neutral">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Control}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        </Style>
+        <Style Selector="Button.manage.neutral:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.manage.neutral:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Control}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        </Style>
+        <!-- You vs: the numbers; the higher one green -->
+        <Style Selector="TextBlock.v">
+            <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Soft}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.v.win"><Setter Property="Foreground" Value="{DynamicResource AccentInk}"/></Style>
+        <Style Selector="TextBlock.vNote">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+        <Style Selector="Border.line">
+            <Setter Property="BorderBrush" Value="{DynamicResource Divider}"/>
+            <Setter Property="BorderThickness" Value="0,1,0,0"/>
+            <Setter Property="Padding" Value="0,8"/>
+        </Style>
+        <Style Selector="Border.row">
+            <Setter Property="BorderBrush" Value="{DynamicResource Divider}"/>
+            <Setter Property="BorderThickness" Value="0,1,0,0"/>
+            <Setter Property="MinHeight" Value="40"/>
+        </Style>
+        <Style Selector="Border.empty">
+            <Setter Property="Background" Value="{DynamicResource Surface2}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Line2}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="12"/>
+        </Style>
+        <Style Selector="Border.emptyIcon">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="CornerRadius" Value="17"/>
+            <Setter Property="Background" Value="{DynamicResource Fill}"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+        </Style>
+        <Style Selector="v|AvatarView.you">
+            <Setter Property="Fallback" Value="{DynamicResource Accent}"/>
+            <Setter Property="FallbackInk" Value="Black"/>
+        </Style>
+    </UserControl.Styles>
+    <Grid>
+    <DockPanel Background="{DynamicResource PageBg}" TextElement.Foreground="{DynamicResource Ink}">
+        <v:Sidebar Current="Friends"/>
+        <ScrollViewer>
+            <StackPanel Classes="page" Spacing="14">
+                <TextBlock Text="{Binding StaleNotice}" FontSize="13" Classes="muted" TextWrapping="Wrap"
+                           IsVisible="{Binding StaleNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+                <Button Classes="bare" HorizontalAlignment="Left" Command="{Binding BackCommand}" AutomationProperties.Name="Back">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
+                        <TextBlock Text="Friends" FontSize="17" Classes="muted" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <TextBlock Text="{Binding Notice}" Foreground="{DynamicResource AccentInk}" FontWeight="SemiBold" TextWrapping="Wrap"
+                           IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                <TextBlock Text="{Binding Error}" Classes="error" TextWrapping="Wrap"
+                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+                <!-- The friend: avatar with the featured badge, name, level, since when, featured -->
+                <Border Classes="card">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                        <Panel Width="70" Height="70" VerticalAlignment="Center">
+                            <v:AvatarView Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Choice="{Binding Avatar}"
+                                          Initials="{Binding Initials}" Level="{Binding Level}"
+                                          Fallback="{DynamicResource Inverse}" FallbackInk="{DynamicResource OnInverse}"/>
+                            <v:BadgeView Width="28" Height="28" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsVisible="{Binding HasFeatured}"
+                                         Glyph="{Binding Featured.Glyph}" Text="{Binding Featured.Text}" Look="{Binding Featured.Look}"/>
+                        </Panel>
+                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Username}" FontSize="22" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                            <TextBlock FontSize="13" Classes="soft" IsVisible="{Binding IsLoaded}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+                                <Run Text="Level "/><Run Text="{Binding Level}" Foreground="{DynamicResource Ink}" FontWeight="SemiBold"/><Run Text=" · "/><Run Text="{Binding LevelName}"/>
+                            </TextBlock>
+                            <TextBlock Text="{Binding SinceText}" FontSize="13" Classes="soft" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                       IsVisible="{Binding SinceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            <TextBlock FontSize="13" Classes="soft" IsVisible="{Binding HasFeatured}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+                                <Run Text="Featured: "/><Run Text="{Binding Featured.Name}" Foreground="{DynamicResource Ink}" FontWeight="SemiBold"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Not on the board any more, or nothing saved while offline -->
+                <Border Classes="card" IsVisible="{Binding IsMissing}">
+                    <Border Classes="empty">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Border Classes="emptyIcon">
+                                <v:Icon Data="{StaticResource IcInfoCircle}" Stroke="{DynamicResource Muted}" StrokeThickness="2.2" Width="17" Height="17"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{Binding MissingText}" FontSize="13" Classes="soft" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                </Border>
+
+                <StackPanel Spacing="14" IsVisible="{Binding IsLoaded}">
+                    <!-- You vs <name> -->
+                    <Border Classes="card">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="{Binding VsTitle}" Classes="h2" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                            <StackPanel>
+                                <!-- Not the lines' three columns: their name gets all the room beside "You" -->
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <v:AvatarView Classes="you" Width="28" Height="28" Choice="{Binding YouAvatar}" Initials="{Binding YouInitials}"/>
+                                        <TextBlock Text="You" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock Text="{Binding Username}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                        <v:AvatarView Grid.Column="1" Width="28" Height="28" Choice="{Binding Avatar}" Initials="{Binding Initials}"
+                                                      Fallback="{DynamicResource Inverse}" FallbackInk="{DynamicResource OnInverse}"/>
+                                    </Grid>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding Lines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:FriendCompareLine">
+                                            <Border Classes="line">
+                                                <Grid ColumnDefinitions="*,1.25*,*">
+                                                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Left">
+                                                        <v:Icon Data="{StaticResource IcFlame}" Stroke="{DynamicResource Flame}" StrokeThickness="2.2" Width="14" Height="14"
+                                                                VerticalAlignment="Center" IsVisible="{Binding IsStreak}"/>
+                                                        <TextBlock Classes="v" Classes.win="{Binding YouAhead}" Text="{Binding You}"/>
+                                                        <TextBlock Classes="vNote" Text="{Binding YouNote}" IsVisible="{Binding HasYouNote}"/>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="12" Classes="muted" TextAlignment="Center"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                                                        <v:Icon Data="{StaticResource IcFlame}" Stroke="{DynamicResource Flame}" StrokeThickness="2.2" Width="14" Height="14"
+                                                                VerticalAlignment="Center" IsVisible="{Binding IsStreak}"/>
+                                                        <TextBlock Classes="v" Classes.win="{Binding TheyAhead}" Text="{Binding Them}"/>
+                                                        <TextBlock Classes="vNote" Text="{Binding TheyNote}" IsVisible="{Binding HasTheyNote}"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- No check-ins to show: one card instead of Trained together and Gyms lately -->
+                    <Border Classes="card" IsVisible="{Binding HasNoCheckIns}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Trained together" Classes="h2"/>
+                            <Border Classes="empty">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <Border Classes="emptyIcon">
+                                        <v:Icon Data="{StaticResource IcPin}" Stroke="{DynamicResource Muted}" StrokeThickness="2.2" Width="17" Height="17"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Text="No gym check-ins to show" FontSize="14" FontWeight="Bold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding NoCheckInsText}" FontSize="13" Classes="soft" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Trained together: the count and the days, newest first -->
+                    <Border Classes="card" IsVisible="{Binding HasCheckIns}">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <TextBlock Text="Trained together" Classes="h2"/>
+                                <TextBlock Grid.Column="1" Text="Last 30 days" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasTogether}">
+                                <TextBlock Text="{Binding TogetherCountText}" FontFamily="{StaticResource Mono}" FontSize="30" FontWeight="ExtraBold"
+                                           Foreground="{DynamicResource AccentInk}" VerticalAlignment="Bottom"/>
+                                <TextBlock Text="{Binding TogetherNote}" FontSize="14" Classes="soft" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding Together}" IsVisible="{Binding HasTogether}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FriendDayRow">
+                                        <Border Classes="row">
+                                            <Grid ColumnDefinitions="80,*" ColumnSpacing="12" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Day}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Gym}" FontSize="14" VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Border Classes="empty" IsVisible="{Binding HasNoTogether}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <Border Classes="emptyIcon">
+                                        <v:Icon Data="{StaticResource IcFriends}" Stroke="{DynamicResource Muted}" StrokeThickness="2.2" Width="17" Height="17"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Text="No days together yet" FontSize="14" FontWeight="Bold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding NoTogetherText}" FontSize="13" Classes="soft" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Gyms lately: every check-in they share, newest first, with the day -->
+                    <Border Classes="card" IsVisible="{Binding HasCheckIns}">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <TextBlock Text="Gyms lately" Classes="h2"/>
+                                <TextBlock Grid.Column="1" Text="{Binding VisitsNote}" FontSize="12" Classes="muted" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="160"/>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Visits}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FriendDayRow">
+                                        <Border Classes="row">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalAlignment="Center">
+                                                <Border Width="28" Height="28" CornerRadius="14" Background="{DynamicResource Fill}" VerticalAlignment="Center">
+                                                    <v:Icon Data="{StaticResource IcPin}" Stroke="{DynamicResource Soft}" StrokeThickness="2.2" Width="15" Height="15"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <TextBlock Grid.Column="1" Text="{Binding Gym}" FontSize="14" VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Day}" FontSize="12" Classes="muted" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Badges: the count and in common, the first row, See all badges -->
+                    <Border Classes="card">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <TextBlock Text="Badges" Classes="h2"/>
+                                <TextBlock Grid.Column="1" FontSize="12" Classes="muted" VerticalAlignment="Center" IsVisible="{Binding HasBadges}" TextWrapping="NoWrap">
+                                    <Run Text="{Binding BadgeCountText}" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource AccentInk}"/><Run Text="{Binding BadgeCommonText}"/>
+                                </TextBlock>
+                            </Grid>
+                            <TextBlock Text="{Binding BadgesNote}" FontSize="13" Classes="soft" TextWrapping="Wrap" IsVisible="{Binding HasNoBadges}"/>
+                            <ItemsControl ItemsSource="{Binding BadgeTiles}" IsVisible="{Binding HasBadges}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FriendBadgeTile">
+                                        <Button Classes="tile" AutomationProperties.Name="{Binding Item.Name}"
+                                                Command="{Binding $parent[UserControl].((vm:FriendPageViewModel)DataContext).OpenBadgeCommand}" CommandParameter="{Binding}">
+                                            <StackPanel Spacing="5" HorizontalAlignment="Center">
+                                                <v:BadgeView Width="72" Height="72" HorizontalAlignment="Center"
+                                                             Glyph="{Binding Item.Glyph}" Text="{Binding Item.Text}" Look="{Binding Item.Look}"/>
+                                                <TextBlock Text="{Binding Item.Name}" FontSize="13" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="104"/>
+                                                <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center" MaxWidth="104"
+                                                            AutomationProperties.Name="{Binding Note}">
+                                                    <TextBlock Text="{Binding Label}" FontSize="11" Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                                                               MaxWidth="104" VerticalAlignment="Center"/>
+                                                    <v:Icon Data="{StaticResource IcCheck}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.8"
+                                                            Width="11" Height="11" VerticalAlignment="Center" IsVisible="{Binding ShowsCheck}"/>
+                                                    <v:Icon Data="{StaticResource IcX}" Stroke="{DynamicResource MissRed}" StrokeThickness="2.8"
+                                                            Width="11" Height="11" VerticalAlignment="Center" IsVisible="{Binding ShowsCross}"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="{DynamicResource PageBg}"
+                                    Command="{Binding SeeAllBadgesCommand}" IsVisible="{Binding CanSeeAllBadges}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="See all badges" VerticalAlignment="Center"/>
+                                    <v:Icon Data="{StaticResource IcChevronRight}" StrokeThickness="2.4" Width="16" Height="16" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Remove friend (tap again to confirm) and Report -->
+                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                        <Button Classes="manage neutral" VerticalContentAlignment="Center" Content="Cancel" Command="{Binding CancelRemoveCommand}" IsVisible="{Binding IsConfirmingRemove}"/>
+                        <Button Classes="manage" VerticalContentAlignment="Center" Classes.danger="{Binding IsConfirmingRemove}" Content="{Binding RemoveLabel}" Command="{Binding RemoveCommand}"/>
+                        <Button Classes="manage" VerticalContentAlignment="Center" Command="{Binding OpenReportCommand}" ToolTip.Tip="Report or block" AutomationProperties.Name="Report or block">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <v:Icon Data="{StaticResource IcFlag}" StrokeThickness="2.2" Width="15" Height="15" VerticalAlignment="Center"/>
+                                <TextBlock Text="Report" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+
+    <v:ReportUserDialog DataContext="{Binding Report}"/>
+    </Grid>
+</UserControl>

@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Friend page mockup</title>
+<!-- Phase 28 social draft (docs/PHASE_28_SOCIAL.md). Static, for review only. No server change: only data the app already has.
+     Tokens copied from src/GymApp.App/Views/GainStreakResources.axaml; badges approximate BadgeView/BadgeArt (hexagon, material gradient, dark core). -->
+<style>
+  .t-light { --Accent:#C6F432; --AccentInk:#4D7C0F; --PageBg:#F4F4F1; --Surface:#FFFFFF; --Surface2:#F7F7F4; --Fill:#ECECE8; --Fill3:#ECECE8; --Track:#E2E2DD; --Inverse:#0B0B0B; --OnInverse:#FFFFFF; --Ink:#0B0B0B; --Soft:#4A4A47; --Muted:#62625E; --Faint:#8A8A86; --Divider:#EAEAE6; --Line:#E2E2DD; --Line2:#DADAD5; --Control:#D0D0CB; --FlameText:#B35300; --Flame:#C25100; --LimeTint:#EFF7D6; --LimeTintLine:#C9DD8E; --MissRed:#C4362A; }
+  .t-dark { --Accent:#C6F432; --AccentInk:#C6F432; --PageBg:#000000; --Surface:#0B0B0B; --Surface2:#111111; --Fill:#161616; --Fill3:#1E1E1E; --Track:#222222; --Inverse:#FFFFFF; --OnInverse:#000000; --Ink:#FFFFFF; --Soft:#B5B5B5; --Muted:#9A9A9A; --Faint:#6E6E6E; --Divider:#1C1C1C; --Line:#222222; --Line2:#2A2A2A; --Control:#333333; --FlameText:#FFB066; --Flame:#FF8A2A; --LimeTint:#10140A; --LimeTintLine:#2E3A12; --MissRed:#FF6B5B; }
+  :root { --pg:#e9e9e4; --pgInk:#1b1b1b; --pgMuted:#5d5d58; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--pg); color:var(--pgInk); font-family: Inter,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:14px; }
+  header.doc { max-width:1240px; margin:0 auto; padding:32px 16px 8px; }
+  header.doc h1 { font-size:26px; margin:0 0 6px; font-weight:800; }
+  header.doc p { margin:0 0 6px; color:var(--pgMuted); max-width:860px; line-height:1.5; }
+  h3.part { max-width:1240px; margin:28px auto 0; padding:0 16px; font-size:19px; }
+  .frames { display:flex; flex-wrap:wrap; gap:36px 28px; justify-content:center; padding:20px 16px; max-width:1680px; margin:0 auto; }
+  figure { margin:0; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  figcaption { max-width:375px; font-size:13px; line-height:1.45; color:var(--pgMuted); text-align:center; }
+  figcaption b { color:var(--pgInk); }
+  .phone { width:375px; height:812px; border-radius:48px; border:10px solid #161616; box-shadow:0 0 0 1px #3a3a3a,0 18px 50px rgba(0,0,0,.25); overflow:hidden; display:flex; flex-direction:column; background:var(--PageBg); color:var(--Ink); position:relative; }
+  .phone.fold::after { content:""; position:absolute; left:0; right:0; bottom:0; height:40px; background:linear-gradient(transparent,var(--PageBg)); }
+  .status { height:44px; flex:none; display:flex; align-items:center; justify-content:space-between; padding:0 26px 0 30px; font-size:14px; font-weight:600; }
+  .col { flex:1; padding:6px 14px 20px; display:flex; flex-direction:column; gap:14px; overflow:hidden; }
+  .title { font-size:28px; font-weight:800; padding:0 4px; }
+  .card { background:var(--Surface); border:1px solid var(--Line); border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:10px; flex:none; }
+  .head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .h2 { font-size:17px; font-weight:700; }
+  .muted { color:var(--Muted); font-size:12px; line-height:1.4; } .soft { color:var(--Soft); font-size:13px; line-height:1.45; }
+  .mono { font-family: ui-monospace,"SF Mono",Menlo,monospace; }
+  .back { display:flex; align-items:center; gap:8px; font-size:17px; color:var(--Muted); padding:2px 0; flex:none; }
+  .back svg { stroke:var(--Ink); }
+  .offline { color:var(--Muted); font-size:13px; flex:none; padding:0 2px; }
+  /* avatar: initials on Inverse (FriendBadgesView fallback), you = Accent */
+  .face { border-radius:50%; flex:none; display:grid; place-items:center; font-weight:700; background:var(--Inverse); color:var(--OnInverse); }
+  .face.you { background:var(--Accent); color:#000; }
+  .face.s28 { width:28px; height:28px; font-size:10px; } .face.s42 { width:42px; height:42px; font-size:13px; } .face.s64 { width:64px; height:64px; font-size:20px; }
+  .hero { display:flex; gap:16px; align-items:center; }
+  .avwrap { position:relative; width:70px; height:70px; flex:none; }
+  .avwrap .b { position:absolute; right:0; bottom:0; }
+  .uname { font-size:22px; font-weight:800; }
+  .lvl { font-size:13px; color:var(--Soft); } .lvl b { color:var(--Ink); font-weight:600; }
+  /* You vs */
+  .vs { display:grid; grid-template-columns:1fr 1.25fr 1fr; align-items:center; row-gap:0; }
+  .vs > div { padding:8px 0; border-top:1px solid var(--Divider); }
+  .vs > .top { border-top:none; padding-top:0; }
+  .vs .l { text-align:left; } .vs .r { text-align:right; } .vs .m { text-align:center; color:var(--Muted); font-size:12px; }
+  .vs .v { font-size:16px; font-weight:700; font-family: ui-monospace,"SF Mono",Menlo,monospace; color:var(--Soft); }
+  .vs .v.win { color:var(--AccentInk); }
+  .vs .v small { font-family:Inter,-apple-system,sans-serif; font-size:11px; font-weight:500; color:var(--Muted); }
+  .who { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; }
+  .who.r { justify-content:flex-end; }
+  .flame { display:inline-flex; align-items:center; gap:3px; }
+  .flame svg { fill:var(--Flame); }
+  /* trained together */
+  .big { display:flex; align-items:baseline; gap:8px; }
+  .big .n { font-size:30px; font-weight:800; color:var(--AccentInk); font-family: ui-monospace,"SF Mono",Menlo,monospace; line-height:1; }
+  .big .t { font-size:14px; color:var(--Soft); }
+  .row { display:flex; align-items:center; gap:12px; min-height:40px; border-top:1px solid var(--Divider); }
+  .row .day { width:74px; flex:none; font-size:13px; font-weight:600; }
+  .row .gym { flex:1; min-width:0; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .ic { width:28px; height:28px; border-radius:14px; background:var(--Fill); display:grid; place-items:center; flex:none; }
+  .row .ic svg { stroke:var(--Soft); }
+  .empty { background:var(--Surface2); border:1px dashed var(--Line2); border-radius:12px; padding:12px; display:flex; gap:12px; align-items:flex-start; }
+  .empty .ic { width:34px; height:34px; border-radius:17px; background:var(--Fill); display:grid; place-items:center; flex:none; }
+  .empty .ic svg { stroke:var(--Muted); }
+  .empty b { display:block; font-size:14px; margin-bottom:3px; color:var(--Ink); }
+  /* badges */
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
+  .tile { display:flex; flex-direction:column; align-items:center; gap:5px; text-align:center; }
+  .tile .nm { font-size:13px; font-weight:600; line-height:1.25; }
+  .tile .nt { font-size:11px; color:var(--Muted); display:flex; align-items:center; gap:3px; }
+  .ok { stroke:var(--AccentInk); } .no { stroke:var(--MissRed); }
+  .btn { min-height:44px; border-radius:10px; border:1px solid var(--Control); display:flex; align-items:center; justify-content:center; gap:6px; font-size:14px; font-weight:600; color:var(--Ink); background:var(--PageBg); }
+  .btn.small { min-height:34px; padding:0 12px; font-size:12px; color:var(--Soft); }
+  /* Friends screen */
+  .pill { background:var(--Fill); border-radius:12px; padding:4px; display:flex; flex:none; } .pill span { flex:1; text-align:center; font-size:14px; font-weight:600; padding:10px 0; border-radius:9px; color:var(--Muted); } .pill span.on { background:var(--Surface); color:var(--Ink); }
+  .board { display:flex; align-items:center; gap:10px; min-height:58px; padding:0 10px; border-radius:12px; border:1px solid transparent; }
+  .board.you { background:var(--Fill); border-color:var(--Line2); }
+  .rank { width:16px; text-align:center; font-weight:800; font-size:16px; color:var(--Muted); } .rank.first { color:var(--AccentInk); }
+  .nm2 { flex:1; min-width:0; } .nm2 .n { font-size:15px; font-weight:700; display:flex; align-items:center; gap:6px; }
+  .chip { background:var(--Fill3); border-radius:8px; padding:4px 8px; font-size:14px; font-weight:600; display:flex; align-items:center; gap:4px; }
+  .chip svg { fill:var(--Flame); }
+  .pts { text-align:right; min-width:36px; } .pts .p { font-size:17px; font-weight:700; font-family: ui-monospace,"SF Mono",Menlo,monospace; } .pts small { display:block; font-size:11px; color:var(--Muted); }
+  .youTag { background:var(--Accent); color:#000; font-size:10px; font-weight:800; border-radius:5px; padding:1px 5px; margin-right:6px; }
+  .frow { display:flex; align-items:center; gap:10px; min-height:62px; border-top:1px solid var(--Divider); padding:8px 0; }
+  .frow:first-of-type { border-top:none; }
+  .frow .info { flex:1; min-width:0; }
+  .frow .n { font-size:14px; font-weight:600; display:flex; align-items:center; gap:6px; white-space:nowrap; }
+  .frow .n span { overflow:hidden; text-overflow:ellipsis; }
+  .sub { font-size:12px; color:var(--Muted); margin-top:3px; white-space:nowrap; }
+  .tt { display:inline-flex; align-items:center; gap:4px; font-weight:600; color:var(--AccentInk); vertical-align:bottom; }
+  .tt svg { stroke:var(--AccentInk); }
+  .flag { width:36px; height:36px; display:grid; place-items:center; flex:none; } .flag svg { stroke:var(--Muted); }
+  .chev { flex:none; display:grid; place-items:center; } .chev svg { stroke:var(--Faint); }
+  .manage { display:flex; justify-content:center; gap:28px; font-size:13px; font-weight:600; color:var(--Muted); padding:6px 0; flex:none; } .manage span { display:flex; align-items:center; gap:6px; } .manage svg { stroke:var(--Muted); }
+  .hint { border:2px dashed #e0457b; border-radius:14px; }
+  .cut { margin-top:-120px; }
+  .variant { width:375px; background:#fff; border-radius:18px; padding:4px; box-shadow:0 6px 20px rgba(0,0,0,.08); }
+  .variant .t-light { border-radius:16px; padding:14px; background:var(--PageBg); color:var(--Ink); }
+</style>
+</head>
+<body>
+<!-- gradients for the badge materials (BadgeArt.Materials) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="g-lime" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8DB51E"/><stop offset=".5" stop-color="#C6F432"/><stop offset="1" stop-color="#E2FF8A"/></linearGradient>
+    <linearGradient id="g-steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A4A4A"/><stop offset=".5" stop-color="#D6D6D6"/><stop offset="1" stop-color="#6E6E6E"/></linearGradient>
+    <linearGradient id="g-fire" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C81D00"/><stop offset=".5" stop-color="#FF4A00"/><stop offset="1" stop-color="#FFB000"/></linearGradient>
+    <linearGradient id="g-blaze" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7A00"/><stop offset=".5" stop-color="#FFD400"/><stop offset="1" stop-color="#FFF6B0"/></linearGradient>
+    <linearGradient id="g-ice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1F6FD1"/><stop offset=".5" stop-color="#5CB8FF"/><stop offset="1" stop-color="#D4F0FF"/></linearGradient>
+    <linearGradient id="g-locked" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A2A2A"/><stop offset=".5" stop-color="#3A3A3A"/><stop offset="1" stop-color="#2A2A2A"/></linearGradient>
+  </defs>
+</svg>
+
+<header class="doc">
+  <h1>Friend page</h1>
+  <p>Phase 28 draft. Tapping a friend on the leaderboard or in Your friends opens this page. Today that tap opens the friend's badges. The badge grid stays one tap away under "See all badges". No server change: points, level, streak and badges come from the leaderboard and badge data the app already loads, and gyms come from the check-ins already shown on the Map.</p>
+  <p>Same layout on iPhone and Android. Nothing here shows a time of day, a workout or its contents.</p>
+</header>
+
+<h3 class="part">A. Friend page with data (dark)</h3>
+<div class="frames">
+
+<figure><div class="phone t-dark fold"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="col">
+  <div class="back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Friends</div>
+  <div class="card">
+    <div class="hero">
+      <div class="avwrap"><div class="face s64">AL</div><i class="b" data-look="fire" data-t="✦" data-s="28"></i></div>
+      <div style="min-width:0">
+        <div class="uname">alex</div>
+        <div class="lvl">Level <b>5</b> · Athlete</div>
+        <div class="lvl" style="margin-top:2px">Friends since Oct 2026</div>
+        <div class="lvl" style="margin-top:2px">Featured: <b>Eye of the Tiger</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="h2">You vs alex</div>
+    <div class="vs">
+      <div class="top l"><span class="who"><span class="face s28 you">YO</span>You</span></div><div class="top m"></div><div class="top r"><span class="who r">alex<span class="face s28">AL</span></span></div>
+      <div class="l v">240</div><div class="m">Points this week</div><div class="r v win">310</div>
+      <div class="l v">1,820</div><div class="m">Total points</div><div class="r v win">2,960</div>
+      <div class="l v">5 <small>Athlete</small></div><div class="m">Level</div><div class="r v">5 <small>Athlete</small></div>
+      <div class="l v win"><span class="flame"><svg width="12" height="14" viewBox="0 0 12 14"><path d="M6 0c1 3 5 4.5 5 8.5A5 5 0 0 1 1 8.5C1 6 3 5 3 3c1.5 1 2 2 2 3 1-1 1.2-3.5 1-6z"/></svg>9</span></div><div class="m">Streak</div><div class="r v"><span class="flame"><svg width="12" height="14" viewBox="0 0 12 14"><path d="M6 0c1 3 5 4.5 5 8.5A5 5 0 0 1 1 8.5C1 6 3 5 3 3c1.5 1 2 2 2 3 1-1 1.2-3.5 1-6z"/></svg>6</span></div>
+      <div class="l v">19</div><div class="m">Badges</div><div class="r v win">23</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="head"><div class="h2">Trained together</div><div class="muted">Last 30 days</div></div>
+    <div class="big"><span class="n">4</span><span class="t">days at the same gym</span></div>
+    <div>
+      <div class="row"><div class="day">Today</div><div class="gym">World Class Iulius Mall</div></div>
+      <div class="row"><div class="day">Mon 7 Dec</div><div class="gym">World Class Iulius Mall</div></div>
+      <div class="row"><div class="day">Thu 3 Dec</div><div class="gym">18GYM Central</div></div>
+      <div class="row"><div class="day">Sat 21 Nov</div><div class="gym">World Class Iulius Mall</div></div>
+    </div>
+  </div>
+</div></div><figcaption><b>Top of the page.</b> The higher number in each line is green. A tie (Level here) stays plain. "Trained together" counts days in the last 30 when you and alex both checked in at the same gym. Newest first, with the day only, never a time.</figcaption></figure>
+
+<figure><div class="phone t-dark"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="col">
+  <div class="card cut" style="opacity:.55">
+    <div class="row"><div class="day">Thu 3 Dec</div><div class="gym">18GYM Central</div></div>
+    <div class="row"><div class="day">Sat 21 Nov</div><div class="gym">World Class Iulius Mall</div></div>
+  </div>
+  <div class="card">
+    <div class="head"><div class="h2">Gyms lately</div><div class="muted">alex's check-ins</div></div>
+    <div>
+      <div class="row"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div class="gym">World Class Iulius Mall</div><div class="muted">Today</div></div>
+      <div class="row"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div class="gym">Stay Fit Gym Mărăști</div><div class="muted">Tue 8 Dec</div></div>
+      <div class="row"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div class="gym">World Class Iulius Mall</div><div class="muted">Mon 7 Dec</div></div>
+      <div class="row"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div class="gym">18GYM Central</div><div class="muted">Thu 3 Dec</div></div>
+      <div class="row"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div class="gym">Stay Fit Gym Mărăști</div><div class="muted">Tue 1 Dec</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="head"><div class="h2">Badges</div><div class="muted"><span class="mono" style="color:var(--AccentInk)">23</span> · 11 in common</div></div>
+    <div class="tiles">
+      <div class="tile"><i class="b" data-look="fire" data-t="✦" data-s="72"></i><div class="nm">Eye of the Tiger</div><div class="nt">You: <svg class="ok" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></div></div>
+      <div class="tile"><i class="b" data-look="ice" data-t="LEG" data-s="72"></i><div class="nm">Never Skip Leg Day</div><div class="nt">You: <svg class="no" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
+      <div class="tile"><i class="b" data-look="blaze" data-t="100" data-s="72"></i><div class="nm">Century</div><div class="nt">You: Fire</div></div>
+    </div>
+    <div class="btn">See all badges<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
+  </div>
+  <div class="manage"><span>Remove friend</span><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Report</span></div>
+</div></div><figcaption><b>Below the fold.</b> "Gyms lately": every gym check-in alex shares, newest first, with the day. "Badges": the same count and "in common" as today's screen, a first row of the grid, and "See all badges", which opens today's badge grid (All / Both have / Only alex) unchanged. At the bottom, <b>Remove friend</b> (tap again to confirm, as today) and <b>Report</b>, which move here from the list.</figcaption></figure>
+</div>
+
+<h3 class="part">B. Empty states, badges not shared, offline</h3>
+<div class="frames">
+
+<figure><div class="phone t-light fold"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="col">
+  <div class="back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Friends</div>
+  <div class="card">
+    <div class="hero">
+      <div class="avwrap"><div class="face s64">MI</div><i class="b" data-look="lime" data-t="✓" data-s="28"></i></div>
+      <div style="min-width:0">
+        <div class="uname">mira</div>
+        <div class="lvl">Level <b>2</b> · Novice</div>
+        <div class="lvl" style="margin-top:2px">Friends since Nov 2026</div>
+        <div class="lvl" style="margin-top:2px">Featured: <b>Fresh Start</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="h2">You vs mira</div>
+    <div class="vs">
+      <div class="top l"><span class="who"><span class="face s28 you">YO</span>You</span></div><div class="top m"></div><div class="top r"><span class="who r">mira<span class="face s28">MI</span></span></div>
+      <div class="l v win">240</div><div class="m">Points this week</div><div class="r v">90</div>
+      <div class="l v win">1,820</div><div class="m">Total points</div><div class="r v">160</div>
+      <div class="l v win">5 <small>Athlete</small></div><div class="m">Level</div><div class="r v">2 <small>Novice</small></div>
+      <div class="l v win"><span class="flame"><svg width="12" height="14" viewBox="0 0 12 14"><path d="M6 0c1 3 5 4.5 5 8.5A5 5 0 0 1 1 8.5C1 6 3 5 3 3c1.5 1 2 2 2 3 1-1 1.2-3.5 1-6z"/></svg>9</span></div><div class="m">Streak</div><div class="r v"><span class="flame"><svg width="12" height="14" viewBox="0 0 12 14"><path d="M6 0c1 3 5 4.5 5 8.5A5 5 0 0 1 1 8.5C1 6 3 5 3 3c1.5 1 2 2 2 3 1-1 1.2-3.5 1-6z"/></svg>2</span></div>
+      <div class="l v win">19</div><div class="m">Badges</div><div class="r v">3</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="h2">Trained together</div>
+    <div class="empty"><div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+      <div class="soft"><b>mira keeps gym check-ins private</b>That's fine. Days when you both train at the same gym, and the gyms mira visits, show up here only if mira shares check-ins.</div></div>
+  </div>
+  <div class="card">
+    <div class="head"><div class="h2">Badges</div><div class="muted"><span class="mono" style="color:var(--AccentInk)">3</span> · 3 in common</div></div>
+    <div class="tiles">
+      <div class="tile"><i class="b" data-look="lime" data-t="✓" data-s="72"></i><div class="nm">Fresh Start</div></div>
+      <div class="tile"><i class="b" data-look="steel" data-t="10" data-s="72"></i><div class="nm">Double Up</div></div>
+      <div class="tile"><i class="b" data-look="lime" data-t="★" data-s="72"></i><div class="nm">Explorer</div></div>
+    </div>
+  </div>
+</div></div><figcaption><b>No check-ins shared (light).</b> When mira doesn't share check-ins, one card takes the place of "Trained together" and "Gyms lately". It explains why the card is empty and doesn't blame anyone. You vs mira and Badges still work.</figcaption></figure>
+
+<figure><div class="phone t-dark"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="col">
+  <div class="offline">You're offline. Last updated 14:05.</div>
+  <div class="back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Friends</div>
+  <div class="card">
+    <div class="hero">
+      <div class="avwrap"><div class="face s64">DA</div></div>
+      <div style="min-width:0">
+        <div class="uname">dan</div>
+        <div class="lvl">Level <b>3</b> · Regular</div>
+        <div class="lvl" style="margin-top:2px">Friends since Nov 2026</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="h2">You vs dan</div>
+    <div class="vs">
+      <div class="top l"><span class="who"><span class="face s28 you">YO</span>You</span></div><div class="top m"></div><div class="top r"><span class="who r">dan<span class="face s28">DA</span></span></div>
+      <div class="l v">240</div><div class="m">Points this week</div><div class="r v win">280</div>
+      <div class="l v win">1,820</div><div class="m">Total points</div><div class="r v">540</div>
+      <div class="l v win">5 <small>Athlete</small></div><div class="m">Level</div><div class="r v">3 <small>Regular</small></div>
+      <div class="l v"><span class="flame"><svg width="12" height="14" viewBox="0 0 12 14"><path d="M6 0c1 3 5 4.5 5 8.5A5 5 0 0 1 1 8.5C1 6 3 5 3 3c1.5 1 2 2 2 3 1-1 1.2-3.5 1-6z"/></svg>9</span></div><div class="m">Streak</div><div class="r v"><span class="flame"><svg width="12" height="14" viewBox="0 0 12 14"><path d="M6 0c1 3 5 4.5 5 8.5A5 5 0 0 1 1 8.5C1 6 3 5 3 3c1.5 1 2 2 2 3 1-1 1.2-3.5 1-6z"/></svg>9</span></div>
+      <div class="l v">19</div><div class="m">Badges</div><div class="r v">–</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="head"><div class="h2">Trained together</div><div class="muted">Last 30 days</div></div>
+    <div class="empty"><div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 14.2c2.6-.4 5 1.2 5.8 4.3"/></svg></div>
+      <div class="soft"><b>No days together yet</b>When you and dan check in at the same gym on the same day, it shows up here.</div></div>
+  </div>
+  <div class="card">
+    <div class="h2">Badges</div>
+    <div class="soft">dan's badges aren't shown: none yet, or not shared.</div>
+  </div>
+</div></div><figcaption><b>Offline, no shared day yet, badges not shared.</b> Offline, the page shows what was saved last, under the same line the Friends screen uses. dan shares check-ins but you haven't trained at the same gym yet, so the card says what will appear (Gyms lately is below, not drawn). dan doesn't share badges: no featured badge, "–" in the comparison and no "See all badges".</figcaption></figure>
+</div>
+
+<h3 class="part">C. Friends screen: Your friends row</h3>
+<div class="frames">
+
+<figure><div class="phone t-dark fold"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="col">
+  <div class="pill"><span class="on">Leaderboard</span><span>Map</span></div>
+  <div class="title">Friends</div>
+  <div class="card">
+    <div class="head"><div class="h2">Leaderboard</div><div class="muted">This week</div></div>
+    <div class="board"><div class="rank first">1</div><div class="face s42">AL</div><div class="nm2"><div class="n">alex <i class="b" data-look="fire" data-t="✦" data-s="18"></i></div><div class="muted">Level 5 · Athlete</div></div><div class="chip"><svg width="11" height="13" viewBox="0 0 12 14"><path d="M6 0c1 3 5 4.5 5 8.5A5 5 0 0 1 1 8.5C1 6 3 5 3 3c1.5 1 2 2 2 3 1-1 1.2-3.5 1-6z"/></svg>6</div><div class="pts"><div class="p">310</div><small>pts</small></div></div>
+    <div class="board"><div class="rank">2</div><div class="face s42">DA</div><div class="nm2"><div class="n">dan</div><div class="muted">Level 3 · Regular</div></div><div class="chip"><svg width="11" height="13" viewBox="0 0 12 14"><path d="M6 0c1 3 5 4.5 5 8.5A5 5 0 0 1 1 8.5C1 6 3 5 3 3c1.5 1 2 2 2 3 1-1 1.2-3.5 1-6z"/></svg>9</div><div class="pts"><div class="p">280</div><small>pts</small></div></div>
+    <div class="board you"><div class="rank">3</div><div class="face s42 you">YO</div><div class="nm2"><div class="n">you</div><div class="muted"><span class="youTag">YOU</span>Level 5 · Athlete</div></div><div class="chip"><svg width="11" height="13" viewBox="0 0 12 14"><path d="M6 0c1 3 5 4.5 5 8.5A5 5 0 0 1 1 8.5C1 6 3 5 3 3c1.5 1 2 2 2 3 1-1 1.2-3.5 1-6z"/></svg>9</div><div class="pts"><div class="p">240</div><small>pts</small></div></div>
+  </div>
+  <div class="card">
+    <div class="h2">Your friends</div>
+    <div>
+      <div class="frow"><div class="face s42">AL</div><div class="info"><div class="n"><span>alex</span><i class="b" data-look="fire" data-t="✦" data-s="18"></i></div><div class="sub">Level 5 · <span class="tt"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 14.2c2.6-.4 5 1.2 5.8 4.3"/></svg>Trained together 3×</span></div></div><div class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div></div>
+      <div class="frow"><div class="face s42">MA</div><div class="info"><div class="n"><span>maximilian_ro</span><i class="b" data-look="ice" data-t="LEG" data-s="18"></i></div><div class="sub">Level 4 · <span class="tt"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 14.2c2.6-.4 5 1.2 5.8 4.3"/></svg>Trained together 12×</span></div></div><div class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div></div>
+      <div class="frow"><div class="face s42">MI</div><div class="info"><div class="n"><span>mira</span><i class="b" data-look="lime" data-t="✓" data-s="18"></i></div><div class="sub">Level 2 · Novice</div></div><div class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div></div>
+    </div>
+  </div>
+</div></div><figcaption><b>Friends.</b> The whole row opens the friend page. One line under the name: the level, then "Trained together" when you have, in green. No Remove or flag here, so long names and the count fit.</figcaption></figure>
+
+<figure><div class="variant"><div class="t-light">
+  <div class="h2" style="margin-bottom:8px">Your friends</div>
+  <div class="frow" style="border-top:none"><div class="face s42">AL</div><div class="info"><div class="n"><span>alex</span><i class="b" data-look="fire" data-t="✦" data-s="18"></i></div><div class="sub">Level 5 · <span class="tt"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 14.2c2.6-.4 5 1.2 5.8 4.3"/></svg>Trained together 3×</span></div></div><div class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div></div>
+</div></div><figcaption><b>The same row in light mode.</b> The green text uses AccentInk (#4D7C0F), so it stays readable on white.</figcaption></figure>
+</div>
+
+<script>
+  // Draws each <i class="b"> as a badge: BadgeView's hexagon in the material gradient, a dark core, a short glyph.
+  document.querySelectorAll('i.b').forEach(function (el) {
+    var look = el.dataset.look, t = el.dataset.t, s = el.dataset.s;
+    var fs = t.length > 2 ? 30 : t.length > 1 ? 38 : 46;
+    el.style.display = 'inline-block'; el.style.width = s + 'px'; el.style.height = s + 'px'; el.style.flex = 'none';
+    el.innerHTML = '<svg width="' + s + '" height="' + s + '" viewBox="0 0 120 120">' +
+      '<path d="M60 6L106.8 33V87L60 114L13.2 87V33Z" fill="url(#g-' + look + ')" stroke="url(#g-' + look + ')" stroke-width="8" stroke-linejoin="round"/>' +
+      '<path d="M60 18L96.4 39V81L60 102L23.6 81V39Z" fill="#0B0B0B"/>' +
+      (s >= 28 ? '<text x="60" y="61" text-anchor="middle" dominant-baseline="central" font-family="Inter,-apple-system,sans-serif" font-weight="800" font-size="' + fs + '" fill="url(#g-' + look + ')">' + t + '</text>' : '') +
+      '</svg>';
+  });
+</script>
+</body>
+</html>

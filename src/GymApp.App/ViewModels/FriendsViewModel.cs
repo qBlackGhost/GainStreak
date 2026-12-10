@@ -40,7 +40,7 @@ public record FriendsBoardRowViewModel(LeaderboardRow Row, FriendsViewModel? Own
     public FeaturedLook? Featured => Owner is { HasBadges: true } ? FeaturedLook.From(Row.FeaturedBadge, Owner.HasBadge) : null;
     public bool HasFeatured => Featured is not null;
 
-    /// <summary>A tap opens their badges (your own row: yours).</summary>
+    /// <summary>A tap opens their page (Phase 28; your own row: your badges).</summary>
     public IRelayCommand OpenCommand => _open ??= new RelayCommand(() => Owner?.OpenBadges(Row));
     private IRelayCommand? _open;
 
@@ -61,7 +61,8 @@ public record FriendsBoardRowViewModel(LeaderboardRow Row, FriendsViewModel? Own
     public bool IsYou => Row.IsYou;
 }
 
-/// <summary>One accepted friend. Remove asks for confirmation first: the button turns into "Confirm remove".</summary>
+/// <summary>One accepted friend. Remove asks for confirmation first: the button turns into "Confirm remove".
+/// Phones (Phase 28): the whole row opens the friend page, and Remove and Report are on that page.</summary>
 public partial class FriendRowViewModel(Friend friend, LeaderboardRow? row, FriendsViewModel owner) : ObservableObject
 {
     public int UserId => friend.UserId;
@@ -71,10 +72,30 @@ public partial class FriendRowViewModel(Friend friend, LeaderboardRow? row, Frie
     public int LevelNumber => row?.Level.Number ?? 1;
     public FeaturedLook? Featured => owner.HasBadges ? FeaturedLook.From(row?.FeaturedBadge, owner.HasBadge) : null;
     public bool HasFeatured => Featured is not null;
-    public bool CanOpenBadges => owner.HasBadges;
-    [RelayCommand] private void OpenBadges() => owner.OpenFriendBadges(UserId, Username, Avatar, LevelNumber, row?.FeaturedBadge);
+    /// <summary>Phones: the row opens the friend page. The desktop keeps Remove and Report on the row.</summary>
+    public bool CanOpenPage => owner.HasBadges;
+    public bool IsDesktopRow => !CanOpenPage;
+    [RelayCommand] private void Open() => owner.OpenFriendPage(UserId, Username);
     public string SinceText => (row is null ? "" : $"Level {row.Level.Number} · {row.Level.Name} · ")
-                               + $"since {friend.Since.ToLocalTime().ToString("MMM yyyy", CultureInfo.InvariantCulture)}";
+                               + $"since {SinceMonth}";
+    private string SinceMonth => friend.Since.ToLocalTime().ToString("MMM yyyy", CultureInfo.InvariantCulture);
+
+    /// <summary>Days in the last 30 you trained at the same gym (Phase 28); read after the list, so 0 at first.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTogether), nameof(LineText), nameof(TogetherText), nameof(Line))]
+    public partial int TogetherCount { get; set; }
+
+    public bool HasTogether => TogetherCount > 0;
+    public string TogetherText => $"Trained together {TogetherCount}×";
+
+    /// <summary>The phone row's line before the green "Trained together 3×": "Level 5 ·", or with none, "Level 2 ·
+    /// Novice". A friend not on the board (not fetched yet): when you became friends.</summary>
+    public string LineText => row is null
+        ? HasTogether ? "" : $"Friends since {SinceMonth}"
+        : HasTogether ? $"Level {row.Level.Number} ·" : $"Level {row.Level.Number} · {row.Level.Name}";
+
+    /// <summary>The whole line, for tests and screen readers.</summary>
+    public string Line => !HasTogether ? LineText : LineText.Length == 0 ? TogetherText : $"{LineText} {TogetherText}";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RemoveLabel))]
@@ -157,6 +178,7 @@ public partial class FriendsViewModel : ViewModelBase, IClosesOnBack
     private readonly Func<MainViewModel> _shell;
     private readonly InboxService _inbox;
     private readonly BadgeService? _badges;
+    private readonly FriendPageService? _together;
     private IReadOnlySet<string> _myBadges = new HashSet<string>();
 
     /// <summary>Whether you've earned this badge: a friend's hidden featured badge you haven't shows as "?".</summary>
@@ -164,10 +186,11 @@ public partial class FriendsViewModel : ViewModelBase, IClosesOnBack
 
     public FriendsViewModel(IFriendService friends, ILeaderboardService board, SessionService session, Func<MainViewModel> shell,
                             InboxService inbox, ReportUserDialogViewModel report, FriendQrViewModel qr, IPushRegistration push,
-                            IPlatform? platform = null, BadgeService? badges = null)
+                            IPlatform? platform = null, BadgeService? badges = null, FriendPageService? together = null)
     {
         HasBadges = platform?.HasBadges == true;
         _badges = badges;
+        _together = together;
         Push = new FriendPushCardViewModel(push);
         Report = report;
         Qr = qr;
@@ -184,17 +207,18 @@ public partial class FriendsViewModel : ViewModelBase, IClosesOnBack
     /// <summary>Badges (Phase 25e) show on the phones only.</summary>
     public bool HasBadges { get; }
 
-    /// <summary>A leaderboard row's badges: a friend's, or your own badges screen for your row.</summary>
+    /// <summary>A leaderboard row: a friend's page (Phase 28), or your own badges screen for your row.</summary>
     public void OpenBadges(LeaderboardRow row)
     {
         if (!HasBadges) return;   // the desktop: rows stay as they were (a disabled button would grey them out)
         if (row.IsYou) _shell().ShowBadges();
-        else OpenFriendBadges(row.UserId, row.Username, row.Avatar, row.Level.Number, row.FeaturedBadge);
+        else OpenFriendPage(row.UserId, row.Username);
     }
 
-    public void OpenFriendBadges(int userId, string username, string? avatar, int level, string? featured)
+    /// <summary>The friend page (Phase 28, phones only): it took the friend badges screen's place as where a tap goes.</summary>
+    public void OpenFriendPage(int userId, string username)
     {
-        if (HasBadges) _shell().ShowFriendBadges(userId, username, avatar, level, featured);
+        if (HasBadges) _shell().ShowFriendPage(userId, username);
     }
 
     /// <summary>"Your QR code" (Phase 21).</summary>
@@ -421,12 +445,33 @@ public partial class FriendsViewModel : ViewModelBase, IClosesOnBack
             SentCountText = $"{Outgoing.Count} / {FriendService.MaxPendingOutgoing} requests sent";
             SentShortText = $"{Outgoing.Count} / {FriendService.MaxPendingOutgoing} sent";
             _inbox.RequestRefresh();   // the badge, with the leaderboard and requests just read
+            // Last and not awaited: the rows show at once, the counts follow
+            if (HasBadges && Friends.Count > 0) TogetherLoad = LoadTogetherAsync(me, Friends.ToList());
         }
         catch (Exception)
         {
             Error = "Could not load your friends.";
         }
     }
+
+    /// <summary>"Trained together 3×" on the phone rows (Phase 28), after the rest of the screen: it reads friends'
+    /// check-ins and your workouts. A failure leaves the rows on their level name.</summary>
+    private async Task LoadTogetherAsync(int me, IReadOnlyList<FriendRowViewModel> rows)
+    {
+        if (_together is null) return;
+        try
+        {
+            var counts = await _together.GetTogetherCountsAsync(me);
+            foreach (var r in rows) r.TogetherCount = counts.GetValueOrDefault(r.UserId);
+        }
+        catch (Exception)
+        {
+            // only the counts are missing
+        }
+    }
+
+    /// <summary>Waits for the "Trained together" counts (tests).</summary>
+    public Task? TogetherLoad { get; private set; }
 
     // Button or Enter, like the city search
     [RelayCommand]

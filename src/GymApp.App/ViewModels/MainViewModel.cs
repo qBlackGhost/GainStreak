@@ -153,7 +153,8 @@ public partial class MainViewModel : ViewModelBase
             or nameof(CustomExercisesViewModel) or nameof(TipsViewModel) => AppTab.Workouts,
         nameof(HomeViewModel) or nameof(RecapViewModel) => AppTab.Home,
         nameof(CaloriesViewModel) => AppTab.Calories,
-        nameof(FriendsViewModel) or nameof(GymsViewModel) or nameof(FriendBadgesViewModel) => AppTab.Friends,   // the Leaderboard / Map toggle
+        nameof(FriendsViewModel) or nameof(GymsViewModel) or nameof(FriendBadgesViewModel)
+            or nameof(FriendPageViewModel) => AppTab.Friends,   // the Leaderboard / Map toggle
         _ => null,   // Login, Register, ProfileSetup; Profile and Inbox (the app bar)
     };
 
@@ -412,12 +413,14 @@ public partial class MainViewModel : ViewModelBase
     public async Task<bool> HasCalorieGoalAsync() =>
         _session.CurrentUser?.Id is { } me
         && (await _sp.GetRequiredService<CalorieService>().GetAsync(me))?.Goal.Goal is not null;
-    /// <summary>Friends, with the leaderboard on the same screen.</summary>
-    /// <summary>Friends; a waiting invite code (an opened link) goes to its confirm card, once.</summary>
-    public void ShowFriends() => Open(() =>
+    /// <summary>Friends, with the leaderboard on the same screen; a waiting invite code (an opened link) goes to its
+    /// confirm card, once. <paramref name="notice"/>: a line to show once, e.g. after removing a friend on their page.</summary>
+    public void ShowFriends(string? notice = null) => Open(() =>
     {
         var vm = _sp.GetRequiredService<FriendsViewModel>();
         if (TakePendingInviteCode() is { } code) _ = vm.ShowInviteAsync(code);
+        if (notice is not null) vm.Notice = notice;
+        notice = null;   // going back to Friends later doesn't show it again
         return vm;
     }, root: true);
     public void ShowSplits() => Open(_sp.GetRequiredService<SplitsViewModel>, root: true);
@@ -434,6 +437,15 @@ public partial class MainViewModel : ViewModelBase
     {
         var vm = _sp.GetRequiredService<FriendBadgesViewModel>();
         _ = vm.LoadAsync(friendId, username, avatar, level, featured);
+        return vm;
+    }, root: false);
+
+    /// <summary>A friend's page (Phase 28, phones only), from the leaderboard or Your friends. <paramref name="friendId"/>
+    /// is the friend services' id. Going back to it loads it again.</summary>
+    public void ShowFriendPage(int friendId, string username) => Open(() =>
+    {
+        var vm = _sp.GetRequiredService<FriendPageViewModel>();
+        _ = vm.LoadAsync(friendId, username);
         return vm;
     }, root: false);
 
