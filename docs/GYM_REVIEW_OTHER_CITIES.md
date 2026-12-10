@@ -7,6 +7,13 @@ pages, `befit.ro` club pages. **Matching is mostly by brand and count**: the geo
 street, not a building, so "OSM has it" below means "an OSM gym of that brand is plausibly the same", and any pin for a
 missing club is a hint only (150 m check, see the Timișoara review).
 
+**2026-12-10: full passes done** for Iași, Constanța, Craiova, Brașov, Galați, Ploiești, Oradea
+(`docs/GYM_REVIEW_<CITY>.md`) and Sibiu, Bacău, Pitești, Arad, Târgu Mureș
+(`docs/GYM_REVIEW_SIBIU_BACAU_PITESTI_ARAD_TARGU_MURES.md`). Where they differ from the chains pass below, the newer
+file wins (for example, Iași's second OSM Stay Fit is Valea Adâncă, not Miroslava).
+**Urban Fitness** (new in 2026, [club list](https://urbanfitness.ro/cluburi)) also lists clubs in București and
+Timișoara, which were reviewed before this chain was checked.
+
 | City | OSM gyms | World Class (official / in OSM) | Stay Fit (official / in OSM) | BeFit | Missing from OSM (chains) |
 |---|---|---|---|---|---|
 | Cluj-Napoca | 51 | 3 / 4 (2 to check) | 3 / 1 | none | 2 (both in Florești, outside the city) |
