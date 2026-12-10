@@ -96,7 +96,7 @@ public partial class SetRowViewModel : ObservableObject
 
 /// <summary>One set of the "Last time" card.</summary>
 /// <summary>One day in the History tab (phones, 0.28.0): its date and the sets, "60 × 10 · 70 × 8".</summary>
-public record HistoryDay(string Date, string Sets);
+public record HistoryDay(DateOnly Day, string Date, string Sets);
 
 public record LastSetRow(string Number, string Kind, string Set, bool IsWarmup);
 
@@ -360,12 +360,36 @@ public partial class ExerciseViewModel : ViewModelBase
     {
         var history = await _sets.GetHistoryAsync(UserId, _exerciseId);
         HistoryDays = history.Sets.GroupBy(x => x.Date).OrderByDescending(g => g.Key).Take(30)
-            .Select(g => new HistoryDay(
+            .Select(g => new HistoryDay(g.Key,
                 g.Key == _today ? "Today" : g.Key.ToString("ddd d MMM", CultureInfo.InvariantCulture),
                 string.Join(" · ", g.OrderBy(x => x.SetNumber)
                     .Select(x => PerHand.Set(W(x.WeightKg), x.Reps, x.Left, x.Right, Unit)))))
             .ToList();
         HasHistory = HistoryDays.Count > 0;
+    }
+
+    /// <summary>A day in History was tapped: its sets open for fixing (weight, reps, delete).</summary>
+    [RelayCommand]
+    private void OpenHistoryDay(HistoryDay day)
+    {
+        var logged = _history.Sets.Where(x => x.Date == day.Day).ToList();
+        if (logged.Count == 0) return;
+        Info = Error = null;
+        var shell = _shell();
+        shell.OpenSheet(new FixSetsSheetViewModel(_sets, UserId, _exerciseId, Title, day.Day, _today, logged, _units,
+            IsPerSide, BarKg, SetsFixedAsync, shell.ClosePopup));
+    }
+
+    /// <summary>The PR, "last time", the charts and the history follow the corrected sets.</summary>
+    internal async Task SetsFixedAsync()
+    {
+        _history = await _sets.GetHistoryAsync(UserId, _exerciseId);
+        await LoadLastAsync();
+        await LoadHistoryAsync();
+        await RebuildFromSavedAsync();
+        ShowPr();
+        IsPrFresh = false;
+        Info = "Saved.";
     }
 
     // ===== How to do it (0.28.0, backlog 5b): a small link beside the muscle pill, built-ins only, phones only =====

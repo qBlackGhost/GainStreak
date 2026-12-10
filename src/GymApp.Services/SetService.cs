@@ -96,6 +96,41 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
     public async Task<SetResult> SaveDayAsync(
         int userId, int exerciseId, IReadOnlyList<SetInput> sets, DateOnly? today = null)
     {
+        var date = today ?? Today();
+        var saved = await ReplaceDayAsync(userId, exerciseId, date, sets);
+        if (saved.Success) await RefreshCompletionAsync(userId, date);
+        return saved;
+    }
+
+    /// <summary>
+    /// Fixing past sets (0.28.0, backlog 16): replaces the sets already logged on <paramref name="date"/> with the
+    /// corrected rows. It only changes or removes sets: nothing can be added, and a day without sets stays so. PRs follow
+    /// on their own (they are worked out from the sets). An earlier day's workout log is left alone, so its points and the
+    /// streak don't move; today's completion follows the sets, as after any save.
+    /// </summary>
+    public async Task<SetResult> CorrectDayAsync(
+        int userId, int exerciseId, DateOnly date, IReadOnlyList<SetInput> sets, DateOnly? today = null)
+    {
+        var day = today ?? Today();
+        var logged = date > day ? [] : await GetDayAsync(userId, exerciseId, date);
+        if (logged.Count == 0) return new(false, "There are no sets to fix on that day.");
+        if (sets.Count > logged.Count) return new(false, "Sets can't be added here.");
+
+        var saved = await ReplaceDayAsync(userId, exerciseId, date, sets);
+        if (saved.Success && date == day) await RefreshCompletionAsync(userId, date);
+        return saved;
+    }
+
+    // The sets are saved by now; a failed refresh only leaves the log's count for the next save
+    private async Task RefreshCompletionAsync(int userId, DateOnly date)
+    {
+        if (workouts is null) return;
+        try { await workouts.RefreshCompletionAsync(userId, date); }
+        catch (Exception) { }
+    }
+
+    private async Task<SetResult> ReplaceDayAsync(int userId, int exerciseId, DateOnly date, IReadOnlyList<SetInput> sets)
+    {
         if (sets.Count > MaxSetsPerExercisePerDay)
             return new(false, $"At most {MaxSetsPerExercisePerDay} sets per exercise per day.");
         foreach (var s in sets)
@@ -105,7 +140,6 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
         }
         if (DropError(sets) is { } dropError) return new(false, dropError);
 
-        var date = today ?? Today();
         await using var db = await dbFactory.CreateDbContextAsync();
         if (!await ExerciseAvailableAsync(db, userId, exerciseId)) return new(false, "Exercise not found.");
 
@@ -133,11 +167,6 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
         {
             return new(false, "Could not save your sets.");
         }
-
-        // The sets are saved; a failed refresh only leaves the log's count for the next save
-        if (workouts is not null)
-            try { await workouts.RefreshCompletionAsync(userId, date); }
-            catch (Exception) { }
         return new(true);
     }
 

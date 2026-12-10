@@ -748,9 +748,10 @@ exercises and days; taps snap to the nearest muscle within 14 pt. The share imag
 - Redesign the flame logo at the top left of the screen (the app bar). Draft options first.
 - **Decided 7 December (`docs/mockups/PHASE_28_logo.html`):** keep the flame, remove the black tile in the app bar only (lime outline on dark and light); app icon, splash and widgets unchanged. Resource `GainStreakFlame`; the desktop sidebar keeps the tiled logo.
 
-## 16. Exercise page: log in the live workout, new layout (7 December) (phones done 7 December; fixing past sets still open)
+## 16. Exercise page: log in the live workout, new layout (7 December) (phones done 7 December; fixing past sets done 10 December)
 
-- **Built (option B, `docs/mockups/PHASE_28_exercise_page.html`):** tabs Overview, History and Settings on the phones; the sets form stays on desktop only. No "add to workout" button (the developer: build workouts before starting them). **Open:** History is read-only; editing or adding sets on a past day needs a backdated save (`SetService.SaveDayAsync` takes a date) and an editor, so it is its own item. Edit PR stays in the PR card on Overview.
+- **Built (option B, `docs/mockups/PHASE_28_exercise_page.html`):** tabs Overview, History and Settings on the phones; the sets form stays on desktop only. No "add to workout" button (the developer: build workouts before starting them). Edit PR stays in the PR card on Overview.
+- **Fixing past sets (10 December, `docs/mockups/PHASE_28_past_sets.html`, smaller version of option A):** a day in History opens a sheet (`FixSetsSheetViewModel`) to change weight or reps and delete sets; a set's drops go with it. `SetService.CorrectDayAsync` never adds, and leaves an earlier day's workout log alone (points and streak unchanged; today's completion follows the sets). Badges are never taken away. **Left out, add only if testers ask:** adding a missed set, switching warm-up / working.
 
 - **Idea (the developer's, 7 December):** on the phones, kg and reps are filled in during the **live workout** only, not
   on an exercise's page (Workouts → a day → an exercise, `ExerciseView` / `ExerciseViewModel`). The page then shows
