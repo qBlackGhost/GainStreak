@@ -4,6 +4,7 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
 
 ## 0.28.0
 
+- **Scrolling from a text box (phones):** dragging up or down with your finger on a box you aren't typing in now scrolls the page, and the keyboard stays closed. It used to hold the page still and open the keyboard. Tap the box to type, as before. **Migration:** none.
 - **Lime boxes instead of blue (phones):** the box you're typing in now has a **lime** outline instead of the blue one (a darker green on the light theme, so it shows on white). Selected text is black on lime and the drag handles are lime; drop-down lists and loading bars that used blue are green too, also on phones that have their own accent colour. **Migration:** none.
 - **Fix a mistyped set (phones):** on an exercise's page, tap a day in **History** to change a set's weight or reps, or delete a set (its drop sets go with it), then **Save changes**. Your PR, last time and charts follow. Fixing an earlier day doesn't change its points or your streak, and badges you already have stay. Sets can't be added there. **Migration:** none.
 - **Underscores in "Also block" (phones):** in **Report or block**, the checkbox now shows the whole username; it used to drop underscores ("alex_page" read as "alexpage"). **Migration:** none.
