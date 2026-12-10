@@ -3,6 +3,8 @@
   <style name="GainStreakTheme" parent="@style/Theme.AppCompat.DayNight.NoActionBar">
     <item name="android:windowActionBar">false</item>
     <item name="android:windowNoTitle">true</item>
+    <item name="colorAccent">@color/control_accent</item>
+    <item name="android:textColorHighlight">@color/text_highlight</item>
     <item name="android:windowBackground">@color/splash_background</item>
   </style>
 </resources>

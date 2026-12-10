@@ -21,7 +21,21 @@
     </Application.Resources>
 
     <Application.Styles>
-        <FluentTheme />
+        <!-- Lime instead of the system's blue (or the phone's own accent) wherever Fluent draws with the accent:
+             focused boxes, text selection and its handles, drop-downs, loading bars -->
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Light" Accent="#C6F432"/>
+                <ColorPaletteResources x:Key="Dark" Accent="#C6F432"/>
+            </FluentTheme.Palettes>
+        </FluentTheme>
+        <!-- Black on the lime selection in both themes: the dark theme's white text wouldn't be readable -->
+        <Style Selector="TextBox">
+            <Setter Property="SelectionForegroundBrush" Value="#0B0B0B"/>
+        </Style>
+        <Style Selector="SelectableTextBlock">
+            <Setter Property="SelectionForegroundBrush" Value="#0B0B0B"/>
+        </Style>
         <!-- The sliding pill is the selected surface: white on dark, ink on light (12e) -->
         <Style Selector="v|SegmentedPill">
             <Setter Property="PillBrush" Value="{DynamicResource Inverse}"/>

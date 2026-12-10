@@ -3,4 +3,7 @@
     <color name="icon_background">#0B0B0B</color>
     <!-- PageBg in the dark theme: the splash before the app's own first frame -->
     <color name="splash_background">#000000</color>
+    <!-- Cursor, selection and controls in Android's own widgets: lime, darker on the light theme (values-night) -->
+    <color name="control_accent">#4D7C0F</color>
+    <color name="text_highlight">#66C6F432</color>
 </resources>
