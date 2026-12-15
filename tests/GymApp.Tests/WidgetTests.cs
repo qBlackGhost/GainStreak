@@ -288,6 +288,21 @@ public sealed class OpenWidgetLinkTests : IAsyncLifetime
         Assert.IsType<HomeViewModel>(shell.Current);
     }
 
+    [Fact] public async Task LiveWorkout_WhenAlreadyOnHome_KeepsTheSamePage()
+    {
+        // Backlog 12: a new Home would scroll to the top and rebuild the live card
+        var shell = await SignedInAsync();
+        shell.ShowHome();
+        var home = shell.Current;
+
+        Assert.True(shell.OpenLink(WidgetLink.For(WidgetTarget.LiveWorkout)));
+
+        Assert.Same(home, shell.Current);
+        Assert.True(MainViewModel.StaysOnHome(home, null));
+        Assert.False(MainViewModel.StaysOnHome(home, home));
+        Assert.False(MainViewModel.StaysOnHome(null, null));
+    }
+
     [Fact] public async Task Plan_WithoutASplit_OpensSplits()
     {
         var shell = await SignedInAsync();

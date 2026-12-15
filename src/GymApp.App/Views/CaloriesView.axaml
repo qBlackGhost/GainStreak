@@ -145,6 +145,15 @@
             <Setter Property="BorderBrush" Value="{DynamicResource Ink}"/>
             <Setter Property="BorderThickness" Value="0,0,2,0"/>
         </Style>
+        <!-- 0.29 (S8): the value as Settings shows it, grey and in the normal font -->
+        <Style Selector="TextBlock.rowValue">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextWrapping" Value="NoWrap"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="MaxWidth" Value="170"/>
+        </Style>
         <Style Selector="Button.settingRow">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -492,25 +501,26 @@
         <Grid x:Name="PhonePage" Classes="phone" MaxWidth="560" Margin="16,10,16,12" RowSpacing="10" ColumnSpacing="16"
               RowDefinitions="Auto,Auto" IsVisible="{Binding HasFoodLog}">
         <Grid x:Name="FoldPage" RowSpacing="10" RowDefinitions="Auto,Auto,Auto,*">
-            <StackPanel Spacing="2" IsVisible="{Binding HasMessage}">
-                <TextBlock Text="{Binding Info}" Foreground="{DynamicResource AccentInk}" FontWeight="SemiBold" TextWrapping="Wrap"
-                           IsVisible="{Binding Info, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <TextBlock Text="{Binding Error}" Classes="error" TextWrapping="Wrap"
-                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <!-- 0.29 (S7): the page title like the other tabs, today's status chip beside it; then any message -->
+            <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Classes="pageTitle" Text="Calories" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                    <Border Grid.Column="1" Classes="status" Classes.off="{Binding TodayCard.IsUnder}" Classes.over="{Binding TodayCard.IsOver}" Classes.hit="{Binding TodayCard.IsHit}"
+                            Padding="10,3" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TodayCard.StatusText}" FontSize="12" FontWeight="Bold"/>
+                    </Border>
+                </Grid>
+                <StackPanel Spacing="2" IsVisible="{Binding HasMessage}">
+                    <TextBlock Text="{Binding Info}" Foreground="{DynamicResource AccentInk}" FontWeight="SemiBold" TextWrapping="Wrap"
+                               IsVisible="{Binding Info, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <TextBlock Text="{Binding Error}" Classes="error" TextWrapping="Wrap"
+                               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
             </StackPanel>
 
             <!-- Calories: the ring, goal and eaten, and the macro bars -->
             <Border Grid.Row="1" Classes="card" Padding="14">
-                <StackPanel Spacing="14">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBlock Text="Calories" FontSize="22" FontWeight="ExtraBold" VerticalAlignment="Center"/>
-                        <Border Grid.Column="1" Classes="status" Classes.off="{Binding TodayCard.IsUnder}" Classes.over="{Binding TodayCard.IsOver}" Classes.hit="{Binding TodayCard.IsHit}"
-                                Padding="10,3" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TodayCard.StatusText}" FontSize="12" FontWeight="Bold"/>
-                        </Border>
-                    </Grid>
-                    <v:TodayCaloriesCard DataContext="{Binding TodayCard}"/>
-                </StackPanel>
+                <v:TodayCaloriesCard DataContext="{Binding TodayCard}"/>
             </Border>
 
             <!-- Manage food: the Add food sheet, at today's list when something is logged -->
@@ -522,9 +532,13 @@
                 <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="6">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <TextBlock Text="Last 7 days" FontSize="18" FontWeight="Bold"/>
-                        <TextBlock Grid.Column="1" Text="{Binding OnTargetText}" FontSize="13" Classes="soft" VerticalAlignment="Bottom"/>
+                        <TextBlock Grid.Column="1" Text="{Binding OnTargetText}" FontSize="13" Classes="soft" VerticalAlignment="Bottom"
+                                   IsVisible="{Binding HasWeekData}"/>
                     </Grid>
-                    <ItemsControl Grid.Row="1" ItemsSource="{Binding Bars}">
+                    <!-- 0.29 (C1): nothing logged in the week, one line instead of an empty chart -->
+                    <TextBlock Grid.Row="1" Text="Log a day to see your week." FontSize="14" Classes="muted" TextWrapping="Wrap"
+                               Margin="0,4,0,0" IsVisible="{Binding !HasWeekData}"/>
+                    <ItemsControl Grid.Row="1" ItemsSource="{Binding Bars}" IsVisible="{Binding HasWeekData}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
@@ -534,7 +548,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Panel Grid.Row="2" MinHeight="60">
+                    <Panel Grid.Row="2" MinHeight="60" IsVisible="{Binding HasWeekData}">
                         <v:FractionBox Fraction="{Binding BandHeightFraction}" BottomFraction="{Binding BandBottomFraction}">
                             <Border Background="#1FC6F432" BorderBrush="#80C6F432" BorderThickness="0,1"/>
                         </v:FractionBox>
@@ -559,7 +573,7 @@
                         </ItemsControl>
                         <Border VerticalAlignment="Bottom" Height="1" Background="{DynamicResource Line}"/>
                     </Panel>
-                    <ItemsControl Grid.Row="3" ItemsSource="{Binding Bars}">
+                    <ItemsControl Grid.Row="3" ItemsSource="{Binding Bars}" IsVisible="{Binding HasWeekData}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
@@ -584,16 +598,16 @@
                                 <TextBlock Text="{Binding GoalRowDetail}" FontSize="12" Classes="muted"
                                            IsVisible="{Binding GoalRowDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                             </StackPanel>
-                            <TextBlock Grid.Column="1" Text="{Binding GoalRowText}" Classes="mono soft" FontSize="14" VerticalAlignment="Center"/>
-                            <v:Icon Grid.Column="2" Data="{StaticResource IcChevronRight}" Width="14" Height="14" StrokeThickness="2.4" Stroke="{DynamicResource Muted}"/>
+                            <TextBlock Grid.Column="1" Classes="rowValue" Text="{Binding GoalRowText}"/>
+                            <v:Icon Grid.Column="2" Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Muted}" Width="16" Height="16" VerticalAlignment="Center"/>
                         </Grid>
                     </Button>
                     <Border Height="1" Background="{DynamicResource Line}"/>
                     <Button Classes="settingRow" Command="{Binding ShowProfileCommand}">
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                             <TextBlock Text="Maintenance" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="1" Text="{Binding MaintenanceRowText}" Classes="mono soft" FontSize="14" VerticalAlignment="Center"/>
-                            <v:Icon Grid.Column="2" Data="{StaticResource IcChevronRight}" Width="14" Height="14" StrokeThickness="2.4" Stroke="{DynamicResource Muted}"/>
+                            <TextBlock Grid.Column="1" Classes="rowValue" Text="{Binding MaintenanceRowText}"/>
+                            <v:Icon Grid.Column="2" Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Muted}" Width="16" Height="16" VerticalAlignment="Center"/>
                         </Grid>
                     </Button>
                 </StackPanel>

@@ -364,6 +364,21 @@ public sealed class FriendPageNavigationTests : IAsyncLifetime
         Assert.IsType<FriendsViewModel>(shell.Current);
     }
 
+    [Fact] public async Task YourFriends_IsOneFoldedRow_AndTheCountersWaitForTheLimit()
+    {
+        var (_, friends) = await FriendsAsync();
+        Assert.Equal("1", friends.FriendsCountNumber);
+        Assert.False(friends.ShowFriendsList);   // 0.29 (F1): folded on the phones
+        friends.ToggleFriendsListCommand.Execute(null);
+        Assert.True(friends.ShowFriendsList);
+        friends.ToggleFriendsListCommand.Execute(null);
+        Assert.False(friends.ShowFriendsList);
+        // 0.29 (F2): "1 / 50 friends" and "0 / 20 sent" only near the limit
+        Assert.False(friends.ShowFriendCount);
+        Assert.False(friends.ShowSentCount);
+        Assert.Equal((40, 15), (FriendsViewModel.FriendCountShownFrom, FriendsViewModel.SentCountShownFrom));
+    }
+
     [Fact] public async Task TheLeaderboard_OpensAFriendsPage_AndYourOwnRowYourBadges()
     {
         var (shell, friends) = await FriendsAsync();

@@ -192,6 +192,19 @@
             <Setter Property="BorderBrush" Value="{DynamicResource LimeTintLineStrong}"/>
             <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
         </Style>
+        <!-- 0.29.0 (S2): phones go back with the chevron beside the big title, as on Settings and Badges -->
+        <Style Selector="Button.backTitle">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.backTitle:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.backTitle:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.backTitle:pressed"><Setter Property="Opacity" Value="0.7"/></Style>
     </UserControl.Styles>
     <Grid Background="{DynamicResource PageBg}" TextElement.Foreground="{DynamicResource Ink}">
     <DockPanel>
@@ -201,18 +214,28 @@
         <DockPanel x:Name="Page">
             <!-- Header -->
             <StackPanel DockPanel.Dock="Top" Spacing="14" Margin="0,0,0,24">
-                <Grid ColumnDefinitions="*,Auto">
-                    <Button x:Name="BackButton" Classes="btn outline" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
-                            Command="{Binding BackCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <v:Icon Data="{StaticResource IcBack}" StrokeThickness="2.2" Width="16" Height="16"/>
-                            <TextBlock Text="Workouts" VerticalAlignment="Center"/>
+                <!-- Phones (0.29.0, S2 + W2): one row, the back chevron beside the big title (as on Settings and Badges),
+                     the weekday chip, the count only from 15 exercises on, and the Helper -->
+                <Grid Classes="phoneOnly" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
+                    <Button Classes="backTitle" Command="{Binding BackCommand}" AutomationProperties.Name="Back">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="ExtraBold" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                         </StackPanel>
                     </Button>
+                    <Border Grid.Column="1" Background="{DynamicResource Fill2}" CornerRadius="6" Padding="10,3" VerticalAlignment="Center"
+                            IsVisible="{Binding WeekdaysText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding WeekdaysText}" FontSize="13" FontWeight="SemiBold" Classes="light" TextWrapping="NoWrap"/>
+                    </Border>
+                    <Border Grid.Column="3" Padding="10,5" CornerRadius="999" BorderBrush="{DynamicResource Control}"
+                            BorderThickness="1" VerticalAlignment="Center" IsVisible="{Binding ShowCount}">
+                        <TextBlock Text="{Binding CountShort}" Classes="mono soft" FontSize="12" FontWeight="Bold"/>
+                    </Border>
                     <!-- The Helper (0.28.0, backlog 5d): builds a list or suggests additions; phones only -->
-                    <Button x:Name="HelperChip" Grid.Column="1" Classes="helperChip" IsVisible="{Binding HasHelper}"
+                    <Button x:Name="HelperChip" Grid.Column="4" Classes="helperChip" IsVisible="{Binding HasHelper}"
                             Command="{Binding OpenHelperCommand}" AutomationProperties.Name="Helper: build a workout">
-                        <Border Classes="chipFace" MinWidth="{Binding #BackButton.Bounds.Width}">
+                        <Border Classes="chipFace">
                             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
                                 <v:Icon Data="{StaticResource IcWand}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.2" Width="16" Height="16"/>
                                 <TextBlock Text="Helper" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentInk}" VerticalAlignment="Center"/>
@@ -220,7 +243,16 @@
                         </Border>
                     </Button>
                 </Grid>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <Grid Classes="wideOnly" ColumnDefinitions="*,Auto">
+                    <Button x:Name="BackButton" Classes="btn outline" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
+                            Command="{Binding BackCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <v:Icon Data="{StaticResource IcBack}" StrokeThickness="2.2" Width="16" Height="16"/>
+                            <TextBlock Text="Workouts" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <Grid Classes="wideOnly" ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="6">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <TextBlock Text="{Binding Title}" FontSize="40" FontWeight="ExtraBold" VerticalAlignment="Center"/>
@@ -231,12 +263,7 @@
                         </StackPanel>
                         <TextBlock Text="{Binding Subtitle}" FontSize="15" Classes="soft"/>
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Classes="mono muted wideOnly" Text="{Binding CountLabel}" FontSize="13" VerticalAlignment="Bottom"/>
-                    <!-- Phones (the canvas): the count in an outlined pill -->
-                    <Border Grid.Column="1" Classes="phoneOnly" Padding="10,5" CornerRadius="999" BorderBrush="{DynamicResource Control}"
-                            BorderThickness="1" VerticalAlignment="Bottom">
-                        <TextBlock Text="{Binding CountShort}" Classes="mono soft" FontSize="12" FontWeight="Bold"/>
-                    </Border>
+                    <TextBlock Grid.Column="1" Classes="mono muted" Text="{Binding CountLabel}" FontSize="13" VerticalAlignment="Bottom"/>
                 </Grid>
                 <TextBlock Text="{Binding Info}" Foreground="{DynamicResource AccentInk}" FontWeight="SemiBold"
                            IsVisible="{Binding Info, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -251,7 +278,7 @@
                     <DockPanel>
                         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,16">
                             <StackPanel Spacing="2">
-                                <TextBlock Text="Exercises" Classes="h2"/>
+                                <TextBlock Text="Exercises" Classes="h2 wideOnly"/>
                                 <TextBlock Text="{Binding SetsLabel}" FontSize="13" Classes="muted"/>
                             </StackPanel>
                             <Button Grid.Column="1" Classes="btn outline small wideOnly" MinHeight="40" VerticalAlignment="Top"
@@ -265,7 +292,7 @@
                         <TextBlock DockPanel.Dock="Bottom" Classes="wideOnly" Margin="0,16,0,0" FontSize="12" Foreground="{DynamicResource Faint}"
                                    Text="Open an exercise to log its sets. Drag the handle to reorder (or use the arrow keys on it). Removing an exercise keeps its logged sets and PR."/>
                         <TextBlock DockPanel.Dock="Bottom" Classes="phoneOnly" Margin="0,12,0,0" FontSize="12" Foreground="{DynamicResource Faint}"
-                                   LineHeight="17" Text="Tap an exercise to see its record and settings; log sets in the live workout. Hold the handle to reorder. Removing an exercise keeps its logged sets and PR."/>
+                                   LineHeight="17" Text="Removing an exercise keeps its logged sets and PR."/>
                         <!-- Phones (the canvas): the picker opens as a sheet; copy is down here instead of up top -->
                         <Grid DockPanel.Dock="Bottom" Classes="phoneOnly" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,14,0,0">
                             <Button Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="48" Command="{Binding OpenAddCommand}">

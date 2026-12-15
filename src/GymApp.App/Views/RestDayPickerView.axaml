@@ -175,7 +175,8 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:RestDayPickGroup">
                             <StackPanel Spacing="8">
-                                <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" LetterSpacing="1.2" Classes="muted"/>
+                                <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" LetterSpacing="1.2" Classes="muted"
+                                           IsVisible="{Binding ShowTitle}"/>
                                 <ItemsControl ItemsSource="{Binding Items}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>

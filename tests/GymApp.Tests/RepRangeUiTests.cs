@@ -361,7 +361,7 @@ public class RepRangeCardTests : IDisposable
         await Range(BenchPress, 8, 12);
         var card = await Card();
         await Until(() => card.SetRangeText != "");
-        Assert.Equal(("Set 1 of 3", " · 8–12 reps"), (card.SetLabel, card.SetRangeText));
+        Assert.Equal(("Set 1", " · 8–12 reps"), (card.SetLabel, card.SetRangeText));
         Assert.Equal(("↑ Try 62.5 kg", true, true), (card.WeightHintText, card.ShowWeightHint, card.CanUseWeightHint));
     }
 
@@ -374,12 +374,48 @@ public class RepRangeCardTests : IDisposable
         Assert.False(card.ShowWeightHint);   // nothing to look at yet
 
         await Log(card, "60", "12");
-        Assert.Equal(("Set 2 of 3", "↑ Try 62.5 kg", true), (card.SetLabel, card.WeightHintText, card.ShowWeightHint));
+        Assert.Equal(("Set 2", "↑ Try 62.5 kg", true), (card.SetLabel, card.WeightHintText, card.ShowWeightHint));
         await Log(card, "60", "6");
         Assert.Equal(("↓ Try 57.5 kg", true), (card.WeightHintText, card.ShowWeightHint));
         await Log(card, "57.5", "10");   // a 4th set after 10 reps: inside
         Assert.False(card.ShowWeightHint);
         Assert.Null(card.WeightHintText);
+    }
+
+    [Fact] public async Task TheHint_NeverContradictsTheBox_LastWeeksSecondSetIsHeavier()
+    {
+        // Range 5-9; today set 1 = 55 x 10; last week's set 1 was weaker, set 2 = 60 x 10. Set 2's box holds 60, so
+        // "↑ Try 57.5" (before the fix) disagreed with it: the hint stays away
+        Plan(BenchPress, 0, (50, 10), (60, 10));
+        await Range(BenchPress, 5, 9);
+        var card = await Card();
+        await Until(() => card.SetRangeText != "");
+        await Log(card, "55", "10");
+        Assert.Equal(("Set 2", "60"), (card.SetLabel, card.WeightText));
+        Assert.False(card.ShowWeightHint);
+        Assert.Null(card.WeightHintText);
+    }
+
+    [Fact] public async Task TheHint_StaysWhenTheBoxIsBelowIt()
+    {
+        // Last week's set 2 was lighter (50): the box holds 50 and "↑ Try 57.5" is still a step up from today's 55 x 10
+        Plan(BenchPress, 0, (50, 10), (50, 10));
+        await Range(BenchPress, 5, 9);
+        var card = await Card();
+        await Until(() => card.SetRangeText != "");
+        await Log(card, "55", "10");
+        Assert.Equal(("50", "↑ Try 57.5 kg", true), (card.WeightText, card.WeightHintText, card.ShowWeightHint));
+    }
+
+    [Fact] public void AgreesWithBox_UpNeedsMoreThanTheBox_DownNeedsLess()
+    {
+        Assert.False(WeightHint.AgreesWithBox(new(true, 57.5), 60));
+        Assert.False(WeightHint.AgreesWithBox(new(true, 60), 60));
+        Assert.True(WeightHint.AgreesWithBox(new(true, 62.5), 60));
+        Assert.True(WeightHint.AgreesWithBox(new(false, 57.5), 60));
+        Assert.False(WeightHint.AgreesWithBox(new(false, 57.5), 55));
+        Assert.True(WeightHint.AgreesWithBox(new(true, null), 60));
+        Assert.True(WeightHint.AgreesWithBox(new(true, 57.5), null));
     }
 
     [Fact] public async Task Use_FillsTheBox_AndTheLineGoes_UntilTheBoxChanges()

@@ -9,6 +9,14 @@ namespace GymApp.Tests;
 /// <summary>The cardio timer's clock (0.18.2): what counts, and what leaving the gym or a stop does to it.</summary>
 public class CardioRulesTests
 {
+    [Fact] public void NextPointClock_IsWhenTheStepEnds_FromWhenTheTimerRuns()
+    {
+        var since = new DateTime(2026, 12, 15, 18, 0, 0);
+        Assert.Equal(since.AddMinutes(10), CardioRules.NextPointClock(0, since, 10));
+        Assert.Equal(since.AddSeconds(270), CardioRules.NextPointClock(330, since, 10));   // 5:30 in: 4:30 to 10:00
+        Assert.Equal(since.AddMinutes(10), CardioRules.NextPointClock(600, since, 10));    // on the step: a full one
+    }
+
     private static readonly DateTime T0 = new(2026, 11, 9, 18, 0, 0);
 
     [Fact] public void Seconds_AddTheRunningStretch_ToWhatWasCounted()

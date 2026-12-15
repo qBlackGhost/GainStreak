@@ -111,10 +111,13 @@ struct WorkoutLiveActivity: Widget {
                 }
             } compactTrailing: {
                 if state.isCardio {
-                    Text("+\(state.cardioPoints ?? 0)")
-                        .font(.system(size: 14, weight: .bold))
-                        .monospacedDigit()
-                        .foregroundStyle(sky)
+                    // While it runs the points are not redrawn in the background: only the ring moves (backlog 13)
+                    if state.runningSince == nil {
+                        Text("+\(state.cardioPoints ?? 0)")
+                            .font(.system(size: 14, weight: .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(sky)
+                    }
                 } else {
                     Text("\(state.percent)%")
                         .font(.system(size: 14, weight: .bold))
@@ -163,14 +166,18 @@ struct Dumbbell: View {
     }
 }
 
-/// The expanded island's bottom row (0.27.1): a bar and the percent in lime.
+/// The expanded island's bottom row (0.27.1): the sets done and the percent in lime.
 struct IslandProgress: View {
     let state: WorkoutActivityAttributes.ContentState
 
     var body: some View {
+        // No bar (backlog 13): the ring already shows the progress
         HStack(spacing: 8) {
-            ProgressView(value: Double(min(state.doneSets, state.plannedSets)), total: Double(max(state.plannedSets, 1)))
-                .tint(accent)
+            Text("\(state.doneSets) of \(state.plannedSets) sets")
+                .font(.system(size: 14))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+            Spacer()
             Text("\(state.percent)%")
                 .font(.system(size: 14, weight: .bold))
                 .monospacedDigit()
@@ -253,8 +260,6 @@ struct LockScreenView: View {
                     .layoutPriority(1)
                 }
                 HStack(spacing: 8) {
-                    ProgressView(value: Double(min(state.doneSets, state.plannedSets)), total: Double(max(state.plannedSets, 1)))
-                        .tint(accent)
                     Text("\(state.doneSets) of \(state.plannedSets) sets")
                         .font(.system(size: 13))
                         .monospacedDigit()
@@ -284,7 +289,8 @@ struct Runner: View {
     }
 }
 
-/// Three arcs with small gaps; each fills over its own ten minutes. Inset by half the stroke, like `Ring`.
+/// One plain circle that fills over the 30 minutes (no stops at 10 and 20; backlog 13). While running the system fills it by the
+/// clock, also while the app sleeps; paused or away it is the frozen fill. The system ring's stroke is thin, so both are.
 struct CardioRing<Label: View>: View {
     let state: WorkoutActivityAttributes.ContentState
     let lineWidth: CGFloat
@@ -292,22 +298,22 @@ struct CardioRing<Label: View>: View {
 
     var body: some View {
         let seconds = Double(state.cardioSeconds ?? 0)
-        let gap = 0.03
+        let w = min(lineWidth, 4.5)
         ZStack {
-            ForEach(0..<3, id: \.self) { i in
-                let from = Double(i) / 3 + gap / 2
-                let to = Double(i + 1) / 3 - gap / 2
-                let fill = min(max((seconds - Double(i) * 600) / 600, 0), 1)
-                Circle().inset(by: lineWidth / 2)
-                    .trim(from: from, to: to)
-                    .stroke(ringTrack, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+            if state.runningSince == nil {
+                Circle().inset(by: w / 2)
+                    .stroke(ringTrack, style: StrokeStyle(lineWidth: w))
+            }
+            if let since = state.runningSince {
+                let origin = since.addingTimeInterval(-seconds)
+                ProgressView(timerInterval: origin...origin.addingTimeInterval(1800), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+                    .progressViewStyle(.circular)
+                    .tint(sky)
+            } else if seconds > 0 {
+                Circle().inset(by: w / 2)
+                    .trim(from: 0, to: min(seconds / 1800, 1))
+                    .stroke(sky, style: StrokeStyle(lineWidth: w, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                if fill > 0 {
-                    Circle().inset(by: lineWidth / 2)
-                        .trim(from: from, to: from + (to - from) * fill)
-                        .stroke(sky, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                }
             }
             label()
         }
@@ -335,24 +341,36 @@ struct CardioTimer: View {
     }
 }
 
-/// "+1 pt · +2 at 20 min", or why it is paused.
+/// "+1 pt · +2 at 20 min", or why it is paused. While it runs, only what stays true by itself: the clock time of the next
+/// point (the points are not redrawn in the background; 0.29.0, backlog 13).
 struct CardioDetails: View {
     let state: WorkoutActivityAttributes.ContentState
 
     var body: some View {
+        let seconds = state.cardioSeconds ?? 0
         let points = state.cardioPoints ?? 0
-        let minutes = (state.cardioSeconds ?? 0) / 60
+        let minutes = seconds / 60
         HStack {
-            Text(state.leftGym == true ? "Left the gym" : (state.runningSince == nil ? "Paused" : (points > 0 ? "+\(points) pt\(points == 1 ? "" : "s") earned" : "No points yet")))
+            if state.runningSince != nil, seconds < 1800 {
+                HStack(spacing: 4) {
+                    Text("Next point at \((seconds / 600 + 1) * 10) min")
+                }
                 .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(state.leftGym == true ? flameOrange : Color.white)
+                .foregroundStyle(Color.white)
                 .lineLimit(1)
-            Spacer()
-            if points < 3 {
-                Text("+\(points + 1) at \((minutes / 10 + 1) * 10) min")
-                    .font(.system(size: 13))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                Spacer()
+            } else {
+                Text(state.leftGym == true ? "Left the gym" : (state.runningSince == nil ? "Paused" : "The most cardio earns"))
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(state.leftGym == true ? flameOrange : Color.white)
+                    .lineLimit(1)
+                Spacer()
+                if state.runningSince == nil && points < 3 {
+                    Text("+\(points + 1) at \((minutes / 10 + 1) * 10) min")
+                        .font(.system(size: 13))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
             }
         }
     }

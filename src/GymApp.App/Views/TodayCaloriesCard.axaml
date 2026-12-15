@@ -47,7 +47,7 @@
                      StrokeThickness="11" StrokeLineCap="Round"/>
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="0">
                     <TextBlock Classes="mono" Classes.overText="{Binding IsOver}" Text="{Binding RingCenter}" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center"/>
-                    <TextBlock Text="{Binding RingCenterSub}" FontSize="12" Classes="soft" HorizontalAlignment="Center"/>
+                    <TextBlock Text="{Binding RingCenterSub}" FontSize="12" Classes="soft" HorizontalAlignment="Center" IsVisible="{Binding ShowRingSub}"/>
                 </StackPanel>
             </Grid>
             <StackPanel Grid.Column="1" Spacing="12" VerticalAlignment="Center">
@@ -62,7 +62,6 @@
                 <TextBlock FontSize="12" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding HasGoal}">
                     <Run Text="Target "/><Run Text="{Binding RangeText}" FontFamily="{StaticResource Mono}"/>
                 </TextBlock>
-                <TextBlock Text="No calorie goal yet." FontSize="12" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasGoal}"/>
             </StackPanel>
         </Grid>
 

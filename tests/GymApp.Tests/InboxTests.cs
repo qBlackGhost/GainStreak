@@ -80,6 +80,20 @@ public class InboxTests : IDisposable
         Assert.False((await _inbox.GetAsync(_alice)).Items.Single().IsNew);   // remembered across loads
     }
 
+    [Fact] public async Task ViewModel_AnEmptyInbox_IsEmpty_AndARequestEndsThat()
+    {
+        var vm = NewViewModel();
+        await vm.LoadAsync();
+        Assert.True(vm.IsEmpty);   // 0.29 (I1): the phones hide the subtitle, Mark all read and the tabs
+        Assert.True(vm.IsCaughtUp);
+        vm.FilterIndex = 1;
+        Assert.Equal("Friend requests, and splits and workouts your friends share, show up here.", vm.EmptyText);
+
+        await _friends.SendRequestAsync(_bob, _alice);
+        await vm.LoadAsync();
+        Assert.False(vm.IsEmpty);
+    }
+
     [Fact] public async Task ViewModel_Accept_MakesFriends_AndLeavesAnEarlierLine()
     {
         await _friends.SendRequestAsync(_bob, _alice);
@@ -95,6 +109,7 @@ public class InboxTests : IDisposable
         Assert.True(vm.IsCaughtUp);
         Assert.Equal("You're now friends with bob", Assert.Single(vm.History).Text);
         Assert.Equal("Nothing waiting", vm.Subtitle);
+        Assert.False(vm.IsEmpty);   // the earlier line keeps the tabs
         Assert.Equal(0, _inbox.UnreadCount);
     }
 

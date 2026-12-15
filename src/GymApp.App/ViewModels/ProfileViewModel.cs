@@ -285,7 +285,10 @@ public partial class ProfileViewModel : ViewModelBase
     private UnitSystem _shownUnits = UnitSystem.Metric;
 
     /// <summary>Every weigh-in in the shown unit, for the chart.</summary>
-    [ObservableProperty] public partial IReadOnlyList<(DateOnly Date, double Value)> ChartWeighIns { get; set; } = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasWeighIns))]
+    public partial IReadOnlyList<(DateOnly Date, double Value)> ChartWeighIns { get; set; } = [];
+    /// <summary>The chart (with its average and dates) waits for the first weigh-in on phones (0.29.0).</summary>
+    public bool HasWeighIns => ChartWeighIns.Count > 0;
     [ObservableProperty] public partial WeightRange ChartRange { get; set; } = WeightRange.Week;
     [ObservableProperty] public partial int ChartRangeIndex { get; set; }
     public IReadOnlyList<PillOptionViewModel> ChartRanges => _chartRanges ??=

@@ -159,7 +159,10 @@
             <Grid Classes="pageHeader" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
                 <TextBlock Classes="pageTitle" Text="Friends" FontWeight="ExtraBold"/>
                 <!-- Beside the title on phones too (the canvas) -->
-                <TextBlock Grid.Column="1" Classes="mono muted" Text="{Binding FriendCountText}" FontSize="13" VerticalAlignment="Top" Margin="0,12,0,0"/>
+                <TextBlock Grid.Column="1" Classes="mono muted wideOnly" Text="{Binding FriendCountText}" FontSize="13" VerticalAlignment="Top" Margin="0,12,0,0"/>
+                <!-- 0.29 (F2): phones show the count only near the limit -->
+                <TextBlock Grid.Column="1" Classes="mono muted phoneOnly" Text="{Binding FriendCountText}" FontSize="13" VerticalAlignment="Top" Margin="0,12,0,0"
+                           IsVisible="{Binding ShowFriendCount}"/>
             </Grid>
 
             <TextBlock Text="{Binding Notice}" Foreground="{DynamicResource AccentInk}" FontWeight="SemiBold"
@@ -269,7 +272,8 @@
                         <StackPanel Spacing="16">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <StackPanel Spacing="2">
-                                    <TextBlock Text="Leaderboard" Classes="h2"/>
+                                    <!-- 0.29 (F2): phones drop this title; the Leaderboard / Map pill above says it -->
+                                    <TextBlock Text="Leaderboard" Classes="h2 wideOnly"/>
                                     <TextBlock Text="{Binding PeriodText}" FontSize="13" Classes="muted"/>
                                 </StackPanel>
                                 <Border Grid.Column="1" Padding="3" CornerRadius="10" Background="{DynamicResource Fill}" VerticalAlignment="Center">
@@ -282,6 +286,9 @@
                                     </v:SegmentedPill>
                                 </Border>
                             </Grid>
+                            <!-- 0.29 (F3): "pts" once, over the scores (phones) -->
+                            <TextBlock Classes="phoneOnly muted" Text="pts" FontSize="11" HorizontalAlignment="Right" Margin="0,-8,30,-10"
+                                       IsVisible="{Binding !HasNoFriends}"/>
                             <ItemsControl ItemsSource="{Binding Board}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>
@@ -331,10 +338,14 @@
                                                 </Border>
                                                 <TextBlock Grid.Column="4" Text="{Binding PointsText}" Classes="mono wideOnly" FontSize="15" FontWeight="Bold"
                                                            TextAlignment="Right" VerticalAlignment="Center"/>
-                                                <StackPanel Grid.Column="4" Classes="phoneOnly" VerticalAlignment="Center" MinWidth="36">
-                                                    <TextBlock Text="{Binding PointsNumber}" Classes="mono" FontSize="17" FontWeight="Bold"
-                                                               HorizontalAlignment="Right" TextWrapping="NoWrap"/>
-                                                    <TextBlock Text="pts" FontSize="11" Classes="muted" HorizontalAlignment="Right"/>
+                                                <!-- 0.29 (F1, F3): the points, then › on a friend's row (it opens their page); your row keeps the space -->
+                                                <StackPanel Grid.Column="4" Classes="phoneOnly" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding PointsNumber}" Classes="mono" FontSize="17" FontWeight="Bold" MinWidth="36"
+                                                               TextAlignment="Right" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                                                    <Panel Width="14" VerticalAlignment="Center">
+                                                        <v:Icon Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Muted}" StrokeThickness="2.4"
+                                                                Width="14" Height="14" IsVisible="{Binding !IsYou}"/>
+                                                    </Panel>
                                                 </StackPanel>
                                             </v:PhoneGrid>
                                         </Border>
@@ -357,7 +368,21 @@
                     <!-- Your friends (phones: moved under adding friends, FriendsView.axaml.cs) -->
                     <Border x:Name="YourFriends" Classes="card">
                         <StackPanel Spacing="12">
-                            <TextBlock Text="Your friends" Classes="h2"/>
+                            <TextBlock Text="Your friends" Classes="h2 wideOnly"/>
+                            <!-- 0.29 (F1): phones fold the list into one row (the leaderboard already opens each friend); a tap opens it here -->
+                            <Button Classes="rowTap phoneOnly" Command="{Binding ToggleFriendsListCommand}" AutomationProperties.Name="Your friends">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" MinHeight="28">
+                                    <TextBlock Text="Your friends" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FriendsCountNumber}" Classes="mono muted" FontSize="14" VerticalAlignment="Center"/>
+                                    <Panel Grid.Column="2" Width="16" VerticalAlignment="Center">
+                                        <v:Icon Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Muted}" StrokeThickness="2.4"
+                                                Width="16" Height="16" IsVisible="{Binding !IsFriendsListOpen}"/>
+                                        <v:Icon Data="{StaticResource IcChevronDown}" Stroke="{DynamicResource Muted}" StrokeThickness="2.4"
+                                                Width="16" Height="16" IsVisible="{Binding IsFriendsListOpen}"/>
+                                    </Panel>
+                                </Grid>
+                            </Button>
+                            <StackPanel Spacing="12" IsVisible="{Binding ShowFriendsList}">
                             <TextBlock Text="No friends yet." FontSize="14" Classes="muted" IsVisible="{Binding HasNoFriends}"/>
                             <ItemsControl ItemsSource="{Binding Friends}">
                                 <ItemsControl.ItemTemplate>
@@ -424,6 +449,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -436,7 +462,8 @@
                             <TextBlock Text="Add friend" Classes="h2 wideOnly"/>
                             <Grid Classes="phoneOnly" ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <TextBlock Text="Add friends" Classes="h2"/>
-                                <TextBlock Grid.Column="1" Text="{Binding SentShortText}" Classes="mono muted" FontSize="12" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding SentShortText}" Classes="mono muted" FontSize="12" VerticalAlignment="Center"
+                                           IsVisible="{Binding ShowSentCount}"/>
                             </Grid>
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                                 <TextBox x:Name="SearchBox" Classes="field" Text="{Binding Query}" AutomationProperties.Name="Username">
@@ -457,7 +484,8 @@
                                     </Border>
                                     <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                                         <TextBlock Text="Show my QR code" FontSize="14" FontWeight="Bold"/>
-                                        <TextBlock Text="Friends scan it to add you, or send them the link." FontSize="12" Classes="muted"/>
+                                        <TextBlock Text="Friends scan it to add you, or send them the link." FontSize="12" Classes="muted wideOnly"/>
+                                        <TextBlock Text="Or share a link." FontSize="12" Classes="muted phoneOnly"/>
                                     </StackPanel>
                                     <v:Icon Grid.Column="2" Data="{StaticResource IcChevronRight}" Width="18" Height="18" StrokeThickness="2.2"
                                             Stroke="{DynamicResource Muted}" VerticalAlignment="Center"/>

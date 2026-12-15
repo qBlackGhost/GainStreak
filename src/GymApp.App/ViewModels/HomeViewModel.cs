@@ -145,6 +145,8 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     // ===== Streak hero: the big number, and today's gauge (cold until checked in, then on fire) =====
     [ObservableProperty] public partial int StreakCurrent { get; set; }
     [ObservableProperty] public partial string BestStreakText { get; set; } = "";
+    /// <summary>"day" or "days" beside the streak number ("1 day in a row").</summary>
+    [ObservableProperty] public partial string StreakDaysWord { get; set; } = "days";
     [ObservableProperty] public partial string GymsThisMonth { get; set; } = "–";
     [ObservableProperty] public partial bool IsDone { get; set; }
     [ObservableProperty] public partial bool IsRestDay { get; set; }
@@ -448,6 +450,16 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     /// <summary>Phones (Phase 27): the same calories card as the Calories screen's: ring, Goal and Eaten, macro bars.</summary>
     public TodayCaloriesViewModel TodayCard { get; } = new();
 
+    /// <summary>Phones (0.29 declutter H1): Home's one-row calories card, "1,200 kcal eaten · no goal yet" or
+    /// "1,200 / 2,100 kcal · 900 left". The full card lives on the Calories tab.</summary>
+    [ObservableProperty] public partial string CaloriesRowText { get; set; } = "0 kcal eaten · no goal yet";
+
+    public static string CaloriesRowLine(int eaten, int? goal) => goal is not { } g
+        ? $"{CalorieGoals.K(eaten)} kcal eaten · no goal yet"
+        : g - eaten >= 0
+            ? $"{CalorieGoals.K(eaten)} / {CalorieGoals.K(g)} kcal · {CalorieGoals.K(g - eaten)} left"
+            : $"{CalorieGoals.K(eaten)} / {CalorieGoals.K(g)} kcal · {CalorieGoals.K(eaten - g)} over";
+
     // ===== Dashboard cards =====
     public TodayWorkoutCardViewModel TodayWorkout { get; }
     public WeekCardViewModel Week { get; }
@@ -460,6 +472,9 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     public bool HasRecapCard => RecapCard is not null;
     public bool ShowRecapCard => HasRecapCard && ShowDashboard;
 
+    /// <summary>Last week's card shows only when last week had training days (a vacation week still shows).</summary>
+    public static bool ShowsLastWeekCard(WeekRing ring) => ring.Planned > 0 || ring.AllVacation;
+
     /// <summary>This week's line, and on Monday and Tuesday last week's card unless it was closed for that week.</summary>
     private async Task RefreshRecapAsync(int userId, DateOnly today)
     {
@@ -468,8 +483,12 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             var week = await _recap.GetWeekAsync(userId, today, today, withBadges: false);
             Week.RecapLine = WeeklyRecap.HomeLine(week.Ring, week.Prs.Count);
             var lastMonday = PointsCalculator.MondayOf(today).AddDays(-7);
-            RecapCard = WeeklyRecap.ShowsLastWeekCard(today, week.FirstMonday, await _recap.GetCardClosedWeekAsync(userId))
-                ? new RecapHomeCardViewModel(await _recap.GetWeekAsync(userId, lastMonday, today, withBadges: false),
+            var last = WeeklyRecap.ShowsLastWeekCard(today, week.FirstMonday, await _recap.GetCardClosedWeekAsync(userId))
+                ? await _recap.GetWeekAsync(userId, lastMonday, today, withBadges: false)
+                : null;
+            // 0.29 declutter H7: no card for a week without training days (nothing to see or share)
+            RecapCard = last is not null && ShowsLastWeekCard(last.Ring)
+                ? new RecapHomeCardViewModel(last,
                     () => _shell().ShowRecap(lastMonday), () => CloseRecapCardAsync(userId, lastMonday),
                     _platform.CanShareImage ? (png, name) => _platform.ShareImageAsync(png, name, null) : null,
                     _sets.UnitsFor(userId) == UnitSystem.Imperial)
@@ -612,7 +631,15 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     public bool IsThisWeek => !IsAllTime;
 
     /// <summary>Rows shown on the dashboard; the full board is one click away.</summary>
-    private const int BoardRows = 5;
+    private const int BoardRows = 3;
+
+    /// <summary>The top 3 (0.29 declutter S5), plus your own row under them when you rank lower.</summary>
+    public static IEnumerable<LeaderboardRow> TopRows(IReadOnlyList<LeaderboardRow> rows)
+    {
+        var top = rows.Take(BoardRows).ToList();
+        if (!top.Any(r => r.IsYou) && rows.FirstOrDefault(r => r.IsYou) is { } you) top.Add(you);
+        return top;
+    }
 
     private GymChoice? _lastGym;
     private TodayInfo? _today;
@@ -1111,14 +1138,12 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
             var board = await _leaderboard.GetAsync(userId, IsAllTime ? LeaderboardPeriod.AllTime : LeaderboardPeriod.ThisWeek);
             HasFriends = board is { IsAlone: false };
-            FriendsTitle = board is { IsAlone: false, You: { } you }
-                ? $"#{you.Rank} of {board.Rows.Count} {(IsAllTime ? "all time" : "this week")}"
+            // 0.29 declutter H10: no "#3 of 3 this week" under the rows (your row is already highlighted)
+            FriendsTitle = board is { IsAlone: false } ? ""
                 : board is { IsStale: true } ? "Friends will show when you're back online."
                 : "Add friends to compete.";
             FriendsStale = board is { IsStale: true, FetchedAt: not null } ? StaleText.For(board) : null;
-            Board = board is { IsAlone: false }
-                ? board.Rows.Take(BoardRows).Select(r => new BoardRowViewModel(r)).ToList()
-                : [];
+            Board = board is { IsAlone: false } ? TopRows(board.Rows).Select(r => new BoardRowViewModel(r)).ToList() : [];
         }
         catch (Exception)
         {
@@ -1218,6 +1243,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         LogCaloriesLabel = t is null ? "Log" : "Update";
 
         TodayCard.Apply(o);
+        CaloriesRowText = CaloriesRowLine(t?.Consumed ?? 0, goal);
         if (HasFoodLog)
             TodayCard.ApplyFood(await _food.GetDayMacrosAsync(userId, AppClock.Today), g.ProteinGoalGrams, g.CarbsGoalGrams, g.FatGoalGrams);
     }
@@ -1297,7 +1323,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             StreakStatus.Active when streak.VacationUntil is { } back =>
                 $"On vacation until {back.ToString("ddd d MMM", CultureInfo.InvariantCulture)}: your streak is frozen.",
             StreakStatus.Active when streak.Stale => "Rest day: your streak is on ice. It's kept, but only a workout adds to it.",
-            StreakStatus.Active => "Streak alive, nice.",
+            StreakStatus.Active => "",   // 0.29 declutter H3: the number already says it
             StreakStatus.PendingToday => "Log today's workout to keep your streak.",
             StreakStatus.NeedsChoice => "You missed yesterday. Choose what to do to keep your streak.",
             StreakStatus.AtRisk => today.HasSplit ? $"Do {today.Title} today to keep your streak."
@@ -1309,6 +1335,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
         StreakNoteIsUrgent = streak.Status is StreakStatus.PendingToday or StreakStatus.NeedsChoice or StreakStatus.AtRisk;
         StreakCurrent = streak.Current;
+        StreakDaysWord = streak.Current == 1 ? "day" : "days";
         BestStreakText = streak.Longest == 1 ? "1 day" : $"{streak.Longest} days";
         if (today.Logged || HasLiveWorkout) ShowSetsHint = false;
         UpdateHero();
@@ -1473,7 +1500,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     [RelayCommand]
     private async Task StartUndoAsync()
     {
-        var earned = "today's +5";
+        var earned = $"today's +{PointsCalculator.WorkoutPoints} Workout";
         UndoLossText = $"−{PointsCalculator.WorkoutPoints} Workout";
         if (_session.CurrentUser is { } user)
         {
@@ -1499,7 +1526,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
                 // keep the generic text
             }
         }
-        UndoConfirmText = $"Undo today's check-in? You'll lose {earned} points and your streak goes back.";
+        UndoConfirmText = $"You'll lose {earned} points and your streak goes back.";
         IsConfirmingUndo = true;
     }
     [RelayCommand] private void CancelUndo() => IsConfirmingUndo = false;

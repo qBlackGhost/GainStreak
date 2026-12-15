@@ -65,9 +65,14 @@ public sealed class AndroidLiveActivity(Context context) : ILiveActivity
             var minutes = state.Seconds / 60;
             var per = GymApp.Core.PointsCalculator.CardioMinutesPerPoint;
             var running = state.RunningSince is not null;
-            var earned = state.Points == 0 ? "" : $" · +{state.Points} pt{(state.Points == 1 ? "" : "s")}";
+            // While the timer runs the app may be asleep, so the notification can't redraw the bar or the points. It shows only
+            // what stays true by itself: the chronometer, and the clock time of the next point (0.29.0, backlog 13)
+            var title0 = running && !state.LeftGym;
+            var earned = title0 || state.Points == 0 ? "" : $" · +{state.Points} pt{(state.Points == 1 ? "" : "s")}";
             var title = state.LeftGym ? "Cardio paused · left the gym" : $"Cardio{earned}{(running ? "" : " · paused")}";
             var next = state.Points < GymApp.Core.PointsCalculator.MaxCardioPoints ? $"+{state.Points + 1} at {(minutes / per + 1) * per} min" : "The most cardio earns";
+            if (title0 && state.Points < GymApp.Core.PointsCalculator.MaxCardioPoints)
+                next = $"Next point at {(minutes / per + 1) * per} min";
             var text = state.LeftGym ? $"Head back to keep going, or save {minutes} min." : next;
             var inStep = state.Points >= GymApp.Core.PointsCalculator.MaxCardioPoints ? per * 60 : state.Seconds % (per * 60);
 
@@ -76,11 +81,11 @@ public sealed class AndroidLiveActivity(Context context) : ILiveActivity
                 .SetContentTitle(title)
                 .SetContentText(text)
                 .SetColor(unchecked((int)0xFF4CC9F0))
-                .SetProgress(per * 60, inStep, false)
                 .SetOngoing(true)
                 .SetOnlyAlertOnce(true)
                 .SetCategory(Notification.CategoryProgress)
                 .SetContentIntent(ActionIntent(null, 0));
+            if (!title0) builder.SetProgress(per * 60, inStep, false);   // paused or away: the bar is exact
             if (state.RunningSince is { } since)
             {
                 // The chronometer counts from "now minus what was counted"

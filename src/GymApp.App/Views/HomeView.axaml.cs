@@ -128,25 +128,29 @@ public partial class HomeView : UserControl
         if (e.PropertyName == nameof(RecentPrsCardViewModel.HasAny) && _twoColumns) PlaceTodayCard();
     }
 
-    /// <summary>Phones, once today's workout is finished (0.27.1): Today's workout moves under Recent PRs, just above
-    /// Friends; otherwise it leads the cards. In two columns (desktop): Calories and Friends side by side on top, then
+    /// <summary>Phones: the calories row, Recent PRs and Friends (Today's workout and the full calorie card aren't shown
+    /// there since 0.29). In two columns (desktop): Calories and Friends side by side on top, then
     /// Recent PRs and Today's workout. The calories card that doesn't show goes last: the WrapPanel gives even a hidden
     /// child a column, which would leave a hole.</summary>
     private void PlaceTodayCard()
     {
         var children = Cards.Children;
+        // Set in code, not with phoneOnly/wideOnly classes: those didn't take on these two cards on the phones
+        var food = _vm?.HasFoodLog == true;
+        CaloriesRow.IsVisible = food && !_twoColumns;
+        FoodCard.IsVisible = food && _twoColumns;
         if (_twoColumns)
         {
             var calories = _vm?.HasFoodLog == true ? FoodCard : CaloriesCard;
             var hidden = calories == FoodCard ? CaloriesCard : FoodCard;
             // Without PRs, Today's workout takes their place on the left and the empty PRs card goes last too
-            if (_vm?.RecentPrs.HasAny == false) Order(calories, FriendsCard, TodayCard, hidden, PrsCard);
-            else Order(calories, FriendsCard, PrsCard, TodayCard, hidden);
+            if (_vm?.RecentPrs.HasAny == false) Order(calories, FriendsCard, TodayCard, hidden, PrsCard, CaloriesRow);
+            else Order(calories, FriendsCard, PrsCard, TodayCard, hidden, CaloriesRow);
             return;
         }
 
-        var done = _vm?.ShowDoneRow == true;
-        Order(done ? [CaloriesCard, FoodCard, PrsCard, TodayCard, FriendsCard] : [TodayCard, CaloriesCard, FoodCard, PrsCard, FriendsCard]);
+        // Phones (0.29 declutter H1, H5): the calories row, Recent PRs, Friends; the cards phones don't show go last
+        Order(CaloriesRow, PrsCard, FriendsCard, CaloriesCard, FoodCard, TodayCard);
     }
 
     private void Order(params Control[] cards)

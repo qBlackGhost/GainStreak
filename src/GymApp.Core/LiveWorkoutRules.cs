@@ -33,6 +33,14 @@ public static class LiveWorkoutRules
     /// <summary>Drops after one working set (0.28.0).</summary>
     public const int MaxDropsPerSet = 3;
 
+    /// <summary>The card's hints ("Tap an exercise to do it now.", "Tap a logged set to change it.") show during the
+    /// user's first 3 workouts only (0.29.0, L1).</summary>
+    public const int HintWorkouts = 3;
+
+    /// <summary>The hints show while this is one of the user's first <see cref="HintWorkouts"/> workouts;
+    /// <paramref name="workoutNumber"/> counts this one (1 for the first).</summary>
+    public static bool ShowHints(int workoutNumber) => workoutNumber <= HintWorkouts;
+
     /// <summary>The drops logged after the day's last working set (0.28.0), when nothing else came after them: the
     /// chain a new drop would add to. Null when the day's last set isn't a working set or a drop.</summary>
     public static int? DropsAfterLastWorking(IEnumerable<SetEntry> todaySets)

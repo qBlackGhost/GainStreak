@@ -61,6 +61,28 @@
         </Style>
         <Style Selector=".phone Border.wkTile TextBlock"><Setter Property="HorizontalAlignment" Value="Center"/></Style>
         <Style Selector=".phone TextBlock.tileName"><Setter Property="FontSize" Value="11"/></Style>
+        <!-- 0.29.0 (W4): the empty box is hidden on phones; take back the stack's spacing it would leave -->
+        <Style Selector=".phone Panel.emptyDay"><Setter Property="Margin" Value="0,-16,0,0"/></Style>
+        <!-- 0.29.0 (S4): phones use Home's "This week" look: filled tiles, rest days grey, today the orange gradient -->
+        <Style Selector=".phone Border.wkTile">
+            <Setter Property="MinHeight" Value="66"/>
+            <Setter Property="Background" Value="{DynamicResource Fill3}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style Selector=".phone Border.wkTile.rest">
+            <Setter Property="Background" Value="{DynamicResource Surface2}"/>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Muted}"/>
+        </Style>
+        <Style Selector=".phone Border.wkTile.today">
+            <Setter Property="Background" Value="{StaticResource TodayDoneBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="TextElement.Foreground" Value="Black"/>
+        </Style>
+        <Style Selector=".phone Border.wkTile.todayRest">
+            <Setter Property="Background" Value="{StaticResource TodayDoneBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="TextElement.Foreground" Value="Black"/>
+        </Style>
 
         <!-- Day cards -->
         <Style Selector="Border.dayCard">
@@ -88,7 +110,8 @@
             <!-- Header -->
             <Grid Classes="pageHeader" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
                 <StackPanel Spacing="6" VerticalAlignment="Bottom">
-                    <TextBlock Text="{Binding DateText}" FontSize="14" FontWeight="Medium" Classes="muted"/>
+                    <!-- 0.29.0 (W3, S7): phones show only the big title and (i); the strip and the Today badge say "today" -->
+                    <TextBlock Text="{Binding DateText}" FontSize="14" FontWeight="Medium" Classes="muted wideOnly"/>
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Classes="pageTitle" Text="Workouts" FontWeight="ExtraBold" VerticalAlignment="Center"/>
                         <!-- 0.28.0: Tips, from a small round "i" by the title (phones only) -->
@@ -102,10 +125,12 @@
                             </Button>
                         </Panel>
                     </StackPanel>
+                    <Panel Classes="wideOnly">
                     <TextBlock FontSize="15" Classes="soft" IsVisible="{Binding HasSplit}">
                         <Run Text="{Binding SplitName}"/><Run Text=" · "/><Run Text="{Binding TodayNote}" Classes="todayNote"
                              Classes.rest="{Binding IsRestToday}"/>
                     </TextBlock>
+                    </Panel>
                 </StackPanel>
                 <!-- Not on phones (the canvas): Share and Change split are on the Splits tab there, custom exercises on the day page -->
                 <Panel Classes="headerActions">
@@ -233,13 +258,16 @@
                                                    IsVisible="{Binding MoreText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                     </StackPanel>
 
-                                    <Panel MinHeight="120" IsVisible="{Binding IsEmpty}">
+                                    <!-- 0.29.0 (W4): no "No exercises yet" box on phones; the header's "0 exercises" and the button say it -->
+                                    <Panel Classes="emptyDay" IsVisible="{Binding IsEmpty}">
+                                    <Panel MinHeight="120" Classes="wideOnly">
                                         <Rectangle Stroke="{DynamicResource Control}" StrokeThickness="1" StrokeDashArray="4,3" RadiusX="12" RadiusY="12"/>
                                         <StackPanel Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16">
                                             <TextBlock Text="No exercises yet" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                             <TextBlock Text="Add some, or copy them from another day." FontSize="12" Classes="muted"
                                                        TextAlignment="Center"/>
                                         </StackPanel>
+                                    </Panel>
                                     </Panel>
                                 </StackPanel>
                             </DockPanel>

@@ -26,6 +26,8 @@ public partial class TodayCaloriesViewModel : ObservableObject
     [ObservableProperty] public partial double RingSweep { get; set; }
     [ObservableProperty] public partial string RingCenter { get; set; } = "—";
     [ObservableProperty] public partial string RingCenterSub { get; set; } = "no goal yet";
+    /// <summary>0.29 (H2): with no goal and nothing logged the ring shows only "—"; "GOAL Not set" says the rest.</summary>
+    [ObservableProperty] public partial bool ShowRingSub { get; set; }
     [ObservableProperty] public partial string GoalStatText { get; set; } = "Not set";
     [ObservableProperty] public partial string GoalStatUnit { get; set; } = "";
     [ObservableProperty] public partial string EatenStatText { get; set; } = "0";
@@ -43,6 +45,7 @@ public partial class TodayCaloriesViewModel : ObservableObject
         var t = o.Today;
         var goal = t?.Goal ?? o.Goal.Goal;
         HasGoal = goal is not null;
+        ShowRingSub = goal is not null || t is not null;
         GoalStatText = goal is { } gs ? K(gs) : "Not set";
         GoalStatUnit = goal is null ? "" : " kcal";
         EatenStatText = K(t?.Consumed ?? 0);

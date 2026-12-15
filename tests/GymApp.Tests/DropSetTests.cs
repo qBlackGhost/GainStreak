@@ -152,7 +152,7 @@ public class DropSetLiveTests : IDisposable
 
         await card.EndDropCommand.ExecuteAsync(null);
         Assert.False(card.IsDropping);
-        Assert.Equal("Set 2 of 2", card.SetLabel);
+        Assert.Equal("Set 2", card.SetLabel);
         Assert.Equal(["1: 80×8", "↓ 65×10", "2: —×—"], card.Chips.Select(c => c.Text));
         Assert.False(card.Info.Plan[0].IsFilled);   // a drop isn't a planned set
     }
@@ -163,7 +163,7 @@ public class DropSetLiveTests : IDisposable
         await LogAndDrop(card, "80", "8");
         await card.EndDropCommand.ExecuteAsync(null);
         Assert.Single(Sets(_ex[0]));
-        Assert.Equal("Set 2 of 2", card.SetLabel);
+        Assert.Equal("Set 2", card.SetLabel);
     }
 
     [Fact] public async Task Card_DropOnTheLastSet_StaysOnTheExercise_AndDoneMovesOn()
@@ -250,7 +250,7 @@ public class DropSetLiveTests : IDisposable
         await Log(card, "52.5", "8", drop: true);
         await Log(card, "40", "8", drop: true);
         Assert.False(card.IsDropping);
-        Assert.Equal("Set 2 of 2", card.SetLabel);
+        Assert.Equal("Set 2", card.SetLabel);
     }
 
     [Fact] public async Task AWatcherRefresh_KeepsDropModeAndTyping()

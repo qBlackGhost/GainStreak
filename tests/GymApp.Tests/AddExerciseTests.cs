@@ -123,7 +123,7 @@ public class AddExerciseScreenTests : IDisposable
         Assert.Equal(1, asked);
 
         await card.AddExercisesAsync([Extra]);
-        Assert.Equal("EXERCISE 1 OF 2", card.Kicker);
+        Assert.Equal(2, card.Rows.Count);
         var row = card.Rows[1];
         Assert.Equal(("added today", true), (row.InsteadOfText, row.CanRemove));
         Assert.False(card.Rows[0].CanRemove);
@@ -163,6 +163,7 @@ public class AddExerciseScreenTests : IDisposable
         Assert.True(picker.ShowTodayHint);
         Assert.Equal("Chest", picker.TodayMuscles);
         Assert.Equal(["Today's muscles", "Not trained this week"], picker.Groups.Select(g => g.Name));
+        Assert.Equal([false, true], picker.Groups.Select(g => g.ShowTitle));   // the chip says "Today's muscles" already (L9)
         Assert.Equal(["Bench Press", "Pec Deck"], picker.Groups[0].Items.Select(i => i.Name).Order());
         Assert.Equal(["Barbell Row"], picker.Groups[1].Items.Select(i => i.Name));
         Assert.False(picker.Groups[0].Items.First(i => i.Name == "Bench Press").IsAvailable);   // already in the workout

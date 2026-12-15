@@ -929,6 +929,13 @@ public class FoodLogViewModelTests : IDisposable
         Assert.Equal("1,900", vm.EatenKcal);
     }
 
+    [Fact] public async Task AnEmptyWeek_HasNoChart()
+    {
+        var vm = Screen(foodLog: true);
+        await vm.Loaded;
+        Assert.False(vm.HasWeekData);   // the phones say "Log a day to see your week." (0.29, C1)
+    }
+
     [Fact] public async Task TheChart_OutlinesToday_CountsOnTargetDays_AndSizesBarsAsSharesOfItsHeight()
     {
         await _calories.SetCustomGoalAsync(_alice, 2000);
@@ -936,6 +943,7 @@ public class FoodLogViewModelTests : IDisposable
         var vm = Screen(foodLog: true);
         await vm.Loaded;
         Assert.Equal("1 on target", vm.OnTargetText);
+        Assert.True(vm.HasWeekData);
         Assert.Equal([AppClock.Today], vm.Bars.Where(b => b.IsSelected).Select(b => b.Date));
         var today = vm.Bars.Single(b => b.Date == AppClock.Today);
         Assert.Equal(2000.0 / 3000, today.Fraction, 6);

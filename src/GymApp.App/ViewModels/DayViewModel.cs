@@ -151,6 +151,14 @@ public partial class DayViewModel : ViewModelBase, IClosesOnBack
 
     /// <summary>"3 / 20", the phones' count pill.</summary>
     public string CountShort => CountLabel.Replace(" exercises", "");
+
+    /// <summary>The phones show the "n / 20" pill only near the limit (0.29.0, W2).</summary>
+    public const int CountShownFrom = 15;
+
+    /// <summary>True once a day has <see cref="CountShownFrom"/> exercises.</summary>
+    public static bool ShowsCount(int exercises) => exercises >= CountShownFrom;
+
+    [ObservableProperty] public partial bool ShowCount { get; set; }
     [ObservableProperty] public partial string SetsLabel { get; set; } = "";
     [ObservableProperty] public partial string WeekdaysText { get; set; } = "";
     [ObservableProperty] public partial string? Error { get; set; }
@@ -214,6 +222,7 @@ public partial class DayViewModel : ViewModelBase, IClosesOnBack
             IsEmpty = rows.Count == 0;
             CountText = rows.Count == 1 ? "1 exercise" : $"{rows.Count} exercises";
             CountLabel = $"{rows.Count} / {DayExerciseService.MaxExercisesPerDay} exercises";
+            ShowCount = ShowsCount(rows.Count);
             var sets = Items.Sum(i => i.Sets);
             SetsLabel = rows.Count == 0 ? "Nothing planned yet" : $"{CountText} · {sets} planned sets";
 

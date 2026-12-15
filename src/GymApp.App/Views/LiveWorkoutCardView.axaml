@@ -167,7 +167,6 @@
         <StackPanel Spacing="14" IsVisible="{Binding HasCurrent}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="{Binding Kicker}" FontSize="11" FontWeight="SemiBold" LetterSpacing="1.5" Classes="muted"/>
                     <TextBlock Text="{Binding ExerciseName}" FontSize="24" FontWeight="ExtraBold" LineHeight="27"/>
                     <!-- 0.28.0: How to do it (built-ins, phones), one short line. The 44 pt touch area overhangs so the
                          card grows by the text's height only -->
@@ -193,7 +192,7 @@
                             </Button>
                         </StackPanel>
                     </Border>
-                    <!-- 0.28.0 (backlog 17): the PR of this split day replaces "Last time, set N" -->
+                    <!-- 0.28.0 (backlog 17): the PR (all-time record since 0.29.0) replaces "Last time, set N" -->
                     <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding PrText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                         <v:Icon Data="{StaticResource IcTrophy}" Stroke="{DynamicResource PrYellowInk}" StrokeThickness="2.2" Width="15" Height="15"
                                 VerticalAlignment="Center"/>
@@ -235,7 +234,6 @@
 
             <!-- A finished exercise opened from the list -->
             <StackPanel Spacing="10" IsVisible="{Binding ShowFocusDone}">
-                <TextBlock Text="Every set is logged. Tap one to change it." FontSize="14" Classes="soft"/>
                 <Button Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="54" FontSize="16"
                         Command="{Binding BackToPlanCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -365,10 +363,7 @@
 
         <!-- Every exercise filled -->
         <StackPanel Spacing="14" IsVisible="{Binding AllDone}">
-            <StackPanel Spacing="6" HorizontalAlignment="Center">
-                <TextBlock Text="Every exercise done" FontSize="24" FontWeight="ExtraBold" HorizontalAlignment="Center"/>
-                <TextBlock Text="That's the whole workout." FontSize="14" Classes="soft" HorizontalAlignment="Center"/>
-            </StackPanel>
+            <TextBlock Text="Every exercise done" FontSize="24" FontWeight="ExtraBold" HorizontalAlignment="Center"/>
             <Button Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="54" FontSize="16" Content="Finish workout"
                     Command="{Binding OpenFinishCommand}"/>
         </StackPanel>
@@ -376,7 +371,9 @@
         <!-- The exercises: tap one to do it now -->
         <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="0,6,0,0">
             <StackPanel Spacing="2">
-                <TextBlock Text="Tap an exercise to do it now." FontSize="12" Classes="muted" Margin="8,0,8,4"/>
+                <!-- 0.29.0 (L1): during the first 3 workouts only -->
+                <TextBlock Text="Tap an exercise to do it now." FontSize="12" Classes="muted" Margin="8,0,8,4"
+                           IsVisible="{Binding ShowListHint}"/>
                 <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:LiveExerciseRowViewModel">
@@ -404,7 +401,7 @@
                                                            VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
-                                        <TextBlock Text="{Binding Status}" Classes="mono exStatus"
+                                        <TextBlock Text="{Binding Status}" Classes="mono exStatus" IsVisible="{Binding HasStatus}"
                                                    Classes.current="{Binding IsCurrent}" Classes.filled="{Binding IsFilled}"
                                                    FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                         <!-- 0.28.0: an exercise added for today comes off again until its first set -->

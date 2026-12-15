@@ -8,8 +8,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymApp.App.Views;
 using GymApp.Core;
+using GymApp.Data;
+using GymApp.Data.Models;
 using GymApp.Services;
 using GymApp.Social;
+using Microsoft.EntityFrameworkCore;
 
 namespace GymApp.App.ViewModels;
 
@@ -28,6 +31,9 @@ public partial class RecapDayViewModel(RecapDay day, Action<DateOnly>? open = nu
     public bool IsVacation { get; } = day.Kind == WeekChipKind.Vacation;
     public bool IsRest { get; } = day.Kind == WeekChipKind.Rest && !day.HasWorkout;
     public bool IsUpcoming { get; } = day.Kind == WeekChipKind.Upcoming;
+    /// <summary>Today, as Home's This week (0.29.0): filled orange once done, outlined until then.</summary>
+    public bool IsTodayDone { get; } = day.IsToday && day.Kind == WeekChipKind.Done;
+    public bool IsTodayOpen { get; } = day.IsToday && day.Kind is not (WeekChipKind.Done or WeekChipKind.Vacation);
     /// <summary>The dash under a rest or upcoming day.</summary>
     public bool ShowsDash => IsRest || IsUpcoming && !IsToday;
     /// <summary>Today, not done yet: an open square.</summary>
@@ -151,10 +157,12 @@ public partial class RecapViewModel : ViewModelBase
     private RecapWeek? _week;
     private HashSet<string> _earnedEver = [];
     private bool _imperial;
+    private readonly SocialCacheStore _store;
 
     public RecapViewModel(RecapService recap, SessionService session, BadgeService badges, ILeaderboardService board,
-        IBadgeShareService share, Func<MainViewModel> shell, IPlatform platform)
+        IBadgeShareService share, Func<MainViewModel> shell, IPlatform platform, IDbContextFactory<AppDbContext> db)
     {
+        _store = new SocialCacheStore(db);
         _platform = platform;
         _recap = recap;
         _session = session;
@@ -180,6 +188,8 @@ public partial class RecapViewModel : ViewModelBase
     [ObservableProperty] public partial bool HasMap { get; set; }
     [ObservableProperty] public partial string MapEmptyText { get; set; } = "";
     [ObservableProperty] public partial string ExercisesText { get; set; } = "";
+    /// <summary>" exercise done · " or " exercises done · ", after <see cref="ExercisesText"/>.</summary>
+    [ObservableProperty] public partial string ExercisesDoneText { get; set; } = " exercises done · ";
     [ObservableProperty] public partial string TrainedText { get; set; } = "";
     [ObservableProperty] public partial string MusclesOfText { get; set; } = "";
     [ObservableProperty] public partial string MapNote { get; set; } = "";
@@ -191,7 +201,11 @@ public partial class RecapViewModel : ViewModelBase
 
     // Tapping a muscle (backlog 12): the figures, the chips and the rows all set SelectedMuscle; tapping it again closes it
     [ObservableProperty] public partial Muscle? SelectedMuscle { get; set; }
-    [ObservableProperty] public partial bool IsMuscleOpen { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowsTapHint))] public partial bool IsMuscleOpen { get; set; }
+    /// <summary>Set once the user has tapped a muscle (0.29.0): kept on this phone, per user.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowsTapHint))] public partial bool HasTappedMuscle { get; set; }
+    /// <summary>"Tap a muscle to see what trained it." only until the first tap.</summary>
+    public bool ShowsTapHint => !HasTappedMuscle && !IsMuscleOpen;
     [ObservableProperty] public partial string MuscleTitle { get; set; } = "";
     [ObservableProperty] public partial string MuscleCountText { get; set; } = "";
     [ObservableProperty] public partial IReadOnlyList<RecapMuscleWorkViewModel> MuscleWorkRows { get; set; } = [];
@@ -201,7 +215,19 @@ public partial class RecapViewModel : ViewModelBase
     [RelayCommand] private void SelectMuscle(Muscle muscle) => SelectedMuscle = SelectedMuscle == muscle ? null : muscle;
     [RelayCommand] private void CloseMuscle() => SelectedMuscle = null;
 
-    partial void OnSelectedMuscleChanged(Muscle? value) => ShowMuscle(value);
+    partial void OnSelectedMuscleChanged(Muscle? value)
+    {
+        ShowMuscle(value);
+        if (value is null || HasTappedMuscle) return;
+        HasTappedMuscle = true;
+        if (_session.CurrentUser is { } user) _ = SaveTappedAsync(user.Id);
+    }
+
+    private async Task SaveTappedAsync(int userId)
+    {
+        try { await _store.SaveAsync(userId, SocialCacheKeys.RecapMuscleTapped, true); }
+        catch (Exception) { /* the hint just shows again next time */ }
+    }
 
     private void ShowMuscle(Muscle? muscle)
     {
@@ -323,6 +349,9 @@ public partial class RecapViewModel : ViewModelBase
             if (week.Monday < week.FirstMonday) week = await _recap.GetWeekAsync(user.Id, week.FirstMonday, today);
             if (version != _version) return;
             _imperial = (await _badges.GetSettingsAsync(user.Id)).Imperial;
+            if (!HasTappedMuscle)
+                HasTappedMuscle = await _store.GetAsync<bool>(user.Id, SocialCacheKeys.RecapMuscleTapped) is { Value: true };
+            if (version != _version) return;
             Apply(week);
             Error = null;
         }
@@ -359,6 +388,7 @@ public partial class RecapViewModel : ViewModelBase
         HasMap = !week.Muscles.IsEmpty;
         MapEmptyText = week.Ring.AllVacation ? "On vacation: nothing to map this week." : "No exercises logged this week.";
         ExercisesText = week.Muscles.Exercises.ToString(CultureInfo.InvariantCulture);
+        ExercisesDoneText = week.Muscles.Exercises == 1 ? " exercise done · " : " exercises done · ";
         TrainedText = week.Muscles.Trained.ToString(CultureInfo.InvariantCulture);
         MusclesOfText = $"of {week.Muscles.Total} muscles";
         MapNote = week.IsFirstWeek && week.IsCurrent
@@ -618,7 +648,8 @@ public partial class RecapHomeCardViewModel(RecapWeek week, Action open, Func<Ta
     Func<byte[], string, Task>? share = null, bool imperial = false) : ObservableObject
 {
     public string Kicker { get; } = $"LAST WEEK · {WeeklyRecap.ShortRangeText(week.Monday)}";
-    public string Headline { get; } = week.Headline;
+    /// <summary>Last week's headline: "this week" reads "last week" here (0.29 declutter H7).</summary>
+    public string Headline { get; } = week.Headline.Replace("this week", "last week", StringComparison.Ordinal);
     public string Workouts { get; } = WeeklyRecap.RingText(week.Ring);
     public string WorkoutsLabel { get; } = week.Ring.AllVacation ? "on vacation" : "workouts";
     public string PrsText { get; } = week.Prs.Count.ToString(CultureInfo.InvariantCulture);

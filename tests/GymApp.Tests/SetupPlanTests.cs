@@ -35,7 +35,7 @@ public class SetupPlanTests
         var step = SetupPlan.Exercises(Menu(Day(1, "Push", 4), Day(2, "Pull", 0), Day(3, "Legs", 0)));
 
         Assert.Null(step.Result);
-        Assert.Equal("1 of 3 days are ready. Pull and Legs still need exercises.", step.Text);
+        Assert.Equal("Pull and Legs still need exercises.", step.Text);
         Assert.Equal("Open Workouts", step.Cta);
     }
 
@@ -43,7 +43,7 @@ public class SetupPlanTests
     {
         var step = SetupPlan.Exercises(Menu(Day(1, "Upper", 5), Day(2, "Lower", 0)));
 
-        Assert.Equal("1 of 2 days are ready. Lower still needs exercises.", step.Text);
+        Assert.Equal("Lower still needs exercises.", step.Text);
     }
 
     [Fact] public void Exercises_EveryDayFilled_IsDone()

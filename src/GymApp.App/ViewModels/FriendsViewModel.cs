@@ -353,6 +353,23 @@ public partial class FriendsViewModel : ViewModelBase, IClosesOnBack
     /// <summary>Phones: "1 / 20 sent", beside the card's title.</summary>
     [ObservableProperty] public partial string SentShortText { get; set; } = "";
 
+    /// <summary>0.29 (F2): from this many friends the phones show "n / 50 friends".</summary>
+    public const int FriendCountShownFrom = 40;
+    /// <summary>0.29 (F2): from this many pending requests the phones show "n / 20 sent".</summary>
+    public const int SentCountShownFrom = 15;
+    [ObservableProperty] public partial bool ShowFriendCount { get; set; }
+    [ObservableProperty] public partial bool ShowSentCount { get; set; }
+
+    /// <summary>0.29 (F1): "Your friends  N  ›" on the phones, the list folded until tapped.</summary>
+    [ObservableProperty] public partial string FriendsCountNumber { get; set; } = "0";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowFriendsList))]
+    public partial bool IsFriendsListOpen { get; set; }
+    /// <summary>The list shows on the desktop always, on the phones once opened.</summary>
+    public bool ShowFriendsList => !HasBadges || IsFriendsListOpen;
+
+    [RelayCommand] private void ToggleFriendsList() => IsFriendsListOpen = !IsFriendsListOpen;
+
     [RelayCommand]
     private async Task ShowThisWeekAsync()
     {
@@ -429,6 +446,8 @@ public partial class FriendsViewModel : ViewModelBase, IClosesOnBack
             FriendsTitle = friends.Count == 0 ? "Friends" : $"Friends ({friends.Count}/{FriendService.MaxFriends})";
             FriendCountText = $"{friends.Count} / {FriendService.MaxFriends} friends";
             HasNoFriends = friends.Count == 0;
+            FriendsCountNumber = friends.Count.ToString(CultureInfo.InvariantCulture);
+            ShowFriendCount = friends.Count >= FriendCountShownFrom;
 
             var requests = await _friends.GetRequestsAsync(me);
             if (friends.Count > 0 || requests.Incoming.Count > 0 || requests.Outgoing.Count > 0) _ = Push.ConsiderAsync();
@@ -444,6 +463,7 @@ public partial class FriendsViewModel : ViewModelBase, IClosesOnBack
             StaleNotice = StaleText.For(friends as ICachedResult) ?? StaleText.For(requests) ?? BoardStale;
             SentCountText = $"{Outgoing.Count} / {FriendService.MaxPendingOutgoing} requests sent";
             SentShortText = $"{Outgoing.Count} / {FriendService.MaxPendingOutgoing} sent";
+            ShowSentCount = Outgoing.Count >= SentCountShownFrom;
             _inbox.RequestRefresh();   // the badge, with the leaderboard and requests just read
             // Last and not awaited: the rows show at once, the counts follow
             if (HasBadges && Friends.Count > 0) TogetherLoad = LoadTogetherAsync(me, Friends.ToList());

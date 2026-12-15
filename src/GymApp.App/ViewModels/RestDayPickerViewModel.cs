@@ -35,7 +35,8 @@ public partial class RestDayPickItem(PickableExercise exercise, RestDayPickerVie
     [RelayCommand] private void Toggle() => owner.Toggle(this);
 }
 
-public record RestDayPickGroup(string Name, IReadOnlyList<RestDayPickItem> Items)
+/// <param name="ShowTitle">False for "Today's muscles" (0.29.0, L9): the selected chip and "Today: Chest" already say it.</param>
+public record RestDayPickGroup(string Name, IReadOnlyList<RestDayPickItem> Items, bool ShowTitle = true)
 {
     public string Title => Name.ToUpperInvariant();
 }
@@ -205,7 +206,7 @@ public partial class RestDayPickerViewModel : ObservableObject
         if (_filter is { IsToday: true } && !searching)
         {
             groups = [new RestDayPickGroup("Today's muscles", matches.Where(i => _todayGroups.Contains(i.Exercise.Group))
-                .OrderBy(i => i.IsAvailable ? 0 : 1).ThenBy(i => Order(i.Exercise.Group)).ThenBy(i => i.Name).ToList())];
+                .OrderBy(i => i.IsAvailable ? 0 : 1).ThenBy(i => Order(i.Exercise.Group)).ThenBy(i => i.Name).ToList(), ShowTitle: false)];
             groups.Add(new RestDayPickGroup("Not trained this week", matches.Where(i => _idleGroups.Contains(i.Exercise.Group) && i.HasLast)
                 .OrderByDescending(i => i.Exercise.LastDate).Take(IdleShown).ToList()));
         }

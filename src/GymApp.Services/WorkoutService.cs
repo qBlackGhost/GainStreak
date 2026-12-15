@@ -29,20 +29,19 @@ public record PickableExercise(int ExerciseId, string Name, string Group, DateOn
 /// swap, 0.28.0), or null. <see cref="IsAdded"/>: added to today's live workout only (0.28.0, backlog 2e).
 public record CheckInExerciseInfo(int ExerciseId, string Name, int WarmupSets, int WorkingSets, IReadOnlyList<SetEntry> TodaySets,
     IReadOnlyList<SetEntry> LastSession, int? InsteadOfId = null, string? InsteadOf = null, bool IsAdded = false,
-    PrEntry? RecordBefore = null, bool IsBuiltIn = false, PrEntry? DayRecord = null)
+    PrEntry? RecordBefore = null, bool IsBuiltIn = false)
 {
     /// <summary>Today's session beats the record. <see cref="RecordBefore"/> and <see cref="IsBuiltIn"/> (not one of
     /// the user's own exercises, so it has a "How to do it" sheet) are filled for the live workout only.</summary>
     public bool IsPr => PrCalculator.IsSessionPr(TodaySets, RecordBefore);
 
-    /// <summary>The PR line of the live card (0.28.0, backlog 17): the best working set of this exercise on this split day,
-    /// before today, or the all-time record (<see cref="RecordBefore"/>) when this day never did it or there is no day.
-    /// Today's sets raise it as they are logged.</summary>
+    /// <summary>The PR line of the live card: the same all-time record the PR tag uses (<see cref="RecordBefore"/>, 0.29.0
+    /// backlog 4), raised by today's working sets as they are logged, so the line and the tag always agree.</summary>
     public PrEntry? PrNow
     {
         get
         {
-            var best = DayRecord ?? RecordBefore;
+            var best = RecordBefore;
             foreach (var s in TodaySets.Where(x => x.Kind == SetKind.Working))
                 if (best is null || PrCalculator.Beats(s.WeightKg, s.Reps, best))
                     best = new PrEntry(s.Date, s.WeightKg, s.Reps, 0, PrEntryKind.Pr);
@@ -479,7 +478,7 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
     public async Task<IReadOnlyList<CheckInExerciseInfo>> GetPickedExercisesAsync(int userId, IReadOnlyList<int> exerciseIds, DateOnly date)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
-        return await WithRecordsAsync(db, userId, await PickedExercisesAsync(db, userId, exerciseIds, date), date, null);
+        return await WithRecordsAsync(db, userId, await PickedExercisesAsync(db, userId, exerciseIds, date), date);
     }
 
     /// <summary>
@@ -586,13 +585,13 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
     public async Task<IReadOnlyList<CheckInExerciseInfo>> GetDayExercisesAsync(int userId, int splitDayId, DateOnly date)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
-        return await WithRecordsAsync(db, userId, await ExercisesAsync(db, userId, splitDayId, date), date, splitDayId);
+        return await WithRecordsAsync(db, userId, await ExercisesAsync(db, userId, splitDayId, date), date);
     }
 
     /// <summary>Adds each exercise's record before <paramref name="date"/> (the live workout's PR tag, 0.28.0). Separate,
     /// as it reads every working set of these exercises.</summary>
     private static async Task<IReadOnlyList<CheckInExerciseInfo>> WithRecordsAsync(
-        AppDbContext db, int userId, IReadOnlyList<CheckInExerciseInfo> exercises, DateOnly date, int? splitDayId)
+        AppDbContext db, int userId, IReadOnlyList<CheckInExerciseInfo> exercises, DateOnly date)
     {
         var ids = exercises.Select(e => e.ExerciseId).ToList();
         var sets = (await db.SetLogs
@@ -609,14 +608,8 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
                 .Select(e => e.Id)
                 .ToListAsync())
             .ToHashSet();
-        // The dates this split day was logged: its own best sets (a rest day's picked workout has none)
-        var dayDates = splitDayId is { } dayId
-            ? (await db.WorkoutLogs.AsNoTracking().Where(w => w.UserId == userId && w.Date < date && w.SplitDayId == dayId)
-                .Select(w => w.Date).ToListAsync()).ToHashSet()
-            : [];
         return exercises.Select(e => e with
         {
-            DayRecord = PrCalculator.Compute(sets[e.ExerciseId].Where(x => dayDates.Contains(x.Date))).Current,
             RecordBefore = PrCalculator.RecordBefore(sets[e.ExerciseId], adjustments[e.ExerciseId], date),
             IsBuiltIn = builtIn.Contains(e.ExerciseId),
         }).ToList();

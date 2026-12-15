@@ -211,13 +211,21 @@ public partial class MainViewModel : ViewModelBase
 
     private WidgetTarget? _widgetAfterSignIn;
 
+    /// <summary>The tap on the Live Activity or notification finds the app already on Home (nothing stacked on it, no
+    /// popup): nothing to open.</summary>
+    public static bool StaysOnHome(object? current, object? popup) => current is HomeViewModel && popup is null;
+
     /// <summary>Opens what a tapped widget or control points at (Phase 24). On the UI thread.</summary>
     private async Task OpenWidgetAsync(WidgetTarget target)
     {
         switch (target)
         {
-            case WidgetTarget.Home:
             case WidgetTarget.LiveWorkout:   // the live card is on Home
+                // Already on Home: leave it as it is. Opening it again would rebuild the page (scrolled to the top, the
+                // card's boxes back on their prefill) (0.29.0, backlog 12)
+                if (!StaysOnHome(Current, Popup)) ShowHome();
+                break;
+            case WidgetTarget.Home:
                 ShowHome();
                 break;
             case WidgetTarget.Points:

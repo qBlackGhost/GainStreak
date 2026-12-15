@@ -29,4 +29,6 @@ public static class SocialCacheKeys
     public const string Invite = "invite";
     /// <summary>The push token last registered, and for which session (Phase 22).</summary>
     public const string PushDevice = "pushDevice";
+    /// <summary>Not from the server: true once the recap's muscle map was tapped, so its tap hint stops (0.29.0).</summary>
+    public const string RecapMuscleTapped = "recap:muscleTapped";
 }

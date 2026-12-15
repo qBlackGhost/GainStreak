@@ -436,6 +436,8 @@ public partial class ProfileBadgesViewModel : ViewModelBase
 
     public bool HasFeatured => Featured is not null;
     public bool HasRecent => Recent.Count > 0;
+    /// <summary>"Recently earned" shows unless it would only repeat the featured badge above it (0.29.0).</summary>
+    public bool ShowsRecent => HasRecent && !(Recent.Count == 1 && Featured is { } f && Recent[0].Id == f.Id);
 
     /// <summary>The avatar and username the picker previews with; Profile sets them.</summary>
     public string Initials { get; set; } = "";
@@ -464,8 +466,7 @@ public partial class ProfileBadgesViewModel : ViewModelBase
         Featured = settings.FeaturedId is { } id ? items.FirstOrDefault(i => i.Id == id) : null;
         FeaturedNote = Featured is null
             ? settings.ShowsNone ? "You chose to show no badge" : "Earn a badge to show it here"
-            : settings.IsAutomatic ? "Picked for you: your highest tier. Shown next to your name on the map and leaderboard"
-            : "Shown next to your name on the map and leaderboard";
+            : "Shown next to your name on the map and leaderboard.";
         Recent.Clear();
         foreach (var i in earned.OrderByDescending(i => i.Progress.EarnedOn).Take(4)) Recent.Add(i);
         _loading = true;
@@ -473,6 +474,7 @@ public partial class ProfileBadgesViewModel : ViewModelBase
         _loading = false;
         OnPropertyChanged(nameof(HasFeatured));
         OnPropertyChanged(nameof(HasRecent));
+        OnPropertyChanged(nameof(ShowsRecent));
     }
 
     partial void OnShareChanged(bool value)

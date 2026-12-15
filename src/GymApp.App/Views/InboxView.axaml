@@ -10,6 +10,10 @@
     <UserControl.Styles>
         <!-- The shared styles, here rather than app-wide so the other screens keep their own classes -->
         <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <!-- 0.29 (I1): phones hide the subtitle, Mark all read and the filter tabs while the inbox is empty -->
+        <Style Selector=".phone :is(Control).hideWhenEmpty.empty">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
         <Style Selector="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
@@ -61,9 +65,9 @@
             <Grid Classes="pageHeader" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
                 <StackPanel Spacing="6">
                     <TextBlock Classes="pageTitle" Text="Inbox" FontWeight="ExtraBold"/>
-                    <TextBlock Text="{Binding Subtitle}" FontSize="14" Classes="soft"/>
+                    <TextBlock Text="{Binding Subtitle}" FontSize="14" Classes="soft hideWhenEmpty" Classes.empty="{Binding IsEmpty}"/>
                 </StackPanel>
-                <Button Classes="btn outline small headerActions" VerticalAlignment="Bottom" Content="Mark all read"
+                <Button Classes="btn outline small headerActions hideWhenEmpty" Classes.empty="{Binding IsEmpty}" VerticalAlignment="Bottom" Content="Mark all read"
                         Command="{Binding MarkAllReadCommand}"/>
             </Grid>
 
@@ -76,7 +80,7 @@
 
             <Border Classes="card">
                 <StackPanel Spacing="16">
-                    <Border Padding="3" CornerRadius="10" Background="{DynamicResource Fill}" HorizontalAlignment="Left">
+                    <Border Classes="hideWhenEmpty" Classes.empty="{Binding IsEmpty}" Padding="3" CornerRadius="10" Background="{DynamicResource Fill}" HorizontalAlignment="Left">
                         <v:SegmentedPill SelectedIndex="{Binding FilterIndex}" PillCornerRadius="8" PillInset="0">
                             <Button Classes="seg" Classes.on="{Binding IsAll}" CornerRadius="8" Padding="16,0"
                                     Content="All" Command="{Binding ShowAllCommand}"/>
@@ -300,7 +304,8 @@
                 </StackPanel>
             </Border>
 
-            <TextBlock Text="Requests you've sent and your friends list stay on the Friends page." FontSize="12"
+            <!-- 0.29 (I1): gone on the phones -->
+            <TextBlock Classes="wideOnly" Text="Requests you've sent and your friends list stay on the Friends page." FontSize="12"
                        Foreground="{DynamicResource Faint}"/>
         </StackPanel>
         </ScrollViewer>

@@ -70,6 +70,11 @@ public static class WeightHint
         return null;
     }
 
+    /// <summary>False when the box already starts past the advice (an up hint at or below the box's weight, a down hint at
+    /// or above it): the line would contradict the box. Words-only advice and an empty box always agree.</summary>
+    public static bool AgreesWithBox(WeightAdvice? advice, double? boxKg) =>
+        advice?.WeightKg is not { } kg || boxKg is not { } box || (advice.Up ? kg > box + 0.001 : kg < box - 0.001);
+
     /// <summary>"↑ Try 62.5 kg", "↓ Try an easier version", or with <paramref name="nextTime"/> "↑ Next time try 62.5 kg".</summary>
     public static string Text(WeightAdvice advice, bool perDumbbell, bool nextTime = false, UnitSystem units = UnitSystem.Metric)
     {

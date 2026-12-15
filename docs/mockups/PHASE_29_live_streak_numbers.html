@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>Item 11: streak numbers during a live workout</title>
+<style>
+body{background:#111;color:#fff;font-family:-apple-system,Helvetica,sans-serif;display:flex;gap:28px;padding:24px;flex-wrap:wrap}
+.ph{width:294px;background:#000;border-radius:28px;padding:14px;border:1px solid #333}
+h3{margin:0 0 10px;font-size:13px;color:#c8f542}
+.card{background:#161616;border:1px solid #2a2a2a;border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.k{font-size:11px;letter-spacing:.14em;color:#999}
+.big{font-size:44px;font-weight:900;color:#c8f542;line-height:1}
+.mut{color:#999;font-size:12px}
+.row{display:flex;justify-content:space-between;align-items:flex-end}
+.gauge{height:90px;border-radius:140px 140px 0 0;border:12px solid #ff7a00;border-bottom:0;margin:10px 20px 0;text-align:center;padding-top:22px;box-sizing:border-box}
+.gauge b{font-size:30px;color:#ff7a00}
+.strip{display:flex;gap:8px;margin:8px 0}
+.chip{flex:1;background:#202020;border-radius:10px;padding:6px 8px;text-align:center}
+.chip b{display:block;font-size:17px}
+.chip span{font-size:10px;color:#999}
+</style>
+<div class="ph"><h3>A: the previous header back (as before the declutter)</h3>
+<div class="card"><div class="k">🔥 GYM STREAK</div>
+<div class="row" style="margin-top:8px"><div><span class="big">0</span> <span class="mut">days in a row</span></div><div class="mut" style="text-align:right">BEST STREAK<br><b style="color:#fff">0 days</b><br>GYMS THIS MONTH<br><b style="color:#fff">0</b></div></div>
+<div class="gauge"><span class="mut" style="font-size:9px">WORKOUT IN PROGRESS</span><br><b>PULL</b></div></div></div>
+<div class="ph"><h3>B: one thin strip of numbers above the gauge</h3>
+<div class="card"><div class="k">🔥 GYM STREAK</div>
+<div class="strip"><div class="chip"><b>0</b><span>days in a row</span></div><div class="chip"><b>0</b><span>best streak</span></div><div class="chip"><b>0</b><span>gyms this month</span></div></div>
+<div class="gauge"><span class="mut" style="font-size:9px">WORKOUT IN PROGRESS</span><br><b>PULL</b></div></div></div>
+<div class="ph"><h3>C: one line inside the card, gauge unchanged</h3>
+<div class="card"><div class="k">🔥 GYM STREAK</div>
+<div class="mut" style="margin:6px 0"><b style="color:#c8f542">0 days</b> in a row · best 0 · 0 gyms this month</div>
+<div class="gauge"><span class="mut" style="font-size:9px">WORKOUT IN PROGRESS</span><br><b>PULL</b></div></div></div>

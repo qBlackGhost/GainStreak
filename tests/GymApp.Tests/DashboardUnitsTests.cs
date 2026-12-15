@@ -31,4 +31,38 @@ public sealed class DashboardUnitsTests
 
         Assert.Equal(expected, row.LastTime);
     }
+
+    // ===== 0.29 declutter (Home) =====
+
+    [Theory]
+    [InlineData(15, "Today")]
+    [InlineData(14, "Yesterday")]
+    [InlineData(8, "Tue 8 Dec")]
+    public void RecentPr_DateReadsTodayYesterdayOrTheDay(int day, string expected) =>
+        Assert.Equal(expected, RecentPrViewModel.DayLabel(new DateOnly(2026, 12, day), new DateOnly(2026, 12, 15)));
+
+    [Theory]
+    [InlineData(0, null, "0 kcal eaten · no goal yet")]
+    [InlineData(1200, 2100, "1,200 / 2,100 kcal · 900 left")]
+    [InlineData(2300, 2100, "2,300 / 2,100 kcal · 200 over")]
+    public void CaloriesRow_SaysEatenGoalAndLeft(int eaten, int? goal, string expected) =>
+        Assert.Equal(expected, HomeViewModel.CaloriesRowLine(eaten, goal));
+
+    private static LeaderboardRow Row(int rank, bool you = false) =>
+        new(rank, rank, $"user{rank}", 100 - rank, LevelCalculator.For(0), 0, you);
+
+    [Fact]
+    public void FriendsCard_ShowsTheTop3_PlusYouWhenLower()
+    {
+        Assert.Equal([1, 2, 3], HomeViewModel.TopRows([Row(1), Row(2, true), Row(3), Row(4)]).Select(r => r.Rank));
+        Assert.Equal([1, 2, 3, 5], HomeViewModel.TopRows([Row(1), Row(2), Row(3), Row(4), Row(5, true)]).Select(r => r.Rank));
+    }
+
+    [Fact]
+    public void LastWeekCard_HiddenForAWeekWithoutTrainingDays()
+    {
+        Assert.False(HomeViewModel.ShowsLastWeekCard(new WeekRing(0, 0, 0)));
+        Assert.True(HomeViewModel.ShowsLastWeekCard(new WeekRing(0, 4, 0)));
+        Assert.True(HomeViewModel.ShowsLastWeekCard(new WeekRing(0, 0, 7)));   // all vacation still shows
+    }
 }

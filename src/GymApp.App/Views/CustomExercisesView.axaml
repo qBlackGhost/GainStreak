@@ -45,6 +45,19 @@
             <Setter Property="Background" Value="{DynamicResource Fill}"/>
             <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
         </Style>
+        <!-- 0.29.0 (S2): phones go back with the chevron beside the big title, as on Settings and Badges -->
+        <Style Selector="Button.backTitle">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.backTitle:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.backTitle:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.backTitle:pressed"><Setter Property="Opacity" Value="0.7"/></Style>
     </UserControl.Styles>
     <Grid Background="{DynamicResource PageBg}" TextElement.Foreground="{DynamicResource Ink}">
         <DockPanel>
@@ -52,20 +65,29 @@
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Classes="page" Spacing="18" MaxWidth="760">
                     <StackPanel Spacing="14">
-                        <Button Classes="btn outline" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
+                        <!-- Phones (0.29.0, S2): the back chevron beside the big title, as on Settings and Badges -->
+                        <Grid Classes="phoneOnly" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                            <Button Classes="backTitle" Command="{Binding BackCommand}" AutomationProperties.Name="Back">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
+                                    <TextBlock Text="My exercises" FontSize="24" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Border Grid.Column="1" Padding="10,5" CornerRadius="999" BorderBrush="{DynamicResource Control}"
+                                    BorderThickness="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding CountShort}" Classes="mono soft" FontSize="12" FontWeight="Bold"/>
+                            </Border>
+                        </Grid>
+                        <Button Classes="btn outline wideOnly" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
                                 Command="{Binding BackCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <v:Icon Data="{StaticResource IcBack}" StrokeThickness="2.2" Width="16" Height="16"/>
                                 <TextBlock Text="Workouts" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <Grid Classes="wideOnly" ColumnDefinitions="*,Auto" ColumnSpacing="16">
                             <TextBlock Classes="pageTitle" Text="My exercises" FontWeight="ExtraBold"/>
-                            <TextBlock Grid.Column="1" Classes="mono muted wideOnly" Text="{Binding CountLabel}" FontSize="13" VerticalAlignment="Bottom"/>
-                            <Border Grid.Column="1" Classes="phoneOnly" Padding="10,5" CornerRadius="999" BorderBrush="{DynamicResource Control}"
-                                    BorderThickness="1" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding CountShort}" Classes="mono soft" FontSize="12" FontWeight="Bold"/>
-                            </Border>
+                            <TextBlock Grid.Column="1" Classes="mono muted" Text="{Binding CountLabel}" FontSize="13" VerticalAlignment="Bottom"/>
                         </Grid>
                     </StackPanel>
 

@@ -142,6 +142,8 @@ public partial class CaloriesViewModel : ViewModelBase
     [ObservableProperty] public partial IReadOnlyList<CalorieBarViewModel> Bars { get; set; } = [];
     [ObservableProperty] public partial string HitsText { get; set; } = "";
     [ObservableProperty] public partial string OnTargetText { get; set; } = "";
+    /// <summary>0.29 (C1): a day of the last 7 is logged; until then the phones show one line instead of the chart.</summary>
+    [ObservableProperty] public partial bool HasWeekData { get; set; }
     [ObservableProperty] public partial double BandBottom { get; set; }
     [ObservableProperty] public partial double BandHeight { get; set; }
     /// <summary>The band as shares of the chart's height (phones: the chart grows with the screen).</summary>
@@ -329,6 +331,7 @@ public partial class CaloriesViewModel : ViewModelBase
 
         var logged = Bars.Count(b => b.IsLogged);
         var hits = Bars.Count(b => b.IsHit);
+        HasWeekData = logged > 0;
         OnTargetText = $"{hits} on target";
         HitsText = logged == 0 ? "No days logged yet" : $"{hits} of {logged} logged day{(logged == 1 ? "" : "s")} on target";
 

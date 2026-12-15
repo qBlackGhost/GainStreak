@@ -222,6 +222,25 @@ public class LiveWorkoutServiceTests : IDisposable
         Assert.True(picked.Single().IsPr);
     }
 
+    /// <summary>0.29.0 (backlog 4): the card's PR line and the row's PR tag use the same all-time record.</summary>
+    [Fact] public void PrLine_AndPrTag_ShareTheAllTimeRecord()
+    {
+        var record = new PrEntry(Mon.AddDays(-30), 100, 5, 0, PrEntryKind.Pr);
+        var none = new CheckInExerciseInfo(1, "Bench", 0, 3, [], [], RecordBefore: record);
+        Assert.Equal((100.0, 5), (none.PrNow!.WeightKg, none.PrNow.Reps));
+        Assert.False(none.IsPr);
+
+        // Below the record: the line stays, no tag
+        var below = none with { TodaySets = [new SetEntry(Mon, 1, SetKind.Working, 8, 80)] };
+        Assert.Equal(100.0, below.PrNow!.WeightKg);
+        Assert.False(below.IsPr);
+
+        // Beating the record raises the line and gives the tag together
+        var beat = none with { TodaySets = [new SetEntry(Mon, 1, SetKind.Working, 5, 102.5)] };
+        Assert.Equal(102.5, beat.PrNow!.WeightKg);
+        Assert.True(beat.IsPr);
+    }
+
     private async Task<LiveWorkoutInfo> Start()
     {
         var r = await _svc.StartAsync(_alice);
@@ -786,6 +805,7 @@ public class LiveWorkoutCardBarTests : IDisposable
         Assert.Equal(140, Assert.Single(await _sets.GetDayAsync(_alice, _squat)).WeightKg);
         Assert.True(card.IsBarLocked);
         Assert.Equal("Per side · 20 kg bar", card.LockedModeText);
+        Assert.True(card.ShowLockedBar);   // Per side says so above the weight (L7)
         card.SetTotalModeCommand.Execute(null);
         Assert.True(card.IsPerSide);   // locked: no switching mid-exercise
         Assert.Equal("60", card.WeightText);   // the next set starts from the last one, per side

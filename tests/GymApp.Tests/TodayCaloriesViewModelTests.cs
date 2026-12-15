@@ -26,6 +26,18 @@ public class TodayCaloriesViewModelTests
         Assert.Equal(0, vm.RingSweep);
     }
 
+    [Fact] public void WithoutAGoal_TheRingShowsOnlyADash_UntilSomethingIsLogged()
+    {
+        var vm = new TodayCaloriesViewModel();
+        vm.Apply(Overview(null, null));
+        Assert.False(vm.ShowRingSub);   // "GOAL Not set" says it once (0.29, H2)
+        vm.Apply(Overview(null, 1500));
+        Assert.True(vm.ShowRingSub);
+        Assert.Equal(("1,500", "kcal eaten"), (vm.RingCenter, vm.RingCenterSub));
+        vm.Apply(Overview(2000, null));
+        Assert.True(vm.ShowRingSub);
+    }
+
     [Fact] public void UnderTheGoal_ShowsWhatIsLeft_AndOverItTurnsTheRingOrange()
     {
         var vm = new TodayCaloriesViewModel();

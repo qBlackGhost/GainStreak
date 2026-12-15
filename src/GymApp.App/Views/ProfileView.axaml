@@ -148,6 +148,8 @@
         <!-- The phones' pages (0.23.1): Main, Settings and the pages its rows open. A card's own title gives way to the
              page's back row there -->
         <Style Selector=".phone TextBlock.cardTitle"><Setter Property="IsVisible" Value="False"/></Style>
+        <!-- Phones (0.29.0): no chart, average or dates until the first weigh-in -->
+        <Style Selector=".phone v|WeightTrendChart.empty"><Setter Property="IsVisible" Value="False"/></Style>
         <Style Selector="Border.deleteSection">
             <Setter Property="BorderThickness" Value="0,1,0,0"/>
             <Setter Property="Padding" Value="0,14,0,0"/>
@@ -205,10 +207,24 @@
                                TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                 </StackPanel>
             </Button>
+            <!-- Phones, Main (0.29.0): the big page title with Settings at its right; the card is only you, so a long
+                 username has the whole width -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding IsMainPage}">
+                <TextBlock Classes="pageTitle" Text="Profile" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                <!-- Settings: account, notifications, Health, home city, appearance -->
+                <Button Grid.Column="1" Classes="btn outline small" CornerRadius="999" Padding="12,0" VerticalAlignment="Center"
+                        Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:ProfilePage.Settings}"
+                        AutomationProperties.Name="Settings">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <v:Icon Data="{StaticResource IcSettings}" Stroke="{DynamicResource Ink}" StrokeThickness="2" Width="18" Height="18" VerticalAlignment="Center"/>
+                        <TextBlock Text="Settings" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
             <!-- Phones (the canvas): a card with the avatar and name, streak / level / points tiles, then the split -->
             <Border Classes="card" IsVisible="{Binding IsMainPage}">
                 <StackPanel Spacing="14">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
                         <Button Classes="bare" Command="{Binding EditAvatarCommand}" AutomationProperties.Name="Change avatar">
                             <Panel Width="70" Height="70">
                                 <v:AvatarView Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Choice="{Binding Avatar}" Initials="{Binding Initials}" Level="{Binding AvatarLevel}"
@@ -219,17 +235,9 @@
                                              Glyph="{Binding Badges.Featured.Glyph}" Text="{Binding Badges.Featured.Text}" Look="{Binding Badges.Featured.Look}"/>
                             </Panel>
                         </Button>
-                        <TextBlock Grid.Column="1" Text="{Binding Username}" FontSize="26" FontWeight="ExtraBold" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-                        <!-- Settings: account, notifications, Health, home city, appearance -->
-                        <Button Grid.Column="2" Classes="btn outline small" CornerRadius="999" Padding="12,0" VerticalAlignment="Top"
-                                Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:ProfilePage.Settings}"
-                                AutomationProperties.Name="Settings">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <v:Icon Data="{StaticResource IcSettings}" Stroke="{DynamicResource Ink}" StrokeThickness="2" Width="18" Height="18" VerticalAlignment="Center"/>
-                                <TextBlock Text="Settings" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                        <!-- The whole username, wrapping if it must (no ellipsis) -->
+                        <TextBlock Grid.Column="1" Text="{Binding Username}" FontSize="24" FontWeight="ExtraBold" VerticalAlignment="Center"
+                                   TextWrapping="Wrap"/>
                     </Grid>
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
                         <Border Classes="statTile">
@@ -277,7 +285,7 @@
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                         <TextBlock Text="Badges" FontSize="19" FontWeight="Bold" VerticalAlignment="Center"/>
                         <TextBlock Grid.Column="1" Text="{Binding Badges.CountText}" FontFamily="{StaticResource Mono}" FontSize="13"
-                                   Foreground="{DynamicResource AccentInk}" VerticalAlignment="Center"/>
+                                   Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
                         <Button Grid.Column="2" Classes="link" Content="See all" Command="{Binding Badges.SeeAllCommand}"/>
                     </Grid>
                     <Border Background="{DynamicResource LimeTint}" BorderBrush="{DynamicResource LimeTintLine}" BorderThickness="1"
@@ -297,7 +305,7 @@
                                     Content="Change" Command="{Binding Badges.ChangeCommand}"/>
                         </Grid>
                     </Border>
-                    <StackPanel Spacing="10" IsVisible="{Binding Badges.HasRecent}">
+                    <StackPanel Spacing="10" IsVisible="{Binding Badges.ShowsRecent}">
                         <TextBlock Text="Recently earned" FontSize="13" FontWeight="SemiBold" Classes="muted"/>
                         <ItemsControl ItemsSource="{Binding Badges.Recent}">
                             <ItemsControl.ItemsPanel>
@@ -396,7 +404,7 @@
                             </ItemsControl>
                         </Border>
                     </Grid>
-                    <v:WeightTrendChart Height="270" WeighIns="{Binding ChartWeighIns}" Range="{Binding ChartRange}" Unit="{Binding WeightUnit}"/>
+                    <v:WeightTrendChart Height="270" Classes.empty="{Binding !HasWeighIns}" WeighIns="{Binding ChartWeighIns}" Range="{Binding ChartRange}" Unit="{Binding WeightUnit}"/>
                     <StackPanel Spacing="6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                             <TextBox TextInputOptions.ContentType="Number" x:Name="PhoneWeightBox" Classes="field mono" MinHeight="48" FontSize="16"

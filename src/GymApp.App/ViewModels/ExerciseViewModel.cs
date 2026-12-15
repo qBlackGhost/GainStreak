@@ -173,6 +173,14 @@ public partial class ExerciseViewModel : ViewModelBase
     [ObservableProperty] public partial string DayText { get; set; } = "";
     [ObservableProperty] public partial string PositionText { get; set; } = "";
     public string DateText => DateTime.Now.ToString("dddd, d MMMM", CultureInfo.InvariantCulture);
+
+    /// <summary>Phones (0.29.0, E1): the day this page logs for, only when it isn't today (the page stayed open past
+    /// midnight); null otherwise.</summary>
+    public string? PageDateText => PageDate(_today, AppClock.Today);
+
+    /// <summary>"Monday, 14 December" when <paramref name="page"/> isn't <paramref name="today"/>, else null.</summary>
+    public static string? PageDate(DateOnly page, DateOnly today) =>
+        page == today || page == default ? null : page.ToString("dddd, d MMMM", CultureInfo.InvariantCulture);
     public string BackLabel => _day?.Name ?? "Back";
 
     /// <summary>Opened from the day's Add exercises list (0.27.1): the button reads "Add exercise", and saving goes
@@ -226,7 +234,18 @@ public partial class ExerciseViewModel : ViewModelBase
     [ObservableProperty] public partial bool CanUndoPrEdit { get; set; }
 
     // Weekly stats: the best set of each week, a page of weeks at a time (0 ends with this week)
-    [ObservableProperty] public partial IReadOnlyList<WeekBar> WeekBars { get; set; } = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowPrLegend))]
+    public partial IReadOnlyList<WeekBar> WeekBars { get; set; } = [];
+
+    /// <summary>The "PR week" legend, only when the chart has both colours (0.29.0, E2).</summary>
+    public bool ShowPrLegend => ShowsPrLegend(WeekBars);
+
+    /// <summary>True when the bars with a set include both a PR week and a week without one.</summary>
+    public static bool ShowsPrLegend(IEnumerable<WeekBar> bars)
+    {
+        var shown = bars.Where(b => b.HasSet).ToList();
+        return shown.Any(b => b.IsPr) && shown.Any(b => !b.IsPr);
+    }
     [ObservableProperty] public partial string WeekRangeText { get; set; } = "";
     [ObservableProperty] public partial bool HasWeeks { get; set; }
     [ObservableProperty]
@@ -470,6 +489,7 @@ public partial class ExerciseViewModel : ViewModelBase
         _splitName = splitName;
         _exerciseId = exerciseId;
         _today = AppClock.Today;
+        OnPropertyChanged(nameof(PageDateText));
         _units = _sets.UnitsFor(UserId);
         WeightUnitText = Unit;
         _ = LoadAsync();

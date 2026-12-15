@@ -31,7 +31,7 @@ public static class SetupPlan
         var text = filled == 0
             ? $"Your split has {days.Count} workout day{(days.Count == 1 ? "" : "s")}: {JoinList(days.Select(d => d.Name).ToList())}. " +
               "Give each one a few exercises and planned sets."
-            : $"{filled} of {days.Count} days are ready. {JoinList(days.Where(d => d.ExerciseCount == 0).Select(d => d.Name).ToList())} " +
+            : $"{JoinList(days.Where(d => d.ExerciseCount == 0).Select(d => d.Name).ToList())} " +
               $"still need{(days.Count - filled == 1 ? "s" : "")} exercises.";
         return new(title, text, cta, null);
     }

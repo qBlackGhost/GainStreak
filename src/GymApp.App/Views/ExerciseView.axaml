@@ -90,6 +90,12 @@
             <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
         </Style>
         <!-- The PR card glows right after a save sets a new PR -->
+        <!-- 0.29.0 (S1): phones draw the PR card like Home's Recent PRs (the fresh lime glow below still wins) -->
+        <Style Selector=".phone Border.prCard">
+            <Setter Property="Background" Value="{DynamicResource PrGlowBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource PrGlowLine}"/>
+            <Setter Property="BoxShadow" Value="0 0 22 0 #1FE0B000"/>
+        </Style>
         <Style Selector="Border.prCard.fresh">
             <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
@@ -172,6 +178,19 @@
         <Style Selector=":is(Control).hide">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
+        <!-- 0.29.0 (S2): phones go back with the chevron beside the big title, as on Settings and Badges -->
+        <Style Selector="Button.backTitle">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.backTitle:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.backTitle:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.backTitle:pressed"><Setter Property="Opacity" Value="0.7"/></Style>
     </UserControl.Styles>
     <UserControl.Resources>
         <!-- Top set per session: in the right column. Not on phones (0.28.0, backlog 3) -->
@@ -222,14 +241,39 @@
         <StackPanel x:Name="Page" Classes="page" Spacing="24">
             <!-- Header -->
             <StackPanel Spacing="14">
-                <Button Classes="btn outline" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
+                <!-- Phones (0.29.0, S2 + E1): the back chevron beside the big title; one chip row (muscle, How to do it) and
+                     the date only when the page isn't logging for today -->
+                <StackPanel Classes="phoneOnly" Spacing="10">
+                    <Button Classes="backTitle" Command="{Binding BackCommand}"
+                            AutomationProperties.Name="{Binding BackLabel, StringFormat='Back to {0}'}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="24" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Button>
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                        <Border Classes="pill" BorderThickness="0" Background="{DynamicResource Fill2}" Padding="11,4">
+                            <TextBlock Text="{Binding MuscleText}" FontSize="12" FontWeight="SemiBold" Classes="light"/>
+                        </Border>
+                        <Button Classes="link" MinHeight="44" Margin="0,-10" VerticalAlignment="Center"
+                                IsVisible="{Binding HasHowTo}" Command="{Binding OpenHowToCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <v:Icon Data="{StaticResource IcInfoCircle}" Width="14" Height="14" StrokeThickness="2.2" VerticalAlignment="Center"/>
+                                <TextBlock Text="How to do it" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Classes="muted" Text="{Binding PageDateText}" FontSize="13" VerticalAlignment="Center"
+                                   IsVisible="{Binding PageDateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </WrapPanel>
+                </StackPanel>
+                <Button Classes="btn outline wideOnly" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
                         Command="{Binding BackCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <v:Icon Data="{StaticResource IcBack}" StrokeThickness="2.2" Width="16" Height="16"/>
                         <TextBlock Text="{Binding BackLabel}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <Grid Classes="wideOnly" ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="10">
                         <TextBlock Classes="exTitle" Text="{Binding Title}" FontWeight="ExtraBold"/>
                         <WrapPanel ItemSpacing="8" LineSpacing="8">
@@ -252,10 +296,9 @@
                                     IsVisible="{Binding PositionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                                 <TextBlock Text="{Binding PositionText}" FontSize="12" FontWeight="SemiBold" Classes="soft"/>
                             </Border>
-                            <TextBlock Classes="muted phoneOnly" Text="{Binding DateText}" FontSize="13" VerticalAlignment="Center"/>
                         </WrapPanel>
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Text="{Binding DateText}" FontSize="14" FontWeight="Medium" Classes="muted wideOnly"
+                    <TextBlock Grid.Column="1" Text="{Binding DateText}" FontSize="14" FontWeight="Medium" Classes="muted"
                                VerticalAlignment="Bottom"/>
                 </Grid>
             </StackPanel>
@@ -338,7 +381,8 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <!-- 0.29.0 (E2): only when the chart has both colours -->
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowPrLegend}">
                         <Border Width="10" Height="10" CornerRadius="3" Background="{DynamicResource Accent}" VerticalAlignment="Center"/>
                         <TextBlock Text="PR week" FontSize="12" Classes="muted"/>
                     </StackPanel>
@@ -635,32 +679,47 @@
                     <!-- ===== Personal record (phones: ExerciseView.axaml.cs moves it above Weekly stats) ===== -->
                     <Border x:Name="PrCard" Classes="card prCard" Classes.fresh="{Binding IsPrFresh}" Classes.hide="{Binding !ShowOverview}">
                         <StackPanel Spacing="16">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <Grid Classes="wideOnly" ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <TextBlock Text="PERSONAL RECORD" FontSize="12" FontWeight="Bold" LetterSpacing="1.4" Classes="muted"/>
                                 <TextBlock Grid.Column="1" Text="{Binding PrDateText}" FontSize="12" Classes="muted" IsVisible="{Binding HasPr}"/>
                             </Grid>
-                            <!-- Phones (0.28.0, option S1): compact, as the card leads the page -->
-                            <StackPanel Classes="phoneOnly" Spacing="6">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                    <Panel VerticalAlignment="Center">
-                                        <TextBlock IsVisible="{Binding HasPr}"><Run Text="{Binding PrWeight}" FontSize="36" FontWeight="Black"
-                                                   Foreground="{DynamicResource AccentInk}"/><Run Text="{Binding WeightUnitTimes, Mode=OneWay}" FontSize="17"
-                                                   FontWeight="ExtraBold"/><Run Text="{Binding PrReps}" FontSize="24" FontWeight="ExtraBold"/></TextBlock>
+                            <!-- Phones (0.29.0, S1 + S9 + S6 + S12, option B): the yellow PR look of Home's Recent PRs. A bold
+                                 title with round Share and Edit buttons, then a trophy badge, the record on one line and its date -->
+                            <StackPanel Classes="phoneOnly" Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,-6,-6,-6">
+                                    <TextBlock Text="Personal record" Classes="cardTitle" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Classes="link" MinWidth="44" MinHeight="44" Padding="0" VerticalAlignment="Center"
+                                            Command="{Binding SharePrCommand}" IsVisible="{Binding CanSharePr}" AutomationProperties.Name="Share this PR">
+                                        <Border Width="34" Height="34" CornerRadius="17" BorderBrush="{DynamicResource PrYellowLine}" BorderThickness="1.5"
+                                                Opacity="0.7">
+                                            <v:Icon Data="{StaticResource IcShare}" Stroke="{DynamicResource PrYellowInk}" Width="16" Height="16"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </Button>
+                                    <Button Grid.Column="2" Classes="link" MinWidth="44" MinHeight="44" Padding="0" VerticalAlignment="Center"
+                                            Command="{Binding StartEditPrCommand}" IsVisible="{Binding !IsEditingPr}" AutomationProperties.Name="Edit PR">
+                                        <Border Width="34" Height="34" CornerRadius="17" BorderBrush="{DynamicResource Control}" BorderThickness="1.5">
+                                            <v:Icon Data="{StaticResource IcPencil}" Stroke="{DynamicResource Ink}" StrokeThickness="2.2" Width="14" Height="14"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </Button>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource PrYellowTint}"
+                                            BorderBrush="{DynamicResource PrYellowLine}" BorderThickness="1.5" VerticalAlignment="Center"
+                                            IsVisible="{Binding HasPr}">
+                                        <v:Icon Data="{StaticResource IcTrophy}" Stroke="{DynamicResource PrYellowInk}" StrokeThickness="2.2"
+                                                Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <Panel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock IsVisible="{Binding HasPr}" TextWrapping="NoWrap" FontFamily="{StaticResource Mono}"
+                                                   FontWeight="ExtraBold" Foreground="{DynamicResource PrYellowInk}"><Run Text="{Binding PrWeight}"
+                                                   FontSize="30"/><Run Text="{Binding WeightUnitTimes, Mode=OneWay}" FontSize="17"/><Run
+                                                   Text="{Binding PrReps}" FontSize="17"/></TextBlock>
                                         <TextBlock Text="No PR yet" FontSize="24" FontWeight="ExtraBold" IsVisible="{Binding !HasPr}"/>
                                     </Panel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                        <Button Classes="btn outline small" MinHeight="40" VerticalAlignment="Center"
-                                                Command="{Binding SharePrCommand}" IsVisible="{Binding CanSharePr}" AutomationProperties.Name="Share this PR">
-                                            <v:Icon Data="{StaticResource IcShare}" StrokeThickness="2.2" Width="16" Height="16"/>
-                                        </Button>
-                                        <Button Classes="btn outline small" MinHeight="40" VerticalAlignment="Center"
-                                                Command="{Binding StartEditPrCommand}" IsVisible="{Binding !IsEditingPr}">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <v:Icon Data="{StaticResource IcPencil}" StrokeThickness="2.2" Width="14" Height="14"/>
-                                                <TextBlock Text="Edit PR" VerticalAlignment="Center"/>
-                                            </StackPanel>
-                                        </Button>
-                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="{Binding PrDateText}" FontSize="13" Classes="muted" VerticalAlignment="Center"
+                                               TextWrapping="NoWrap" IsVisible="{Binding HasPr}"/>
                                 </Grid>
                                 <TextBlock FontSize="13" Classes="muted" IsVisible="{Binding HasPr}">
                                     <Run Text="Estimated 1RM ≈ "/><Run Text="{Binding PrOneRm}" FontFamily="{StaticResource Mono}"

@@ -65,5 +65,14 @@ public static class CardioRules
         return (double)(Math.Max(0, seconds) % per) / per;
     }
 
+    /// <summary>The clock time the next point comes at while the timer keeps running from <paramref name="runningSince"/>
+    /// (when <paramref name="seconds"/> were counted): for a notification that can't redraw itself.</summary>
+    public static DateTime NextPointClock(int seconds, DateTime runningSince, int minutesPerPoint)
+    {
+        var step = minutesPerPoint * 60;
+        var left = step - Math.Max(0, seconds) % step;
+        return runningSince.AddSeconds(left);
+    }
+
     private static int WholeSeconds(TimeSpan span) => span <= TimeSpan.Zero ? 0 : (int)span.TotalSeconds;
 }

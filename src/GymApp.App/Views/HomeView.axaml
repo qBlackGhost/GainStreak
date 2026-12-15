@@ -280,6 +280,41 @@
         <Style Selector=".phone Border.heroCard"><Setter Property="Padding" Value="14,12"/></Style>
         <Style Selector=".phone Grid#Hero"><Setter Property="RowSpacing" Value="8"/></Style>
         <Style Selector=".phone StackPanel#HeroLeftStack"><Setter Property="Spacing" Value="8"/></Style>
+                <!-- Phones (0.29 consistency S5): the Friends card's rows as on the Friends tab (FriendsView.axaml) -->
+        <Style Selector="Border.fRow">
+            <Setter Property="MinHeight" Value="64"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Margin" Value="0,3"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <Style Selector="Border.fRow.you">
+            <Setter Property="Background" Value="{DynamicResource Fill}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Line2}"/>
+        </Style>
+        <Style Selector="TextBlock.fRank"><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Style>
+        <Style Selector="TextBlock.fRank.first"><Setter Property="Foreground" Value="{DynamicResource AccentInk}"/></Style>
+        <Style Selector="v|AvatarView.fFace">
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="v|AvatarView.fFace.you">
+            <Setter Property="Fallback" Value="{DynamicResource Accent}"/>
+            <Setter Property="FallbackInk" Value="Black"/>
+        </Style>
+        <Style Selector="Border.fStreakChip">
+            <Setter Property="Background" Value="{DynamicResource Fill3}"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="8,4"/>
+        </Style>
+        <Style Selector="Border.fYouTag">
+            <Setter Property="Background" Value="{DynamicResource Accent}"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Padding" Value="5,1"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
         <Style Selector=".phone StackPanel#GaugeStack"><Setter Property="Spacing" Value="6"/></Style>
         <Style Selector=".phone Viewbox#GaugeBox"><Setter Property="MaxWidth" Value="330"/></Style>
         <Style Selector=".phone TextBlock#GaugeKicker"><Setter Property="FontSize" Value="15"/><Setter Property="LetterSpacing" Value="1.8"/><Setter Property="Margin" Value="0,0,0,4"/></Style>
@@ -312,7 +347,9 @@
             <Setter Property="Grid.Row" Value="3"/>
             <Setter Property="Grid.ColumnSpan" Value="3"/>
             <Setter Property="Margin" Value="0,-4,0,0"/>
+            <Setter Property="IsVisible" Value="False"/>
         </Style>
+        <Style Selector=".phone WrapPanel#WeekLegend.open"><Setter Property="IsVisible" Value="True"/></Style>
         <Style Selector=".phone ItemsControl#WeekTiles"><Setter Property="Margin" Value="-2.5"/></Style>
         <Style Selector=".phone ItemsControl#WeekTiles Border.tile">
             <Setter Property="Padding" Value="2,8"/>
@@ -400,8 +437,11 @@
                 <StackPanel Spacing="6">
                     <TextBlock Text="{Binding StreakEndedNotice}" FontSize="13" Classes="muted"
                                IsVisible="{Binding StreakEndedNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                    <TextBlock Text="{Binding OfflineNotice}" FontSize="13" Classes="muted" TextWrapping="Wrap"
-                               IsVisible="{Binding OfflineNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <!-- Phones (0.29 declutter H6): only the Friends card says it -->
+                    <Panel Classes="wideOnly">
+                        <TextBlock Text="{Binding OfflineNotice}" FontSize="13" Classes="muted" TextWrapping="Wrap"
+                                   IsVisible="{Binding OfflineNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </Panel>
                 </StackPanel>
 
                 <Border x:Name="LevelPill" HorizontalAlignment="Stretch"
@@ -591,8 +631,9 @@
                                         </Button>
                                         <!-- Done: a check and what was set up -->
                                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" MinHeight="52" IsVisible="{Binding IsDone}">
-                                            <Border Classes="setupBadge" BorderBrush="{DynamicResource AccentInk}" VerticalAlignment="Center">
-                                                <v:Icon Data="{StaticResource IcCheck}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.8"
+                                            <!-- 0.29 consistency S11: a filled lime circle, like the live workout list's done mark -->
+                                            <Border Classes="setupBadge" Background="{DynamicResource Accent}" BorderBrush="{DynamicResource Accent}" VerticalAlignment="Center">
+                                                <v:Icon Data="{StaticResource IcCheck}" Stroke="Black" StrokeThickness="2.8"
                                                         Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,8">
@@ -664,10 +705,11 @@
                 <Grid x:Name="Hero" ColumnDefinitions="*,2*" RowDefinitions="Auto,Auto" ColumnSpacing="32">
                     <Panel x:Name="HeroLeft" VerticalAlignment="Center">
                         <StackPanel x:Name="HeroLeftStack" Spacing="18">
+                            <!-- 0.29: a bold card title (S6); it and the numbers stay while a workout is live (backlog 11) -->
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <v:Icon Data="{StaticResource IcFlame}" StrokeThickness="2.2"
                                         Classes="streakFlame" Classes.ice="{Binding IsStreakStale}"/>
-                                <TextBlock Text="GYM STREAK" Classes="label" VerticalAlignment="Center"/>
+                                <TextBlock Text="Gym streak" Classes="h2" VerticalAlignment="Center"/>
                             </StackPanel>
                             <!-- Phones: the number, its caption and the two stats share one row, so the whole card
                                  (and the level card above it) fits on a small screen without scrolling -->
@@ -682,7 +724,7 @@
                                     </TextBlock.Styles>
                                 </TextBlock>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="days" FontSize="20" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding StreakDaysWord}" FontSize="20" FontWeight="Bold"/>
                                     <TextBlock Text="in a row" FontSize="14" FontWeight="Medium" Classes="muted"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Center">
@@ -707,7 +749,7 @@
                                     </TextBlock.Styles>
                                 </TextBlock>
                                 <StackPanel VerticalAlignment="Bottom" Margin="0,0,0,10">
-                                    <TextBlock Text="days" FontSize="24" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding StreakDaysWord}" FontSize="24" FontWeight="Bold"/>
                                     <TextBlock Text="in a row" FontSize="16" FontWeight="Medium" Classes="muted"/>
                                 </StackPanel>
                             </StackPanel>
@@ -1016,9 +1058,6 @@
             <Border Classes="card" Padding="16" IsVisible="{Binding IsLive}">
                 <ContentControl Content="{Binding Live}"/>
             </Border>
-            <TextBlock Text="Calories, PRs and friends come back when the workout ends." FontSize="12" Classes="faint"
-                       Foreground="{DynamicResource Faint}" HorizontalAlignment="Center" TextAlignment="Center"
-                       IsVisible="{Binding IsLive}"/>
 
             <!-- ===== The cardio timer after a workout (0.18.2, phones): under the streak card ===== -->
             <Border x:Name="CardioBox" Classes="card" Padding="16" BorderBrush="{DynamicResource SkyTintLine}" IsVisible="{Binding IsCardio}">
@@ -1077,12 +1116,20 @@
             <Border Classes="card weekCard" DataContext="{Binding Week}" IsVisible="{Binding $parent[UserControl].((vm:HomeViewModel)DataContext).ShowDashboard}">
                 <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="14"
                       x:DataType="vm:WeekCardViewModel">
-                        <TextBlock Classes="weekTitle" Text="This week" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <TextBlock Classes="weekTitle" Text="This week" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <!-- Phones (0.29 declutter H4): the legend hides behind this (i) -->
+                            <Button Classes="link phoneOnly" MinWidth="36" MinHeight="36" Padding="0" VerticalAlignment="Center"
+                                    Command="{Binding ToggleLegendCommand}" AutomationProperties.Name="What the marks mean">
+                                <v:Icon Data="{StaticResource IcInfoCircle}" Stroke="{DynamicResource Muted}" StrokeThickness="2"
+                                        Width="16" Height="16"/>
+                            </Button>
+                        </StackPanel>
                         <!-- The weekly recap (0.28.0, phones) -->
                         <Button Grid.Column="2" Classes="link" FontSize="14" FontWeight="Bold" MinHeight="32" Padding="4,0"
                                 VerticalAlignment="Center" Content="Recap ›" Command="{Binding ShowRecapCommand}"
                                 IsVisible="{Binding HasRecap}"/>
-                        <WrapPanel x:Name="WeekLegend" ItemSpacing="14" LineSpacing="4" VerticalAlignment="Center">
+                        <WrapPanel x:Name="WeekLegend" Classes.open="{Binding ShowLegend}" ItemSpacing="14" LineSpacing="4" VerticalAlignment="Center">
                             <WrapPanel.Styles>
                                 <Style Selector="TextBlock"><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Style>
                             </WrapPanel.Styles>
@@ -1156,7 +1203,8 @@
 
                 <!-- Today's workout: the same plan as the check-in -->
                 <!-- Phones, once the workout is finished (0.27.1): HomeView.axaml.cs moves it under Recent PRs, folded -->
-                <Border x:Name="TodayCard" Classes="card" DataContext="{Binding TodayWorkout}">
+                <!-- Phones (0.29 declutter H5): not shown; the gauge and the Workouts tab have it -->
+                <Border x:Name="TodayCard" Classes="card wideOnly" DataContext="{Binding TodayWorkout}">
                     <StackPanel Spacing="16" x:DataType="vm:TodayWorkoutCardViewModel">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <StackPanel Spacing="2">
@@ -1324,7 +1372,8 @@
                 </Border>
 
                 <!-- Phones (Phase 27): the Calories screen's card, with Manage food; the goal chip opens Calories -->
-                <Border x:Name="FoodCard" Classes="card" IsVisible="{Binding HasFoodLog}">
+                <!-- Phones (0.29 declutter H1): Home shows CaloriesRow instead; the full card stays on the Calories tab -->
+                <Border x:Name="FoodCard" Classes="card">
                     <StackPanel Spacing="14">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                             <TextBlock Text="Calories" FontSize="22" FontWeight="ExtraBold" VerticalAlignment="Center"/>
@@ -1340,6 +1389,21 @@
                         <Button Classes="btn light" MinHeight="50" Content="Manage food" Command="{Binding AddFoodCommand}"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
                     </StackPanel>
+                </Border>
+
+                <!-- Phones (0.29 declutter H1, S3): calories in one row, with a lime Manage food -->
+                <Border x:Name="CaloriesRow" Classes="card" Padding="14,12">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <v:Icon Data="{StaticResource IcFlame}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.2"
+                                Width="20" Height="20" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Calories" Classes="h2"/>
+                            <TextBlock Text="{Binding CaloriesRowText}" FontSize="13" Classes="muted"
+                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="2" Classes="btn primary" MinHeight="40" Padding="14,0" FontSize="14"
+                                VerticalAlignment="Center" Content="Manage food" Command="{Binding AddFoodCommand}"/>
+                    </Grid>
                 </Border>
 
                 <!-- Recent PRs (hidden when there are none) -->
@@ -1365,25 +1429,32 @@
                                                        TextAlignment="Right" TextWrapping="NoWrap"/>
                                         </Grid>
                                         <!-- Phones (the canvas): the set in lime over its date, on the right -->
-                                        <Grid Classes="phoneOnly" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" MinHeight="52">
+                                        <Grid Classes="phoneOnly" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" MinHeight="56">
                                             <!-- Option C (backlog 8): a round trophy badge starts each row -->
                                             <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource PrYellowTint}"
                                                     BorderBrush="{DynamicResource PrYellowLine}" BorderThickness="1.5" VerticalAlignment="Center">
                                                 <v:Icon Data="{StaticResource IcTrophy}" Stroke="{DynamicResource PrYellowInk}" StrokeThickness="2.2"
                                                         Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
-                                            <TextBlock Grid.Column="1" Text="{Binding Exercise}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"
-                                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-                                            <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Value}" Classes="mono" FontSize="14" FontWeight="Bold"
-                                                           Foreground="{DynamicResource PrYellowInk}" HorizontalAlignment="Right"/>
-                                                <TextBlock Text="{Binding Date}" Classes="muted" FontSize="11" HorizontalAlignment="Right"/>
+                                            <!-- Name on top (full width), the set in yellow and its date beneath -->
+                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Exercise}" FontWeight="SemiBold" FontSize="15"
+                                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{Binding Value}" Classes="mono" FontSize="14" FontWeight="Bold"
+                                                               Foreground="{DynamicResource PrYellowInk}" VerticalAlignment="Bottom"/>
+                                                    <TextBlock Text="{Binding Date, StringFormat='· {0}'}" Classes="muted" FontSize="11" VerticalAlignment="Bottom"/>
+                                                </StackPanel>
                                             </StackPanel>
-                                            <!-- Share the PR card (0.28.0, backlog 10) -->
-                                            <Button Grid.Column="3" Classes="link" MinWidth="44" MinHeight="44" Padding="0" VerticalAlignment="Center"
-                                                    Margin="-6,0,-10,0" IsVisible="{Binding CanShare}" Command="{Binding ShareCommand}"
+                                            <!-- Share the PR card (0.28.0, backlog 10): outlined yellow circle, 44 pt tap target -->
+                                            <Button Grid.Column="2" Classes="link" MinWidth="44" MinHeight="44" Padding="0" VerticalAlignment="Center"
+                                                    Margin="-4,0,0,0" IsVisible="{Binding CanShare}" Command="{Binding ShareCommand}"
                                                     AutomationProperties.Name="Share this PR">
-                                                <v:Icon Data="{StaticResource IcShare}" Stroke="{DynamicResource AccentInk}" Width="18" Height="18"/>
+                                                <Border Width="34" Height="34" CornerRadius="17" BorderBrush="{DynamicResource PrYellowLine}" BorderThickness="1.5"
+                                                        Opacity="0.7">
+                                                    <v:Icon Data="{StaticResource IcShare}" Stroke="{DynamicResource PrYellowInk}" Width="16" Height="16"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
                                             </Button>
                                         </Grid>
                                         </Panel>
@@ -1410,10 +1481,43 @@
                                 </v:SegmentedPill>
                             </Border>
                         </Grid>
+                        <!-- Phones (0.29 consistency S5, declutter F3): "pts" once, above the scores -->
+                        <TextBlock Text="pts" FontSize="11" Classes="muted" HorizontalAlignment="Right" Margin="0,-2,14,-6"
+                                   IsVisible="{Binding HasFriends}"/>
                         <ItemsControl ItemsSource="{Binding Board}" IsVisible="{Binding HasFriends}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:BoardRowViewModel">
-                                    <Border Classes="boardRow" Classes.you="{Binding IsYou}" MinHeight="52" Padding="10,0" CornerRadius="10">
+                                    <Panel>
+                                    <!-- Phones (0.29 consistency S5): the Friends tab's row (FriendsView.axaml), top 3 -->
+                                    <Border Classes="fRow phoneOnly" Classes.you="{Binding IsYou}">
+                                        <Grid ColumnDefinitions="24,Auto,*,Auto,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Rank}" FontSize="16" FontWeight="ExtraBold" VerticalAlignment="Center"
+                                                       HorizontalAlignment="Center" Classes="fRank" Classes.first="{Binding IsFirst}" TextWrapping="NoWrap"/>
+                                            <v:AvatarView Grid.Column="1" Classes="fFace" Classes.you="{Binding IsYou}" Choice="{Binding Avatar}"
+                                                          Initials="{Binding Initials}" Level="{Binding LevelNumber}"/>
+                                            <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Username}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <Border Classes="fYouTag" Margin="0,0,6,0" IsVisible="{Binding IsYou}">
+                                                        <TextBlock Text="YOU" FontSize="10" FontWeight="ExtraBold" Foreground="Black"/>
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Level}" FontSize="12" Classes="muted"
+                                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                </Grid>
+                                            </StackPanel>
+                                            <Border Grid.Column="3" Classes="fStreakChip" IsVisible="{Binding HasStreak}" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" ToolTip.Tip="Current streak"
+                                                            TextElement.Foreground="{DynamicResource Flame}">
+                                                    <v:Icon Data="{StaticResource IcFlame}" StrokeThickness="2.2" Width="15" Height="15"/>
+                                                    <TextBlock Text="{Binding Streak}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <TextBlock Grid.Column="4" Text="{Binding Points}" Classes="mono" FontSize="17" FontWeight="Bold" MinWidth="36"
+                                                       TextAlignment="Right" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="boardRow wideOnly" Classes.you="{Binding IsYou}" MinHeight="52" Padding="10,0" CornerRadius="10">
                                         <Grid ColumnDefinitions="22,*,Auto" ColumnSpacing="12" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Rank}" Classes="mono muted" FontWeight="Bold" VerticalAlignment="Center"/>
                                             <StackPanel Grid.Column="1" Spacing="2">
@@ -1434,10 +1538,12 @@
                                                        VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
+                                    </Panel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Text="{Binding FriendsTitle}" FontSize="13" Classes="muted"/>
+                        <TextBlock Text="{Binding FriendsTitle}" FontSize="13" Classes="muted"
+                                   IsVisible="{Binding FriendsTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         <TextBlock Text="{Binding FriendsStale}" FontSize="12" Classes="muted" TextWrapping="Wrap"
                                    IsVisible="{Binding FriendsStale, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="10">

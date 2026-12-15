@@ -62,6 +62,10 @@ public partial class WeekCardViewModel : ObservableObject
     public bool HasRecapLine => HasRecap && RecapLine is not null;
 
     [RelayCommand] private void ShowRecap() => OpenRecap?.Invoke();
+
+    /// <summary>Phones (0.29 declutter H4): the legend hides behind the (i) next to "This week".</summary>
+    [ObservableProperty] public partial bool ShowLegend { get; set; }
+    [RelayCommand] private void ToggleLegend() => ShowLegend = !ShowLegend;
 }
 
 /// <summary>One exercise on the "Today's workout" card.</summary>
@@ -146,7 +150,13 @@ public class RecentPrViewModel(RecentPr pr, UnitSystem units = UnitSystem.Metric
 {
     public string Exercise { get; } = pr.ExerciseName;
     public string Value { get; } = DashboardWeight.Set(pr.WeightKg, pr.Reps, units);
-    public string Date { get; } = pr.Date.ToString("d MMM", CultureInfo.InvariantCulture);
+    public string Date { get; } = DayLabel(pr.Date, AppClock.Today);
+
+    /// <summary>Row dates (0.29 consistency S12): "Today", "Yesterday", else "Tue 15 Dec".</summary>
+    public static string DayLabel(DateOnly date, DateOnly today) =>
+        date == today ? "Today"
+        : date == today.AddDays(-1) ? "Yesterday"
+        : date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
     /// <summary>The share button (phones that can share a picture): the PR card for this record.</summary>
     public bool CanShare { get; } = share is not null;
     public System.Windows.Input.ICommand ShareCommand { get; } = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(() => share?.Invoke(pr) ?? Task.CompletedTask);
@@ -173,4 +183,12 @@ public class BoardRowViewModel(LeaderboardRow row)
     public string Level { get; } = $"Level {row.Level.Number} · {row.Level.Name}";
     public string Points { get; } = row.Points.ToString("N0", CultureInfo.InvariantCulture);
     public bool IsYou { get; } = row.IsYou;
+
+    // Phones (0.29 consistency S5): the Friends tab's row look, avatar, flame chip and YOU tag
+    public string Username { get; } = row.Username;
+    public string Initials { get; } = ViewModels.Initials.Of(row.Username);
+    public string? Avatar { get; } = row.Avatar;
+    public int LevelNumber { get; } = row.Level.Number;
+    public bool HasStreak { get; } = row.CurrentStreak > 0;
+    public bool IsFirst { get; } = row.Rank == 1;
 }

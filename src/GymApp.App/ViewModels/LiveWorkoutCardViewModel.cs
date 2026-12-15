@@ -40,8 +40,9 @@ public partial class LiveExerciseRowViewModel(string name, string status, bool i
     /// <summary>An exercise added for today with no sets yet: its ✕ takes it off again.</summary>
     public bool CanRemove => remove is not null;
     [RelayCommand] private void Remove() => remove?.Invoke();
-    /// <summary>"Now", "Editing", "Done", "Skipped", "2 / 3 sets" or "3 sets".</summary>
+    /// <summary>"Now", "Changing", "Skipped", "2 / 3 sets", "3 sets", or "" for a finished exercise (its ✓ says it).</summary>
     public string Status { get; } = status;
+    public bool HasStatus => Status.Length > 0;
     public bool IsFilled { get; } = isFilled;
     /// <summary>A finished exercise whose best set today is a new PR (0.28.0): the yellow tag. Never before it's
     /// finished.</summary>
@@ -90,6 +91,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         Render();
         _ = LoadBarsAsync();
         _ = LoadOneSidedAsync();
+        HintsLoaded = LoadHintsAsync();
         _ = CheckLocationAsync();
     }
 
@@ -153,7 +155,6 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     // ===== The exercise on the card =====
     [ObservableProperty] public partial bool HasCurrent { get; set; }
     [ObservableProperty] public partial bool AllDone { get; set; }
-    [ObservableProperty] public partial string Kicker { get; set; } = "";
     [ObservableProperty] public partial string ExerciseName { get; set; } = "";
     [ObservableProperty] public partial string SetLabel { get; set; } = "";
     /// <summary>The PR line (0.28.0, backlog 17): "85 kg × 6", the exercise's best on this split day (the all-time record when
@@ -169,7 +170,24 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     [ObservableProperty] public partial bool BeatsReps { get; set; }
     private SetEntry? _lastMatch;
     public ObservableCollection<LiveSetChipViewModel> Chips { get; } = new();
+    /// <summary>"Tap a logged set to change it." under the chips: during the first 3 workouts only (0.29.0, L1).</summary>
     [ObservableProperty] public partial bool ShowChipHint { get; set; }
+    /// <summary>"Tap an exercise to do it now." above the list: during the first 3 workouts only (0.29.0, L1).</summary>
+    [ObservableProperty] public partial bool ShowListHint { get; set; }
+    /// <summary>One of the user's first <see cref="LiveWorkoutRules.HintWorkouts"/> workouts; false until it's read, so
+    /// someone past them never sees the hints flash.</summary>
+    private bool _showHints;
+    private bool _chipHintWanted;
+    /// <summary>Done once the workout's number is read (tests await it).</summary>
+    public Task HintsLoaded { get; }
+
+    private async Task LoadHintsAsync()
+    {
+        try { _showHints = LiveWorkoutRules.ShowHints(await _service.WorkoutNumberAsync(_userId, Info.Id)); }
+        catch (Exception) { _showHints = false; }
+        ShowListHint = _showHints;
+        ShowChipHint = _showHints && _chipHintWanted;
+    }
     [ObservableProperty] public partial bool CanSkip { get; set; }
 
     // ===== Drop sets (0.28.0): "↓ Drop", then Log drop as often as wanted (up to 3), then Done =====
@@ -186,7 +204,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     /// <summary>"↓ Drop" beside Next (0.28.0, backlog 17): on a working set, so it can be logged with a drop after it.</summary>
     [ObservableProperty] public partial bool ShowDropBeside { get; set; }
 
-    /// <summary>The exercise on the card has all its sets: "Every set is logged" and "Next: Leg press".</summary>
+    /// <summary>The exercise on the card has all its sets: "All sets logged" and "Next: Leg press".</summary>
     [ObservableProperty] public partial bool IsCurrentFilled { get; set; }
     [ObservableProperty] public partial bool ShowFocusDone { get; set; }
     [ObservableProperty] public partial string BackLabel { get; set; } = "";
@@ -267,6 +285,9 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         SetRangeText = $" · {range.Text} reps";
         var step = WeightHint.StepInUnit(setting.StepKg ?? WeightHint.DefaultStepKg(info.ExerciseId, info.IsBuiltIn, info.Name), _units);
         _advice = WeightHint.After(WeightHint.BeforeNext(LiveWorkoutService.Ordered(current.TodaySets), info.LastSession), range, step);
+        // The box starts on last time's matching set: a hint that is not beyond it (a "↑ Try 57.5" over a box that already
+        // holds 60) would disagree with it, so it stays away (0.29.0, backlog 14)
+        if (!WeightHint.AgreesWithBox(_advice, PrefillKg(current, info, next))) _advice = null;
         if (_advice is not null)
             WeightHintText = WeightHint.Text(_advice, RepRangeSheetViewModel.PerDumbbell(info.ExerciseId, info.IsBuiltIn, info.Name), units: _units);
     }
@@ -305,7 +326,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     [ObservableProperty] public partial bool IsDumbbell { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsTotalMode), nameof(WeightModeIndex), nameof(WeightLabel))]
+    [NotifyPropertyChangedFor(nameof(IsTotalMode), nameof(WeightModeIndex), nameof(WeightLabel), nameof(ShowLockedBar))]
     public partial bool IsPerSide { get; set; }
 
     public bool IsTotalMode => !IsPerSide;
@@ -324,7 +345,9 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     public partial bool IsBarLocked { get; set; }
 
     public bool CanChangeBar => UsesBar && !IsBarLocked;
-    public bool ShowLockedBar => UsesBar && IsBarLocked;
+    /// <summary>"🔒 Per side · 20 kg bar" above the weight: only for Per side (0.29.0, L7); Total is the usual mode and
+    /// the label already says "Weight".</summary>
+    public bool ShowLockedBar => UsesBar && IsBarLocked && IsPerSide;
     [ObservableProperty] public partial string LockedModeText { get; set; } = "";
     partial void OnUsesBarChanged(bool value)
     {
@@ -526,13 +549,11 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         Chips.Clear();
         if (current is not null && info is not null)
         {
-            Kicker = $"EXERCISE {plan.ToList().FindIndex(e => e.ExerciseId == current.ExerciseId) + 1} OF {plan.Count}";
             ExerciseName = info.Name;
             BuildChips(current, info);
         }
         else
         {
-            Kicker = "";
             ExerciseName = "";
             PrText = null;
         }
@@ -544,11 +565,12 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             : dropping ? dropsSoFar == 0 ? $"Drop after set {current.LoggedWorking}" : $"Drop {dropsSoFar + 1} after set {current.LoggedWorking}"
             : next is null ? "All sets logged"
             : next.Kind == SetKind.Warmup
-                ? current.WarmupSets > 1 ? $"Warm-up {next.Number} of {current.WarmupSets}" : "Warm-up"
-                : $"Set {next.Number} of {current.PlannedWorking}";
+                ? current.WarmupSets > 1 ? $"Warm-up {next.Number}" : "Warm-up"
+                : $"Set {next.Number}";   // 0.29.0 (L5): no "of 3", the chips show the count
 
         ShowInputs = current is not null && (next is not null || EditingIndex is not null || dropping);
-        ShowChipHint = next is not null && EditingIndex is null && !dropping && current!.TodaySets.Count > 0;
+        _chipHintWanted = next is not null && EditingIndex is null && !dropping && current!.TodaySets.Count > 0;
+        ShowChipHint = _showHints && _chipHintWanted;
         CanSkip = next is not null && EditingIndex is null && !dropping && order.Count(x => !x.IsFilled) > 1;
         CanSwap = _swap is not null && current is not null && next is not null && EditingIndex is null && !dropping;
         InsteadOfText = info?.InsteadOf is { } instead ? $"Instead of {instead}" : null;
@@ -583,8 +605,9 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             var isCurrent = x.ExerciseId == current?.ExerciseId;
             var skipped = Info.SkippedExerciseIds.Contains(x.ExerciseId) && !x.IsFilled && !isCurrent;
             var done = Math.Min(x.LoggedWorking, x.PlannedWorking);
-            var status = isCurrent ? (x.IsFilled ? "Editing" : "Now")
-                : x.IsFilled ? "Done"
+            // 0.29.0 (L6): a finished row has only its ✓ (and PR tag); "Changing" like the card while a set is changed
+            var status = isCurrent ? (EditingIndex is not null ? "Changing" : x.IsFilled ? "" : "Now")
+                : x.IsFilled ? ""
                 : skipped ? "Skipped"
                 : x.TodaySets.Count > 0 ? $"{done} / {x.PlannedWorking} {(x.PlannedWorking == 1 ? "set" : "sets")}"
                 : x.PlannedWorking == 1 ? "1 set" : $"{x.PlannedWorking} sets";
@@ -741,14 +764,21 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         }
         // Set N of the last workout, set by set (0.28.0, backlog 17); with fewer sets then, the set before it today (the
         // weight) and last time's last set of that kind (the reps hint)
+        var last = info.LastSession.Where(s => s.Kind == next.Kind).ToList();
+        var hint = last.ElementAtOrDefault(next.Number - 1) ?? last.LastOrDefault();
+        var kg = PrefillKg(current, info, next);
+        WeightText = kg is { } w ? ShowWeight(w) : "";
+        SetRepsHints(hint);
+    }
+
+    /// <summary>The weight the box starts on for a working or warm-up set: set N of the last workout; with fewer sets
+    /// then, the set before it today, else last time's last set of that kind. Null when there is nothing to go by.</summary>
+    private static double? PrefillKg(LiveExercise current, CheckInExerciseInfo info, LiveSet? next)
+    {
+        if (next is null) return null;
         var today = current.TodaySets.Where(s => s.Kind == next.Kind).OrderBy(s => s.SetNumber).LastOrDefault();
         var last = info.LastSession.Where(s => s.Kind == next.Kind).ToList();
-        var exact = last.ElementAtOrDefault(next.Number - 1);
-        var hint = exact ?? last.LastOrDefault();
-        WeightText = exact is not null ? ShowWeight(exact.WeightKg)
-            : today is not null ? ShowWeight(today.WeightKg)
-            : hint is not null ? ShowWeight(hint.WeightKg) : "";
-        SetRepsHints(hint);
+        return last.ElementAtOrDefault(next.Number - 1)?.WeightKg ?? today?.WeightKg ?? last.LastOrDefault()?.WeightKg;
     }
 
     /// <summary>Last workout's drop at the same place: drop k after working set N, for the drop on the card now (the k-th

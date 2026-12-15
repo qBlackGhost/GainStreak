@@ -145,6 +145,14 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
         await db.LiveWorkouts.Where(l => l.UserId == userId && l.Id == id).ExecuteUpdateAsync(u => u.SetProperty(l => l.StopNoteSeen, true));
     }
 
+    /// <summary>Which of the user's live workouts this is (1 for the first), counting every one started on this phone
+    /// up to it; the rows are kept after a workout ends, so this is the stored count (0.29.0, L1: the card's hints).</summary>
+    public async Task<int> WorkoutNumberAsync(int userId, int liveWorkoutId)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await db.LiveWorkouts.CountAsync(l => l.UserId == userId && l.Id <= liveWorkoutId);
+    }
+
     /// <summary>Notification permission is asked once, at the first Start workout. True the first time this is called.</summary>
     public async Task<bool> FirstStartAsync(int userId)
     {

@@ -447,6 +447,40 @@ public class RecapViewModelTests
         Assert.False(vm.IsFriendsLoading);
     }
 
+    [Fact] public void OneExercise_IsSingular()
+    {
+        var vm = Page(out var sp);
+        using var _ = sp;
+        vm.Apply(Week(Mon, new WeekRing(1, 4, 0), MuscleMap.Count([new(Mon, 1, Muscle.Chest, SetKind.Working)], Mon, Mon.AddDays(6))));
+        Assert.Equal(("1", " exercise done · "), (vm.ExercisesText, vm.ExercisesDoneText));
+        vm.Apply(Week(Mon, new WeekRing(1, 4, 0), MuscleMap.Count([
+            new(Mon, 1, Muscle.Chest, SetKind.Working), new(Mon, 2, Muscle.Back, SetKind.Working)], Mon, Mon.AddDays(6))));
+        Assert.Equal(("2", " exercises done · "), (vm.ExercisesText, vm.ExercisesDoneText));
+    }
+
+    [Fact] public async Task TheTapHint_ShowsUntilTheFirstTap_AndStaysGone()
+    {
+        using var data = new TempDataDirectory();
+        var vm = Page(out var sp);
+        await using var _ = sp;
+        Assert.Null(await AppStartup.PrepareAsync(sp, localSocial: true));
+        Assert.True((await sp.GetRequiredService<IAccountService>().RegisterAsync("alice", "alice@example.com", "correct horse 1")).Success);
+        await vm.LoadAsync(null);
+        Assert.True(vm.ShowsTapHint);
+        vm.SelectMuscleCommand.Execute(Muscle.Chest);
+        Assert.False(vm.ShowsTapHint);
+        vm.CloseMuscleCommand.Execute(null);
+        Assert.False(vm.ShowsTapHint);
+
+        var again = sp.GetRequiredService<RecapViewModel>();
+        for (var i = 0; i < 50 && !again.HasTappedMuscle; i++)
+        {
+            await Task.Delay(20);
+            await again.LoadAsync(null);
+        }
+        Assert.False(again.ShowsTapHint);
+    }
+
     [Fact] public void TheCompareSheet_SplitsBothOnlyYouOnlyThem_AndMasksHiddenBadges()
     {
         var hidden = BadgeCatalog.All.First(b => b.Hidden);

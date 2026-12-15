@@ -122,6 +122,8 @@ public partial class InboxViewModel : ViewModelBase, IClosesOnBack
     [ObservableProperty] public partial bool IsCaughtUp { get; set; }
     [ObservableProperty] public partial string EmptyText { get; set; } = "";
     [ObservableProperty] public partial bool HasHistory { get; set; }
+    /// <summary>0.29 (I1): nothing waiting and nothing earlier; the phones then show only "You're all caught up".</summary>
+    [ObservableProperty] public partial bool IsEmpty { get; set; }
     [ObservableProperty] public partial string? Notice { get; set; }
     [ObservableProperty] public partial string? Error { get; set; }
     [ObservableProperty] public partial string? StaleNotice { get; set; }
@@ -177,6 +179,7 @@ public partial class InboxViewModel : ViewModelBase, IClosesOnBack
         HasHistory = History.Count > 0;
 
         var waiting = items.Count;
+        IsEmpty = waiting == 0 && history.Count == 0;
         var fresh = items.Count(i => i.IsNew);
         HasUnread = fresh > 0;
         Subtitle = waiting == 0 ? "Nothing waiting"
@@ -186,13 +189,15 @@ public partial class InboxViewModel : ViewModelBase, IClosesOnBack
         RequestsLabel = requests > 0 ? $"Requests {requests}" : "Requests";
         var workouts = items.Count(i => i.Kind is InboxKind.SharedSplit or InboxKind.SharedWorkout);
         WorkoutsLabel = workouts > 0 ? $"Workouts {workouts}" : "Workouts";
-        EmptyText = FilterIndex switch
+        EmptyText = IsEmpty ? AllEmptyText : FilterIndex switch
         {
             RequestsFilter => "Friend requests show up here.",
             WorkoutsFilter => "Splits and workouts your friends share with you show up here.",
-            _ => "Friend requests, and splits and workouts your friends share, show up here."
+            _ => AllEmptyText
         };
     }
+
+    private const string AllEmptyText = "Friend requests, and splits and workouts your friends share, show up here.";
 
     partial void OnFilterIndexChanged(int value) => Show();
 

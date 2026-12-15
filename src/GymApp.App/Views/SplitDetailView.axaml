@@ -214,6 +214,19 @@
         <Style Selector=":is(Control).off">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
+        <!-- 0.29.0 (S2): phones go back with the chevron beside the big title, as on Settings and Badges -->
+        <Style Selector="Button.backTitle">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.backTitle:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.backTitle:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.backTitle:pressed"><Setter Property="Opacity" Value="0.7"/></Style>
     </UserControl.Styles>
     <DockPanel Background="{DynamicResource PageBg}" TextElement.Foreground="{DynamicResource Ink}">
         <v:Sidebar Current="Splits"/>
@@ -222,7 +235,7 @@
         <StackPanel Classes="page" Spacing="24">
             <!-- Header -->
             <StackPanel Spacing="14">
-                <Button Classes="btn outline" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
+                <Button Classes="btn outline wideOnly" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
                         Command="{Binding BackCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <v:Icon Data="{StaticResource IcBack}" StrokeThickness="2.2" Width="16" Height="16"/>
@@ -230,7 +243,14 @@
                     </StackPanel>
                 </Button>
                 <StackPanel Spacing="10">
-                    <TextBlock Text="{Binding Name}" FontSize="40" FontWeight="ExtraBold"/>
+                    <!-- Phones (0.29.0, S2): the back chevron beside the big title, as on Settings and Badges -->
+                    <Button Classes="backTitle phoneOnly" Command="{Binding BackCommand}" AutomationProperties.Name="Back">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="24" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Button>
+                    <TextBlock Classes="wideOnly" Text="{Binding Name}" FontSize="40" FontWeight="ExtraBold"/>
                     <WrapPanel ItemSpacing="8" LineSpacing="8">
                         <Border Classes="pill" BorderBrush="{DynamicResource ControlHover}" Padding="11,4" IsVisible="{Binding IsRecommended}">
                             <StackPanel Orientation="Horizontal" Spacing="5">
