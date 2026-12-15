@@ -69,4 +69,21 @@ public class ExerciseGuideTests
             Assert.True(t.Text.Count(c => c == '.') <= 2, t.Text);
         });
     }
+
+    [Theory]
+    [InlineData(1, 5, "Rest 3–5 min")]
+    [InlineData(3, 6, "Rest 3–5 min")]
+    [InlineData(6, 8, "Rest 2–3 min")]
+    [InlineData(8, 12, "Rest 90 sec – 2 min")]
+    [InlineData(12, 15, "Rest 1–1.5 min")]
+    [InlineData(15, 20, "Rest 1–1.5 min")]
+    [InlineData(20, 30, "Rest about 1 min")]
+    public void TheRestLine_FollowsTheRepRange_LowerRepsRestLonger(int min, int max, string expected) =>
+        Assert.Equal(expected, ExerciseGuide.RestText(false, new RepRange(min, max)));
+
+    [Fact] public void WithNoRepRange_TheRestLineKeepsTheLiftType()
+    {
+        Assert.Equal("Rest 2–3 min", ExerciseGuide.RestText(true, null));
+        Assert.Equal("Rest about 1 min", ExerciseGuide.RestText(false, null));
+    }
 }

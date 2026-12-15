@@ -1343,12 +1343,13 @@
                 </Border>
 
                 <!-- Recent PRs (hidden when there are none) -->
-                <Border x:Name="PrsCard" Classes="card" IsVisible="{Binding RecentPrs.HasAny}">
+                <Border x:Name="PrsCard" Classes="card" IsVisible="{Binding RecentPrs.HasAny}"
+                        Background="{DynamicResource PrGlowBrush}" BorderBrush="{DynamicResource PrGlowLine}" BoxShadow="0 0 22 0 #1FE0B000">
                     <Panel DataContext="{Binding RecentPrs}">
                     <StackPanel Spacing="12" x:DataType="vm:RecentPrsCardViewModel">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="Recent PRs" Classes="h2"/>
-                            <v:Icon Grid.Column="1" Data="{StaticResource IcTrophy}" Stroke="{DynamicResource AccentInk}" Width="22" Height="22"
+                            <v:Icon Grid.Column="1" Data="{StaticResource IcTrophy}" Stroke="{DynamicResource PrYellowInk}" Width="22" Height="22"
                                     VerticalAlignment="Center"/>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding Items}">
@@ -1364,16 +1365,22 @@
                                                        TextAlignment="Right" TextWrapping="NoWrap"/>
                                         </Grid>
                                         <!-- Phones (the canvas): the set in lime over its date, on the right -->
-                                        <Grid Classes="phoneOnly" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" MinHeight="52">
-                                            <TextBlock Text="{Binding Exercise}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"
+                                        <Grid Classes="phoneOnly" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" MinHeight="52">
+                                            <!-- Option C (backlog 8): a round trophy badge starts each row -->
+                                            <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource PrYellowTint}"
+                                                    BorderBrush="{DynamicResource PrYellowLine}" BorderThickness="1.5" VerticalAlignment="Center">
+                                                <v:Icon Data="{StaticResource IcTrophy}" Stroke="{DynamicResource PrYellowInk}" StrokeThickness="2.2"
+                                                        Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="{Binding Exercise}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"
                                                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Value}" Classes="mono" FontSize="14" FontWeight="Bold"
-                                                           Foreground="{DynamicResource AccentInk}" HorizontalAlignment="Right"/>
+                                                           Foreground="{DynamicResource PrYellowInk}" HorizontalAlignment="Right"/>
                                                 <TextBlock Text="{Binding Date}" Classes="muted" FontSize="11" HorizontalAlignment="Right"/>
                                             </StackPanel>
                                             <!-- Share the PR card (0.28.0, backlog 10) -->
-                                            <Button Grid.Column="2" Classes="link" MinWidth="44" MinHeight="44" Padding="0" VerticalAlignment="Center"
+                                            <Button Grid.Column="3" Classes="link" MinWidth="44" MinHeight="44" Padding="0" VerticalAlignment="Center"
                                                     Margin="-6,0,-10,0" IsVisible="{Binding CanShare}" Command="{Binding ShareCommand}"
                                                     AutomationProperties.Name="Share this PR">
                                                 <v:Icon Data="{StaticResource IcShare}" Stroke="{DynamicResource AccentInk}" Width="18" Height="18"/>

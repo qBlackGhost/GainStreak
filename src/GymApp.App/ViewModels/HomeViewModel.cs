@@ -228,24 +228,46 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     [ObservableProperty, NotifyPropertyChangedFor(nameof(GymPromptOnScreen), nameof(ShareQuestionOnScreen))]
     public partial bool BadgesFirst { get; set; }
 
-    /// <summary>Badges, then the points: shows the badge sheet the workout earned (and waits until it is closed), then
-    /// applies <paramref name="points"/> so the level card plays them. Never throws: the points show whatever happens.</summary>
+    /// <summary>The end of a workout and/or cardio (0.29.0): the badge sheets it earned come first (Next, Done), and once
+    /// the last one is closed Home plays the finish: the page eases to the top, the arc catches fire, and the level card
+    /// counts all the points the workout and the cardio earned in one go. Never throws: the points show whatever happens.</summary>
     private async Task BadgesThenPointsAsync(PointsSync? points)
     {
-        BadgesFirst = true;
+        BadgesFirst = true;   // the gym and sharing questions wait too
         try
         {
             var shell = _shell();
             await shell.PresentBadgeNewsAfterSessionAsync();
             await shell.WaitForBadgeSheetAsync();
         }
-        catch (Exception) { /* no shell (tests): straight to the points */ }
-        finally
+        catch (Exception) { /* no shell (tests): straight to the arc and the points */ }
+        try
         {
+            await ShowFinishArcAsync();
             ApplyPoints(points);
-            BadgesFirst = false;   // after the points, so GainHold takes over without a gap
         }
+        finally { BadgesFirst = false; }   // after the points, so GainHold takes over without a gap
     }
+
+    /// <summary>The finished workout's fire arc was held back while the cardio question, the cardio or a popup covered Home:
+    /// the view scrolls to the top and releases it (<see cref="ReleaseFill"/>), then it gets its 1.4 s to draw.</summary>
+    private bool _holdFire;
+    private TaskCompletionSource? _fireReleased;
+
+    private async Task ShowFinishArcAsync()
+    {
+        if (!_holdFire) return;
+        if (RingChanged is null) { _holdFire = false; UpdateHero(); return; }
+        _holdSweep = true;
+        _fireReleased = new TaskCompletionSource();
+        RingChanged.Invoke(this, EventArgs.Empty);
+        await Task.WhenAny(_fireReleased.Task, Task.Delay(1500));
+        if (_holdFire) { _holdSweep = false; _holdFire = false; UpdateHero(); }
+        await Task.Delay(1400);
+    }
+
+    /// <summary>"Start cardio" from inside the workout: the workout's points wait for the cardio, so both play together.</summary>
+    private bool _deferPoints;
     private int _gainHoldRun;
 
     /// <summary>The safety release only counts while Home can show the card: a live workout (or the cardio screen) keeps the
@@ -320,7 +342,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     [RelayCommand]
     private void SkipCardio()
     {
-        // Home comes back with the old level; the badges that waited show first, then the card plays the points
+        // Home comes back with the old level; the badges that waited show first, then the arc and the points play
         var pending = _pendingPoints;
         _pendingPoints = null;
         IsCardioPromptOpen = false;
@@ -334,9 +356,10 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         if (Cardio is null) return;
         Cardio = null;
         _watcher.ShowCardioActivity(null);
+        _deferPoints = false;
         var held = _pendingPoints;   // the workout's points waited for the cardio; this sync includes them
         _pendingPoints = null;
-        // Badges that waited for the session show first, then the points
+        // The arc and the points (the workout's and the cardio's together) play first, then the badges that waited
         _ = BadgesThenPointsAsync(result is { Log.Points: { } points } ? points : held);
         await RefreshAsync();
         RefreshAppBarStreak();   // cardio on its own can add a streak day
@@ -776,7 +799,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             _watcher.ShowActivity(changed);   // each set moves the island's percent
         }, LiveEndedAsync, () => _shell().ShowGyms(addGym: true), (id, name) => _ = OpenSwapAsync(userId, id, name),
             () => _ = OpenAddAsync(userId),
-            _hasTips ? info => _shell().OpenHowTo(info.ExerciseId, info.IsBuiltIn, info.Name) : null);
+            _hasTips ? (info, reps) => _shell().OpenHowTo(info.ExerciseId, info.IsBuiltIn, info.Name, reps) : null);
         card.ExerciseCompleting += (_, _) => { if (RingChanged is not null) _holdSweep = true; };   // the view releases it
         card.SetLogged += (_, _) => { if (_holdSweep) RingChanged?.Invoke(this, EventArgs.Empty); };   // only an exercise completing moves the ring
         return card;
@@ -797,7 +820,10 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     {
         if (!_holdSweep) return;
         _holdSweep = false;
+        var fire = _holdFire;
+        _holdFire = false;
         UpdateHero();
+        if (fire) _fireReleased?.TrySetResult();
     }
 
     private bool _stageFill;
@@ -965,19 +991,29 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         {
             HoldBadgeNews(true);   // until the cardio is open, which holds them itself
             Live = null;
+            _holdFire = true;       // the arc and the points wait for the cardio to end (0.29.0)
+            _deferPoints = true;
             if (_session.CurrentUser is not null)
             {
                 if (result.Log is { } l) await CheckedInAsync(l);
                 await StartCardioAsync();
             }
             HoldBadgeNews(false);
-            if (!IsCardio) await _shell().PresentBadgeNewsAfterSessionAsync();
+            if (!IsCardio)
+            {
+                // The cardio could not start: play what the workout earned now
+                _deferPoints = false;
+                var waiting = _pendingPoints;
+                _pendingPoints = null;
+                _ = BadgesThenPointsAsync(waiting);
+            }
             return;
         }
         if (result.Log is not null && result.Success)
         {
             // "Continue with a cardio session?" goes up before the card goes (0.27.1), so Home doesn't flash between
             CardioPromptError = null;
+            _holdFire = true;   // the arc catches fire when Home is seen again, with the points (0.29.0)
             IsCardioPromptOpen = true;
         }
         Live = null;
@@ -1319,7 +1355,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         ArcOpacity = ProgressSweep > 0 ? 1 : 0;
         ShowRestArc = IsRestOpen && !IsStreakStale;
         ShowColdArc = !IsRestOpen && !IsArcHot && !IsStreakStale;
-        ShowFireArc = HasCheckIn && logged && !IsStreakStale;
+        ShowFireArc = HasCheckIn && logged && !IsStreakStale && !_holdFire;
         IsTitleHot = !IsStreakStale && (HasLiveWorkout ? IsArcHot : logged);
         ShowStartRow = HasLiveWorkout && live is null && !logged && !IsCardio;
         ShowDoneRow = HasLiveWorkout && live is null && logged && !IsCardio;
@@ -1618,7 +1654,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         if (sync is null) return;
         // While "Continue with a cardio session?" is up the level card keeps its old value: the points show once the
         // cardio is done (CardioEndedAsync) or skipped (SkipCardio), so the animation plays on Home, after the question
-        if (IsCardioPromptOpen && !force) { _pendingPoints = sync; return; }
+        if ((IsCardioPromptOpen || _deferPoints) && !force) { _pendingPoints = sync; return; }
         var level = sync.NewLevel;
         // Points earned while Home was not looking (the live workout logs at half, then the finish adds nothing new) still
         // count: the card compares with the total it shows, not only with what this sync added

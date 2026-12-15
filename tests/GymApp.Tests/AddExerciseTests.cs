@@ -138,12 +138,38 @@ public class AddExerciseScreenTests : IDisposable
         PickableExercise[] choices = [new(1, "Bench Press", "Chest", null, null), new(2, "Pec Deck", "Chest", null, null), new(3, "Squat", "Quads", null, null)];
         IReadOnlyList<int>? added = null;
         var picker = RestDayPickerViewModel.ForAdd(choices, new HashSet<int> { 1 }, ids => { added = ids; return Task.CompletedTask; }, () => { });
-        Assert.Equal(("Add to today", true, false), (picker.Title, picker.HasNote, picker.ShowStreakLine));
+        Assert.Equal(("Add to today", false, false), (picker.Title, picker.HasNote, picker.ShowStreakLine));
+        Assert.Equal("Today's muscles", picker.Filters[0].Label);   // it opens there
         picker.SelectFilterCommand.Execute(picker.Filters.First(f => f.Label == "All"));
         var items = picker.Groups.SelectMany(g => g.Items).ToList();
         foreach (var item in items) item.ToggleCommand.Execute(null);
         Assert.Equal("Add · 2 exercises", picker.StartLabel);
         picker.StartCommand.Execute(null);
         Assert.Equal([2, 3], added!.Order());
+    }
+
+    [Fact] public void ThePicker_OpensOnTodaysMuscles_ThenMusclesNotTrainedThisWeek()
+    {
+        var today = GymApp.Core.AppClock.Today;
+        PickableExercise[] choices =
+        [
+            new(1, "Bench Press", "Chest", today, "80 kg × 8"), new(2, "Pec Deck", "Chest", today.AddDays(-3), "40 kg × 12"),
+            new(3, "Squat", "Quads", today.AddDays(-2), "100 kg × 5"),      // trained this week: not offered
+            new(4, "Barbell Row", "Back", today.AddDays(-12), "60 kg × 8"),  // not trained this week
+            new(5, "Curl", "Biceps", null, null),                            // never done: not offered
+        ];
+        var picker = RestDayPickerViewModel.ForAdd(choices, new HashSet<int> { 1 }, _ => Task.CompletedTask, () => { });
+        Assert.True(picker.Filters[0].IsSelected);
+        Assert.True(picker.ShowTodayHint);
+        Assert.Equal("Chest", picker.TodayMuscles);
+        Assert.Equal(["Today's muscles", "Not trained this week"], picker.Groups.Select(g => g.Name));
+        Assert.Equal(["Bench Press", "Pec Deck"], picker.Groups[0].Items.Select(i => i.Name).Order());
+        Assert.Equal(["Barbell Row"], picker.Groups[1].Items.Select(i => i.Name));
+        Assert.False(picker.Groups[0].Items.First(i => i.Name == "Bench Press").IsAvailable);   // already in the workout
+
+        var item = picker.Groups[0].Items.First(i => i.Name == "Pec Deck");
+        item.ToggleCommand.Execute(null);
+        Assert.Equal(["Pec Deck"], picker.PickedItems.Select(i => i.Name));
+        Assert.False(picker.ShowTray);   // chips instead of the text tray
     }
 }

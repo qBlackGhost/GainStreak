@@ -486,9 +486,9 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>The How to do it sheet (0.28.0, backlog 5b), from the live card or the exercise page; nothing for a
     /// custom exercise.</summary>
-    public void OpenHowTo(int exerciseId, bool isBuiltIn, string exerciseName)
+    public void OpenHowTo(int exerciseId, bool isBuiltIn, string exerciseName, RepRange? reps = null)
     {
-        if (HowToSheetViewModel.For(exerciseId, isBuiltIn, exerciseName, ClosePopup) is { } sheet) Popup = sheet;
+        if (HowToSheetViewModel.For(exerciseId, isBuiltIn, exerciseName, ClosePopup, reps) is { } sheet) Popup = sheet;
     }
 
     /// <summary>The Calorie goal sheet (Phase 27): Lose / Maintain / Gain, and the recommended or your own macros.</summary>

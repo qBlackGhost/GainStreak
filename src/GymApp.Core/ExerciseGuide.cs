@@ -34,6 +34,22 @@ public static class ExerciseGuide
     /// <summary>A line of advice only: nothing counts down or notifies.</summary>
     public static string RestText(bool compound) => compound ? "Rest 2–3 min" : "Rest about 1 min";
 
+    /// <summary>The rest line by the exercise's rep range (0.29.0, backlog 7): the lower the reps, the longer the rest. A
+    /// custom range goes by its middle; with no range it is <see cref="RestText(bool)"/>.</summary>
+    public static string RestText(bool compound, RepRange? reps)
+    {
+        if (reps is not { } r) return RestText(compound);
+        var middle = (r.Min + r.Max) / 2.0;
+        return middle switch
+        {
+            <= 5 => "Rest 3–5 min",
+            <= 8 => "Rest 2–3 min",
+            <= 12 => "Rest 90 sec – 2 min",
+            <= 20 => "Rest 1–1.5 min",
+            _ => "Rest about 1 min",
+        };
+    }
+
     /// <summary>The weight added or taken off by a hint until the user picks a step: dumbbells are per dumbbell.</summary>
     public static double DefaultStepKg(ExerciseEquipment equipment) => equipment == ExerciseEquipment.Dumbbell ? 2 : 2.5;
 

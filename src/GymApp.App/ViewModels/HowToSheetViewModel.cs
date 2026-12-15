@@ -13,19 +13,19 @@ public partial class HowToSheetViewModel : ViewModelBase
 {
     private readonly Action _close;
 
-    public HowToSheetViewModel(string exerciseName, ExerciseInfo info, Action close)
+    public HowToSheetViewModel(string exerciseName, ExerciseInfo info, Action close, RepRange? reps = null)
     {
         ExerciseName = exerciseName;
         Setup = info.Setup;
         Avoid = info.Avoid;
         Breathe = info.Breathe;
-        RestText = ExerciseGuide.RestText(info.Compound);
+        RestText = ExerciseGuide.RestText(info.Compound, reps);
         _close = close;
     }
 
     /// <summary>The sheet for a built-in exercise; null for a custom one (or a built-in without lines).</summary>
-    public static HowToSheetViewModel? For(int exerciseId, bool isBuiltIn, string exerciseName, Action close) =>
-        ExerciseGuide.For(exerciseId, isBuiltIn) is { } info ? new HowToSheetViewModel(exerciseName, info, close) : null;
+    public static HowToSheetViewModel? For(int exerciseId, bool isBuiltIn, string exerciseName, Action close, RepRange? reps = null) =>
+        ExerciseGuide.For(exerciseId, isBuiltIn) is { } info ? new HowToSheetViewModel(exerciseName, info, close, reps) : null;
 
     public string ExerciseName { get; }
     public string Setup { get; }

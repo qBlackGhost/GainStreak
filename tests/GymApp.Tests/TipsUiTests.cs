@@ -67,7 +67,7 @@ public class HowToCardTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private async Task<LiveWorkoutCardViewModel> Card(Action<CheckInExerciseInfo>? howTo)
+    private async Task<LiveWorkoutCardViewModel> Card(Action<CheckInExerciseInfo, RepRange?>? howTo)
     {
         var start = await _live.StartAsync(_alice);
         Assert.True(start.Success, start.Error);
@@ -78,7 +78,7 @@ public class HowToCardTests : IDisposable
     [Fact] public async Task ABuiltIn_HasTheLink_ForTheExerciseOnTheCard()
     {
         CheckInExerciseInfo? asked = null;
-        var card = await Card(info => asked = info);
+        var card = await Card((info, _) => asked = info);
         Assert.True(card.HasHowTo);
         card.OpenHowToCommand.Execute(null);
         Assert.Equal((Planned, true, card.ExerciseName), (asked!.ExerciseId, asked.IsBuiltIn, asked.Name));
@@ -87,7 +87,7 @@ public class HowToCardTests : IDisposable
     [Fact] public async Task ACustomExercise_HasNoLink()
     {
         CheckInExerciseInfo? asked = null;
-        var card = await Card(info => asked = info);
+        var card = await Card((info, _) => asked = info);
         card.Rows[1].PickCommand.Execute(null);
         for (var i = 0; i < 300 && card.ExerciseName != "My machine"; i++) await Task.Delay(10);
         Assert.Equal("My machine", card.ExerciseName);
@@ -99,7 +99,7 @@ public class HowToCardTests : IDisposable
     [Fact] public async Task TheLink_FollowsASwap()
     {
         CheckInExerciseInfo? asked = null;
-        var card = await Card(info => asked = info);
+        var card = await Card((info, _) => asked = info);
         await card.SwapToAsync(Planned, Replacement);
         card.OpenHowToCommand.Execute(null);
         Assert.Equal(Replacement, asked!.ExerciseId);

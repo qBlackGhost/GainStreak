@@ -205,6 +205,43 @@ public class DropSetLiveTests : IDisposable
         Assert.False(card.ShowDropInEdit);
     }
 
+    [Fact] public async Task Card_TheRingWaitsForTheDrops_WhenTheSetBeforeThemCompletesTheExercise()
+    {
+        var card = await Card();
+        var logged = 0; var completing = 0;
+        card.SetLogged += (_, _) => logged++;
+        card.ExerciseCompleting += (_, _) => completing++;
+        await Log(card, "80", "8");
+        Assert.Equal((1, 0), (logged, completing));   // an ordinary set: nothing for the ring
+
+        await LogAndDrop(card, "80", "8");   // completes the exercise, drops follow
+        Assert.Equal((1, 1), (logged, completing));   // held, but the ring has not been released
+        await Log(card, "65", "10", drop: true);
+        Assert.Equal(1, logged);   // still waiting after the first drop
+        await card.EndDropCommand.ExecuteAsync(null);
+        Assert.Equal(2, logged);   // Done: now the ring moves
+    }
+
+    [Fact] public async Task Card_TheRingMovesWhenTheDropIsCancelled_AndAfterTheThirdDrop()
+    {
+        var card = await Card();
+        var logged = 0;
+        card.SetLogged += (_, _) => logged++;
+        await Log(card, "80", "8");
+        await LogAndDrop(card, "80", "8");
+        Assert.Equal(1, logged);
+        await card.EndDropCommand.ExecuteAsync(null);   // Cancel with no drop
+        Assert.Equal(2, logged);
+
+        var third = await Card();
+        var loggedThird = 0;
+        third.SetLogged += (_, _) => loggedThird++;
+        await Log(third, "80", "8");
+        await LogAndDrop(third, "80", "8");
+        for (var i = 0; i < LiveWorkoutRules.MaxDropsPerSet; i++) await Log(third, "60", "8", drop: true);
+        Assert.Equal(2, loggedThird);   // the second set's save is held; the third drop releases the ring once
+    }
+
     [Fact] public async Task Card_TheThirdDrop_EndsTheChain()
     {
         var card = await Card();

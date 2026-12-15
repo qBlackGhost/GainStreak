@@ -73,7 +73,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
 
     public LiveWorkoutCardViewModel(LiveWorkoutService service, SetService sets, ILocationProvider location, int userId,
         LiveWorkoutInfo info, Action<LiveWorkoutInfo> changed, Func<LiveEndResult, Task> ended, Action addGym,
-        Action<int, string>? swap = null, Action? add = null, Action<CheckInExerciseInfo>? howTo = null)
+        Action<int, string>? swap = null, Action? add = null, Action<CheckInExerciseInfo, RepRange?>? howTo = null)
     {
         _service = service;
         _swap = swap;
@@ -383,14 +383,14 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     // ===== How to do it (0.28.0, backlog 5b) =====
 
     /// <summary>Opens the sheet for the exercise on the card (the shell's popup); null where the head has no tips.</summary>
-    private readonly Action<CheckInExerciseInfo>? _howTo;
+    private readonly Action<CheckInExerciseInfo, RepRange?>? _howTo;
     /// <summary>The "How to do it" link under the exercise name: built-in exercises only.</summary>
     [ObservableProperty] public partial bool HasHowTo { get; set; }
 
     [RelayCommand]
     private void OpenHowTo()
     {
-        if (HasHowTo && CurrentInfo is { } info) _howTo?.Invoke(info);
+        if (HasHowTo && CurrentInfo is { } info) _howTo?.Invoke(info, _repSettings.GetValueOrDefault(info.ExerciseId)?.InUse);
     }
 
     // ===== Quick swap (0.28.0, backlog 2d) =====
@@ -479,6 +479,22 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     /// <summary>The set being saved completes its exercise; raised just before the new numbers apply, so Home can hold
     /// the ring's fill until the page has scrolled to the top.</summary>
     public event EventHandler? ExerciseCompleting;
+
+    /// <summary>A set saved with "↓ Drop" is on its way to drops (0.29.0, backlog 6): when it completes its exercise, the
+    /// ring moves only once the drops are done, not before them.</summary>
+    private bool _dropFollows;
+    private bool _ringDeferred;
+
+    /// <summary>Raises <see cref="SetLogged"/>, except while a completed exercise's ring is waiting for its drops.</summary>
+    private void RaiseSetLogged()
+    {
+        if (_ringDeferred)
+        {
+            if (IsDropping || _dropFollows) return;
+            _ringDeferred = false;
+        }
+        SetLogged?.Invoke(this, EventArgs.Empty);
+    }
 
     private void Apply(LiveWorkoutInfo info, bool keepFields = false)
     {
@@ -936,8 +952,11 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     {
         if (Current is not { } current) return;
         var id = current.ExerciseId;
-        if (!await SaveAsync(null)) return;
+        _dropFollows = true;
+        try { if (!await SaveAsync(null)) return; }
+        finally { _dropFollows = false; }
         await StartDropAsync(id);
+        if (!IsDropping && _ringDeferred) RaiseSetLogged();   // the drop could not start: the ring must not stay held
     }
 
     /// <summary>"↓ Drop" while changing the exercise's last working set (a set logged with Next): saves the change, if
@@ -947,9 +966,15 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     {
         if (Current is not { } current || EditingIndex is not { } at) return;
         var id = current.ExerciseId;
-        if (EditChanged) { if (!await SaveAsync(at)) return; }
-        else { EditingIndex = null; _editOriginal = null; }
+        _dropFollows = true;
+        try
+        {
+            if (EditChanged) { if (!await SaveAsync(at)) return; }
+            else { EditingIndex = null; _editOriginal = null; }
+        }
+        finally { _dropFollows = false; }
         await StartDropAsync(id);
+        if (!IsDropping && _ringDeferred) RaiseSetLogged();
     }
 
     [RelayCommand]
@@ -976,8 +1001,9 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             _editOriginal = null;
             // This set finished its exercise (0.28.0): Home scrolls to the top first, then fills the ring
             if (r.Workout.Status.Filled > Info.Status.Filled) ExerciseCompleting?.Invoke(this, EventArgs.Empty);
+            if (_dropFollows && r.Workout.Status.Filled > Info.Status.Filled) _ringDeferred = true;
             Apply(r.Workout);
-            SetLogged?.Invoke(this, EventArgs.Empty);
+            RaiseSetLogged();
             if (!Info.IsVerified) _ = CheckLocationAsync();
             return true;
         }
@@ -1087,7 +1113,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             var r = await _service.SaveSetAsync(_userId, current.ExerciseId, set);
             if (!r.Success || r.Workout is null) { Error = Units.AsUnit(r.Error, _units) ?? "Could not save the drop."; return; }
             Apply(r.Workout);
-            SetLogged?.Invoke(this, EventArgs.Empty);
+            RaiseSetLogged();
             if (!IsDropping) await EndDropAsync();   // the third drop: Render already ended the chain
         }
         catch (Exception)
@@ -1109,6 +1135,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         Error = null;
         if (Current is { IsFilled: true } && Info.CurrentExerciseId is not null) await BackToPlanAsync();
         else Render();
+        if (_ringDeferred) RaiseSetLogged();   // the drops are done (or cancelled): now the ring moves
     }
 
     // ===== Finish and End =====

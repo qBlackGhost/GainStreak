@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recent PRs card</title>
+<!-- 0.29.0 mockup: Recent PRs card in the PR yellow (backlog 8). For review only. Colors follow GainStreakResources.axaml (PrYellow*). -->
+<style>
+:root{--pg:#e9e9e4;--pgInk:#1b1b1b;--pgMuted:#5d5d58;--bg:#000;--card:#0B0B0B;--line:#222;--ink:#fff;--muted:#9a9a9a;--accent:#C6F432;--y:#FFD400;--yInk:#FFD400;--yTint:#1A1603;--yLine:#FFD400}
+:root{--pg:#121212;--pgInk:#eee;--pgMuted:#a3a39e}
+*{box-sizing:border-box}body{margin:0;background:var(--pg);color:var(--pgInk);font-family:Inter,-apple-system,sans-serif;font-size:14px}
+header,section{max-width:1060px;margin:0 auto;padding:22px 16px 0}h1{font-size:26px;margin:0 0 6px}p{color:var(--pgMuted);max-width:760px}
+.row{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:14px 0 30px}
+figure{margin:0;width:310px;display:flex;flex-direction:column;align-items:center;gap:10px}figcaption{font-size:13px;line-height:1.45;color:var(--pgMuted)}.ttl{font-weight:700}
+.phone{width:300px;border-radius:34px;border:8px solid #161616;background:var(--bg);padding:14px 11px;color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.hd b{font-size:17px}
+.r{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line)}.r:last-child{border:0}
+.r .n{flex:1;font-weight:600;font-size:15px}.v{font:700 14px Menlo,monospace;text-align:right}.d{font-size:11px;color:var(--muted);text-align:right;margin-top:2px}
+.lime{color:var(--accent)}.yel{color:var(--yInk)}
+.tag{display:inline-flex;gap:4px;align-items:center;border:1.5px solid var(--yLine);background:var(--yTint);color:var(--yInk);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800}
+svg{stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.badge{width:34px;height:34px;border-radius:50%;background:var(--yTint);border:1.5px solid var(--yLine);display:flex;align-items:center;justify-content:center;flex:none}
+.ycard{border-color:rgba(255,212,0,.55);background:linear-gradient(180deg,rgba(255,212,0,.17),var(--card) 75%);box-shadow:0 0 22px rgba(255,212,0,.14)}
+.mini{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-left:4px solid var(--y);border-radius:12px;padding:9px 11px;background:var(--bg)}
+.mini .n{flex:1;font-weight:600;font-size:14px}.hero{border:1.5px solid var(--yLine);background:var(--yTint);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.hero .big{font:800 26px Menlo,monospace;color:var(--yInk)}.hero .k{font-size:10px;letter-spacing:1.6px;font-weight:700;color:var(--yInk)}
+.chip{font-size:10px;font-weight:800;color:var(--yInk);letter-spacing:.6px}.up{font-size:11px;color:var(--muted)}
+</style></head><body>
+<header><h1>Recent PRs card (backlog 8)</h1><p>The live workout shows PRs in yellow (the trophy on the "PR:" line, the PR tag). Today the Recent PRs card on Home is lime. Pick one; both use the app's existing PR yellow, dark and light (your system theme switches this page).</p></header>
+<section><div class="row"><figure><div class="ttl">Today</div><div class="phone"><div class="card"><div class="hd"><b>Recent PRs</b><svg width="22" height="22" viewBox="0 0 24 24" stroke="var(--accent)"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></div>
+<div class="r"><span class="n">Bench Press</span><div><div class="v lime">80 kg × 8</div><div class="d">12 Dec</div></div></div>
+<div class="r"><span class="n">Squat</span><div><div class="v lime">110 kg × 5</div><div class="d">9 Dec</div></div></div>
+<div class="r"><span class="n">Cable Fly</span><div><div class="v lime">25 kg × 12</div><div class="d">5 Dec</div></div></div></div></div><figcaption>Lime title icon, lime sets.</figcaption></figure><figure><div class="ttl">C · Yellow glow card, trophy badges</div><div class="phone"><div class="card ycard"><div class="hd"><b>Recent PRs</b><svg width="22" height="22" viewBox="0 0 24 24" stroke="var(--yInk)"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></div><div class="r"><span class="badge"><svg width="16" height="16" viewBox="0 0 24 24" stroke="var(--yInk)"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></span><span class="n">Bench Press</span><div><div class="v yel">80 kg × 8</div><div class="d">12 Dec</div></div></div><div class="r"><span class="badge"><svg width="16" height="16" viewBox="0 0 24 24" stroke="var(--yInk)"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></span><span class="n">Squat</span><div><div class="v yel">110 kg × 5</div><div class="d">9 Dec</div></div></div><div class="r"><span class="badge"><svg width="16" height="16" viewBox="0 0 24 24" stroke="var(--yInk)"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></span><span class="n">Cable Fly</span><div><div class="v yel">25 kg × 12</div><div class="d">5 Dec</div></div></div></div></div><figcaption>The whole card gets a faint yellow wash and yellow outline, and each row starts with a round trophy badge. Strongest "this is your record" feel.</figcaption></figure></div></section></body></html>

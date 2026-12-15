@@ -400,7 +400,7 @@ public partial class ExerciseViewModel : ViewModelBase
     [RelayCommand]
     private void OpenHowTo()
     {
-        if (HasHowTo) _shell().OpenHowTo(_exerciseId, _isBuiltIn, Title);
+        if (HasHowTo) _shell().OpenHowTo(_exerciseId, _isBuiltIn, Title, _repSetting.InUse);
     }
 
     // ===== Rep range and "Next time try" (0.28.0, backlog 5c): a row under "One side at a time", phones only =====

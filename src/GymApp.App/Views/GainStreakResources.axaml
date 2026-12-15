@@ -94,6 +94,12 @@
                 <SolidColorBrush x:Key="PrYellowInk" Color="#FFD400"/>
                 <SolidColorBrush x:Key="PrYellowTint" Color="#1A1603"/>
                 <SolidColorBrush x:Key="PrYellowLine" Color="#FFD400"/>
+                <!-- The Recent PRs card's yellow wash and outline (0.29.0, backlog 8, option C) -->
+                <LinearGradientBrush x:Key="PrGlowBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+                    <GradientStop Offset="0" Color="#342D09"/>
+                    <GradientStop Offset="0.75" Color="#0B0B0B"/>
+                </LinearGradientBrush>
+                <SolidColorBrush x:Key="PrGlowLine" Color="#8CFFD400"/>
                 <!-- Cardio's sky accent (0.28.0, backlog 2k) -->
                 <SolidColorBrush x:Key="Sky" Color="#4CC9F0"/>
                 <SolidColorBrush x:Key="SkyInk" Color="#4CC9F0"/>
@@ -201,6 +207,11 @@
                 <SolidColorBrush x:Key="PrYellowInk" Color="#7A5C00"/>
                 <SolidColorBrush x:Key="PrYellowTint" Color="#FFF6CC"/>
                 <SolidColorBrush x:Key="PrYellowLine" Color="#E0B400"/>
+                <LinearGradientBrush x:Key="PrGlowBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+                    <GradientStop Offset="0" Color="#FBF1D2"/>
+                    <GradientStop Offset="0.75" Color="#FFFFFF"/>
+                </LinearGradientBrush>
+                <SolidColorBrush x:Key="PrGlowLine" Color="#B3E0B400"/>
                 <!-- Cardio's sky accent (0.28.0, backlog 2k) -->
                 <SolidColorBrush x:Key="Sky" Color="#4CC9F0"/>
                 <SolidColorBrush x:Key="SkyInk" Color="#0A7EA4"/>

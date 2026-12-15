@@ -31,6 +31,17 @@
             <Setter Property="Foreground" Value="{DynamicResource OnInverse}"/>
         </Style>
         <!-- Quick swap (0.28.0): an exercise already in the workout -->
+        <!-- Add to today (0.29.0, backlog 5): roomier rows, a round tick -->
+        <Style Selector="Button.pickRow.roomy">
+            <Setter Property="MinHeight" Value="64"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="CornerRadius" Value="14"/>
+        </Style>
+        <Style Selector="Border.pickBox.round">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="CornerRadius" Value="13"/>
+        </Style>
         <Style Selector="Button.pickRow.dim"><Setter Property="Opacity" Value="0.4"/></Style>
         <Style Selector="Button.pickRow">
             <Setter Property="MinHeight" Value="52"/>
@@ -73,7 +84,8 @@
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <StackPanel Spacing="2" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="ExtraBold" TextWrapping="Wrap"/>
-                    <TextBlock Text="{Binding Subtitle}" FontSize="13" Classes="soft"/>
+                    <TextBlock Text="{Binding Subtitle}" FontSize="13" Classes="soft"
+                               IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 </StackPanel>
                 <Button Grid.Column="1" Classes="btn outline" Padding="0" Width="44" MinHeight="44" VerticalAlignment="Top"
                         Command="{Binding CancelCommand}" AutomationProperties.Name="Close">
@@ -100,11 +112,31 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
+            <TextBlock FontSize="12" Classes="muted" IsVisible="{Binding ShowTodayHint}" TextWrapping="Wrap">
+                <Run Text="Today:"/><Run Text=" "/><Run Text="{Binding TodayMuscles}"/>
+            </TextBlock>
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="0,12,0,0">
             <!-- The picks, in the order picked -->
-            <Border CornerRadius="12" Background="{DynamicResource Fill}" Padding="12,10" IsVisible="{Binding HasPicks}">
+            <!-- Add to today: the picks as chips, tap one to remove it -->
+            <ItemsControl ItemsSource="{Binding PickedItems}" IsVisible="{Binding IsAddMode}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RestDayPickItem">
+                        <Button Classes="pchip on" Margin="0,0,6,6" MinHeight="32" Padding="12,0" Command="{Binding ToggleCommand}"
+                                AutomationProperties.Name="Remove from the picks">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.6" Width="10" Height="10" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border CornerRadius="12" Background="{DynamicResource Fill}" Padding="12,10" IsVisible="{Binding ShowTray}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                     <TextBlock Text="{Binding PickedCount}" Classes="mono" FontWeight="Bold" FontSize="15"
                                Foreground="{DynamicResource AccentInk}" VerticalAlignment="Center"/>
@@ -150,16 +182,19 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:RestDayPickItem">
-                                            <Button Classes="pickRow" Classes.on="{Binding IsSelected}" Command="{Binding ToggleCommand}"
+                                            <Button Classes="pickRow" Classes.on="{Binding IsSelected}" Classes.roomy="{Binding IsAddMode}" Command="{Binding ToggleCommand}"
                                                     Classes.dim="{Binding !IsAvailable}">
                                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                                    <Border Classes="pickBox" Classes.on="{Binding IsSelected}" VerticalAlignment="Center"
+                                                    <Border Classes="pickBox" Classes.on="{Binding IsSelected}" Classes.round="{Binding IsAddMode}" VerticalAlignment="Center"
                                                             IsVisible="{Binding ShowBox}">
                                                         <v:Icon Data="{StaticResource IcCheck}" Stroke="Black" StrokeThickness="2.8"
                                                                 Width="14" Height="14" IsVisible="{Binding IsSelected}"/>
                                                     </Border>
-                                                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
-                                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                        <TextBlock Text="{Binding Muscle}" FontSize="11" Classes="muted" IsVisible="{Binding IsAddMode}"/>
+                                                    </StackPanel>
                                                     <TextBlock Grid.Column="2" Text="{Binding LastText}" Classes="mono muted" FontSize="12"
                                                                VerticalAlignment="Center" IsVisible="{Binding ShowLast}"/>
                                                     <TextBlock Grid.Column="2" Text="{Binding UnavailableNote}" Classes="muted" FontSize="12"
