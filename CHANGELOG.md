@@ -5,6 +5,7 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
 ## 0.29.0
 
 - **Workout on the Lock Screen (iPhone):** the exercise you're on now sits directly under the day's name, on the Lock Screen and in the opened Dynamic Island; there used to be a gap between them. The number of sets moved to the end of the progress bar, and in the Dynamic Island so did the percent. A long exercise name now takes two lines instead of being cut off. The Android notification is unchanged. **Migration:** none.
+- **Only the Drop button for drop sets (phones):** the "＋ Drop after set N" link under the sets is gone. Press **↓ Drop** beside **Next** to log the set and add its drop, also on the last set of an exercise. If you pressed **Next** by mistake, open the **Workout** back to that exercise, tap the set to change it and press **↓ Drop** there. **Migration:** none.
 
 ## 0.28.0
 

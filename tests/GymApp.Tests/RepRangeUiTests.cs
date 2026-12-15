@@ -444,8 +444,9 @@ public class RepRangeCardTests : IDisposable
         await Until(() => card.ShowWeightHint);
         Assert.Equal(" · 8–12 reps", card.SetRangeText);
 
-        await Log(card, "60", "12");
-        await card.StartDropCommand.ExecuteAsync(null);
+        card.WeightText = "60";
+        card.RepsText = "12";
+        await card.LogAndDropCommand.ExecuteAsync(null);
         Assert.True(card.IsDropping);
         Assert.Equal(("", false), (card.SetRangeText, card.ShowWeightHint));
         await card.EndDropCommand.ExecuteAsync(null);

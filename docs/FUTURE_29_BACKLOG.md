@@ -10,6 +10,9 @@ Ideas for 0.29.0 (added 14 December 2026). Not a phase spec: each item gets its 
      Island. Android unchanged: no empty space there, but the system puts the progress bar between the title and the
      text. Not checked on a real phone.
 3. **Drop sets: keep only the Drop button.** Remove the "＋ Drop after set N" link from the live workout.
+   - **Done (0.29.0, phones):** the link is gone (view, `StartDropCommand`, drop offer). Drop mode is entered by **↓ Drop**
+     beside Next. Gap closed as the user asked: a set logged with Next gets **↓ Drop** while it is being changed
+     (tap its chip), when it is the exercise's last working set (`EditAndDropCommand`). Not checked on a real phone.
 4. **PR tag in live workouts (question, answered 14 December).** A yellow "PR" on an exercise's row in the list, once
    all its planned working sets are logged, when a working set today beats the all-time record from earlier days
    (heavier, or the same weight with more reps). Warm-ups and drops don't count; the first time is the baseline. The

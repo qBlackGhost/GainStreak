@@ -114,6 +114,15 @@ public class DropSetLiveTests : IDisposable
         Assert.Null(card.Error);
     }
 
+    /// <summary>"↓ Drop" beside Next: logs the working set and opens drop mode on its exercise.</summary>
+    private static async Task LogAndDrop(LiveWorkoutCardViewModel card, string kg, string reps)
+    {
+        card.WeightText = kg;
+        card.RepsText = reps;
+        await card.LogAndDropCommand.ExecuteAsync(null);
+        Assert.Null(card.Error);
+    }
+
     [Fact] public async Task Service_ADropFollowsItsSet_AndRefusesOtherwise()
     {
         await _live.StartAsync(_alice);
@@ -129,12 +138,8 @@ public class DropSetLiveTests : IDisposable
     [Fact] public async Task Card_DropAfterASet_ChainsLighter_ThenDoneGoesBackToTheNextSet()
     {
         var card = await Card();
-        Assert.False(card.ShowDropLinkUnderChips);
-        await Log(card, "80", "8");
-
-        Assert.True(card.ShowDropLinkUnderChips);
-        Assert.Equal("＋ Drop after set 1", card.DropLinkText);
-        await card.StartDropCommand.ExecuteAsync(null);
+        Assert.True(card.ShowDropBeside);
+        await LogAndDrop(card, "80", "8");
         Assert.True(card.IsDropping);
         Assert.False(card.ShowNext);
         Assert.Equal("Drop after set 1", card.SetLabel);
@@ -147,7 +152,6 @@ public class DropSetLiveTests : IDisposable
 
         await card.EndDropCommand.ExecuteAsync(null);
         Assert.False(card.IsDropping);
-        Assert.False(card.ShowDropLinkUnderChips);
         Assert.Equal("Set 2 of 2", card.SetLabel);
         Assert.Equal(["1: 80×8", "↓ 65×10", "2: —×—"], card.Chips.Select(c => c.Text));
         Assert.False(card.Info.Plan[0].IsFilled);   // a drop isn't a planned set
@@ -156,26 +160,19 @@ public class DropSetLiveTests : IDisposable
     [Fact] public async Task Card_CancelBeforeTheFirstDrop_SavesNothing()
     {
         var card = await Card();
-        await Log(card, "80", "8");
-        await card.StartDropCommand.ExecuteAsync(null);
+        await LogAndDrop(card, "80", "8");
         await card.EndDropCommand.ExecuteAsync(null);
         Assert.Single(Sets(_ex[0]));
         Assert.Equal("Set 2 of 2", card.SetLabel);
     }
 
-    [Fact] public async Task Card_AfterTheLastSet_TheNextExerciseOffersTheDrop_AndComesBack()
+    [Fact] public async Task Card_DropOnTheLastSet_StaysOnTheExercise_AndDoneMovesOn()
     {
         var card = await Card();
         await Log(card, "80", "8");
-        await Log(card, "80", "8");   // fills the first exercise: the card moves on
+        await LogAndDrop(card, "80", "8");   // the last set: Drop keeps the card on this exercise
 
-        Assert.Equal(_ex[1], card.Info.Plan.First(e => !e.IsFilled).ExerciseId);
-        Assert.True(card.ShowDropLinkTop);
-        Assert.False(card.ShowDropLinkUnderChips);
         var first = card.Info.Exercises.First(e => e.ExerciseId == _ex[0]).Name;
-        Assert.Equal($"＋ Drop after {first} set 2", card.DropLinkText);
-
-        await card.StartDropCommand.ExecuteAsync(null);
         Assert.Equal(first, card.ExerciseName);
         Assert.Equal("Drop after set 2", card.SetLabel);
         await Log(card, "65", "10", drop: true);
@@ -183,47 +180,48 @@ public class DropSetLiveTests : IDisposable
 
         await card.EndDropCommand.ExecuteAsync(null);   // Done: on to the next exercise
         Assert.NotEqual(first, card.ExerciseName);
-        Assert.False(card.ShowDropLinkTop);
         Assert.Equal([SetKind.Working, SetKind.Working, SetKind.Drop], Sets(_ex[0]).Select(s => s.Kind));
+    }
+
+    [Fact] public async Task Card_AfterNext_TheDropIsAddedWhileChangingTheLastWorkingSet()
+    {
+        var card = await Card();
+        await Log(card, "80", "8");
+        card.Chips[0].TapCommand.Execute(null);   // back to set 1, logged with Next
+        Assert.True(card.ShowDropInEdit);
+        card.RepsText = "9";
+        await card.EditAndDropCommand.ExecuteAsync(null);   // saves the change, then the drop
+        Assert.True(card.IsDropping);
+        Assert.False(card.ShowDropInEdit);
+        Assert.Equal("Drop after set 1", card.SetLabel);
+        Assert.Equal(9, Sets(_ex[0])[0].Reps);
+        await Log(card, "65", "10", drop: true);
+        Assert.Equal([SetKind.Working, SetKind.Drop], Sets(_ex[0]).Select(s => s.Kind));
+
+        // Not on an earlier working set
+        await card.EndDropCommand.ExecuteAsync(null);
+        await Log(card, "80", "8");
+        card.Chips[0].TapCommand.Execute(null);
+        Assert.False(card.ShowDropInEdit);
     }
 
     [Fact] public async Task Card_TheThirdDrop_EndsTheChain()
     {
         var card = await Card();
-        await Log(card, "80", "8");
-        await card.StartDropCommand.ExecuteAsync(null);
+        await LogAndDrop(card, "80", "8");
         await Log(card, "65", "8", drop: true);
         await Log(card, "52.5", "8", drop: true);
         await Log(card, "40", "8", drop: true);
         Assert.False(card.IsDropping);
-        Assert.False(card.ShowDropLinkUnderChips);
         Assert.Equal("Set 2 of 2", card.SetLabel);
     }
 
-    [Fact] public async Task Card_TheNextWorkingSet_RemovesTheOffer()
+    [Fact] public async Task AWatcherRefresh_KeepsDropModeAndTyping()
     {
         var card = await Card();
-        await Log(card, "80", "8");
-        await card.StartDropCommand.ExecuteAsync(null);
-        await Log(card, "65", "8", drop: true);
-        await card.EndDropCommand.ExecuteAsync(null);
-        await Log(card, "80", "8");   // the last set: the card moves on, still offering a drop after it
-        // The new set can get its own drops; the drop after set 1 stays where it is
-        Assert.True(card.ShowDropLinkTop);
-        Assert.EndsWith(" set 2", card.DropLinkText);
-        Assert.Equal([SetKind.Working, SetKind.Drop, SetKind.Working], Sets(_ex[0]).Select(s => s.Kind));
-    }
-
-    [Fact] public async Task AWatcherRefresh_KeepsTheOfferDropModeAndTyping()
-    {
-        var card = await Card();
-        await Log(card, "80", "8");
-        card.Refresh((await _live.GetOpenAsync(_alice))!);   // Home's refresh from the watcher
-        Assert.True(card.ShowDropLinkUnderChips);
-
-        await card.StartDropCommand.ExecuteAsync(null);
+        await LogAndDrop(card, "80", "8");
         card.RepsText = "9";
-        card.Refresh((await _live.GetOpenAsync(_alice))!);
+        card.Refresh((await _live.GetOpenAsync(_alice))!);   // Home's refresh from the watcher
         Assert.True(card.IsDropping);
         Assert.Equal(("Drop after set 1", "65", "9"), (card.SetLabel, card.WeightText, card.RepsText));
     }
@@ -231,8 +229,7 @@ public class DropSetLiveTests : IDisposable
     [Fact] public async Task Card_ChangingADrop_KeepsItADrop()
     {
         var card = await Card();
-        await Log(card, "80", "8");
-        await card.StartDropCommand.ExecuteAsync(null);
+        await LogAndDrop(card, "80", "8");
         await Log(card, "65", "8", drop: true);
         await card.EndDropCommand.ExecuteAsync(null);
 

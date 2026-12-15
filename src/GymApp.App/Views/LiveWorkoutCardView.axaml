@@ -163,10 +163,6 @@
 
     <StackPanel Spacing="14">
 
-        <!-- 0.28.0: the last set moved the card on; a drop can still follow it -->
-        <Button Classes="link" HorizontalAlignment="Left" MinHeight="40" FontSize="13" FontWeight="Bold"
-                Content="{Binding DropLinkText}" Command="{Binding StartDropCommand}" IsVisible="{Binding ShowDropLinkTop}"/>
-
         <!-- The exercise on the card -->
         <StackPanel Spacing="14" IsVisible="{Binding HasCurrent}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
@@ -235,9 +231,6 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock Text="Tap a logged set to change it." FontSize="12" Classes="muted" IsVisible="{Binding ShowChipHint}"/>
-                <!-- 0.28.0: a drop after the working set just logged -->
-                <Button Classes="link" HorizontalAlignment="Left" MinHeight="40" FontSize="13" FontWeight="Bold"
-                        Content="{Binding DropLinkText}" Command="{Binding StartDropCommand}" IsVisible="{Binding ShowDropLinkUnderChips}"/>
             </StackPanel>
 
             <!-- A finished exercise opened from the list -->
@@ -330,6 +323,10 @@
                            IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
                 <!-- Changing a logged set: "Logged ✓" until its numbers differ, then Cancel / Save set -->
+                <!-- 0.29.0: a set logged with Next can still get a drop while it is being changed -->
+                <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="54" FontSize="15" Content="↓ Drop"
+                        Foreground="{DynamicResource AccentInk}" Command="{Binding EditAndDropCommand}"
+                        IsVisible="{Binding ShowDropInEdit}" IsEnabled="{Binding CanSave}" AutomationProperties.Name="Add a drop after this set"/>
                 <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10" IsVisible="{Binding EditChanged}">
                     <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="54" FontSize="15" Content="Cancel"
                             Command="{Binding CancelEditCommand}"/>

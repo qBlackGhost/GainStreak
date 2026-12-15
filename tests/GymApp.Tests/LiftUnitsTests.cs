@@ -138,15 +138,14 @@ public class LiftUnitsCardTests : IDisposable
 
         card.WeightText = "135";
         card.RepsText = "8";
-        await card.NextCommand.ExecuteAsync(null);
+        await card.LogAndDropCommand.ExecuteAsync(null);
         Assert.Null(card.Error);
 
         using var db = _db.CreateDbContext();
         var saved = db.SetLogs.AsNoTracking().Single(l => l.UserId == _alice);
         Assert.Equal(61.23, saved.WeightKg);
 
-        // A drop after it: 20% lighter, to 110 lb
-        await card.StartDropCommand.ExecuteAsync(null);
+        // The drop after it: 20% lighter, to 110 lb
         Assert.Equal("110", card.WeightText);
     }
 
@@ -159,8 +158,7 @@ public class LiftUnitsCardTests : IDisposable
         card.BarText = "45";
         card.WeightText = "135";
         card.RepsText = "8";
-        await card.NextCommand.ExecuteAsync(null);
-        await card.StartDropCommand.ExecuteAsync(null);
+        await card.LogAndDropCommand.ExecuteAsync(null);
         Assert.Equal("110", card.WeightText);   // 135 per side drops 20% (108), to the nearest 5 lb
     }
 
