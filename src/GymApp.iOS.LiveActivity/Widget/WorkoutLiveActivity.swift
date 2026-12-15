@@ -82,9 +82,16 @@ struct WorkoutLiveActivity: Widget {
                             .font(.system(size: 15, weight: .semibold))
                             .lineLimit(1)
                     } else {
-                        DayTitle(dayName: context.attributes.dayName)
-                            .font(.system(size: 15, weight: .semibold))
-                            .lineLimit(1)
+                        // The exercise sits right under the day (0.29.0): in the bottom row the ring pushed it away
+                        VStack(spacing: 3) {
+                            DayTitle(dayName: context.attributes.dayName)
+                                .font(.system(size: 15, weight: .semibold))
+                                .lineLimit(1)
+                            Text(state.nextExercise ?? "All sets done")
+                                .font(.system(size: 14, weight: .medium))
+                                .multilineTextAlignment(.center)
+                                .lineLimit(2)
+                        }
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -156,24 +163,19 @@ struct Dumbbell: View {
     }
 }
 
-/// The expanded island's bottom row (0.27.1): the exercise on the card, the percent in lime, and a bar.
+/// The expanded island's bottom row (0.27.1): a bar and the percent in lime.
 struct IslandProgress: View {
     let state: WorkoutActivityAttributes.ContentState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(state.nextExercise ?? "All sets done")
-                    .font(.system(size: 14, weight: .medium))
-                    .lineLimit(1)
-                Spacer()
-                Text("\(state.percent)%")
-                    .font(.system(size: 14, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(accent)
-            }
+        HStack(spacing: 8) {
             ProgressView(value: Double(min(state.doneSets, state.plannedSets)), total: Double(max(state.plannedSets, 1)))
                 .tint(accent)
+            Text("\(state.percent)%")
+                .font(.system(size: 14, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(accent)
+                .fixedSize()
         }
     }
 }
@@ -209,28 +211,7 @@ struct WorkoutTimer: View {
     }
 }
 
-/// "Now: Bench press", the sets, and a bar (the Lock Screen).
-struct Details: View {
-    let state: WorkoutActivityAttributes.ContentState
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(state.nextExercise.map { "Now: \($0)" } ?? "All sets done")
-                    .font(.system(size: 14, weight: .medium))
-                    .lineLimit(1)
-                Spacer()
-                Text("\(state.doneSets) of \(state.plannedSets) sets")
-                    .font(.system(size: 13))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-            ProgressView(value: Double(min(state.doneSets, state.plannedSets)), total: Double(max(state.plannedSets, 1)))
-                .tint(accent)
-        }
-    }
-}
-
+/// The day with "Now: Bench press" right under it, the timer and time left beside them, and a bar with the sets.
 struct LockScreenView: View {
     let attributes: WorkoutActivityAttributes
     let state: WorkoutActivityAttributes.ContentState
@@ -245,12 +226,19 @@ struct LockScreenView: View {
                     .padding(.horizontal, 6)
             }
             .frame(width: 62, height: 62)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .top) {
-                    DayTitle(dayName: attributes.dayName).font(.system(size: 16, weight: .semibold)).lineLimit(1)
-                    Spacer()
+            VStack(alignment: .leading, spacing: 8) {
+                // Two columns (0.29.0): a two-line timer column must not push the exercise away from the day
+                HStack(alignment: .top, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        DayTitle(dayName: attributes.dayName).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+                        Text(state.nextExercise.map { "Now: \($0)" } ?? "All sets done")
+                            .font(.system(size: 14, weight: .medium))
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
                     // The time left sits under the running timer (0.28.0)
-                    VStack(alignment: .trailing, spacing: 2) {
+                    VStack(alignment: .trailing, spacing: 4) {
                         WorkoutTimer(attributes: attributes)
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(.secondary)
@@ -262,15 +250,23 @@ struct LockScreenView: View {
                                 .lineLimit(1)
                         }
                     }
+                    .layoutPriority(1)
                 }
-                Details(state: state)
+                HStack(spacing: 8) {
+                    ProgressView(value: Double(min(state.doneSets, state.plannedSets)), total: Double(max(state.plannedSets, 1)))
+                        .tint(accent)
+                    Text("\(state.doneSets) of \(state.plannedSets) sets")
+                        .font(.system(size: 13))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                }
             }
         }
         .foregroundStyle(.white)
         .padding(16)
     }
 }
-
 
 // ===== Cardio (0.28.0, C2): a runner in a ring that fills over the three steps, 10, 20 and 30 minutes =====
 

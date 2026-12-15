@@ -2,6 +2,10 @@
 
 Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&gt;**, where the middle number is the implementation plan's phase and the last counts fixes within it. 1.0.0 will be the first public release.
 
+## 0.29.0
+
+- **Workout on the Lock Screen (iPhone):** the exercise you're on now sits directly under the day's name, on the Lock Screen and in the opened Dynamic Island; there used to be a gap between them. The number of sets moved to the end of the progress bar, and in the Dynamic Island so did the percent. A long exercise name now takes two lines instead of being cut off. The Android notification is unchanged. **Migration:** none.
+
 ## 0.28.0
 
 - **Scrolling from a text box (phones):** dragging up or down with your finger on a box you aren't typing in now scrolls the page, and the keyboard stays closed. It used to hold the page still and open the keyboard. Tap the box to type, as before. **Migration:** none.
