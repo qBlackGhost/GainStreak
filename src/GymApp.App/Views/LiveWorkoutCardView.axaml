@@ -398,8 +398,8 @@
                                         <!-- 0.28.0 (backlog 3, option Y1): a new PR, once the exercise is finished -->
                                         <Border Classes="prTag" IsVisible="{Binding IsPr}" AutomationProperties.Name="New personal record">
                                             <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <Path Data="{StaticResource IcBolt}" Fill="{DynamicResource PrYellow}" Width="9" Height="13"
-                                                      Stretch="Uniform" VerticalAlignment="Center"/>
+                                                <v:Icon Data="{StaticResource IcTrophy}" Stroke="{DynamicResource PrYellowInk}" StrokeThickness="2.2" Width="13" Height="13"
+                                                        VerticalAlignment="Center"/>
                                                 <TextBlock Text="PR" FontSize="11" FontWeight="ExtraBold" Foreground="{DynamicResource PrYellowInk}"
                                                            VerticalAlignment="Center"/>
                                             </StackPanel>

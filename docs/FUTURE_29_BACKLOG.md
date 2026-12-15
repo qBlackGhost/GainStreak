@@ -23,3 +23,4 @@ Ideas for 0.29.0 (added 14 December 2026). Not a phase spec: each item gets its 
 7. **How to do it: rest time depends on the rep range.**
 8. **Recent PRs card:** match the colors and style of the PR card and tags.
 9. **PR tag icon:** maybe a trophy instead of the lightning bolt (the card's "PR:" line already has a trophy).
+   - **Done (0.29.0, phones):** the live workout's PR tag shows `IcTrophy` (`PrYellowInk`); `IcBolt` was unused and is removed.
