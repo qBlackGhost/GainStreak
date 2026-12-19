@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             x:Class="GymApp.App.Views.QuickAddPanel"
+             x:DataType="vm:AddFoodViewModel">
+    <!-- Phones (0.29.0): Quick add's macros, on the add page and in the entry sheet (with Delete for an entry) -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <StyleInclude Source="/Views/FoodStyles.axaml"/>
+    </UserControl.Styles>
+    <StackPanel Spacing="12" TextElement.Foreground="{DynamicResource Ink}">
+        <UniformGrid Columns="3">
+            <StackPanel Margin="0,0,4,0"><TextBlock Classes="lbl" Text="Protein (g)"/><TextBox Classes="field num" TextInputOptions.ContentType="Number" PlaceholderText="25" Text="{Binding QuickProteinText}"/></StackPanel>
+            <StackPanel Margin="2,0"><TextBlock Classes="lbl" Text="Carbs (g)"/><TextBox Classes="field num" TextInputOptions.ContentType="Number" PlaceholderText="40" Text="{Binding QuickCarbsText}"/></StackPanel>
+            <StackPanel Margin="4,0,0,0"><TextBlock Classes="lbl" Text="Fat (g)"/><TextBox Classes="field num" TextInputOptions.ContentType="Number" PlaceholderText="10" Text="{Binding QuickFatText}"/></StackPanel>
+        </UniformGrid>
+        <Border Classes="macro" Padding="12,10">
+            <TextBlock Text="{Binding QuickKcalPreview}" Classes="mono" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/>
+        </Border>
+        <StackPanel><TextBlock Classes="lbl" Text="Label (optional)"/><TextBox Classes="field" PlaceholderText="Canteen lunch" Text="{Binding QuickLabel}"/></StackPanel>
+        <TextBlock Text="{Binding QuickError}" Classes="fieldError" TextWrapping="Wrap"
+                   IsVisible="{Binding QuickError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <Button Classes="btn primary big" Content="Add calories" Command="{Binding SaveQuickCommand}" IsVisible="{Binding !IsEditingEntry}"/>
+        <Button Classes="btn primary big" Content="Save" Command="{Binding SaveQuickCommand}" IsVisible="{Binding IsEditingEntry}"/>
+        <Button Classes="link" Content="Delete" Foreground="{DynamicResource ErrorText}" HorizontalAlignment="Right"
+                Command="{Binding DeleteEntryCommand}" IsVisible="{Binding IsEditingEntry}"/>
+    </StackPanel>
+</UserControl>

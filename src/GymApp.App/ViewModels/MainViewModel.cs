@@ -152,7 +152,7 @@ public partial class MainViewModel : ViewModelBase
         nameof(WorkoutsViewModel) or nameof(DayViewModel) or nameof(ExerciseViewModel)
             or nameof(CustomExercisesViewModel) or nameof(TipsViewModel) => AppTab.Workouts,
         nameof(HomeViewModel) or nameof(RecapViewModel) => AppTab.Home,
-        nameof(CaloriesViewModel) => AppTab.Calories,
+        nameof(CaloriesViewModel) or nameof(AddFoodPageViewModel) => AppTab.Calories,
         nameof(FriendsViewModel) or nameof(GymsViewModel) or nameof(FriendBadgesViewModel)
             or nameof(FriendPageViewModel) => AppTab.Friends,   // the Leaderboard / Map toggle
         _ => null,   // Login, Register, ProfileSetup; Profile and Inbox (the app bar)
@@ -461,10 +461,24 @@ public partial class MainViewModel : ViewModelBase
     /// <paramref name="changed"/> runs after every change, so the screen under it reloads.</summary>
     public void OpenAddFood(Meal? meal, Func<FoodResult, Task> changed, bool scrollToLogged = false)
     {
+        // Phones (0.29.0): a full page pushed on the back stack; the desktop keeps the sheet
+        if (OnPhones)
+        {
+            Open(() =>
+            {
+                var page = _sp.GetRequiredService<AddFoodPageViewModel>();
+                page.Load(meal, changed, () => GoBack());
+                return page;
+            }, root: false);
+            return;
+        }
         var vm = _sp.GetRequiredService<AddFoodViewModel>();
         vm.Load(meal, changed, scrollToLogged);
         Popup = vm;
     }
+
+    /// <summary>The phones' heads (iOS, Android): the food log's add page and entry sheet (0.29.0). The desktop keeps the sheet.</summary>
+    private bool OnPhones => _sp.GetService<IPlatform>() is PhonePlatform;
 
     /// <summary>A past day's food, read-only (Phase 27).</summary>
     public void OpenFoodDay(DateOnly date)
@@ -510,6 +524,14 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>The same sheet at one of today's entries, to change its amount or meal, or delete it.</summary>
     public void OpenFoodEntry(FoodEntryInfo entry, Func<FoodResult, Task> changed)
     {
+        // Phones (0.29.0): just the amount (or the Quick add) in a sheet over the Calories tab, with Delete
+        if (OnPhones)
+        {
+            var sheet = new FoodEntrySheetViewModel(_sp.GetRequiredService<AddFoodViewModel>());
+            Popup = sheet;
+            _ = sheet.LoadAsync(entry, changed);
+            return;
+        }
         var vm = _sp.GetRequiredService<AddFoodViewModel>();
         Popup = vm;
         _ = vm.LoadEntryAsync(entry, changed);

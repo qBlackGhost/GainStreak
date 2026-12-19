@@ -274,8 +274,6 @@
                         <TextBlock Text="{Binding WeightLabel}" FontSize="12" FontWeight="SemiBold" Classes="soft"/>
                         <TextBox x:Name="WeightBox" Classes="liveField" Classes.up="{Binding BeatsWeight}" Text="{Binding WeightText}" TextInputOptions.ContentType="Number"
                                  AutomationProperties.Name="{Binding WeightAutomationName}"/>
-                        <TextBlock Text="{Binding TotalHint}" FontSize="12" Classes="muted mono" TextWrapping="Wrap"
-                                   IsVisible="{Binding TotalHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         <!-- 0.27.1: dumbbell weights are typed per dumbbell -->
                         <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding IsDumbbell}">
                             <v:Icon Data="{StaticResource IcInfoCircle}" StrokeThickness="2" Width="13" Height="13" VerticalAlignment="Center"/>
@@ -297,6 +295,9 @@
                         </StackPanel>
                     </Grid>
                 </Grid>
+                <!-- 0.29.0: the per-side total ("= 40 kg (10 × 2 + 20 bar)") is one full-width line under both boxes -->
+                <TextBlock Text="{Binding TotalHint}" FontSize="12" Classes="muted mono" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                           IsVisible="{Binding TotalHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 <!-- 0.28.0 (backlog 5c): with a rep range, go up or down from the working set before. Use only fills
                      the weight box; the line goes while the box holds the suggestion -->
                 <Border Padding="10,3,3,3" MinHeight="40" CornerRadius="10" Background="{DynamicResource LimeTint}"

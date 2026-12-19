@@ -32,6 +32,10 @@ public record FoodDay(DateOnly Date, IReadOnlyList<FoodEntryInfo> Entries, int K
 /// split: no entries (a day with nothing, or only a typed total) or entries without macros.</summary>
 public record DayMacros(DateOnly Date, int Kcal, double Protein, double Carbs, double Fat, bool HasEntries, MacroSplit? Split, int EntryCount = 0);
 
+/// <summary>A food of the add page's Frequent list (0.29.0): how often it was logged, in <see cref="Meal"/> (null: in any meal,
+/// the fallback when that meal has none).</summary>
+public record FrequentFood(FoodInfo Food, int Count, Meal? Meal);
+
 public record FoodResult(bool Success, string? Error = null, FoodEntryInfo? Entry = null, FoodInfo? Food = null, PointsSync? Points = null)
 {
     public static FoodResult Fail(string error) => new(false, error);
@@ -46,7 +50,7 @@ public record FoodInput(string Name, string? Brand, bool IsLiquid, double? Kcal,
 /// Food data stays on this phone. The day's total is still <see cref="CalorieLog.CaloriesConsumed"/>: every add, edit or
 /// delete of an entry recomputes it and saves it through <see cref="CalorieService.LogTodayAsync"/> (which snapshots the goal
 /// and syncs points). Entries can be added, edited and deleted for today only.</summary>
-public class FoodService(IDbContextFactory<AppDbContext> dbFactory, FoodCatalog catalog, OpenFoodFactsClient openFoodFacts,
+public class FoodService(IDbContextFactory<AppDbContext> dbFactory, OpenFoodFactsClient openFoodFacts,
     CalorieService calories, PointsService points)
 {
     public const int RecentCount = 20;
@@ -55,8 +59,9 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, FoodCatalog 
 
     // ---------------------------------------------------------------- search
 
-    /// <summary>The user's own foods matching the text (favourites first, then most used), then the USDA catalog. Foods
-    /// already saved appear once, as the saved copy. Offline-safe: nothing here needs the network.</summary>
+    /// <summary>The user's own foods matching the text (favourites first, then most used, then latest used). Foods saved
+    /// from Open Food Facts, a barcode or an older catalogue entry are among them. Offline-safe: nothing here needs the
+    /// network. (0.29.0: the bundled USDA catalogue is no longer searched.)</summary>
     public async Task<IReadOnlyList<FoodInfo>> SearchLocalAsync(int userId, string text)
     {
         var words = Words(text);
@@ -69,17 +74,10 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, FoodCatalog 
             var like = $"%{EscapeLike(w)}%";
             q = q.Where(f => EF.Functions.Like(f.Name, like, "\\") || (f.Brand != null && EF.Functions.Like(f.Brand, like, "\\")));
         }
-        var mine = (await q.OrderByDescending(f => f.IsFavourite).ThenByDescending(f => f.UseCount).ThenBy(f => f.Name)
-            .Take(LocalResultLimit).ToListAsync()).Select(ToInfo).ToList();
-
-        var saved = new HashSet<(FoodSource, string?)>(mine.Select(f => (f.Source, f.SourceKey)));
-        var result = new List<FoodInfo>(mine);
-        foreach (var c in await catalog.SearchAsync(text, LocalResultLimit))
-        {
-            if (saved.Contains((FoodSource.Usda, c.FdcId.ToString()))) continue;
-            result.Add(ToInfo(c));
-        }
-        return result;
+        var rows = await q.Take(LocalResultLimit * 4).ToListAsync();
+        return rows
+            .OrderByDescending(f => f.IsFavourite).ThenByDescending(f => f.UseCount).ThenByDescending(f => f.LastUsedAt).ThenBy(f => f.Name)
+            .Take(LocalResultLimit).Select(ToInfo).ToList();
     }
 
     /// <summary>Open Food Facts name search (3 characters or more). Hits the user already has come back as their saved copy.
@@ -97,8 +95,21 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, FoodCatalog 
         var foods = online.Foods
             .Select(f => PreferSaved(have, f.SourceKey!) is { } mine ? ToInfo(mine) : f)
             .ToList();
-        return online with { Foods = foods };
+        return online with { Foods = RankOnline(foods) };
     }
+
+    /// <summary>0.29.0 (1c): Open Food Facts results without calories aren't offered (most Romanian products have only a
+    /// name and photo); those with all three macros come before those with only kcal, otherwise in Open Food Facts' order.</summary>
+    public static IReadOnlyList<FoodInfo> RankOnline(IEnumerable<FoodInfo> foods) =>
+        foods.Where(HasKcal)
+            .Select((f, i) => (Food: f, Index: i))
+            .OrderBy(x => x.Food.ProteinPer100 is not null && x.Food.CarbsPer100 is not null && x.Food.FatPer100 is not null ? 0 : 1)
+            .ThenBy(x => x.Index)
+            .Select(x => x.Food)
+            .ToList();
+
+    /// <summary>A food with a calorie value (0 is one: water).</summary>
+    public static bool HasKcal(FoodInfo f) => f.Problem != FoodRules.NoEnergy && !double.IsNaN(f.KcalPer100) && f.KcalPer100 >= 0;
 
     /// <summary>Local results, then Open Food Facts' appended when online and the text is long enough, de-duplicated by
     /// (source, key). The screen runs the two halves itself (local at once, online after a pause); this is the same thing in
@@ -123,6 +134,35 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, FoodCatalog 
             .Where(f => f.UserId == userId && !f.IsHidden && f.LastUsedAt != null)
             .OrderByDescending(f => f.LastUsedAt).Take(RecentCount).ToListAsync();
         return foods.Select(ToInfo).ToList();
+    }
+
+    /// <summary>How far back <see cref="FrequentAsync"/> counts.</summary>
+    public const int FrequentDays = 60;
+
+    /// <summary>The foods logged most often in <paramref name="meal"/> over the last <see cref="FrequentDays"/> days (0.29.0,
+    /// the add page's Frequent list), ties to the one used last. A meal with none falls back to every meal.</summary>
+    public async Task<IReadOnlyList<FrequentFood>> FrequentAsync(int userId, Meal meal, DateOnly? today = null)
+    {
+        var day = today ?? AppClock.Today;
+        var from = day.AddDays(-FrequentDays);
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var uses = await db.FoodEntries.AsNoTracking()
+            .Where(e => e.UserId == userId && e.FoodId != null && e.Date > from && e.Date <= day)
+            .Select(e => new { FoodId = e.FoodId!.Value, e.Meal, e.CreatedAt, e.Id }).ToListAsync();
+
+        var inMeal = uses.Where(u => u.Meal == meal).ToList();
+        var forMeal = inMeal.Count > 0;
+        var ranked = (forMeal ? inMeal : uses)
+            .GroupBy(u => u.FoodId)
+            .Select(g => (FoodId: g.Key, Count: g.Count(), Last: g.Max(u => u.CreatedAt), LastId: g.Max(u => u.Id)))
+            .OrderByDescending(x => x.Count).ThenByDescending(x => x.Last).ThenByDescending(x => x.LastId)
+            .ToList();
+        if (ranked.Count == 0) return [];
+
+        var ids = ranked.Select(r => r.FoodId).ToList();
+        var foods = await db.Foods.AsNoTracking().Where(f => f.UserId == userId && !f.IsHidden && ids.Contains(f.Id)).ToDictionaryAsync(f => f.Id);
+        return ranked.Where(r => foods.ContainsKey(r.FoodId)).Take(RecentCount)
+            .Select(r => new FrequentFood(ToInfo(foods[r.FoodId]), r.Count, forMeal ? meal : null)).ToList();
     }
 
     public async Task<IReadOnlyList<FoodInfo>> FavouritesAsync(int userId)
@@ -284,6 +324,50 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, FoodCatalog 
             catch (DbUpdateException) { return FoodResult.Fail("Could not save your calories."); }
         }
         return await FinishAsync(userId, day, entry.Id, null);
+    }
+
+    /// <summary>Copy yesterday (0.29.0): <paramref name="fromDate"/>'s entries of <paramref name="meal"/> into today's same meal,
+    /// with the same amounts and the numbers they were logged with (Quick adds too). Only into today, only into an empty meal,
+    /// and only when there is something to copy. The day's total, its goal and the points run once, as after one log.</summary>
+    public async Task<FoodResult> CopyMealAsync(int userId, DateOnly fromDate, DateOnly toDate, Meal meal, DateOnly? today = null)
+    {
+        if (toDate != (today ?? AppClock.Today)) return FoodResult.Fail(TodayOnly);
+        if (fromDate >= toDate) return FoodResult.Fail("Pick an earlier day to copy from.");
+        if (!Enum.IsDefined(meal)) return FoodResult.Fail("Pick a meal.");
+
+        await using (var db = await dbFactory.CreateDbContextAsync())
+        {
+            if (await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId) is false) return FoodResult.Fail("User not found.");
+            if (await db.FoodEntries.AnyAsync(e => e.UserId == userId && e.Date == toDate && e.Meal == meal))
+                return FoodResult.Fail("This meal already has food.");
+            var source = (await db.FoodEntries.AsNoTracking().Where(e => e.UserId == userId && e.Date == fromDate && e.Meal == meal).ToListAsync())
+                .OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).ToList();
+            if (source.Count == 0) return FoodResult.Fail("Nothing to copy.");
+            if (await TotalErrorAsync(db, userId, toDate, source.Sum(e => e.Kcal)) is { } tooMuch) return FoodResult.Fail(tooMuch);
+
+            await MarkLoggedAsTotalAsync(db, userId, toDate);
+            var now = AppClock.Now;
+            var ids = source.Where(e => e.FoodId != null).Select(e => e.FoodId!.Value).Distinct().ToList();
+            var foods = await db.Foods.Where(f => f.UserId == userId && ids.Contains(f.Id)).ToDictionaryAsync(f => f.Id);
+            for (var i = 0; i < source.Count; i++)
+            {
+                var e = source[i];
+                db.FoodEntries.Add(new FoodEntry
+                {
+                    UserId = userId, Date = toDate, Meal = meal, FoodId = e.FoodId, Label = e.Label,
+                    Grams = e.Grams, Servings = e.Servings, Kcal = e.Kcal, Protein = e.Protein, Carbs = e.Carbs, Fat = e.Fat,
+                    CreatedAt = now.AddTicks(i)   // keeps yesterday's order
+                });
+                if (e.FoodId is { } id && foods.TryGetValue(id, out var food))
+                {
+                    food.LastUsedAt = now;
+                    food.UseCount++;
+                }
+            }
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateException) { return FoodResult.Fail("Could not copy that meal."); }
+        }
+        return await RollUpAsync(userId, toDate);
     }
 
     /// <summary>Changes the meal and amount of today's food entry. The numbers come from the food as it is now, or, when the
@@ -624,12 +708,4 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, FoodCatalog 
         new(f.Id, f.Source, f.SourceKey, f.Name, f.Brand, f.IsLiquid, f.KcalPer100, f.ProteinPer100, f.CarbsPer100, f.FatPer100,
             f.ServingName, f.ServingGrams, f.IsFavourite,
             FoodRules.CheckPer100(f.KcalPer100, f.ProteinPer100, f.CarbsPer100, f.FatPer100) ?? FoodRules.CheckServing(f.ServingGrams));
-
-    private static FoodInfo ToInfo(CatalogFood c)
-    {
-        var serving = FoodRules.CheckServing(c.ServingGrams) is null ? c.ServingGrams : null;
-        return new FoodInfo(null, FoodSource.Usda, c.FdcId.ToString(), c.Name, null, false, c.Kcal, c.Protein, c.Carbs, c.Fat,
-            serving is null ? null : c.ServingName, serving,
-            Problem: FoodRules.CheckPer100(c.Kcal, c.Protein, c.Carbs, c.Fat) ?? FoodRules.CheckHasMacros(c.Kcal, c.Protein, c.Carbs, c.Fat));
-    }
 }

@@ -1,0 +1,81 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="using:GymApp.App.Views">
+    <!-- Phones (0.29.0, calories rework A): the add food page, the amount pop-up and the entry sheet share these. They
+         follow the Add food sheet's (AddFoodView, which keeps its own for the desktop), with roomier rows. -->
+    <Style Selector="TextBox.field">
+        <Setter Property="MinHeight" Value="46"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="Background" Value="{DynamicResource PageBg}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Control}"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBox.num"><Setter Property="FontFamily" Value="{StaticResource Mono}"/></Style>
+    <Style Selector="TextBlock.lbl">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        <Setter Property="Margin" Value="2,0,0,4"/>
+    </Style>
+    <Style Selector="Button.big">
+        <Setter Property="MinHeight" Value="50"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.rowBtn">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0,12"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    </Style>
+    <Style Selector="Button.rowBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.rowBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Button.rowBtn:pressed"><Setter Property="Opacity" Value="0.7"/></Style>
+    <!-- The round "+": lime; "ok" once logged from the page (a tick on the lime tint) -->
+    <Style Selector="Button.plus">
+        <Setter Property="Width" Value="36"/>
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="MinWidth" Value="44"/>
+        <Setter Property="MinHeight" Value="44"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="CornerRadius" Value="999"/>
+        <Setter Property="Background" Value="{DynamicResource Accent}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.plus.ok, Button.plus.outline">
+        <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource LimeTintLine}"/>
+    </Style>
+    <Style Selector="Button.plus.outline">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Control}"/>
+    </Style>
+    <Style Selector="Button.plus v|Icon"><Setter Property="Stroke" Value="Black"/></Style>
+    <Style Selector="Button.plus.ok v|Icon, Button.plus.outline v|Icon"><Setter Property="Stroke" Value="{DynamicResource AccentInk}"/></Style>
+    <Style Selector="Border.macro">
+        <Setter Property="Background" Value="{DynamicResource Fill}"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="4,8"/>
+    </Style>
+    <!-- A chevron and a title, as on the day, exercise and split pages -->
+    <Style Selector="Button.backTitle">
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.backTitle:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.backTitle:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Button.backTitle:pressed"><Setter Property="Opacity" Value="0.7"/></Style>
+</Styles>

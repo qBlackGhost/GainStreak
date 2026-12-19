@@ -91,7 +91,6 @@ public class MacroServiceTests : IDisposable
 
     private readonly TestDb _db = new();
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"gymapp-macro-{Guid.NewGuid():N}");
-    private readonly string _catalogFile = TestCatalog.Build();
     private readonly CalorieService _calories;
     private readonly PointsService _points;
     private readonly int _alice;
@@ -101,6 +100,7 @@ public class MacroServiceTests : IDisposable
         _points = new PointsService(_db);
         _calories = new CalorieService(_db, _points);
         _alice = _db.AddUser("alice");
+        TestCatalog.Seed(_db, _alice);
     }
 
     public void Dispose()
@@ -108,12 +108,10 @@ public class MacroServiceTests : IDisposable
         _db.Dispose();
         SqliteConnection.ClearAllPools();
         if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
-        File.Delete(_catalogFile);
     }
 
     private FoodService Svc(FakeHttpHandler? http = null) =>
-        new(_db, new FoodCatalog(_folder, () => TestCatalog.Open(_catalogFile), () => TestCatalog.Text("t1")),
-            new OpenFoodFactsClient(http ?? FakeHttpHandler.Json("{\"hits\":[]}"), TimeSpan.Zero, TimeSpan.Zero), _calories, _points);
+        new(_db, new OpenFoodFactsClient(http ?? FakeHttpHandler.Json("{\"hits\":[]}"), TimeSpan.Zero, TimeSpan.Zero), _calories, _points);
 
     private static FoodInput Typed(double? p, double? c, double? f, double? kcalIgnored = 9999) =>
         new("Typed bar", null, false, kcalIgnored, p, c, f, null, null);

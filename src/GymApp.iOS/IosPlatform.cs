@@ -31,6 +31,7 @@ public sealed class IosPlatform() : PhonePlatform(BuiltSettings.ServerUrl)
     public override IHomeWidgets CreateHomeWidgets() => new IosHomeWidgets();   // Home Screen widgets (Phase 24)
 
     public override IBarcodeScanner CreateBarcodeScanner() => new IosBarcodeScanner();   // food barcodes (Phase 26)
+    public override ILabelTextReader CreateLabelTextReader() => new IosLabelTextReader();   // nutrition labels (0.29.0)
 
     public override IPushNotifications CreatePushNotifications() => new IosPushNotifications();   // friend notifications (Phase 22)
 

@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymApp.Core;
@@ -31,6 +32,59 @@ public partial class FoodFormViewModel : ObservableObject
         ServingName = from.ServingName ?? "";
         ServingGramsText = from.ServingGrams is { } g ? Text(g) : "";
     }
+
+    /// <summary>The check screen of a scanned label (0.29.0): the numbers the reader found, per 100 g when it has them (calculated
+    /// from the serving when that is all the label gave), the gaps left empty and marked, and its notes as the notice. Nothing
+    /// is saved until the user taps a button.</summary>
+    public static FoodFormViewModel FromLabel(LabelScan scan, string? barcode)
+    {
+        var perServing = scan.Per100.IsEmpty && scan.PerServing is { IsEmpty: false };
+        var v = perServing ? scan.PerServing! : scan.Per100;
+        var notes = scan.Notes.ToList();
+        if (v.Kcal is { } kcal && !scan.EnergyFromKj)
+            notes.Insert(0, $"The label says {CalorieGoals.K((int)Math.Round(kcal))} kcal. Calories here are worked out from protein, carbs and fat.");
+        var form = new FoodFormViewModel(null, "Check the numbers", notes.Count == 0 ? null : string.Join(" ", notes))
+        {
+            Barcode = barcode,
+            IsFromLabel = true,
+            IsLiquid = scan.IsLiquid,
+            BasisIndex = perServing ? 1 : 0,
+            ProteinText = Text(v.Protein),
+            CarbsText = Text(v.Carbs),
+            FatText = Text(v.Fat),
+        };
+        if (scan.ServingGrams is { } g && FoodRules.CheckServing(g) is null)
+        {
+            form.ServingGramsText = Text(g);
+            form.ServingName = "1 serving";
+        }
+        form.MissingProtein = v.Protein is null;
+        form.MissingCarbs = v.Carbs is null;
+        form.MissingFat = v.Fat is null;
+        return form;
+    }
+
+    /// <summary>True for the check screen of a scanned label: it shows Save without logging and the edit note.</summary>
+    public bool IsFromLabel { get; private init; }
+
+    /// <summary>The main button: "Save and log" for a scanned food (it opens the amount next), else "Save food".</summary>
+    public string SaveLabel => IsFromLabel ? "Save and log" : "Save food";
+    private bool MissingProtein { get; set; }
+    private bool MissingCarbs { get; set; }
+    private bool MissingFat { get; set; }
+
+    /// <summary>Amber until the user fills in what the scan could not read.</summary>
+    public bool ProteinAmber => MissingProtein && string.IsNullOrWhiteSpace(ProteinText);
+    public bool CarbsAmber => MissingCarbs && string.IsNullOrWhiteSpace(CarbsText);
+    public bool FatAmber => MissingFat && string.IsNullOrWhiteSpace(FatText);
+    partial void OnProteinTextChanged(string value) => OnPropertyChanged(nameof(ProteinAmber));
+    partial void OnCarbsTextChanged(string value) => OnPropertyChanged(nameof(CarbsAmber));
+    partial void OnFatTextChanged(string value) => OnPropertyChanged(nameof(FatAmber));
+
+    /// <summary>Under the buttons of a scanned food.</summary>
+    public string LabelFooter => string.IsNullOrEmpty(Barcode)
+        ? "You can edit this food later."
+        : "You can edit this food later. Next time, scanning this barcode finds it.";
 
     /// <summary>The food being edited, or null for a new one.</summary>
     public FoodInfo? Original { get; }

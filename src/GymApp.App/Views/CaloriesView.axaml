@@ -154,6 +154,53 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
             <Setter Property="MaxWidth" Value="170"/>
         </Style>
+        <!-- Phones (0.29.0): a meal's round "+" (lime for the meal of the time of day, outlined for the others) and its entries -->
+        <Style Selector="Button.mealPlus">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="MinWidth" Value="34"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{DynamicResource Accent}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.mealPlus v|Icon"><Setter Property="Stroke" Value="Black"/></Style>
+        <Style Selector="Button.mealPlus.outline">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Control}"/>
+        </Style>
+        <Style Selector="Button.mealPlus.outline v|Icon"><Setter Property="Stroke" Value="{DynamicResource AccentInk}"/></Style>
+        <!-- The red Delete under a swiped entry row: a rounded button inset from the row (it grows on a full swipe) -->
+        <Style Selector="Button.swipeDelete">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="Width" Value="80"/>
+            <Setter Property="Margin" Value="0,5"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="{DynamicResource MissRed}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.swipeDelete:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.swipeDelete:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource MissRed}"/>
+        </Style>
+        <Style Selector="Button.entryRow">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0,10"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="Button.entryRow:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.entryRow:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.entryRow:pressed"><Setter Property="Opacity" Value="0.7"/></Style>
         <Style Selector="Button.settingRow">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -523,9 +570,84 @@
                 <v:TodayCaloriesCard DataContext="{Binding TodayCard}"/>
             </Border>
 
-            <!-- Manage food: the Add food sheet, at today's list when something is logged -->
-            <Button Grid.Row="2" Classes="btn primary" MinHeight="48" FontSize="15" Content="Manage food" Command="{Binding ManageFoodCommand}"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <Panel Grid.Row="2">
+            <!-- Desktop: Manage food, the Add food sheet, at today's list when something is logged -->
+            <Button Classes="btn primary" MinHeight="48" FontSize="15" Content="Manage food" Command="{Binding ManageFoodCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="{Binding ShowsManageFood}"/>
+
+            <!-- Phones (0.29.0, calories rework A1/A3): today's meals, each with its "+" (lime for the meal of the time of
+                 day) and entries; tap an entry to change or delete it -->
+            <StackPanel Spacing="10" IsVisible="{Binding ShowsDiary}">
+                <TextBlock Text="{Binding TotalOnlyText}" FontSize="13" Classes="muted" TextWrapping="Wrap"
+                           IsVisible="{Binding TotalOnlyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                <ItemsControl x:Name="MealsList" ItemsSource="{Binding Meals}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="10"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MealSectionViewModel">
+                            <Border Classes="card" Padding="14,4" CornerRadius="16">
+                                <StackPanel>
+                                    <!-- The header; an empty meal is just this row, "Nothing yet." beside its name, so four empty
+                                         meals stay short -->
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" MinHeight="48">
+                                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="Nothing yet." FontSize="13" Classes="muted" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" IsVisible="{Binding IsEmpty}"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding KcalText}" Classes="mono soft" FontSize="13" VerticalAlignment="Center"
+                                                   IsVisible="{Binding HasEntries}"/>
+                                        <Button Grid.Column="3" Classes="mealPlus" Classes.outline="{Binding !IsCurrent}" Command="{Binding AddCommand}"
+                                                IsVisible="{Binding CanAdd}" AutomationProperties.Name="{Binding Name, StringFormat='Add to {0}'}">
+                                            <v:Icon Data="{StaticResource IcPlus}" Width="15" Height="15" StrokeThickness="2.6"/>
+                                        </Button>
+                                    </Grid>
+                                    <!-- 0.29.0 (B1): an empty meal offers yesterday's -->
+                                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" IsVisible="{Binding CanCopy}">
+                                        <Button Classes="entryRow" Command="{Binding CopyCommand}">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <v:Icon Data="{StaticResource IcCopy}" Width="15" Height="15" StrokeThickness="2.2" Stroke="{DynamicResource AccentInk}"
+                                                        VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding CopyText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentInk}"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Entries}" IsVisible="{Binding HasEntries}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LoggedEntryViewModel">
+                                                <!-- 0.29.0: swipe the row left to reveal a red Delete (CaloriesView.axaml.cs moves the front);
+                                                     tap opens the edit pop-up, which keeps its own Delete -->
+                                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" ClipToBounds="True">
+                                                    <Panel Classes="swipeRow">
+                                                        <Button Classes="swipeDelete" Click="OnDeleteClick" IsVisible="False"
+                                                                AutomationProperties.Name="Delete">
+                                                            <TextBlock Text="Delete" FontSize="13" FontWeight="Bold" Foreground="White"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Button>
+                                                        <Border Classes="swipeFront" Background="{DynamicResource Surface}">
+                                                    <Button Classes="entryRow" Command="{Binding EditCommand}" IsHitTestVisible="{Binding CanEdit}">
+                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                                <StackPanel Spacing="1">
+                                                                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                                    <TextBlock Text="{Binding Detail}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                                                               IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                                </StackPanel>
+                                                                <TextBlock Grid.Column="1" Text="{Binding KcalText}" Classes="mono" FontSize="14" VerticalAlignment="Center"/>
+                                                            </Grid>
+                                                        </Button>
+                                                        </Border>
+                                                    </Panel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            </Panel>
 
             <!-- Last 7 days: takes the remaining height, so the bars grow on a tall phone -->
             <Border x:Name="WeekCard" Grid.Row="3" Classes="card" Padding="14" MinHeight="150">

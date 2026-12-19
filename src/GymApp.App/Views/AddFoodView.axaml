@@ -4,7 +4,7 @@
              xmlns:v="using:GymApp.App.Views"
              x:Class="GymApp.App.Views.AddFoodView"
              x:DataType="vm:AddFoodViewModel">
-    <!-- The Add food sheet (Phase 26, phones): search (your foods, the USDA catalog, Open Food Facts), the amount, the New
+    <!-- The Add food sheet (Phase 26, phones): search (your foods, Open Food Facts), the amount, the New
          food form and Quick add, all on one sheet from the bottom. Escape or a tap on the dimmed page closes it. -->
     <UserControl.Styles>
         <StyleInclude Source="/Views/GainStreakStyles.axaml"/>

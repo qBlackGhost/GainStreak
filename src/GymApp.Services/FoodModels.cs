@@ -40,12 +40,6 @@ public record FoodInfo(
     public int Kcal => HasServing ? FoodRules.KcalFor(KcalPer100, ServingGrams!.Value) : (int)System.Math.Round(KcalPer100);
 }
 
-/// <summary>A food in the catalog file, with its household portions.</summary>
-public record CatalogFood(long FdcId, string Name, double Kcal, double? Protein, double? Carbs, double? Fat,
-    string? ServingName, double? ServingGrams, IReadOnlyList<CatalogPortion> Portions);
-
-public record CatalogPortion(string Name, double Grams);
-
 public enum LookupStatus { Found, NotFound, Offline, Failed }
 
 /// <summary>One Open Food Facts barcode lookup. <see cref="Food"/> is set for <see cref="LookupStatus.Found"/>, possibly

@@ -54,6 +54,9 @@ public abstract class PhonePlatform(string? serverUrl) : IPlatform
     /// <summary>The head's camera scanner (Phase 26); iOS and Android override it.</summary>
     public virtual IBarcodeScanner CreateBarcodeScanner() => new NoBarcodeScanner();
 
+    /// <summary>The head's on-device label reader (0.29.0); iOS and Android override it.</summary>
+    public virtual ILabelTextReader CreateLabelTextReader() => new NoLabelTextReader();
+
     public abstract INotificationScheduler CreateNotificationScheduler();
 
     public abstract ILocationProvider CreateLocationProvider();

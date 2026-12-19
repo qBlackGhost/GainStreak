@@ -39,6 +39,8 @@ public class MainActivity : AvaloniaMainActivity
     private static TaskCompletionSource<bool>? _location;
     private static AndroidX.Activity.Result.ActivityResultLauncher? _healthLauncher;
     private static TaskCompletionSource<ICollection<string>>? _health;
+    private static AndroidX.Activity.Result.ActivityResultLauncher? _scanLauncher;
+    private static TaskCompletionSource<Intent?>? _scan;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -49,7 +51,27 @@ public class MainActivity : AvaloniaMainActivity
         // way that works on Android 14+, where the request is a runtime permission (23a results)
         _healthLauncher = RegisterForActivityResult(AndroidX.Health.Connect.Client.PermissionController.CreateRequestPermissionResultContract(),
             new HealthPermissionsCallback());
+        // The nutrition label scan's document scanner screen (0.29.0), started from an IntentSender
+        _scanLauncher = RegisterForActivityResult(new AndroidX.Activity.Result.Contract.ActivityResultContracts.StartIntentSenderForResult(),
+            new ScanCallback());
         Opened(Intent);
+    }
+
+    /// <summary>Shows Google's document scanner (from <paramref name="sender"/>) and returns its result intent, null when cancelled.</summary>
+    public static Task<Intent?> StartScanAsync(IntentSender sender)
+    {
+        if (_current?.TryGetTarget(out _) != true || _scanLauncher is null) return Task.FromResult<Intent?>(null);
+        _scan?.TrySetResult(null);
+        var done = new TaskCompletionSource<Intent?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _scan = done;
+        _scanLauncher.Launch(new AndroidX.Activity.Result.IntentSenderRequest.Builder(sender).Build());
+        return done.Task;
+    }
+
+    private sealed class ScanCallback : Java.Lang.Object, AndroidX.Activity.Result.IActivityResultCallback
+    {
+        public void OnActivityResult(Java.Lang.Object? result) =>
+            _scan?.TrySetResult(result is AndroidX.Activity.Result.ActivityResult { ResultCode: (int)Result.Ok } ok ? ok.Data : null);
     }
 
     protected override void OnNewIntent(Intent? intent)

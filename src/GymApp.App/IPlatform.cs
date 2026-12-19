@@ -92,6 +92,9 @@ public interface IPlatform
     /// <summary>The camera barcode scanner for the food log (Phase 26): iOS and Android have one; the desktop's is a no-op.</summary>
     IBarcodeScanner CreateBarcodeScanner() => new NoBarcodeScanner();
 
+    /// <summary>Reads a nutrition label photo with on-device text recognition (0.29.0): iOS and Android have one; the desktop's is a no-op.</summary>
+    ILabelTextReader CreateLabelTextReader() => new NoLabelTextReader();
+
     /// <summary>The reminders' local notifications (16g); the desktop's does nothing.</summary>
     INotificationScheduler CreateNotificationScheduler();
 

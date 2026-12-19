@@ -43,6 +43,30 @@ public record MacroBarViewModel(string Name, string GramsText, double Fill, bool
 /// the suggestion and your own goal) and the maintenance estimate. The goal and maintenance used to live on Profile;
 /// body data still does, so the maintenance card links there.
 /// </summary>
+/// <summary>Phones (0.29.0): one meal on the Calories tab: its name, kcal, a "+" (lime for the meal of the time of day) and
+/// today's entries; tap an entry to change or delete it.</summary>
+public partial class MealSectionViewModel(Meal meal, IReadOnlyList<LoggedEntryViewModel> entries, bool isCurrent, Action<Meal>? add,
+    int yesterdayKcal = 0, int yesterdayCount = 0, Func<Meal, Task>? copy = null)
+    : ObservableObject
+{
+    public Meal Meal { get; } = meal;
+    public string Name => MealDefaults.DisplayName(Meal);
+    public IReadOnlyList<LoggedEntryViewModel> Entries { get; } = entries;
+    public string KcalText => CalorieGoals.K(Entries.Sum(e => e.Entry.Kcal));
+    public bool IsEmpty => Entries.Count == 0;
+    public bool HasEntries => !IsEmpty;
+    public bool IsCurrent { get; } = isCurrent;
+    public bool CanAdd => add is not null;
+
+    [RelayCommand] private void Add() => add?.Invoke(Meal);
+
+    /// <summary>Copy yesterday (0.29.0, B1): only while this meal is empty and yesterday's had food.</summary>
+    public bool CanCopy => copy is not null && IsEmpty && yesterdayCount > 0;
+    public string CopyText => $"Copy yesterday's {Name.ToLowerInvariant()} · {CalorieGoals.K(yesterdayKcal)} kcal";
+
+    [RelayCommand] private Task Copy() => CanCopy ? copy!(Meal) : Task.CompletedTask;
+}
+
 public partial class CaloriesViewModel : ViewModelBase
 {
     /// <summary>The chart area's height in pixels; bars and the target band are sized against it.</summary>
@@ -62,6 +86,7 @@ public partial class CaloriesViewModel : ViewModelBase
     {
         _food = food;
         HasFoodLog = platform.HasFoodLog;
+        ShowsDiary = platform is PhonePlatform && HasFoodLog;
         _calories = calories;
         _profiles = profiles;
         _session = session;
@@ -242,8 +267,9 @@ public partial class CaloriesViewModel : ViewModelBase
             MacroMode.Custom => $"{CalorieGoals.ShortName(g.GoalType)} · custom",
             _ => CalorieGoals.ShortName(g.GoalType),
         };
-        _proteinTarget = g.ProteinGoalGrams; _carbsTarget = g.CarbsGoalGrams; _fatTarget = g.FatGoalGrams;
-        HasMacroTargets = _proteinTarget is not null || _carbsTarget is not null || _fatTarget is not null;
+        // 0.29.0: the bars always have a target with a calorie goal (worked out from it when no macro goals are set)
+        (_proteinTarget, _carbsTarget, _fatTarget) = g.MacroTargets();
+        HasMacroTargets = g.ProteinGoalGrams is not null || g.CarbsGoalGrams is not null || g.FatGoalGrams is not null;
         GoalText = g.Goal is { } goal ? K(goal) : "—";
         GoalRule = g.Goal is { } target
             ? $"A day counts as hit {CalorieGoals.TargetRule(target)}."
@@ -394,6 +420,76 @@ public partial class CaloriesViewModel : ViewModelBase
         ProteinBar = TodayCard.ProteinBar;
         CarbsBar = TodayCard.CarbsBar;
         FatBar = TodayCard.FatBar;
+
+        if (!ShowsDiary) return;
+        var day = await _food.GetDayAsync(me, AppClock.Today);
+        var yesterday = await _food.GetDayAsync(me, AppClock.Today.AddDays(-1));
+        Meals = BuildMeals(day, MealDefaults.ForTime(TimeOnly.FromDateTime(AppClock.Now)), EditEntryAsync, AddToMeal, yesterday, CopyYesterdayAsync,
+            DeleteEntryAsync);
+        TotalOnlyText = day.TotalOnly ? $"Today was logged as a total ({K(day.Kcal)} kcal), so there are no items to show." : null;
+    }
+
+    // ===== Phones (0.29.0, calories rework A): today's meals on the tab =====
+
+    /// <summary>The phones' diary: Breakfast, Lunch, Dinner and Snacks under the card, each with its "+" and entries, instead
+    /// of the Manage food button. The desktop keeps the button and the sheet.</summary>
+    public bool ShowsDiary { get; }
+    public bool ShowsManageFood => !ShowsDiary;
+
+    [ObservableProperty] public partial IReadOnlyList<MealSectionViewModel> Meals { get; set; } = [];
+
+    /// <summary>A day logged as one number before the food log: said once above the meals.</summary>
+    [ObservableProperty] public partial string? TotalOnlyText { get; set; }
+
+    /// <summary>The four meals in order, each with today's entries; the meal for the time of day gets the lime "+".
+    /// <paramref name="edit"/> and <paramref name="add"/> null: read-only (no "+", entries can't be opened).
+    /// <paramref name="yesterday"/> and <paramref name="copy"/>: each empty meal offers yesterday's same meal (0.29.0, B1).</summary>
+    /// <paramref name="delete"/>: the swipe-left Delete on each entry (null: no swipe, as on a past day).
+    public static IReadOnlyList<MealSectionViewModel> BuildMeals(FoodDay day, Meal current, Func<FoodEntryInfo, Task>? edit, Action<Meal>? add,
+        FoodDay? yesterday = null, Func<Meal, Task>? copy = null, Func<FoodEntryInfo, Task>? delete = null) =>
+        Enum.GetValues<Meal>()
+            .Select(m => new MealSectionViewModel(m, day.In(m).Select(e => new LoggedEntryViewModel(e, edit, delete)).ToList(), m == current, add,
+                yesterday?.KcalIn(m) ?? 0, yesterday?.In(m).Count() ?? 0, copy))
+            .ToList();
+
+    /// <summary>The swipe-left Delete: the same path as the edit pop-up's Delete (the day's total and points follow), then
+    /// the tab reloads.</summary>
+    public async Task DeleteEntryAsync(FoodEntryInfo entry)
+    {
+        if (UserId is not { } me) return;
+        Error = null;
+        try
+        {
+            var r = await _food.DeleteEntryAsync(me, entry.Id);
+            if (!r.Success) { Error = r.Error; return; }
+            await FoodChangedAsync(r);
+        }
+        catch (Exception) { Error = "Could not delete that."; }
+    }
+
+    /// <summary>Copies yesterday's entries of <paramref name="meal"/> into today's, then says so (with any points) and reloads.</summary>
+    internal async Task CopyYesterdayAsync(Meal meal)
+    {
+        if (UserId is not { } me) return;
+        Error = null;
+        try
+        {
+            var r = await _food.CopyMealAsync(me, AppClock.Today.AddDays(-1), AppClock.Today, meal);
+            if (!r.Success) { Error = r.Error; return; }
+            await FoodChangedAsync(r);
+            var kcal = Meals.FirstOrDefault(m => m.Meal == meal)?.KcalText ?? "0";
+            var copied = $"Copied yesterday's {MealDefaults.DisplayName(meal).ToLowerInvariant()} · {kcal} kcal";
+            Info = Info is { Length: > 0 } points ? $"{copied} · {points}" : copied;
+        }
+        catch (Exception) { Error = "Could not copy that meal."; }
+    }
+
+    private void AddToMeal(Meal meal) => _shell().OpenAddFood(meal, FoodChangedAsync);
+
+    private Task EditEntryAsync(FoodEntryInfo entry)
+    {
+        _shell().OpenFoodEntry(entry, FoodChangedAsync);
+        return Task.CompletedTask;
     }
 
     public DateOnly SelectedDate => AppClock.Today;

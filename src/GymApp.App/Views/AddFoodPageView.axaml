@@ -1,0 +1,268 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.AddFoodPageView"
+             x:DataType="vm:AddFoodPageViewModel">
+    <!-- Phones (0.29.0, calories rework A2-A4): the add food page, pushed from a meal's "+". "‹ Add to Lunch" (tap the
+         title to change meal), the search with the barcode button inside it, Favourites and Recent (or the results), and
+         New food / Quick add / Enter barcode in one row at the bottom. Tapping a food opens its amount in a pop-up over the
+         page; New food, Quick add and the barcode page replace the list, and the chevron comes back. -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <StyleInclude Source="/Views/FoodStyles.axaml"/>
+        <Style Selector="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+        <!-- A number the label scan could not read: amber until it is filled in (0.29.0) -->
+        <Style Selector="TextBox.field.amber"><Setter Property="BorderBrush" Value="{DynamicResource Warn}"/></Style>
+        <Style Selector="Button.scan"><Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/><Setter Property="Foreground" Value="{DynamicResource AccentInk}"/></Style>
+    </UserControl.Styles>
+    <UserControl.Resources>
+        <!-- One food: tap for the amount, "+" logs the last amount used (a tick once logged from this page) -->
+        <DataTemplate x:Key="FoodRow" x:DataType="vm:FoodRowViewModel">
+            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <Button Classes="rowBtn" Command="{Binding OpenCommand}">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                            <TextBlock Text="{Binding Subtitle}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                            <TextBlock Text="{Binding Attribution}" FontSize="11" Foreground="{DynamicResource Faint}" TextWrapping="NoWrap"
+                                       IsVisible="{Binding Attribution, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Classes="plus" Classes.ok="{Binding IsLogged}" Command="{Binding QuickAddCommand}"
+                            IsVisible="{Binding CanQuickAdd}" AutomationProperties.Name="Add the last amount">
+                        <Panel>
+                            <v:Icon Data="{StaticResource IcPlus}" Width="16" Height="16" StrokeThickness="2.6" IsVisible="{Binding !IsLogged}"/>
+                            <v:Icon Data="{StaticResource IcCheck}" Width="16" Height="16" StrokeThickness="2.6" IsVisible="{Binding IsLogged}"/>
+                        </Panel>
+                    </Button>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Panel DataContext="{Binding Add}" x:DataType="vm:AddFoodViewModel" Background="{DynamicResource PageBg}"
+           TextElement.Foreground="{DynamicResource Ink}">
+        <DockPanel Margin="16,10,16,12">
+            <!-- ‹ Add to Lunch ⌄ (a sub-page: ‹ New food) -->
+            <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,10">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                    <Button Classes="backTitle" MinWidth="36" MinHeight="44" Command="{Binding PageBackCommand}" AutomationProperties.Name="Back">
+                        <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
+                    </Button>
+                    <Button Grid.Column="1" Classes="backTitle" MinHeight="44" Command="{Binding ToggleMealPickerCommand}"
+                            IsHitTestVisible="{Binding CanChangeMeal}" AutomationProperties.Name="Change meal">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding PageTitle}" FontSize="24" FontWeight="ExtraBold" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                            <v:Icon Data="{StaticResource IcChevronDown}" StrokeThickness="2.4" Width="16" Height="16" VerticalAlignment="Center"
+                                    Stroke="{DynamicResource Muted}" IsVisible="{Binding CanChangeMeal}"/>
+                        </StackPanel>
+                    </Button>
+                    <!-- Enter barcode (0.29.0): a link now, to make room for Scan label in the bottom row -->
+                    <Button Grid.Column="2" Classes="backTitle" MinHeight="44" Padding="8,0" Command="{Binding ShowBarcodeCommand}"
+                            IsVisible="{Binding ShowMoreRow}" AutomationProperties.Name="Type a barcode number">
+                        <TextBlock Text="Type barcode" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentInk}" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                    </Button>
+                </Grid>
+                <!-- The meal switch, opened from the title -->
+                <Border Padding="3" CornerRadius="12" Background="{DynamicResource Fill}" IsVisible="{Binding IsMealPickerOpen}">
+                    <ItemsControl ItemsSource="{Binding MealOptions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <v:SegmentedPill SelectedIndex="{Binding $parent[ItemsControl].((vm:AddFoodViewModel)DataContext).SelectedMealIndex}" PillInset="0"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MealOptionViewModel">
+                                <Button Classes="seg" Classes.on="{Binding IsSelected}" MinHeight="38" FontSize="12" Padding="2,0"
+                                        Content="{Binding Name}" Command="{Binding PickCommand}"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
+
+            <!-- New food · Quick add · Enter barcode, at the bottom of the page; hidden while typing in the search (the keyboard is up) -->
+            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,*,*" ColumnSpacing="8" Margin="0,10,0,0" IsVisible="{Binding ShowMoreRow}">
+                <Button Classes="btn outline scan" MinHeight="44" FontSize="13" Padding="4,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Content="Scan label" Command="{Binding ShowScanLabelCommand}" IsVisible="{Binding CanScanLabel}"/>
+                <Button Grid.Column="1" Classes="btn outline" MinHeight="44" FontSize="13" Padding="4,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Content="New food" Command="{Binding NewFoodCommand}"/>
+                <Button Grid.Column="2" Classes="btn outline" MinHeight="44" FontSize="13" Padding="4,0" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" Content="Quick add" Command="{Binding ShowQuickCommand}"/>
+            </Grid>
+
+            <Panel>
+                <!-- ===== The list (stays behind the amount pop-up) ===== -->
+                <Grid RowDefinitions="Auto,*" RowSpacing="10" IsVisible="{Binding ShowPageList}">
+                    <TextBox x:Name="SearchBox" Classes="field" PlaceholderText="Search foods" Text="{Binding SearchText}">
+                        <TextBox.InnerLeftContent>
+                            <v:Icon Data="{StaticResource IcSearch}" Width="18" Height="18" StrokeThickness="2.2" Stroke="{DynamicResource Muted}"
+                                    Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </TextBox.InnerLeftContent>
+                        <TextBox.InnerRightContent>
+                            <Button Classes="icon" Command="{Binding ScanCommand}" IsVisible="{Binding CanScan}" MinWidth="48" MinHeight="44"
+                                    AutomationProperties.Name="Scan a barcode">
+                                <v:Icon Data="{StaticResource IcBarcode}" Width="22" Height="22" StrokeThickness="2"/>
+                            </Button>
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+
+                    <Panel Grid.Row="1">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <!-- Room at the end so the last row scrolls clear of the "Added …" toast -->
+                        <StackPanel Spacing="4" Margin="0,0,0,56">
+                            <!-- Frequent (for this meal), Recent, Starred (0.29.0, B2); typing replaces them with the results -->
+                            <StackPanel Spacing="4" IsVisible="{Binding ShowSuggestions}">
+                                <Border Padding="3" CornerRadius="12" Background="{DynamicResource Fill}" Margin="0,0,0,2">
+                                    <v:SegmentedPill SelectedIndex="{Binding SuggestionIndex}" PillInset="0">
+                                        <Button Classes="seg" Classes.on="{Binding IsFrequentTab}" MinHeight="36" FontSize="13" Content="Frequent" Command="{Binding ShowFrequentCommand}"/>
+                                        <Button Classes="seg" Classes.on="{Binding IsRecentTab}" MinHeight="36" FontSize="13" Content="Recent" Command="{Binding ShowRecentCommand}"/>
+                                        <Button Classes="seg" Classes.on="{Binding IsStarredTab}" MinHeight="36" FontSize="13" Content="Starred" Command="{Binding ShowStarredCommand}"/>
+                                    </v:SegmentedPill>
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding Suggestions}" ItemTemplate="{StaticResource FoodRow}"/>
+                                <TextBlock Text="{Binding SuggestionsEmptyText}" Classes="muted" FontSize="13" Margin="0,6" IsVisible="{Binding !HasSuggestions}"/>
+                            </StackPanel>
+
+                            <StackPanel Spacing="0" IsVisible="{Binding ShowResults}">
+                                <ItemsControl ItemsSource="{Binding Results}" ItemTemplate="{StaticResource FoodRow}"/>
+                                <TextBlock Text="Searching Open Food Facts…" Classes="muted" FontSize="13" Margin="0,8" IsVisible="{Binding IsSearchingOnline}"/>
+                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,8" IsVisible="{Binding ShowOfflineNote}">
+                                    <v:Icon Data="{StaticResource IcWifiOff}" Width="14" Height="14" StrokeThickness="2.2" Stroke="{DynamicResource Soft}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Offline: showing foods on this phone" FontSize="13" Classes="soft" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding OnlineMessage}" Classes="soft" FontSize="13" Margin="0,8"
+                                           IsVisible="{Binding OnlineMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <TextBlock Text="No foods found. Add it with New food below." Classes="muted" FontSize="13" Margin="0,8" IsVisible="{Binding NoResults}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <!-- "Added …" or an error: a toast over the bottom of the list, so the list never moves -->
+                    <Panel VerticalAlignment="Bottom" Margin="0,0,0,6">
+                        <Border Background="{DynamicResource LimeTint}" BorderBrush="{DynamicResource LimeTintLine}" BorderThickness="1"
+                                CornerRadius="10" Padding="12,10" BoxShadow="0 4 14 0 #55000000" IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <v:Icon Data="{StaticResource IcCheck}" Width="14" Height="14" StrokeThickness="2.6" Stroke="{DynamicResource AccentInk}"
+                                        VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Notice}" Foreground="{DynamicResource AccentInk}" FontWeight="SemiBold" FontSize="13"
+                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource RedTint}" BorderBrush="{DynamicResource RedTintLine}" BorderThickness="1" CornerRadius="10" Padding="12,10"
+                                IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding Error}" Classes="error" FontSize="13" TextWrapping="Wrap"/>
+                        </Border>
+                    </Panel>
+
+                    </Panel>
+                </Grid>
+
+                <!-- ===== Sub-pages: New food / Edit food, Quick add, barcode ===== -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !ShowPageList}">
+                    <StackPanel Spacing="12" Margin="0,4,0,12">
+                        <!-- New food / edit food -->
+                        <StackPanel Spacing="10" IsVisible="{Binding IsFormPage}">
+                            <StackPanel DataContext="{Binding Form}" x:DataType="vm:FoodFormViewModel" Spacing="12">
+                                <TextBlock Text="{Binding Notice}" FontSize="13" Foreground="{DynamicResource Warn}"
+                                           IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <TextBlock Text="{Binding BarcodeLine}" Classes="mono muted" FontSize="13"
+                                           IsVisible="{Binding BarcodeLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <StackPanel><TextBlock Classes="lbl" Text="Name"/><TextBox x:Name="FormName" Classes="field" Text="{Binding Name}"/></StackPanel>
+                                <StackPanel><TextBlock Classes="lbl" Text="Brand (optional)"/><TextBox Classes="field" Text="{Binding Brand}"/></StackPanel>
+                                <Border Padding="3" CornerRadius="12" Background="{DynamicResource Fill}">
+                                    <v:SegmentedPill SelectedIndex="{Binding BasisIndex}" PillInset="0">
+                                        <Button Classes="seg" Classes.on="{Binding IsPer100}" MinHeight="38" FontSize="13" Content="{Binding Per100Label}" Command="{Binding PickPer100Command}"/>
+                                        <Button Classes="seg" Classes.on="{Binding IsPerServing}" MinHeight="38" FontSize="13" Content="Per serving" Command="{Binding PickPerServingCommand}"/>
+                                    </v:SegmentedPill>
+                                </Border>
+                                <UniformGrid Columns="3">
+                                    <StackPanel Margin="0,0,4,0"><TextBlock Classes="lbl" Text="Protein (g)"/><TextBox Classes="field num" Classes.amber="{Binding ProteinAmber}" TextInputOptions.ContentType="Number" Text="{Binding ProteinText}"/></StackPanel>
+                                    <StackPanel Margin="2,0"><TextBlock Classes="lbl" Text="Carbs (g)"/><TextBox Classes="field num" Classes.amber="{Binding CarbsAmber}" TextInputOptions.ContentType="Number" Text="{Binding CarbsText}"/></StackPanel>
+                                    <StackPanel Margin="4,0,0,0"><TextBlock Classes="lbl" Text="Fat (g)"/><TextBox Classes="field num" Classes.amber="{Binding FatAmber}" TextInputOptions.ContentType="Number" Text="{Binding FatText}"/></StackPanel>
+                                </UniformGrid>
+                                <Border Classes="macro" Padding="12,10">
+                                    <TextBlock Text="{Binding KcalPreview}" Classes="mono" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                </Border>
+                                <Grid ColumnDefinitions="*,110" ColumnSpacing="10">
+                                    <StackPanel><TextBlock Classes="lbl" Text="Serving name"/><TextBox Classes="field" PlaceholderText="1 slice" Text="{Binding ServingName}"/></StackPanel>
+                                    <StackPanel Grid.Column="1"><TextBlock Classes="lbl" Text="Serving (g)"/><TextBox Classes="field num" TextInputOptions.ContentType="Number" Text="{Binding ServingGramsText}"/></StackPanel>
+                                </Grid>
+                                <CheckBox Content="It's a liquid (per 100 ml)" IsChecked="{Binding IsLiquid}" FontSize="13"/>
+                                <TextBlock Text="{Binding Error}" Classes="fieldError" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            </StackPanel>
+                            <Button Classes="btn primary big" Content="{Binding Form.SaveLabel}" Command="{Binding SaveFormCommand}"/>
+                            <Button Classes="btn outline big" Content="Save without logging" Command="{Binding SaveFormOnlyCommand}"
+                                    IsVisible="{Binding Form.IsFromLabel}"/>
+                            <TextBlock Text="{Binding Form.LabelFooter}" FontSize="12" Classes="muted" HorizontalAlignment="Center" TextAlignment="Center"
+                                       IsVisible="{Binding Form.IsFromLabel}"/>
+                        </StackPanel>
+
+                        <!-- Scan label: the photo choice (the phone's own camera or the photo library), then "Reading…" -->
+                        <StackPanel Spacing="12" IsVisible="{Binding IsLabelPage}">
+                            <TextBlock Text="Photograph the nutrition table, flat and in good light, or pick a picture you already took." FontSize="14" Classes="soft"/>
+                            <Button Classes="btn primary big" Content="Take photo" Command="{Binding LabelFromCameraCommand}" IsEnabled="{Binding CanPickLabelPhoto}"/>
+                            <Button Classes="btn outline big" Content="Choose from photos" Command="{Binding LabelFromPhotosCommand}" IsEnabled="{Binding CanPickLabelPhoto}"/>
+                            <TextBlock Text="Reading the table…" Classes="muted" FontSize="14" HorizontalAlignment="Center" IsVisible="{Binding IsReadingLabel}"/>
+                            <Border Padding="14" CornerRadius="14" Background="{DynamicResource Fill}" IsVisible="{Binding HasLabelProblem}">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="{Binding LabelProblem}" FontSize="14"/>
+                                    <Button Classes="btn outline big" Content="Enter it by hand" Command="{Binding EnterLabelByHandCommand}"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="The text is read on your phone. The photo is not saved or sent anywhere." FontSize="12" Classes="muted"
+                                       HorizontalAlignment="Center" TextAlignment="Center"/>
+                        </StackPanel>
+
+                        <!-- Quick add -->
+                        <v:QuickAddPanel IsVisible="{Binding IsQuickPage}"/>
+
+                        <!-- Barcode: scan or type the number; "We couldn't find this barcode." -->
+                        <StackPanel Spacing="12" IsVisible="{Binding IsBarcodePage}">
+                            <Button Classes="btn primary big" Command="{Binding ScanCommand}" IsVisible="{Binding CanScan}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <v:Icon Data="{StaticResource IcBarcode}" Width="20" Height="20" StrokeThickness="2.2" Stroke="Black" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Scan with the camera" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <StackPanel>
+                                <TextBlock Classes="lbl" Text="Barcode number"/>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBox Classes="field num" TextInputOptions.ContentType="Digits" PlaceholderText="5941487002222" Text="{Binding BarcodeText}"/>
+                                    <Button Grid.Column="1" Classes="btn outline" MinHeight="46" Padding="18,0" Content="Look up" Command="{Binding LookUpNumberCommand}"/>
+                                </Grid>
+                            </StackPanel>
+                            <TextBlock Text="Looking it up…" Classes="muted" FontSize="13" IsVisible="{Binding IsLookingUp}"/>
+                            <TextBlock Text="{Binding BarcodeError}" Classes="fieldError" IsVisible="{Binding BarcodeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            <Border Padding="14" CornerRadius="14" Background="{DynamicResource Fill}" IsVisible="{Binding HasUnknownBarcode}">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="We couldn't find this barcode." FontSize="15" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding UnknownBarcode}" Classes="mono muted" FontSize="13"/>
+                                    <TextBlock Text="Open Food Facts doesn't have it, or you're offline. Add it as your own food and the next scan finds it, or search by name."
+                                               FontSize="13" Classes="soft"/>
+                                    <Button Classes="btn primary big" Content="Scan its label" Command="{Binding ShowScanLabelCommand}" IsVisible="{Binding CanScanLabel}"/>
+                                    <Button Classes="btn outline big" Content="Add it as my food" Command="{Binding AddAsMyFoodCommand}"/>
+                                    <Button Classes="btn outline big" Content="Search by name" Command="{Binding SearchByNameCommand}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Panel>
+        </DockPanel>
+
+        <!-- ===== The amount: a pop-up from the bottom over the page (A4); a tap on the dimmed page closes it ===== -->
+        <Border x:Name="AmountScrim" Classes="scrim" Background="{DynamicResource Scrim}" IsVisible="{Binding IsAmountPage}">
+            <v:Sheet HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Padding="18,12,18,20" CornerRadius="22,22,0,0"
+                     Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="0,1,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="12">
+                        <Border Width="40" Height="5" CornerRadius="3" Background="{DynamicResource Control}" HorizontalAlignment="Center"/>
+                        <v:FoodAmountPanel/>
+                    </StackPanel>
+                </ScrollViewer>
+            </v:Sheet>
+        </Border>
+    </Panel>
+</UserControl>

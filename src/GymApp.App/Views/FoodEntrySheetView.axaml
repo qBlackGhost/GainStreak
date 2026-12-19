@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.FoodEntrySheetView"
+             x:DataType="vm:FoodEntrySheetViewModel">
+    <!-- Phones (0.29.0): one of today's entries, tapped on the Calories tab: its amount (or a Quick add's macros) with Save
+         and Delete, in a sheet from the bottom. A tap on the dimmed page closes it. -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+    </UserControl.Styles>
+    <Border x:Name="Scrim" Classes="scrim" Background="{DynamicResource Scrim}" Padding="24">
+        <v:Sheet DataContext="{Binding Add}" x:DataType="vm:AddFoodViewModel" MaxWidth="460" HorizontalAlignment="Center"
+                 VerticalAlignment="Center" Padding="18,12,18,20" CornerRadius="22"
+                 Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="12" TextElement.Foreground="{DynamicResource Ink}">
+                    <Border Width="40" Height="5" CornerRadius="3" Background="{DynamicResource Control}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="ExtraBold" IsVisible="{Binding IsQuickPage}"/>
+                    <v:FoodAmountPanel IsVisible="{Binding IsAmountPage}"/>
+                    <v:QuickAddPanel IsVisible="{Binding IsQuickPage}"/>
+                </StackPanel>
+            </ScrollViewer>
+        </v:Sheet>
+    </Border>
+</UserControl>

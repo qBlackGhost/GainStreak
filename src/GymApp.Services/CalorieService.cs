@@ -23,7 +23,19 @@ public record CalorieGoalInfo(
     int? CarbsGoalGrams = null,
     int? FatGoalGrams = null,
     MacroMode? MacroMode = null,
-    MacroInputs? MacroInputs = null);
+    MacroInputs? MacroInputs = null)
+{
+    /// <summary>What the macro bars measure against (0.29.0): the user's own macro goals when set; with only a calorie goal,
+    /// targets worked out from it (<see cref="MacroPlan.DefaultTargets"/>, never stored); with no goal at all, none.</summary>
+    public (int? Protein, int? Carbs, int? Fat) MacroTargets()
+    {
+        if (ProteinGoalGrams is not null || CarbsGoalGrams is not null || FatGoalGrams is not null)
+            return (ProteinGoalGrams, CarbsGoalGrams, FatGoalGrams);
+        if (Goal is not { } goal) return (null, null, null);
+        var (p, c, f) = MacroPlan.DefaultTargets(goal, MacroInputs?.For(GoalType));
+        return (p, c, f);
+    }
+}
 
 /// <summary>What the recommended macros are worked out from (Phase 27): sex, the weight to plan with (the 14-day trend, or the
 /// basis weight while the trend is within a kilo of it), height, activity and the safe minimum. Null on

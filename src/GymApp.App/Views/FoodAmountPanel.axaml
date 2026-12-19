@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.FoodAmountPanel"
+             x:DataType="vm:AddFoodViewModel">
+    <!-- Phones (0.29.0): the amount of one food, in the pop-up over the add page and in the entry sheet over the Calories
+         tab: the food and its star, grams or servings, the amount, the four numbers, "After this", Log (or Save), and
+         Edit this food (adding) or Delete (an entry). -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <StyleInclude Source="/Views/FoodStyles.axaml"/>
+    </UserControl.Styles>
+    <StackPanel Spacing="12" TextElement.Foreground="{DynamicResource Ink}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Amount.Food.Name}" FontSize="18" FontWeight="Bold" TextWrapping="Wrap"/>
+                <TextBlock FontSize="12" Classes="muted" TextWrapping="Wrap">
+                    <TextBlock.Text>
+                        <MultiBinding StringFormat="{}{0} · {1}">
+                            <Binding Path="Amount.Food.Origin"/>
+                            <Binding Path="SelectedMeal"/>
+                        </MultiBinding>
+                    </TextBlock.Text>
+                </TextBlock>
+                <TextBlock Text="{Binding Amount.Food.Attribution}" FontSize="11" Foreground="{DynamicResource Faint}"
+                           IsVisible="{Binding Amount.Food.Attribution, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            </StackPanel>
+            <Button Grid.Column="1" Classes="icon" Command="{Binding ToggleFavouriteCommand}" AutomationProperties.Name="Favourite">
+                <Panel>
+                    <v:Icon Data="{StaticResource IcStar}" Width="20" Height="20" StrokeThickness="2" IsVisible="{Binding !IsFavourite}"/>
+                    <v:Icon Data="{StaticResource IcStar}" Width="20" Height="20" StrokeThickness="3" Stroke="{DynamicResource AccentInk}"
+                            IsVisible="{Binding IsFavourite}"/>
+                </Panel>
+            </Button>
+        </Grid>
+
+        <StackPanel DataContext="{Binding Amount}" x:DataType="vm:FoodAmountViewModel" Spacing="10">
+            <Border Padding="3" CornerRadius="12" Background="{DynamicResource Fill}" IsVisible="{Binding Options.Count}">
+                <ItemsControl ItemsSource="{Binding Options}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <v:SegmentedPill SelectedIndex="{Binding $parent[ItemsControl].((vm:FoodAmountViewModel)DataContext).SelectedIndex}" PillInset="0"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AmountOptionViewModel">
+                            <Button Classes="seg" Classes.on="{Binding IsSelected}" MinHeight="38" FontSize="13" Content="{Binding Name}"
+                                    Click="PickUnit"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBox Classes="field num" FontSize="22" MinHeight="54" TextInputOptions.ContentType="Number" Text="{Binding AmountText}"/>
+                <TextBlock Grid.Column="1" Text="{Binding ServingHint}" FontSize="12" Classes="muted" VerticalAlignment="Center" MaxWidth="130"
+                           TextWrapping="Wrap"/>
+            </Grid>
+            <TextBlock Text="{Binding Error}" Classes="fieldError" TextWrapping="Wrap"
+                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <UniformGrid Columns="4">
+                <Border Classes="macro" Margin="0,0,4,0"><StackPanel Spacing="1" HorizontalAlignment="Center"><TextBlock Classes="mono" Text="{Binding KcalText}" FontSize="17" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="kcal" FontSize="11" Classes="muted" HorizontalAlignment="Center"/></StackPanel></Border>
+                <Border Classes="macro" Margin="2,0"><StackPanel Spacing="1" HorizontalAlignment="Center"><TextBlock Classes="mono" Text="{Binding ProteinText}" FontSize="15" HorizontalAlignment="Center"/><TextBlock Text="protein" FontSize="11" Classes="muted" HorizontalAlignment="Center"/></StackPanel></Border>
+                <Border Classes="macro" Margin="2,0"><StackPanel Spacing="1" HorizontalAlignment="Center"><TextBlock Classes="mono" Text="{Binding CarbsText}" FontSize="15" HorizontalAlignment="Center"/><TextBlock Text="carbs" FontSize="11" Classes="muted" HorizontalAlignment="Center"/></StackPanel></Border>
+                <Border Classes="macro" Margin="4,0,0,0"><StackPanel Spacing="1" HorizontalAlignment="Center"><TextBlock Classes="mono" Text="{Binding FatText}" FontSize="15" HorizontalAlignment="Center"/><TextBlock Text="fat" FontSize="11" Classes="muted" HorizontalAlignment="Center"/></StackPanel></Border>
+            </UniformGrid>
+        </StackPanel>
+
+        <TextBlock Text="{Binding AfterThisText}" FontSize="13" Classes="soft" TextWrapping="Wrap"
+                   IsVisible="{Binding AfterThisText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <TextBlock Text="{Binding Error}" Classes="error" FontSize="13" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+        <Button Classes="btn primary big" Content="{Binding LogLabel}" Command="{Binding LogAmountCommand}"/>
+        <Grid ColumnDefinitions="*,Auto">
+            <Button Classes="link" Content="Edit this food" Command="{Binding EditFoodCommand}" IsVisible="{Binding CanEditFood}" HorizontalAlignment="Left"/>
+            <Button Grid.Column="1" Classes="link" Content="Delete" Foreground="{DynamicResource ErrorText}"
+                    Command="{Binding DeleteEntryCommand}" IsVisible="{Binding IsEditingEntry}"/>
+        </Grid>
+    </StackPanel>
+</UserControl>

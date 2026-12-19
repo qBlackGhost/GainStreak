@@ -11,7 +11,11 @@ using GymApp.Services;
 
 namespace GymApp.App.ViewModels;
 
-public enum AddFoodPage { Search, Amount, Form, Quick, Barcode }
+public enum AddFoodPage { Search, Amount, Form, Quick, Barcode, Label }
+
+/// <summary>How the add food model is shown: the sheet (desktop, a past day's list), the phones' add page (0.29.0), or the
+/// phones' sheet that edits one entry from the Calories tab.</summary>
+public enum AddFoodHost { Popup, Page, EntrySheet }
 
 /// <summary>One of Breakfast / Lunch / Dinner / Snacks in the sheet's pill.</summary>
 public partial class MealOptionViewModel(Meal meal, AddFoodViewModel owner) : ObservableObject
@@ -29,7 +33,12 @@ public partial class FoodRowViewModel(FoodInfo info, AddFoodViewModel owner) : O
     public string Name => Info.Name;
 
     /// <summary>The brand or where it comes from, then kcal per serving (per 100 g without one).</summary>
-    public string Subtitle => Info.NeedsEdit
+    /// <summary>The Frequent list's "Lunch ×14" (0.29.0), before the rest of the line.</summary>
+    public string? UsePrefix { get; init; }
+
+    public string Subtitle => (UsePrefix is { } prefix ? prefix + " · " : "") + Detail;
+
+    private string Detail => Info.NeedsEdit
         ? $"{Info.Origin} · check the numbers first"
         : $"{Info.Origin} · " + (Info.HasServing
             ? $"{CalorieGoals.K(Info.Kcal)} kcal · {Info.ServingName}"
@@ -41,12 +50,18 @@ public partial class FoodRowViewModel(FoodInfo info, AddFoodViewModel owner) : O
     public bool IsFavourite => Info.IsFavourite;
     public bool CanQuickAdd => !Info.NeedsEdit;
 
+    /// <summary>Phones' add page (0.29.0): logged from this page, so the "+" shows a tick (another tap adds it again).</summary>
+    [ObservableProperty] public partial bool IsLogged { get; set; }
+
     [RelayCommand] private Task Open() => owner.OpenFoodAsync(Info);
     [RelayCommand] private Task QuickAdd() => owner.QuickLogAsync(Info);
 }
 
-/// <summary>One entry in the sheet's "Logged today" list: tap to edit it (today only).</summary>
-public partial class LoggedEntryViewModel(FoodEntryInfo entry, AddFoodViewModel owner, bool canEdit) : ObservableObject
+/// <summary>One entry of the day: in the sheet's "Logged today" list, and in the Calories tab's meals on phones (0.29.0).
+/// Tap to edit it (today only); <paramref name="edit"/> null makes it read-only.</summary>
+/// <paramref name="delete"/>: the phones' swipe-left Delete on the Calories tab (0.29.0); null, no swipe.
+public partial class LoggedEntryViewModel(FoodEntryInfo entry, Func<FoodEntryInfo, Task>? edit, Func<FoodEntryInfo, Task>? delete = null)
+    : ObservableObject
 {
     public FoodEntryInfo Entry { get; } = entry;
     public string Name => Entry.Name;
@@ -61,7 +76,7 @@ public partial class LoggedEntryViewModel(FoodEntryInfo entry, AddFoodViewModel 
         return e.Name == "Quick add" ? macros ?? "" : macros is null ? "Quick add" : "Quick add · " + macros;
     }
     public string KcalText => CalorieGoals.K(Entry.Kcal);
-    public bool CanEdit { get; } = canEdit;
+    public bool CanEdit { get; } = edit is not null;
 
     private static string AmountText(FoodEntryInfo e)
     {
@@ -72,7 +87,12 @@ public partial class LoggedEntryViewModel(FoodEntryInfo entry, AddFoodViewModel 
             : grams;
     }
 
-    [RelayCommand] private Task Edit() => CanEdit ? owner.EditEntryAsync(Entry) : Task.CompletedTask;
+    [RelayCommand] private Task Edit() => edit is not null ? edit(Entry) : Task.CompletedTask;
+
+    /// <summary>Swiping the row left reveals Delete (phones, today only). The edit pop-up's Delete stays the way without a gesture.</summary>
+    public bool CanSwipe => delete is not null;
+
+    [RelayCommand] private Task Delete() => delete is not null ? delete(Entry) : Task.CompletedTask;
 }
 
 /// <summary>One meal of the day's list with its entries and kcal.</summary>
@@ -86,7 +106,7 @@ public class LoggedMealViewModel(Meal meal, IReadOnlyList<LoggedEntryViewModel> 
 
 /// <summary>
 /// The Add food sheet (Phase 26, a popup; a sheet from the bottom on phones). One view model with four pages: the search
-/// (user's foods, the bundled USDA catalog, then Open Food Facts after a pause; Recent and Favourites while the box is
+/// (user's foods, then Open Food Facts after a pause; Recent and Favourites while the box is
 /// empty), the amount, the New food form and the Quick add. Opened for a meal (the time of day decides which one it starts
 /// on) or for an existing entry of today to edit. Every change tells the screen under it, which reloads.
 /// </summary>
@@ -95,8 +115,19 @@ public partial class AddFoodViewModel : ViewModelBase
     private readonly FoodService _food;
     private readonly ProfileService _profiles;
     private readonly SessionService _session;
-    private readonly Action _closePopup;
+    private readonly CalorieService? _calories;
+    private Action _closePopup;
     private readonly IBarcodeScanner _scanner;
+    private readonly ILabelTextReader _labelReader;
+    private AddFoodPage _labelBackTo = AddFoodPage.Search;
+    private string? _labelBarcode;
+    private readonly HashSet<string> _loggedNames = new(StringComparer.OrdinalIgnoreCase);
+
+    // "After this" (0.29.0): today's goal and what is eaten; an edited entry's own numbers don't count twice
+    private int? _goalKcal, _proteinTarget;
+    private int _eatenKcal;
+    private double _eatenProtein;
+    private (int Kcal, double Protein) _editedEntry;
     private Func<FoodResult, Task> _changed = _ => Task.CompletedTask;
     private CancellationTokenSource? _search;
     private UnitSystem _units = UnitSystem.Metric;
@@ -105,11 +136,15 @@ public partial class AddFoodViewModel : ViewModelBase
     private DateOnly? _pastDay;
 
     /// <param name="closePopup">Closes the sheet (the shell's ClosePopup).</param>
-    public AddFoodViewModel(FoodService food, ProfileService profiles, SessionService session, IBarcodeScanner scanner, Action closePopup)
+    /// <param name="calories">Today's goal, for the amount's "After this" line; none without it.</param>
+    public AddFoodViewModel(FoodService food, ProfileService profiles, SessionService session, IBarcodeScanner scanner, Action closePopup,
+        CalorieService? calories = null, ILabelTextReader? labelReader = null)
     {
+        _labelReader = labelReader ?? new NoLabelTextReader();
         _food = food;
         _profiles = profiles;
         _session = session;
+        _calories = calories;
         _closePopup = closePopup;
         _scanner = scanner;
         MealOptions = Enum.GetValues<Meal>().Select(m => new MealOptionViewModel(m, this)).ToList();
@@ -129,15 +164,67 @@ public partial class AddFoodViewModel : ViewModelBase
     public Meal SelectedMeal => MealOptions[SelectedMealIndex].Meal;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSearchPage), nameof(IsAmountPage), nameof(IsFormPage), nameof(IsQuickPage), nameof(IsBarcodePage), nameof(Title),
-        nameof(ShowMealPill), nameof(CanGoBack))]
+    [NotifyPropertyChangedFor(nameof(IsSearchPage), nameof(IsAmountPage), nameof(IsFormPage), nameof(IsQuickPage), nameof(IsBarcodePage), nameof(IsLabelPage), nameof(Title),
+        nameof(ShowMealPill), nameof(CanGoBack), nameof(PageTitle), nameof(ShowPageList), nameof(CanChangeMeal), nameof(ShowMoreRow))]
     public partial AddFoodPage Page { get; set; }
+
+    // ===== Phones (0.29.0): a full add page pushed from a meal's "+", and the entry sheet over the Calories tab =====
+
+    /// <summary>Where it is shown: the sheet (the desktop, a past day), the phones' add page, or the phones' entry sheet.</summary>
+    public AddFoodHost Host { get; private set; } = AddFoodHost.Popup;
+    public bool IsPage => Host == AddFoodHost.Page;
+
+    /// <summary>"Add to Lunch"; tapping it opens the meal pill to change meal.</summary>
+    public string MealTitle => $"Add to {MealDefaults.DisplayName(SelectedMeal)}";
+    public string PageTitle => ShowPageList ? MealTitle : Title;
+
+    /// <summary>The page's list stays behind the amount pop-up.</summary>
+    public bool ShowPageList => Page is AddFoodPage.Search or AddFoodPage.Amount;
+    public bool CanChangeMeal => Page == AddFoodPage.Search;
+
+    [ObservableProperty] public partial bool IsMealPickerOpen { get; set; }
+
+    /// <summary>The search box has the focus (the keyboard is up): the bottom row hides so the results get the room.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowMoreRow))]
+    public partial bool IsSearchFocused { get; set; }
+    public bool ShowMoreRow => ShowPageList && !IsSearchFocused;
+
+    // ===== The add page's lists (0.29.0, B2): Frequent (for the meal), Recent, Starred =====
+    public static readonly string[] SuggestionTabs = ["Frequent", "Recent", "Starred"];
+    [ObservableProperty] public partial IReadOnlyList<FoodRowViewModel> Frequent { get; set; } = [];
+
+    /// <summary>0 Frequent (the default), 1 Recent, 2 Starred.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Suggestions), nameof(SuggestionsEmptyText), nameof(HasSuggestions), nameof(IsFrequentTab),
+        nameof(IsRecentTab), nameof(IsStarredTab))]
+    public partial int SuggestionIndex { get; set; }
+    public bool IsFrequentTab => SuggestionIndex == 0;
+    public bool IsRecentTab => SuggestionIndex == 1;
+    public bool IsStarredTab => SuggestionIndex == 2;
+
+    public IReadOnlyList<FoodRowViewModel> Suggestions => SuggestionIndex switch { 1 => Recents, 2 => Favourites, _ => Frequent };
+    public bool HasSuggestions => Suggestions.Count > 0;
+    public string SuggestionsEmptyText => SuggestionIndex switch
+    {
+        1 => "Foods you log appear here.",
+        2 => "Star a food to keep it here.",
+        _ => "Foods you log often appear here."
+    };
+
+    [RelayCommand] private void ShowFrequent() => SuggestionIndex = 0;
+    [RelayCommand] private void ShowRecent() => SuggestionIndex = 1;
+    [RelayCommand] private void ShowStarred() => SuggestionIndex = 2;
+
+    /// <summary>The amount pop-up's "After this: 1,040 kcal left · protein 61 / 160 g", with a goal.</summary>
+    [ObservableProperty] public partial string? AfterThisText { get; set; }
 
     public bool IsSearchPage => Page == AddFoodPage.Search;
     public bool IsAmountPage => Page == AddFoodPage.Amount;
     public bool IsFormPage => Page == AddFoodPage.Form;
     public bool IsQuickPage => Page == AddFoodPage.Quick;
     public bool IsBarcodePage => Page == AddFoodPage.Barcode;
+    public bool IsLabelPage => Page == AddFoodPage.Label;
     public bool ShowMealPill => Page != AddFoodPage.Form && !IsReadOnlyDay;
     public bool CanGoBack => Page != AddFoodPage.Search;
 
@@ -147,6 +234,7 @@ public partial class AddFoodViewModel : ViewModelBase
         AddFoodPage.Form => Form?.Title ?? "New food",
         AddFoodPage.Quick => _entryId is null ? "Quick add" : "Edit quick add",
         AddFoodPage.Barcode => "Scan barcode",
+        AddFoodPage.Label => "Scan label",
         _ => IsReadOnlyDay ? PastDayTitle : "Manage food"
     };
 
@@ -204,6 +292,7 @@ public partial class AddFoodViewModel : ViewModelBase
 
     /// <summary>The camera button shows only where the head can scan (the phones); typing a number works everywhere.</summary>
     public bool CanScan => _scanner.IsSupported;
+    public bool CanScanLabel => _labelReader.IsSupported;
 
     [ObservableProperty] public partial string BarcodeText { get; set; } = "";
     [ObservableProperty] public partial string? BarcodeError { get; set; }
@@ -248,6 +337,23 @@ public partial class AddFoodViewModel : ViewModelBase
         _ = LoadAsync();
     }
 
+    /// <summary>Phones (0.29.0): the full add page for <paramref name="meal"/> (null: the meal for the time of day).
+    /// <paramref name="leave"/> goes back from the page.</summary>
+    public void LoadPage(Meal? meal, Func<FoodResult, Task> changed, Action leave)
+    {
+        Host = AddFoodHost.Page;
+        _closePopup = leave;
+        OnPropertyChanged(nameof(IsPage));
+        Load(meal, changed);
+    }
+
+    /// <summary>Phones (0.29.0): one of today's entries, tapped on the Calories tab, in a sheet that closes after Save or Delete.</summary>
+    public Task LoadEntrySheetAsync(FoodEntryInfo entry, Func<FoodResult, Task> changed)
+    {
+        Host = AddFoodHost.EntrySheet;
+        return LoadEntryAsync(entry, changed);
+    }
+
     /// <summary>A past day's food, read-only (the past-day popup's "See what you ate").</summary>
     public async Task LoadPastDayAsync(DateOnly date)
     {
@@ -269,10 +375,12 @@ public partial class AddFoodViewModel : ViewModelBase
     {
         _changed = changed;
         _entryId = entry.Id;
+        _editedEntry = (entry.Kcal, entry.Protein ?? 0);
         PickMeal(entry.Meal);
         OnPropertyChanged(nameof(IsEditingEntry));
         OnPropertyChanged(nameof(CanEditFood));
         await LoadUnitsAsync();
+        await LoadBudgetAsync();
 
         if (entry.IsQuickAdd)
         {
@@ -308,6 +416,44 @@ public partial class AddFoodViewModel : ViewModelBase
         await LoadUnitsAsync();
         await LoadSuggestionsAsync();
         await LoadLoggedAsync();
+        await LoadBudgetAsync();
+    }
+
+    /// <summary>Today's goal and what is eaten so far, for "After this" (only with the calorie service and a goal).</summary>
+    private async Task LoadBudgetAsync()
+    {
+        if (_calories is null || UserId is not { } me) return;
+        try
+        {
+            if (await _calories.GetAsync(me) is not { } o) return;
+            _goalKcal = o.Today?.Goal ?? o.Goal.Goal;
+            _proteinTarget = o.Goal.MacroTargets().Protein;
+            _eatenKcal = o.Today?.Consumed ?? 0;
+            _eatenProtein = (await _food.GetDayMacrosAsync(me, AppClock.Today)).Protein;
+        }
+        catch (Exception) { _goalKcal = null; }
+        UpdateAfterThis();
+    }
+
+    private void UpdateAfterThis()
+    {
+        if (Amount is not { } a) { AfterThisText = null; return; }
+        var editing = _entryId is not null ? _editedEntry : (0, 0);
+        var protein = a.IsValid && a.Grams is { } g && a.Food.ProteinPer100 is { } p ? FoodRules.Scale(p, g) : 0;
+        AfterThisText = AfterThisLine(_goalKcal, _eatenKcal - editing.Kcal, a.Kcal ?? 0, _proteinTarget, _eatenProtein - editing.Protein, protein);
+    }
+
+    /// <summary>"After this: 1,040 kcal left · protein 61 / 160 g" (or "120 kcal over"); the protein part only with a protein
+    /// target; null without a calorie goal.</summary>
+    public static string? AfterThisLine(int? goalKcal, int eatenKcal, int addKcal, int? proteinTarget, double eatenProtein, double addProtein)
+    {
+        if (goalKcal is not { } goal) return null;
+        var left = goal - Math.Max(0, eatenKcal) - addKcal;
+        var kcal = left >= 0 ? $"{CalorieGoals.K(left)} kcal left" : $"{CalorieGoals.K(-left)} kcal over";
+        var protein = proteinTarget is > 0 and var t
+            ? $" · protein {Math.Round(Math.Max(0, eatenProtein) + addProtein, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)} / {t} g"
+            : "";
+        return $"After this: {kcal}{protein}";
     }
 
     /// <summary>The day's entries by meal (only the meals that have some), the total and the macros.</summary>
@@ -330,7 +476,7 @@ public partial class AddFoodViewModel : ViewModelBase
             LoggedMeals = day.TotalOnly
                 ? []
                 : Enum.GetValues<Meal>()
-                    .Select(m => new LoggedMealViewModel(m, day.In(m).Select(e => new LoggedEntryViewModel(e, this, editable)).ToList()))
+                    .Select(m => new LoggedMealViewModel(m, day.In(m).Select(e => new LoggedEntryViewModel(e, editable ? EditEntryAsync : null)).ToList()))
                     .Where(g => g.Entries.Count > 0)
                     .ToList();
         }
@@ -353,15 +499,27 @@ public partial class AddFoodViewModel : ViewModelBase
 
     private async Task LoadSuggestionsAsync()
     {
+        _suggestionsLoaded = true;
         if (UserId is not { } me) return;
         try
         {
-            Recents = (await _food.RecentsAsync(me)).Select(f => new FoodRowViewModel(f, this)).ToList();
-            Favourites = (await _food.FavouritesAsync(me)).Select(f => new FoodRowViewModel(f, this)).ToList();
+            Recents = (await _food.RecentsAsync(me)).Select(f => Row(f)).ToList();
+            Favourites = (await _food.FavouritesAsync(me)).Select(f => Row(f)).ToList();
         }
         catch (Exception) { Error = "Could not load your recent foods."; }
+        if (IsPage)
+        {
+            try
+            {
+                Frequent = (await _food.FrequentAsync(me, SelectedMeal))
+                    .Select(f => Row(f.Food, $"{(f.Meal is { } m ? MealDefaults.DisplayName(m) : "All meals")} ×{f.Count}")).ToList();
+            }
+            catch (Exception) { Error = "Could not load your frequent foods."; }
+        }
         OnPropertyChanged(nameof(HasRecents));
         OnPropertyChanged(nameof(HasFavourites));
+        OnPropertyChanged(nameof(Suggestions));
+        OnPropertyChanged(nameof(HasSuggestions));
     }
 
     public void PickMeal(Meal meal)
@@ -369,6 +527,50 @@ public partial class AddFoodViewModel : ViewModelBase
         for (var i = 0; i < MealOptions.Count; i++) MealOptions[i].IsSelected = MealOptions[i].Meal == meal;
         SelectedMealIndex = MealOptions.ToList().FindIndex(o => o.Meal == meal);
         OnPropertyChanged(nameof(SelectedMeal));
+        OnPropertyChanged(nameof(MealTitle));
+        OnPropertyChanged(nameof(PageTitle));
+        IsMealPickerOpen = false;
+        if (IsPage && _suggestionsLoaded && SearchText.Trim().Length == 0) _ = LoadSuggestionsAsync();   // Frequent is per meal
+    }
+
+    private bool _suggestionsLoaded;
+
+    /// <summary>The add page's title: opens (or closes) the meal pill under it.</summary>
+    [RelayCommand]
+    private void ToggleMealPicker() => IsMealPickerOpen = !IsMealPickerOpen && CanChangeMeal;
+
+    /// <summary>A row for a food; one logged from the add page keeps its tick when the lists reload.</summary>
+    private FoodRowViewModel Row(FoodInfo f, string? usePrefix = null) =>
+        new(f, this) { IsLogged = _loggedNames.Contains(f.Name), UsePrefix = usePrefix };
+
+    private void MarkLogged(string name)
+    {
+        _loggedNames.Add(name);
+        foreach (var row in Results.Concat(Recents).Concat(Favourites).Concat(Frequent))
+            if (string.Equals(row.Name, name, StringComparison.OrdinalIgnoreCase)) row.IsLogged = true;
+    }
+
+    /// <summary>"Added Chicken breast · 330 kcal", plus the points it earned.</summary>
+    private static string AddedText(string name, int kcal, FoodResult r)
+    {
+        var points = r.Points?.Added.Sum(a => a.Amount) ?? 0;
+        return $"Added {name} · {CalorieGoals.K(kcal)} kcal" + (points > 0 ? $" · +{points} pts" : "");
+    }
+
+    /// <summary>The add page's back chevron (and the phones' back button): closes the meal pill, then the amount or a
+    /// sub-page, then leaves the page. False when there was nothing open on the page.</summary>
+    public bool StepBack()
+    {
+        if (IsMealPickerOpen) { IsMealPickerOpen = false; return true; }
+        if (Page == AddFoodPage.Search) return false;
+        Back();
+        return true;
+    }
+
+    [RelayCommand]
+    private void PageBack()
+    {
+        if (!StepBack()) _closePopup();
     }
 
     // ===== Search =====
@@ -378,6 +580,16 @@ public partial class AddFoodViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowSuggestions));
         OnPropertyChanged(nameof(ShowResults));
         SearchTask = RunSearchAsync(value);
+    }
+
+    partial void OnFrequentChanged(IReadOnlyList<FoodRowViewModel> value) => NotifySuggestions();
+    partial void OnRecentsChanged(IReadOnlyList<FoodRowViewModel> value) => NotifySuggestions();
+    partial void OnFavouritesChanged(IReadOnlyList<FoodRowViewModel> value) => NotifySuggestions();
+
+    private void NotifySuggestions()
+    {
+        OnPropertyChanged(nameof(Suggestions));
+        OnPropertyChanged(nameof(HasSuggestions));
     }
 
     partial void OnResultsChanged(IReadOnlyList<FoodRowViewModel> value) => OnPropertyChanged(nameof(NoResults));
@@ -412,7 +624,7 @@ public partial class AddFoodViewModel : ViewModelBase
                 IsSearchingOnline = true;
                 var r = await _food.LookupBarcodeAsync(me, text, Language(), ct);
                 if (ct.IsCancellationRequested) return;
-                Results = r.Food is { } f ? [new FoodRowViewModel(f, this)] : [];
+                Results = r.Food is { } f ? [Row(f)] : [];
                 OnlineMessage = r.Status switch
                 {
                     LookupStatus.NotFound => "We couldn't find this barcode.",
@@ -426,7 +638,7 @@ public partial class AddFoodViewModel : ViewModelBase
 
             var local = await _food.SearchLocalAsync(me, text);
             if (ct.IsCancellationRequested) return;
-            var rows = local.Select(f => new FoodRowViewModel(f, this)).ToList();
+            var rows = local.Select(f => Row(f)).ToList();
             Results = rows;
             if (text.Length < OpenFoodFactsClient.MinSearchLength) return;
 
@@ -438,7 +650,7 @@ public partial class AddFoodViewModel : ViewModelBase
             var seen = new HashSet<(FoodSource, string?)>(local.Select(f => (f.Source, f.SourceKey)));
             var merged = new List<FoodRowViewModel>(rows);
             foreach (var f in online.Foods)
-                if (f.SourceKey is null || seen.Add((f.Source, f.SourceKey))) merged.Add(new FoodRowViewModel(f, this));
+                if (f.SourceKey is null || seen.Add((f.Source, f.SourceKey))) merged.Add(Row(f));
             Results = merged;
             IsOffline = online.Offline;
             OnlineMessage = online.Success ? null : online.Offline ? null : online.Error;
@@ -480,27 +692,50 @@ public partial class AddFoodViewModel : ViewModelBase
         if (Amount is null) return;
         Amount.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(FoodAmountViewModel.KcalText) or nameof(FoodAmountViewModel.Kcal)) OnPropertyChanged(nameof(LogLabel));
+            if (e.PropertyName is nameof(FoodAmountViewModel.KcalText) or nameof(FoodAmountViewModel.Kcal))
+            {
+                OnPropertyChanged(nameof(LogLabel));
+                UpdateAfterThis();
+            }
         };
         OnPropertyChanged(nameof(LogLabel));
         OnPropertyChanged(nameof(IsEditingEntry));
         OnPropertyChanged(nameof(CanEditFood));
+        UpdateAfterThis();
     }
 
     /// <summary>The "+" on a row: logs the amount last used for that food, in the meal the sheet is on, and stays open.</summary>
     internal async Task QuickLogAsync(FoodInfo info)
     {
         if (UserId is not { } me) return;
+        // One tap, one entry: a second "+" while the first is saving, or a repeat of the same food within a second (a
+        // tap delivered twice), is dropped
+        var now = AppClock.Now;
+        if (_saving || (_lastQuick is { } last && last.Name == info.Name && now - last.At < TimeSpan.FromSeconds(1))) return;
+        _lastQuick = (info.Name, now);
+        _saving = true;
+        try { await QuickLogCoreAsync(me, info); }
+        finally { _saving = false; }
+    }
+
+    private bool _saving;
+    private (string Name, DateTime At)? _lastQuick;
+
+    private async Task QuickLogCoreAsync(int me, FoodInfo info)
+    {
         Error = null;
         Notice = null;
         try
         {
             var r = await _food.QuickLogAsync(me, info, SelectedMeal);
             if (!r.Success) { Error = r.Error; return; }
-            Notice = $"Added {info.Name} · {CalorieGoals.K(r.Entry?.Kcal ?? 0)} kcal";
+            Notice = IsPage ? AddedText(info.Name, r.Entry?.Kcal ?? 0, r) : $"Added {info.Name} · {CalorieGoals.K(r.Entry?.Kcal ?? 0)} kcal";
+            if (IsPage) _loggedNames.Add(info.Name);
             await _changed(r);
             if (SearchText.Trim().Length == 0) await LoadSuggestionsAsync();
+            if (IsPage) MarkLogged(info.Name);
             await LoadLoggedAsync();
+            if (IsPage) await LoadBudgetAsync();
         }
         catch (Exception) { Error = "Could not save your food."; }
     }
@@ -519,10 +754,27 @@ public partial class AddFoodViewModel : ViewModelBase
                 : await _food.LogAsync(me, Amount.Food, SelectedMeal, a.Amount, a.Unit);
             if (!r.Success) { Error = r.Error; return; }
             await _changed(r);
-            if (_entryId is not null) await BackToListAsync(r.Entry is { } e ? $"Saved {e.Name} · {CalorieGoals.K(e.Kcal)} kcal" : null);
+            if (Host == AddFoodHost.EntrySheet) _closePopup();
+            else if (_entryId is not null) await BackToListAsync(r.Entry is { } e ? $"Saved {e.Name} · {CalorieGoals.K(e.Kcal)} kcal" : null);
+            else if (IsPage) await BackToPageAsync(Amount.Food.Name, r);
             else _closePopup();
         }
         catch (Exception) { Error = "Could not save your food."; }
+    }
+
+    /// <summary>The add page after a log (0.29.0): the pop-up closes, the page stays with "Added …" and the row's tick.</summary>
+    private async Task BackToPageAsync(string name, FoodResult r)
+    {
+        Amount = null;
+        Form = null;
+        AfterThisText = null;
+        Page = AddFoodPage.Search;
+        Notice = AddedText(r.Entry?.Name ?? name, r.Entry?.Kcal ?? 0, r);
+        _loggedNames.Add(name);
+        if (SearchText.Trim().Length == 0) await LoadSuggestionsAsync();
+        MarkLogged(name);
+        await LoadLoggedAsync();
+        await LoadBudgetAsync();
     }
 
     /// <summary>After editing or removing an entry from the list: back to the search page with the list reloaded.</summary>
@@ -546,7 +798,8 @@ public partial class AddFoodViewModel : ViewModelBase
             var r = await _food.DeleteEntryAsync(me, id);
             if (!r.Success) { Error = r.Error; return; }
             await _changed(r);
-            await BackToListAsync("Removed from today");
+            if (Host == AddFoodHost.EntrySheet) _closePopup();
+            else await BackToListAsync("Removed from today");
         }
         catch (Exception) { Error = "Could not delete that."; }
     }
@@ -643,7 +896,9 @@ public partial class AddFoodViewModel : ViewModelBase
                 : await _food.QuickAddMacrosAsync(me, protein, carbs, fat, QuickLabel, SelectedMeal);
             if (!r.Success) { QuickError = r.Error; return; }
             await _changed(r);
-            if (_entryId is not null) await BackToListAsync("Saved");
+            if (Host == AddFoodHost.EntrySheet) _closePopup();
+            else if (_entryId is not null) await BackToListAsync("Saved");
+            else if (IsPage) await BackToPageAsync(r.Entry?.Name ?? "Quick add", r);
             else _closePopup();
         }
         catch (Exception) { QuickError = "Could not save your calories."; }
@@ -657,6 +912,85 @@ public partial class AddFoodViewModel : ViewModelBase
         return true;
     }
 
+
+    // ===== Scan label (0.29.0) =====
+
+    /// <summary>Why the last scan gave nothing ("No nutrition table found. …", or the camera is off); null otherwise.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasLabelProblem))] public partial string? LabelProblem { get; set; }
+    public bool HasLabelProblem => !string.IsNullOrEmpty(LabelProblem);
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanPickLabelPhoto))] public partial bool IsReadingLabel { get; set; }
+    public bool CanPickLabelPhoto => !IsReadingLabel;
+
+    public const string NoTableText = "No nutrition table found. Try again with the table filling the frame, flat and without glare.";
+
+    /// <summary>"Scan label": the photo choice. Opened from the barcode page's "We couldn't find this barcode", it keeps that barcode
+    /// for the new food.</summary>
+    [RelayCommand]
+    private void ShowScanLabel()
+    {
+        Error = null;
+        Notice = null;
+        LabelProblem = null;
+        _labelBarcode = Page == AddFoodPage.Barcode ? UnknownBarcode : null;
+        _labelBackTo = Page == AddFoodPage.Label ? AddFoodPage.Search : Page;
+        Page = AddFoodPage.Label;
+    }
+
+    [RelayCommand] private Task LabelFromCameraAsync() => ReadLabelAsync(LabelPhotoSource.Camera);
+    [RelayCommand] private Task LabelFromPhotosAsync() => ReadLabelAsync(LabelPhotoSource.Photos);
+
+    private async Task ReadLabelAsync(LabelPhotoSource source)
+    {
+        if (IsReadingLabel) return;
+        try
+        {
+            LabelProblem = null;
+            IsReadingLabel = true;
+            var text = await _labelReader.ReadAsync(source);
+            if (text is null)
+            {
+                LabelProblem = _labelReader.Problem;   // a cancel says nothing
+                return;
+            }
+            var scan = NutritionLabelParser.Parse(text);
+            if (!scan.FoundAnything) { LabelProblem = NoTableText; return; }
+            LabelProblem = null;
+            OpenForm(FoodFormViewModel.FromLabel(scan, _labelBarcode));
+        }
+        catch (Exception) { LabelProblem = "Could not read that photo. Try again, or enter it by hand."; }
+        finally { IsReadingLabel = false; }
+    }
+
+    /// <summary>"Enter it by hand" after a scan that found nothing: the New food form, with the barcode if there was one.</summary>
+    [RelayCommand]
+    private void EnterLabelByHand()
+    {
+        LabelProblem = null;
+        OpenForm(new FoodFormViewModel(null, "New food") { Barcode = _labelBarcode });
+    }
+
+    /// <summary>"Save without logging" on a scanned food: it joins the user's foods (search, Recent) and the page returns to the search.</summary>
+    [RelayCommand]
+    private async Task SaveFormOnlyAsync()
+    {
+        try
+        {
+            if (UserId is not { } me || Form is null) return;
+            if (Form.TryBuild() is not { } input) return;
+            var r = Form.Original is { } original
+                ? await _food.SaveTypedFoodEditAsync(me, original, input)
+                : await _food.CreateTypedFoodAsync(me, input);
+            if (!r.Success) { Form.Error = r.Error; return; }
+
+            Form = null;
+            ResetBarcode();
+            SearchText = "";
+            Page = AddFoodPage.Search;
+            Notice = $"Saved {r.Food!.Name} to your foods.";
+            if (IsPage) await LoadSuggestionsAsync();
+        }
+        catch (Exception) { if (Form is not null) Form.Error = "Could not save that food."; }
+    }
 
     // ===== Barcode =====
 
@@ -788,6 +1122,12 @@ public partial class AddFoodViewModel : ViewModelBase
     {
         Error = null;
         Form = null;
+        if (Page == AddFoodPage.Label)
+        {
+            LabelProblem = null;
+            Page = _labelBackTo;
+            return;
+        }
         if (_entryId is not null)
         {
             _entryId = null;

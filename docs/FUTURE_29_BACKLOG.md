@@ -5,6 +5,11 @@ Ideas for 0.29.0 (added 14 December 2026). Not a phase spec: each item gets its 
 
 1. **Rework calories.** Take examples from calorie apps such as Eat & Track. Open: which apps, what to copy, and a
    visual draft.
+   - **Done (0.29.0, phones, step 1, 19 Dec):** direction A (see `FUTURE_29_CALORIES.md`): meals on the Calories tab,
+     the add flow as a full page, Frequent / Recent / Starred, copy yesterday. The USDA catalogue is removed from
+     search (search = your foods + Open Food Facts). Not checked on Android, in the light theme or on a real phone.
+   - **Done (0.29.0, phones, step 2, 19 Dec):** nutrition label scan, on-device (Apple Vision on iPhone, ML Kit on Android). iPhone checked in the Simulator through the photo library; Android builds but is unchecked; the camera needs a real phone. Later: a bundled Romanian
+     starter list (waiting on the Open Food Facts licence reply), a hand-curated generic list, recipes.
 2. **Live workout notification gap (bug).** There is a gap between the day's name and the exercise being done.
    - **Done (0.29.0, iPhone):** the exercise sits under the day's name on the Lock Screen and in the expanded Dynamic
      Island. Android unchanged: no empty space there, but the system puts the progress bar between the title and the

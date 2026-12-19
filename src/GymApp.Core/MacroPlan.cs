@@ -97,6 +97,25 @@ public static class MacroPlan
     public static bool TrendMoved(double? basisKg, double trendKg) =>
         basisKg is not { } b || Math.Abs(trendKg - b) >= TrendThresholdKg - 1e-9;
 
+    /// <summary>The calorie goal's split when the user set no macro goals and there's no body data (0.29.0): 30% protein,
+    /// 40% carbs, 30% fat.</summary>
+    public const double DefaultProteinShare = 0.30, DefaultCarbsShare = 0.40, DefaultFatShare = 0.30;
+
+    /// <summary>Targets for the macro bars when the user has a calorie goal but no macro goals (0.29.0), worked out each time,
+    /// never stored. With body data: the recommended protein and fat grams, and carbs fill the rest of the calorie goal
+    /// (none when protein and fat already reach it). Without: the goal split 30 / 40 / 30 % at 4 / 4 / 9 kcal per gram.</summary>
+    public static (int Protein, int Carbs, int Fat) DefaultTargets(int goalKcal, MacroRecommendation? recommended)
+    {
+        if (recommended is { } r)
+        {
+            var rest = goalKcal - r.Protein * FoodRules.KcalPerGramProtein - r.Fat * FoodRules.KcalPerGramFat;
+            return (r.Protein, Math.Max(0, Grams(rest / (double)FoodRules.KcalPerGramCarbs)), r.Fat);
+        }
+        return (Grams(goalKcal * DefaultProteinShare / FoodRules.KcalPerGramProtein),
+                Grams(goalKcal * DefaultCarbsShare / FoodRules.KcalPerGramCarbs),
+                Grams(goalKcal * DefaultFatShare / FoodRules.KcalPerGramFat));
+    }
+
     private static int Grams(double g) => (int)Math.Round(g, MidpointRounding.AwayFromZero);
 }
 

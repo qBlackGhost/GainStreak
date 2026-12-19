@@ -231,7 +231,6 @@ public class FoodLogViewModelTests : IDisposable
 {
     private readonly TestDb _db = new();
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"gymapp-vm-{Guid.NewGuid():N}");
-    private readonly string _catalogFile = TestCatalog.Build();
     private readonly SessionService _session = new();
     private readonly CalorieService _calories;
     private readonly PointsService _points;
@@ -246,6 +245,7 @@ public class FoodLogViewModelTests : IDisposable
         _calories = new CalorieService(_db, _points);
         _profiles = new ProfileService(_db);
         _alice = _db.AddUser("alice");
+        TestCatalog.Seed(_db, _alice);
         using var db = _db.CreateDbContext();
         _session.SignIn(db.Users.Single(u => u.Id == _alice));
     }
@@ -255,7 +255,6 @@ public class FoodLogViewModelTests : IDisposable
         _db.Dispose();
         SqliteConnection.ClearAllPools();
         if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
-        File.Delete(_catalogFile);
     }
 
     private static FakeHttpHandler Off(params (string Url, string Json)[] routes) =>
@@ -269,12 +268,11 @@ public class FoodLogViewModelTests : IDisposable
         });
 
     private FoodService Food(FakeHttpHandler? http = null) =>
-        new(_db, new FoodCatalog(_folder, () => TestCatalog.Open(_catalogFile), () => TestCatalog.Text("t1")),
-            new OpenFoodFactsClient(http ?? Off(), TimeSpan.Zero, TimeSpan.Zero), _calories, _points);
+        new(_db, new OpenFoodFactsClient(http ?? Off(), TimeSpan.Zero, TimeSpan.Zero), _calories, _points);
 
-    private AddFoodViewModel Sheet(FoodService? food = null, Meal? meal = Meal.Lunch, IBarcodeScanner? scanner = null)
+    private AddFoodViewModel Sheet(FoodService? food = null, Meal? meal = Meal.Lunch, IBarcodeScanner? scanner = null, ILabelTextReader? labelReader = null)
     {
-        var vm = new AddFoodViewModel(food ?? Food(), _profiles, _session, scanner ?? new NoBarcodeScanner(), () => _closed++) { OnlineDelay = TimeSpan.Zero };
+        var vm = new AddFoodViewModel(food ?? Food(), _profiles, _session, scanner ?? new NoBarcodeScanner(), () => _closed++, null, labelReader) { OnlineDelay = TimeSpan.Zero };
         vm.Load(meal, r => { _changes.Add(r); return Task.CompletedTask; });
         return vm;
     }
@@ -337,11 +335,10 @@ public class FoodLogViewModelTests : IDisposable
         Assert.True(vm.ShowResults);
         Assert.False(vm.IsSearchingOnline);
         Assert.False(vm.IsOffline);
-        Assert.Equal(["Covrigi de buzau", "Bretzel", "covrigi din faina dietetica-integrala de grau"], vm.Results.Select(r => r.Name));
-        Assert.Equal("Boromir · check the numbers first", vm.Results[0].Subtitle);   // no energy in Open Food Facts
-        Assert.False(vm.Results[0].CanQuickAdd);
-        Assert.Equal("Boromir · 393 kcal · 1 serving (100 g)", vm.Results[1].Subtitle);
-        Assert.Equal("velPitar · 375 kcal / 100 g", vm.Results[2].Subtitle);   // no serving: per 100 g
+        // 0.29.0: a product with no energy in Open Food Facts isn't offered ("Covrigi de buzau")
+        Assert.Equal(["Bretzel", "covrigi din faina dietetica-integrala de grau"], vm.Results.Select(r => r.Name));
+        Assert.Equal("Boromir · 393 kcal · 1 serving (100 g)", vm.Results[0].Subtitle);
+        Assert.Equal("velPitar · 375 kcal / 100 g", vm.Results[1].Subtitle);   // no serving: per 100 g
     }
 
     [Fact] public async Task ShortText_NeverAsksOpenFoodFacts()
@@ -530,17 +527,18 @@ public class FoodLogViewModelTests : IDisposable
         Assert.Equal(FoodSource.Mine, again.Food!.Source);
     }
 
-    [Fact] public async Task AProductWithBadNumbers_OpensTheForm_AndSavingMakesAMineCopy()
+    [Fact] public async Task AScannedProductWithoutCalories_OpensTheFormWithItsNameAndBarcode_AndSavingMakesAMineCopy()
     {
-        var food = Food(Off(("search.openfoodfacts.org", Fixtures.Read("off_search_covrigi.json"))));
-        var vm = Sheet(food);
-        vm.SearchText = "covrigi";
-        await vm.SearchTask;
+        // 0.29.0: search no longer offers it; the scan goes to the form ("Add it as my food") with the name and barcode
+        var food = Food(Off(("product/5941487002932", Fixtures.Read("off_product_no_energy.json"))));
+        var vm = Sheet(food, scanner: new FakeScanner("5941487002932"));
+        await Run(vm.ScanCommand);
 
-        await Run(vm.Results[0].OpenCommand);   // Boromir, no energy
         Assert.True(vm.IsFormPage);
         Assert.Equal("Check this food", vm.Title);
         Assert.Equal(FoodRules.NoEnergy, vm.Form!.Notice);
+        Assert.Equal("Covrigi de buzau", vm.Form.Name);
+        Assert.Equal("5941487002932", vm.Form.Barcode);
 
         vm.Form.ProteinText = "10"; vm.Form.CarbsText = "50"; vm.Form.FatText = "8";
         await Run(vm.SaveFormCommand);
@@ -638,6 +636,129 @@ public class FoodLogViewModelTests : IDisposable
 
 
     // ------------------------------------------------------------ barcodes (26d)
+
+    // ------------------------------------------------------------ scan label (0.29.0, step 2)
+
+    private sealed class FakeLabelReader(string? text, string? problem = null) : ILabelTextReader
+    {
+        public bool IsSupported => true;
+        public string? Problem => problem;
+        public LabelPhotoSource? Asked { get; private set; }
+        public Task<string?> ReadAsync(LabelPhotoSource source) { Asked = source; return Task.FromResult(text); }
+    }
+
+    private const string OatsLabel = "per 100 g\nValoare energetica 1590 kJ / 380 kcal\nGrasimi 5,2 g\nGlucide 68 g\nProteine 8,5 g";
+
+    [Fact] public void ScanLabel_IsHiddenWithoutAReader()
+    {
+        Assert.False(Sheet().CanScanLabel);
+        Assert.True(Sheet(labelReader: new FakeLabelReader("x")).CanScanLabel);
+    }
+
+    [Fact] public async Task ScanLabel_ARead_OpensTheCheckScreen_WithTheNumbers_AndNothingSavedYet()
+    {
+        var reader = new FakeLabelReader(OatsLabel);
+        var vm = Sheet(labelReader: reader);
+        vm.ShowScanLabelCommand.Execute(null);
+        Assert.Equal(AddFoodPage.Label, vm.Page);
+        await Run(vm.LabelFromCameraCommand);
+
+        Assert.Equal(LabelPhotoSource.Camera, reader.Asked);
+        Assert.Equal(AddFoodPage.Form, vm.Page);
+        var form = vm.Form!;
+        Assert.True(form.IsFromLabel);
+        Assert.Equal("Check the numbers", form.Title);
+        Assert.Equal(["8.5", "68", "5.2"], [form.ProteinText, form.CarbsText, form.FatText]);
+        Assert.Equal("= 353 kcal", form.KcalPreview);   // worked out from the macros, as for every food
+        Assert.Contains("label says 380 kcal", form.Notice);
+        Assert.Equal("Save and log", form.SaveLabel);
+        await using var db = _db.CreateDbContext();
+        Assert.DoesNotContain(db.Foods, f => f.Source == FoodSource.Mine);
+    }
+
+    [Fact] public async Task ScanLabel_FromPhotos_AsksForPhotos_AndAGapIsAmberUntilFilled()
+    {
+        var reader = new FakeLabelReader("per 100 g\nEnergie 380 kcal\nProteine 8 g\nGlucide 68 g");
+        var vm = Sheet(labelReader: reader);
+        await Run(vm.LabelFromPhotosCommand);
+        Assert.Equal(LabelPhotoSource.Photos, reader.Asked);
+        var form = vm.Form!;
+        Assert.True(form.FatAmber);
+        Assert.False(form.ProteinAmber);
+        Assert.Contains("fat", form.Notice);
+        form.FatText = "5";
+        Assert.False(form.FatAmber);
+    }
+
+    [Fact] public async Task ScanLabel_SaveAndLog_AddsAFoodOfTheUsersOwn_AndOpensTheAmount_AndItIsSearchableAfterwards()
+    {
+        var vm = Sheet(labelReader: new FakeLabelReader(OatsLabel));
+        await Run(vm.LabelFromCameraCommand);
+        vm.Form!.Name = "Ovaz fulgi";
+        await Run(vm.SaveFormCommand);
+
+        Assert.Equal(AddFoodPage.Amount, vm.Page);
+        Assert.Equal("Ovaz fulgi", vm.Amount!.Food.Name);
+        var found = await Food().SearchLocalAsync(_alice, "ovaz");
+        Assert.Equal(FoodSource.Mine, Assert.Single(found).Source);
+    }
+
+    [Fact] public async Task ScanLabel_SaveWithoutLogging_SavesTheFood_LogsNothing_AndReturnsToTheSearch()
+    {
+        var vm = Sheet(labelReader: new FakeLabelReader(OatsLabel));
+        await Run(vm.LabelFromCameraCommand);
+        vm.Form!.Name = "Ovaz fulgi";
+        await Run(vm.SaveFormOnlyCommand);
+
+        Assert.Equal(AddFoodPage.Search, vm.Page);
+        Assert.Null(vm.Form);
+        Assert.Contains("Saved Ovaz fulgi", vm.Notice);
+        await using var db = _db.CreateDbContext();
+        Assert.Single(db.Foods, f => f.Name == "Ovaz fulgi");
+        Assert.Empty(db.FoodEntries);
+    }
+
+    [Fact] public async Task ScanLabel_NoTable_SaysSo_AndEnterByHandOpensNewFood()
+    {
+        var vm = Sheet(labelReader: new FakeLabelReader("Ingrediente: faina, zahar"));
+        vm.ShowScanLabelCommand.Execute(null);
+        await Run(vm.LabelFromCameraCommand);
+        Assert.Equal(AddFoodPage.Label, vm.Page);
+        Assert.Equal(AddFoodViewModel.NoTableText, vm.LabelProblem);
+        vm.EnterLabelByHandCommand.Execute(null);
+        Assert.Equal(AddFoodPage.Form, vm.Page);
+        Assert.False(vm.Form!.IsFromLabel);
+    }
+
+    [Fact] public async Task ScanLabel_ACancel_SaysNothing_ButAProblemIsShown()
+    {
+        var cancelled = Sheet(labelReader: new FakeLabelReader(null));
+        await Run(cancelled.LabelFromCameraCommand);
+        Assert.Null(cancelled.LabelProblem);
+        Assert.Equal(AddFoodPage.Search, cancelled.Page);   // never left the search: it was not opened yet
+
+        var denied = Sheet(labelReader: new FakeLabelReader(null, "Camera access is off. Turn it on in Settings, or choose a photo."));
+        await Run(denied.LabelFromCameraCommand);
+        Assert.Contains("Camera access is off", denied.LabelProblem);
+    }
+
+    [Fact] public async Task ScanLabel_FromAnUnknownBarcode_KeepsTheBarcode_AndBackReturnsToIt()
+    {
+        var vm = Sheet(food: Food(Off()), labelReader: new FakeLabelReader(OatsLabel));
+        vm.BarcodeText = "5941000010000";
+        await Run(vm.LookUpNumberCommand);
+        Assert.True(vm.HasUnknownBarcode);
+
+        vm.ShowScanLabelCommand.Execute(null);
+        await Run(vm.LabelFromPhotosCommand);
+        Assert.Equal("5941000010000", vm.Form!.Barcode);
+        Assert.Contains("scanning this barcode finds it", vm.Form.LabelFooter);
+
+        vm.StepBack();   // the check screen back to the photo choice
+        Assert.Equal(AddFoodPage.Label, vm.Page);
+        vm.StepBack();   // and back to the barcode page, not stuck
+        Assert.Equal(AddFoodPage.Barcode, vm.Page);
+    }
 
     private sealed class FakeScanner(string? code, string? problem = null, bool supported = true) : IBarcodeScanner
     {
@@ -842,6 +963,42 @@ public class FoodLogViewModelTests : IDisposable
     private CaloriesViewModel Screen(bool foodLog, FoodService? food = null) =>
         new(_calories, _profiles, _session, () => throw new InvalidOperationException("no shell in this test"), food ?? Food(),
             new FakePlatform { HasFoodLog = foodLog });
+
+    [Fact] public async Task WithOnlyACalorieGoal_TheMacroBarsReadEatenOverAWorkedOutGoal()
+    {
+        using (var db = _db.CreateDbContext())
+        {
+            db.Users.Single(u => u.Id == _alice).DailyCalorieGoal = 2000;   // no macro goals, no body data
+            db.SaveChanges();
+        }
+        var food = Food();
+        await LogEgg(food, 2, Meal.Breakfast);   // 12.6 g protein
+        var vm = Screen(foodLog: true, food);
+        await vm.Loaded;
+
+        Assert.Equal("13 / 150 g", vm.TodayCard.ProteinBar.Amount);   // 30 % of 2,000 kcal at 4 kcal/g
+        Assert.Equal(12.6 / 150, vm.TodayCard.ProteinBar.Fill, 2);
+        Assert.Equal("1 / 200 g", vm.TodayCard.CarbsBar.Amount);
+        Assert.Equal("10 / 67 g", vm.TodayCard.FatBar.Amount);
+        Assert.False(vm.HasMacroTargets);   // nothing was stored
+    }
+
+    [Fact] public async Task TheSwipeDelete_RemovesTheEntry_AndTheDaysTotalFollows()
+    {
+        var food = Food();
+        await LogEgg(food, 2, Meal.Breakfast);
+        await food.QuickAddMacrosAsync(_alice, 25, 40, 10, "Canteen", Meal.Lunch);
+        var vm = Screen(foodLog: true, food);
+        await vm.Loaded;
+        var egg = (await food.GetDayAsync(_alice, AppClock.Today)).Entries.First(e => e.Meal == Meal.Breakfast);
+
+        await vm.DeleteEntryAsync(egg);
+
+        Assert.Null(vm.Error);
+        var day = await food.GetDayAsync(_alice, AppClock.Today);
+        Assert.Equal(["Canteen"], day.Entries.Select(e => e.Name));
+        Assert.Equal(day.Kcal, (await _calories.GetAsync(_alice))!.Today!.Consumed);   // the total followed
+    }
 
     [Fact] public async Task OnThePhones_TheScreenShowsTodaysMacrosAndHowManyItemsAreLogged()
     {
@@ -1245,6 +1402,178 @@ public class FoodLogViewModelTests : IDisposable
         vm.Load(null, _ => Task.CompletedTask, scrollToLogged: true);
         Assert.Equal(1, vm.ScrollToLoggedRequest);
     }
+
+    // ------------------------------------------------------------ phones' add page and entry sheet (0.29.0)
+
+    private AddFoodViewModel Page(FoodService food, Meal meal)
+    {
+        var vm = new AddFoodViewModel(food, _profiles, _session, new NoBarcodeScanner(), () => _closed++) { OnlineDelay = TimeSpan.Zero };
+        vm.LoadPage(meal, r => { _changes.Add(r); return Task.CompletedTask; }, () => _closed++);
+        return vm;
+    }
+
+    [Fact] public async Task ThePage_IsTitledForItsMeal_AndTheTitleSwitchesTheMeal()
+    {
+        var vm = Page(Food(), Meal.Lunch);
+        Assert.True(vm.IsPage);
+        Assert.Equal("Add to Lunch", vm.PageTitle);
+
+        vm.ToggleMealPickerCommand.Execute(null);
+        Assert.True(vm.IsMealPickerOpen);
+        vm.MealOptions.Single(o => o.Meal == Meal.Dinner).PickCommand.Execute(null);
+        Assert.False(vm.IsMealPickerOpen);
+        Assert.Equal("Add to Dinner", vm.PageTitle);
+        await Task.CompletedTask;
+    }
+
+    [Fact] public async Task LoggingFromThePage_KeepsThePage_SaysAdded_AndTicksTheRow()
+    {
+        var food = Food();
+        var vm = Page(food, Meal.Lunch);
+        vm.SearchText = "chick bre";
+        await vm.SearchTask;
+        await Run(vm.Results[0].OpenCommand);
+        Assert.True(vm.IsAmountPage);
+        Assert.True(vm.ShowPageList);   // the list stays behind the pop-up
+        Assert.Equal("Add to Lunch", vm.PageTitle);
+
+        await Run(vm.LogAmountCommand);
+        Assert.Equal(0, _closed);   // the page stays
+        Assert.True(vm.IsSearchPage);
+        Assert.StartsWith("Added ", vm.Notice);
+        Assert.Contains("284 kcal", vm.Notice);
+        Assert.True(vm.Results[0].IsLogged);
+        Assert.Equal(Meal.Lunch, Assert.Single(_changes).Entry!.Meal);
+    }
+
+    [Fact] public async Task ThePagesPlus_TicksTheRow()
+    {
+        var vm = Page(Food(), Meal.Dinner);
+        vm.SearchText = "egg";
+        await vm.SearchTask;
+        await Run(vm.Results[0].QuickAddCommand);
+        Assert.True(vm.Results[0].IsLogged);
+        Assert.Equal("Added Egg, whole, raw, fresh · 72 kcal", vm.Notice);
+    }
+
+    [Fact] public async Task ThePagesPlus_TappedTwiceAtOnce_LogsOnce()
+    {
+        var food = Food();
+        var vm = Page(food, Meal.Dinner);
+        vm.SearchText = "egg";
+        await vm.SearchTask;
+        await Run(vm.Results[0].QuickAddCommand);
+        await Run(vm.Results[0].QuickAddCommand);   // the same tap delivered again
+        Assert.Single((await food.GetDayAsync(_alice, AppClock.Today)).Entries);
+    }
+
+    [Fact] public async Task ThePage_OpensOnFrequent_ForItsMeal_AndSwitchesToRecentAndStarred()
+    {
+        var food = Food();
+        var vm = Page(food, Meal.Dinner);
+        vm.SearchText = "egg";
+        await vm.SearchTask;
+        await Run(vm.Results[0].QuickAddCommand);
+        vm.SearchText = "";
+        await vm.SearchTask;
+
+        Assert.True(vm.IsFrequentTab);
+        var row = Assert.Single(vm.Suggestions);
+        Assert.StartsWith("Dinner ×1 · ", row.Subtitle);
+        Assert.True(row.IsLogged);
+
+        vm.ShowRecentCommand.Execute(null);
+        Assert.Same(vm.Recents, vm.Suggestions);
+        vm.ShowStarredCommand.Execute(null);
+        Assert.False(vm.HasSuggestions);
+        Assert.Equal("Star a food to keep it here.", vm.SuggestionsEmptyText);
+    }
+
+    [Fact] public async Task BackOnThePage_ClosesThePopUpFirst_ThenLeaves()
+    {
+        var vm = Page(Food(), Meal.Lunch);
+        vm.SearchText = "egg";
+        await vm.SearchTask;
+        await Run(vm.Results[0].OpenCommand);
+
+        vm.PageBackCommand.Execute(null);
+        Assert.True(vm.IsSearchPage);
+        Assert.Equal(0, _closed);
+        vm.PageBackCommand.Execute(null);
+        Assert.Equal(1, _closed);   // left the page
+    }
+
+    [Fact] public async Task TheEntrySheet_ClosesAfterSave_AndAfterDelete()
+    {
+        var food = Food();
+        await LogEgg(food);
+        var entry = (await food.GetDayAsync(_alice, AppClock.Today)).Entries.Single();
+
+        var vm = new AddFoodViewModel(food, _profiles, _session, new NoBarcodeScanner(), () => _closed++);
+        await vm.LoadEntrySheetAsync(entry, _ => Task.CompletedTask);
+        Assert.True(vm.IsAmountPage);
+        vm.Amount!.AmountText = "3";
+        await Run(vm.LogAmountCommand);
+        Assert.Equal(1, _closed);
+
+        entry = (await food.GetDayAsync(_alice, AppClock.Today)).Entries.Single();
+        var again = new AddFoodViewModel(food, _profiles, _session, new NoBarcodeScanner(), () => _closed++);
+        await again.LoadEntrySheetAsync(entry, _ => Task.CompletedTask);
+        await Run(again.DeleteEntryCommand);
+        Assert.Equal(2, _closed);
+        Assert.Empty((await food.GetDayAsync(_alice, AppClock.Today)).Entries);
+    }
+
+    [Fact] public async Task TheTabsMeals_AreAllFour_InOrder_WithTheCurrentOneMarked()
+    {
+        var food = Food();
+        await LogEgg(food);
+        var day = await food.GetDayAsync(_alice, AppClock.Today);
+
+        var meals = CaloriesViewModel.BuildMeals(day, Meal.Dinner, _ => Task.CompletedTask, _ => { });
+        Assert.Equal(["Breakfast", "Lunch", "Dinner", "Snacks"], meals.Select(m => m.Name));
+        Assert.Equal("143", meals[0].KcalText);
+        Assert.False(meals[0].IsEmpty);
+        Assert.True(meals[1].IsEmpty);
+        Assert.Equal([false, false, true, false], meals.Select(m => m.IsCurrent));
+        Assert.All(meals, m => Assert.True(m.CanAdd));
+        Assert.True(meals[0].Entries[0].CanEdit);
+
+        var withYesterday = CaloriesViewModel.BuildMeals(day, Meal.Dinner, _ => Task.CompletedTask, _ => { },
+            yesterday: day with { Date = day.Date.AddDays(-1) }, copy: _ => Task.CompletedTask);
+        Assert.False(withYesterday[0].CanCopy);   // Breakfast has food today
+        Assert.False(withYesterday[1].CanCopy);   // nothing at yesterday's lunch
+        var breakfastOnly = CaloriesViewModel.BuildMeals(day with { Entries = [] }, Meal.Dinner, _ => Task.CompletedTask, _ => { },
+            yesterday: day, copy: _ => Task.CompletedTask);
+        Assert.True(breakfastOnly[0].CanCopy);
+        Assert.Equal("Copy yesterday's breakfast · 143 kcal", breakfastOnly[0].CopyText);
+
+        Assert.False(meals[0].Entries[0].CanSwipe);   // no delete given: no swipe
+        var deleted = new List<FoodEntryInfo>();
+        var swipeable = CaloriesViewModel.BuildMeals(day, Meal.Dinner, _ => Task.CompletedTask, _ => { },
+            delete: e => { deleted.Add(e); return Task.CompletedTask; });
+        Assert.True(swipeable[0].Entries[0].CanSwipe);
+        await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)swipeable[0].Entries[0].DeleteCommand).ExecuteAsync(null);
+        Assert.Equal(day.Entries[0].Id, Assert.Single(deleted).Id);
+
+        var readOnly = CaloriesViewModel.BuildMeals(day, Meal.Dinner, null, null);   // a past day
+        Assert.All(readOnly, m => Assert.False(m.CanAdd));
+        Assert.False(readOnly[0].Entries[0].CanEdit);
+        Assert.False(readOnly[0].Entries[0].CanSwipe);
+    }
+}
+
+public class AfterThisLineTests
+{
+    [Fact] public void SaysWhatIsLeft_AndProteinAgainstItsTarget() =>
+        Assert.Equal("After this: 1,040 kcal left · protein 61 / 160 g",
+            AddFoodViewModel.AfterThisLine(2610, 1370, 200, 160, 24.4, 37));
+
+    [Fact] public void SaysOver_WhenItGoesPastTheGoal() =>
+        Assert.Equal("After this: 120 kcal over", AddFoodViewModel.AfterThisLine(2000, 1900, 220, null, 0, 10));
+
+    [Fact] public void IsNull_WithoutAGoal() =>
+        Assert.Null(AddFoodViewModel.AfterThisLine(null, 500, 100, 160, 10, 5));
 }
 
 [CollectionDefinition("AppClock", DisableParallelization = true)]

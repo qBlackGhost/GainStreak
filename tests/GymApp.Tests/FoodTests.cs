@@ -59,112 +59,6 @@ public class FoodRulesTests
     }
 }
 
-public class FoodCatalogTests : IDisposable
-{
-    private readonly string _folder = Path.Combine(Path.GetTempPath(), $"gymapp-catalog-{Guid.NewGuid():N}");
-
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
-    }
-
-    [Fact] public async Task Extracts_OnFirstUse_AndAgainOnlyWhenTheVersionChanges()
-    {
-        var v1 = TestCatalog.Build();
-        var catalog = new FoodCatalog(_folder, () => TestCatalog.Open(v1), () => TestCatalog.Text("v1"));
-        Assert.False(File.Exists(catalog.Path));
-
-        Assert.True(catalog.EnsureExtracted());
-        Assert.Equal("v1", catalog.Version);
-        Assert.Equal(2, (await catalog.SearchAsync("chicken")).Count);
-    }
-
-    [Fact] public async Task NewVersion_ReplacesTheFile_SameVersionKeepsIt()
-    {
-        var v1 = TestCatalog.Build();
-        new FoodCatalog(_folder, () => TestCatalog.Open(v1), () => TestCatalog.Text("v1")).EnsureExtracted();
-        var firstWrite = File.GetLastWriteTimeUtc(Path.Combine(_folder, FoodCatalog.FileName));
-        await Task.Delay(30);
-
-        // same version: not copied again, even though the embedded file now differs
-        var v1b = TestCatalog.Build(extra: true);
-        var same = new FoodCatalog(_folder, () => TestCatalog.Open(v1b), () => TestCatalog.Text("v1"));
-        Assert.True(same.EnsureExtracted());
-        Assert.Equal(firstWrite, File.GetLastWriteTimeUtc(same.Path));
-        Assert.Empty(await same.SearchAsync("Quinoa"));
-
-        // new version: extracted again
-        var v2 = new FoodCatalog(_folder, () => TestCatalog.Open(v1b), () => TestCatalog.Text("v2"));
-        Assert.True(v2.EnsureExtracted());
-        Assert.Equal("v2", v2.Version);
-        Assert.Single(await v2.SearchAsync("Quinoa"));
-        Assert.Equal("v2", File.ReadAllText(Path.Combine(_folder, "foods.version")));
-    }
-
-    [Fact] public async Task MissingCatalog_FindsNothingInsteadOfThrowing()
-    {
-        var catalog = new FoodCatalog(_folder, () => null, () => null);
-        Assert.False(catalog.EnsureExtracted());
-        Assert.Empty(await catalog.SearchAsync("chicken"));
-        Assert.Null(await catalog.GetAsync(1001));
-    }
-
-    [Fact] public async Task PrefixSearch_MatchesEveryWord_BestFirst()
-    {
-        var path = TestCatalog.Build();
-        var catalog = new FoodCatalog(_folder, () => TestCatalog.Open(path), () => TestCatalog.Text("v1"));
-
-        var found = await catalog.SearchAsync("chick bre");
-        Assert.Equal(1001, Assert.Single(found).FdcId);
-        Assert.Equal("1 breast", found[0].ServingName);
-        Assert.Equal(172, found[0].ServingGrams);
-
-        Assert.Equal(2, (await catalog.SearchAsync("chick")).Count);
-        Assert.Empty(await catalog.SearchAsync("chick pizza"));
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("\"*()-")]
-    public async Task PunctuationAndBlankText_NeverBreakTheQuerySyntax(string text)
-    {
-        var path = TestCatalog.Build();
-        var catalog = new FoodCatalog(_folder, () => TestCatalog.Open(path), () => TestCatalog.Text("v1"));
-        Assert.Empty(await catalog.SearchAsync(text));
-        Assert.Empty(await catalog.SearchAsync("chick\" OR \"x"));   // a quote is just a separator
-    }
-
-    [Fact] public async Task WholeWordsComeBeforePrefixMatches()
-    {
-        var path = TestCatalog.Build(extra: true);
-        var catalog = new FoodCatalog(_folder, () => TestCatalog.Open(path), () => TestCatalog.Text("v1"));
-        var found = await catalog.SearchAsync("egg");
-        Assert.Equal(["Egg, whole, raw, fresh", "Eggnog"], found.Select(f => f.Name));   // the shorter "Eggnog" doesn't win
-        Assert.Equal(["Eggnog"], (await catalog.SearchAsync("eggn")).Select(f => f.Name));
-        Assert.Single(await catalog.SearchAsync("egg", limit: 1));
-    }
-
-    [Fact] public void BuildMatch_QuotesEachWordAsAPrefix()
-    {
-        Assert.Equal("\"chick\"* \"bre\"*", FoodCatalog.BuildMatch("  chick,  bre "));
-        Assert.Equal("\"chick\" \"bre\"", FoodCatalog.BuildMatch("chick bre", prefix: false));
-        Assert.Equal("\"crème\"*", FoodCatalog.BuildMatch("crème"));
-        Assert.Null(FoodCatalog.BuildMatch("+-*"));
-    }
-
-    [Fact] public async Task Get_ReturnsPortions_InOrder()
-    {
-        var path = TestCatalog.Build();
-        var catalog = new FoodCatalog(_folder, () => TestCatalog.Open(path), () => TestCatalog.Text("v1"));
-        var egg = (await catalog.GetAsync(1005))!;
-        Assert.Equal("Egg, whole, raw, fresh", egg.Name);
-        Assert.Equal(["1 large", "1 cup"], egg.Portions.Select(p => p.Name));
-        Assert.Equal(50, egg.Portions[0].Grams);
-    }
-}
-
 public class OpenFoodFactsClientTests
 {
     private static OpenFoodFactsClient Client(FakeHttpHandler h, int ms = 0, TimeSpan? timeout = null) =>
@@ -325,7 +219,6 @@ public class FoodServiceTests : IDisposable
 
     private readonly TestDb _db = new();
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"gymapp-food-{Guid.NewGuid():N}");
-    private readonly string _catalogFile = TestCatalog.Build();
     private readonly CalorieService _calories;
     private readonly PointsService _points;
     private readonly int _alice;
@@ -337,6 +230,7 @@ public class FoodServiceTests : IDisposable
         _points = new PointsService(_db);
         _calories = new CalorieService(_db, _points);
         _alice = _db.AddUser("alice");
+        TestCatalog.Seed(_db, _alice);
         _bob = _db.AddUser("bob");
     }
 
@@ -345,12 +239,10 @@ public class FoodServiceTests : IDisposable
         _db.Dispose();
         SqliteConnection.ClearAllPools();
         if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
-        File.Delete(_catalogFile);
     }
 
     private FoodService Svc(FakeHttpHandler? http = null) =>
-        new(_db, new FoodCatalog(_folder, () => TestCatalog.Open(_catalogFile), () => TestCatalog.Text("t1")),
-            new OpenFoodFactsClient(http ?? _http, TimeSpan.Zero, TimeSpan.Zero), _calories, _points);
+        new(_db, new OpenFoodFactsClient(http ?? _http, TimeSpan.Zero, TimeSpan.Zero), _calories, _points);
 
     private FakeHttpHandler Off(params (string Url, string Json)[] routes) =>
         new((req, _) =>
@@ -680,11 +572,12 @@ public class FoodServiceTests : IDisposable
         await svc.LogAsync(_alice, thigh, Meal.Dinner, 100, AmountUnit.Grams, Today);
 
         var found = await svc.SearchLocalAsync(_alice, "chicken");
-        Assert.Equal(["Chicken soup", "Chicken salad", "Chicken, thigh, fried", "Chicken wrap", "Chicken, breast, cooked"],
+        // 0.29.0: between equally used foods the one used last comes first (the thigh was logged after the salad)
+        Assert.Equal(["Chicken soup", "Chicken, thigh, fried", "Chicken salad", "Chicken wrap", "Chicken, breast, cooked"],
             found.Select(f => f.Name));
         Assert.Equal(1, found.Count(f => f.Name == "Chicken, thigh, fried"));
         Assert.True(found[0].IsFavourite);
-        Assert.Equal([FoodSource.Mine, FoodSource.Mine, FoodSource.Usda, FoodSource.Mine, FoodSource.Usda], found.Select(f => f.Source));
+        Assert.Equal([FoodSource.Mine, FoodSource.Usda, FoodSource.Mine, FoodSource.Mine, FoodSource.Usda], found.Select(f => f.Source));
     }
 
     [Fact] public async Task Search_MatchesBrand_AnyWordOrder_AndTreatsPercentLiterally()
@@ -710,10 +603,10 @@ public class FoodServiceTests : IDisposable
         Assert.Equal("Covrigi mei", foods[0].Name);   // their own food first
         Assert.Single(foods, f => f.SourceKey == "5941487002222");   // the hit for that barcode shows as their copy, once
         Assert.DoesNotContain(foods, f => f.Name == "Bretzel");
-        Assert.Equal(["Covrigi mei", "Covrigi de buzau", "covrigi din faina dietetica-integrala de grau"], foods.Select(f => f.Name));
+        // 0.29.0: "Covrigi de buzau" has no energy in Open Food Facts, so it isn't offered
+        Assert.Equal(["Covrigi mei", "covrigi din faina dietetica-integrala de grau"], foods.Select(f => f.Name));
         Assert.All(foods.Skip(1), f => Assert.Equal(FoodSource.OpenFoodFacts, f.Source));
-        Assert.Equal("Boromir", foods[1].Origin);   // the brand, else "Open Food Facts"
-        Assert.Equal("velPitar", foods[2].Origin);
+        Assert.Equal("velPitar", foods[1].Origin);   // the brand, else "Open Food Facts"
     }
 
     [Fact] public async Task Search_WhenOffline_StillShowsTheFoodsOnThePhone()
@@ -747,7 +640,7 @@ public class FoodServiceTests : IDisposable
         Assert.Equal(FoodRules.LooksWrong, r.Error);
         Assert.Null(await LogRow());
         await using var db = _db.CreateDbContext();
-        Assert.Empty(db.Foods);   // nothing was saved either
+        Assert.Equal(6, db.Foods.Count());   // only the seeded foods
     }
 
     // ------------------------------------------------------------ recents, favourites, quick +
@@ -814,7 +707,7 @@ public class FoodServiceTests : IDisposable
         Assert.Equal("Quick add", b.Name);
         Assert.Null(a.Protein);
         await using var db = _db.CreateDbContext();
-        Assert.Empty(db.Foods);
+        Assert.Equal(6, db.Foods.Count());   // only the seeded foods
         Assert.False((await svc.QuickAddAsync(_alice, -1, null, Meal.Snacks, Today)).Success);
         Assert.False((await svc.QuickAddAsync(_alice, 100, new string('x', 81), Meal.Snacks, Today)).Success);
     }
@@ -884,68 +777,122 @@ public class FoodServiceTests : IDisposable
         Assert.Equal(FoodSource.Mine, found.Food!.Source);
         Assert.Equal(LookupStatus.NotFound, (await svc.LookupBarcodeAsync(_bob, "5941000010000")).Status);   // per user
     }
+
+    // ------------------------------------------------------------ copy yesterday, Frequent (0.29.0)
+
+    [Fact] public async Task CopyMeal_CopiesYesterdaysEntries_WithTheirNumbers_AndQuickAdds()
+    {
+        var svc = Svc();
+        var egg = await Catalog("egg", 1005);
+        await svc.LogAsync(_alice, egg, Meal.Breakfast, 2, AmountUnit.Servings, Yesterday);
+        await svc.QuickAddMacrosAsync(_alice, 20, 30, 10, "Shake", Meal.Breakfast, Yesterday);
+        await svc.QuickAddAsync(_alice, 600, "Pizza", Meal.Dinner, Yesterday);   // another meal: not copied
+
+        var r = await svc.CopyMealAsync(_alice, Yesterday, Today, Meal.Breakfast, Today);
+
+        Assert.True(r.Success, r.Error);
+        var day = await svc.GetDayAsync(_alice, Today);
+        Assert.Equal(2, day.Entries.Count);
+        Assert.All(day.Entries, e => Assert.Equal(Meal.Breakfast, e.Meal));
+        var copiedEgg = day.Entries[0];
+        Assert.Equal((143, 100.0, 2.0, 12.6), (copiedEgg.Kcal, copiedEgg.Grams!.Value, copiedEgg.Servings!.Value, copiedEgg.Protein!.Value));
+        Assert.Equal(egg.Name, copiedEgg.Name);
+        var shake = day.Entries[1];
+        Assert.True(shake.IsQuickAdd);
+        Assert.Equal(("Shake", 290, 20.0), (shake.Name, shake.Kcal, shake.Protein!.Value));
+        Assert.Equal(143 + 290, (await LogRow())!.CaloriesConsumed);   // the day's total
+        Assert.Equal(2, (await svc.GetDayAsync(_alice, Yesterday)).In(Meal.Breakfast).Count());   // yesterday untouched
+    }
+
+    [Fact] public async Task CopyMeal_SyncsThePointsOnce()
+    {
+        SetGoal(2000);
+        var svc = Svc();
+        await svc.QuickAddAsync(_alice, 1000, "Lunch A", Meal.Lunch, Yesterday);
+        await svc.QuickAddAsync(_alice, 1000, "Lunch B", Meal.Lunch, Yesterday);
+        var before = (await _points.GetAsync(_alice))!.Total;
+
+        var r = await svc.CopyMealAsync(_alice, Yesterday, Today, Meal.Lunch, Today);
+
+        Assert.True(r.Success, r.Error);
+        Assert.NotNull(r.Points);
+        Assert.Equal(before + 10, (await _points.GetAsync(_alice))!.Total);   // on target once, not per entry
+        Assert.True((await _calories.GetAsync(_alice, Today))!.Today!.Hit);
+    }
+
+    [Fact] public async Task CopyMeal_OnlyIntoAnEmptyMeal_OfToday_FromAMealWithFood()
+    {
+        var svc = Svc();
+        await svc.QuickAddAsync(_alice, 400, "Toast", Meal.Breakfast, Yesterday);
+
+        Assert.False((await svc.CopyMealAsync(_alice, Yesterday, Today, Meal.Lunch, Today)).Success);   // nothing yesterday
+        Assert.Equal(FoodService.TodayOnly, (await svc.CopyMealAsync(_alice, Yesterday.AddDays(-1), Yesterday, Meal.Breakfast, Today)).Error);
+
+        await svc.QuickAddAsync(_alice, 300, "Eggs", Meal.Breakfast, Today);
+        Assert.False((await svc.CopyMealAsync(_alice, Yesterday, Today, Meal.Breakfast, Today)).Success);   // today's has food
+        Assert.Single((await svc.GetDayAsync(_alice, Today)).Entries);
+    }
+
+    [Fact] public async Task Frequent_RanksTheMealsFoods_ByCount_ThenByLastUse()
+    {
+        var svc = Svc();
+        var egg = await Catalog("egg", 1005);
+        var apple = await Catalog("apple");
+        for (var i = 0; i < 3; i++) await svc.LogAsync(_alice, egg, Meal.Breakfast, 1, AmountUnit.Servings, Today.AddDays(-i));
+        await svc.LogAsync(_alice, apple, Meal.Breakfast, 100, AmountUnit.Grams, Today);
+        for (var i = 0; i < 5; i++) await svc.LogAsync(_alice, apple, Meal.Snacks, 100, AmountUnit.Grams, Today.AddDays(-i));
+
+        var breakfast = await svc.FrequentAsync(_alice, Meal.Breakfast, Today);
+        Assert.Equal([egg.Name, apple.Name], breakfast.Select(f => f.Food.Name));   // per meal: egg ×3 before apple ×1
+        Assert.Equal([3, 1], breakfast.Select(f => f.Count));
+        Assert.All(breakfast, f => Assert.Equal(Meal.Breakfast, f.Meal));
+
+        var snacks = await svc.FrequentAsync(_alice, Meal.Snacks, Today);
+        Assert.Equal([apple.Name], snacks.Select(f => f.Food.Name));
+        Assert.Equal(5, snacks[0].Count);
+    }
+
+    [Fact] public async Task Frequent_TiesGoToTheOneUsedLast_AndAnEmptyMealFallsBackToAllMeals()
+    {
+        var svc = Svc();
+        var egg = await Catalog("egg", 1005);
+        var apple = await Catalog("apple");
+        await svc.LogAsync(_alice, egg, Meal.Lunch, 1, AmountUnit.Servings, Today);
+        await svc.LogAsync(_alice, apple, Meal.Lunch, 100, AmountUnit.Grams, Today);   // later
+
+        Assert.Equal([apple.Name, egg.Name], (await svc.FrequentAsync(_alice, Meal.Lunch, Today)).Select(f => f.Food.Name));
+
+        var dinner = await svc.FrequentAsync(_alice, Meal.Dinner, Today);   // no dinners: every meal
+        Assert.Equal(2, dinner.Count);
+        Assert.All(dinner, f => Assert.Null(f.Meal));
+
+        await svc.LogAsync(_alice, egg, Meal.Lunch, 1, AmountUnit.Servings, Today.AddDays(-(FoodService.FrequentDays + 5)));
+        Assert.Equal(1, (await svc.FrequentAsync(_alice, Meal.Lunch, Today)).Single(f => f.Food.Name == egg.Name).Count);   // too old
+    }
 }
 
-/// <summary>A small catalog in the same shape as the one tools/food-catalog builds.</summary>
+/// <summary>Foods an older version saved from the USDA catalogue (the catalogue is gone in 0.29.0, the user's saved copies
+/// stay). Seeded as the user's own rows with the old source, so the log, edit and macro tests keep their data.</summary>
 internal static class TestCatalog
 {
-    public static string Build(bool extra = false)
+    public static void Seed(TestDb db, int userId, bool extra = false)
     {
-        var path = Path.Combine(Path.GetTempPath(), $"gymapp-catalog-src-{Guid.NewGuid():N}.db");
-        using (var db = new SqliteConnection($"Data Source={path};Pooling=False"))
+        using var ctx = db.CreateDbContext();
+        void Add(int id, string name, double kcal, double p, double c, double f, string? servingName, double? servingGrams) =>
+            ctx.Foods.Add(new Food { UserId = userId, Source = FoodSource.Usda, SourceKey = id.ToString(), Name = name, KcalPer100 = kcal,
+                ProteinPer100 = p, CarbsPer100 = c, FatPer100 = f, ServingName = servingName, ServingGrams = servingGrams });
+        Add(1001, "Chicken, breast, cooked", 165, 31, 0, 3.6, "1 breast", 172);
+        Add(1002, "Chicken, thigh, fried", 210, 24, 6, 10, "1 thigh", 90);
+        Add(1003, "Bread, oatmeal", 269, 9, 50, 4, "1 slice", 30);
+        Add(1004, "Oil, wrong numbers", 884, 60, 60, 100, null, null);   // adds up to 220 g in 100 g
+        Add(1005, "Egg, whole, raw, fresh", 143, 12.56, 0.72, 9.51, "1 large", 50);
+        Add(1006, "Apple, raw", 52, 0.3, 14, 0.2, null, null);
+        if (extra)
         {
-            db.Open();
-            Exec(db, """
-                CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-                CREATE TABLE food (fdc_id INTEGER PRIMARY KEY, name TEXT NOT NULL, source TEXT NOT NULL, kcal REAL NOT NULL,
-                    protein REAL, carbs REAL, fat REAL, serving_name TEXT, serving_grams REAL);
-                CREATE TABLE portion (fdc_id INTEGER NOT NULL, seq INTEGER NOT NULL, name TEXT NOT NULL, grams REAL NOT NULL);
-                CREATE VIRTUAL TABLE food_fts USING fts5(name, content='food', content_rowid='fdc_id',
-                    tokenize='unicode61 remove_diacritics 2', prefix='2 3 4');
-                """);
-            Add(db, 1001, "Chicken, breast, cooked", 165, 31, 0, 3.6, "1 breast", 172);
-            Add(db, 1002, "Chicken, thigh, fried", 210, 24, 6, 10, "1 thigh", 90);
-            Add(db, 1003, "Bread, oatmeal", 269, 9, 50, 4, "1 slice", 30);
-            Add(db, 1004, "Oil, wrong numbers", 884, 60, 60, 100, null, null);   // adds up to 220 g in 100 g
-            Add(db, 1005, "Egg, whole, raw, fresh", 143, 12.56, 0.72, 9.51, "1 large", 50, ("1 large", 50), ("1 cup", 243));
-            Add(db, 1006, "Apple, raw", 52, 0.3, 14, 0.2, null, null);
-            if (extra)
-            {
-                Add(db, 1007, "Quinoa, cooked", 120, 4.4, 21, 1.9, "1 cup", 185);
-                Add(db, 1008, "Eggnog", 224, 6, 21, 10, "1 cup", 254);
-            }
-            Exec(db, "INSERT INTO food_fts(rowid, name) SELECT fdc_id, name FROM food");
+            Add(1007, "Quinoa, cooked", 120, 4.4, 21, 1.9, "1 cup", 185);
+            Add(1008, "Eggnog", 224, 6, 21, 10, "1 cup", 254);
         }
-        SqliteConnection.ClearAllPools();
-        return path;
-    }
-
-    public static Stream Open(string path) => File.OpenRead(path);
-    public static Stream Text(string version) => new MemoryStream(Encoding.UTF8.GetBytes(version));
-
-    private static void Add(SqliteConnection db, int id, string name, double kcal, double p, double c, double f, string? servingName, double? servingGrams,
-        params (string Name, double Grams)[] portions)
-    {
-        using var cmd = db.CreateCommand();
-        cmd.CommandText = "INSERT INTO food VALUES ($id,$n,'test',$k,$p,$c,$f,$sn,$sg)";
-        cmd.Parameters.AddWithValue("$id", id); cmd.Parameters.AddWithValue("$n", name); cmd.Parameters.AddWithValue("$k", kcal);
-        cmd.Parameters.AddWithValue("$p", p); cmd.Parameters.AddWithValue("$c", c); cmd.Parameters.AddWithValue("$f", f);
-        cmd.Parameters.AddWithValue("$sn", (object?)servingName ?? DBNull.Value); cmd.Parameters.AddWithValue("$sg", (object?)servingGrams ?? DBNull.Value);
-        cmd.ExecuteNonQuery();
-        var seq = 1;
-        foreach (var (pn, pg) in portions)
-        {
-            using var pc = db.CreateCommand();
-            pc.CommandText = "INSERT INTO portion VALUES ($id,$q,$n,$g)";
-            pc.Parameters.AddWithValue("$id", id); pc.Parameters.AddWithValue("$q", seq++); pc.Parameters.AddWithValue("$n", pn); pc.Parameters.AddWithValue("$g", pg);
-            pc.ExecuteNonQuery();
-        }
-    }
-
-    private static void Exec(SqliteConnection db, string sql)
-    {
-        using var c = db.CreateCommand();
-        c.CommandText = sql;
-        c.ExecuteNonQuery();
+        ctx.SaveChanges();
     }
 }
+

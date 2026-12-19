@@ -1245,7 +1245,10 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         TodayCard.Apply(o);
         CaloriesRowText = CaloriesRowLine(t?.Consumed ?? 0, goal);
         if (HasFoodLog)
-            TodayCard.ApplyFood(await _food.GetDayMacrosAsync(userId, AppClock.Today), g.ProteinGoalGrams, g.CarbsGoalGrams, g.FatGoalGrams);
+        {
+            var (protein, carbs, fat) = g.MacroTargets();   // 0.29.0: worked out from the calorie goal without macro goals
+            TodayCard.ApplyFood(await _food.GetDayMacrosAsync(userId, AppClock.Today), protein, carbs, fat);
+        }
     }
 
     /// <summary>Phones: Manage food opens the sheet for the meal that fits the time of day, at today's list when something is

@@ -31,6 +31,7 @@ public sealed class AndroidPlatform(Context context) : PhonePlatform(BuiltSettin
     public override ILocationProvider CreateLocationProvider() => new AndroidLocationProvider(context);
 
     public override IBarcodeScanner CreateBarcodeScanner() => new AndroidBarcodeScanner(context);   // food barcodes (Phase 26)
+    public override ILabelTextReader CreateLabelTextReader() => new AndroidLabelTextReader(context);   // nutrition labels (0.29.0)
 
     public override IPushNotifications CreatePushNotifications() => new AndroidPushNotifications(context);   // Phase 22
 
