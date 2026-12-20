@@ -456,7 +456,7 @@ public partial class ProfileViewModel : ViewModelBase
         _ = sheet.LoadAsync();
     }
 
-    public string FoodCredit => "Food data: Open Food Facts (openfoodfacts.org, ODbL)";
+    public string FoodCredit => "Packaged food data: Open Food Facts (openfoodfacts.org), under the Open Database License (ODbL). Values are indicative, not for medical use.";
 
     // The phones have no sidebar, so Profile holds these there
     [RelayCommand]

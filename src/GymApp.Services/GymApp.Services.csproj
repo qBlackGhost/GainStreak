@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\foods_ro.csv" LogicalName="GymApp.Services.foods_ro.csv" />
+    <EmbeddedResource Include="Resources\foods_off.tsv" LogicalName="GymApp.Services.foods_off.tsv" />
   </ItemGroup>
 
   <ItemGroup>

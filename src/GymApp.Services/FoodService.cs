@@ -84,12 +84,23 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, OpenFoodFact
         // search words may not match its name the same way ("banana" and "Banană").
         var shown = mine.Where(f => f.Source == FoodSource.Generic).Select(f => f.SourceKey).ToHashSet();
         var generic = GenericFoods.Search(text).Where(g => !shown.Contains(g.SourceKey)).ToList();
-        if (generic.Count == 0) return mine;
+        var starter = await Task.Run(() => OffStarterFoods.Search(text));   // 0.29.0: bundled Open Food Facts list (removable)
+        var haveKeys = mine.Where(f => f.Source != FoodSource.Generic).Select(f => f.SourceKey).ToHashSet();
+        starter = starter.Where(s => !haveKeys.Contains(s.SourceKey)).ToList();
+        if (generic.Count == 0 && starter.Count == 0) return mine;
         var keys = generic.Select(g => g.SourceKey!).ToList();
         var copies = (await db.Foods.AsNoTracking()
             .Where(f => f.UserId == userId && !f.IsHidden && f.Source == FoodSource.Generic && f.SourceKey != null && keys.Contains(f.SourceKey))
             .ToListAsync()).ToDictionary(f => f.SourceKey!);
-        return mine.Concat(generic.Select(g => copies.TryGetValue(g.SourceKey!, out var c) ? ToInfo(c) : g)).ToList();
+        var result = mine.Concat(generic.Select(g => copies.TryGetValue(g.SourceKey!, out var c) ? ToInfo(c) : g)).ToList();
+        if (starter.Count == 0) return result;
+        // A bundled product the user already saved (found by its barcode) comes back as their copy, with their edits.
+        var starterKeys = starter.Select(s => s.SourceKey!).ToList();
+        var saved = await db.Foods.AsNoTracking()
+            .Where(f => f.UserId == userId && !f.IsHidden && f.SourceKey != null && starterKeys.Contains(f.SourceKey) && f.Source != FoodSource.Usda)
+            .ToListAsync();
+        result.AddRange(starter.Select(s => PreferSaved(saved, s.SourceKey!) is { } own ? ToInfo(own) : s));
+        return result;
     }
 
     /// <summary>Open Food Facts name search (3 characters or more). Hits the user already has come back as their saved copy.
@@ -197,6 +208,7 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, OpenFoodFact
                 .Where(f => f.UserId == userId && !f.IsHidden && f.SourceKey == barcode && f.Source != FoodSource.Usda).ToListAsync(ct);
             if (PreferSaved(have, barcode) is { } saved) return new(LookupStatus.Found, ToInfo(saved));
         }
+        if (OffStarterFoods.Find(barcode) is { } bundled) return new(LookupStatus.Found, bundled);   // 0.29.0: offline (removable)
         return await openFoodFacts.LookupAsync(barcode, language, ct);
     }
 

@@ -217,4 +217,20 @@ Speed, measured on this Mac with plain SQLite: prefix `LIKE 'bana%'` on the inde
 - Dump: `/tmp/off-data/en.openfoodfacts.org.products.csv.gz` (1.57 GB, untouched).
 - Scripts (not in git, not in `tools/`): `/tmp/off-scripts/analyze.py` (streams the dump, pulls the Romania rows) and `/tmp/off-scripts/stats.py` (counts, samples, generics, SQLite and JSON sizes). Run with `python3 -I script <dump-or-json> <out>`.
 - Outputs: `/tmp/off-out/ro.json`, `/tmp/off-out/stats.txt` (full 40 + 20 samples), `/tmp/off-out/db/*.db`.
-- Filter and clean script for the extract: `tools/food-data/build_ro_foods.py` (not in git yet). On the 19 Dec dump it keeps 12,716 rows (CSV 0.92 MB, SQLite 1.7 MB) after name cleanup, de-duplication and the looser band for alcohol, gum and sweeteners. Decision: only products tagged Romania are used. An optional extra set (name has ș/ț, not tagged Romania) was tried and dropped: a 40-row sample showed most were Turkish products. Moldova (barcode prefix 484) was not pursued.
+- Filter and clean script for the extract: `tools/food-data/build_ro_foods.py` (not in git yet). On the 19 Dec dump it keeps 12,714 rows (CSV 0.92 MB, SQLite 1.7 MB) after name cleanup, de-duplication and the looser band for alcohol, gum and sweeteners. Decision: only products tagged Romania are used. An optional extra set (name has ș/ț, not tagged Romania) was tried and dropped: a 40-row sample showed most were Turkish products. Moldova (barcode prefix 484) was not pursued.
+
+## Bundled in the app (0.29.0, pending OFF's reply)
+The cleaned list (12,714 products) is built into the app so search and barcode lookup work offline. **No release or TestFlight/tester build may include it until OFF answers** (mail sent to reuse@openfoodfacts.org, 20 Dec 2026).
+
+How it works: `Resources/foods_off.tsv` (embedded, 0.89 MB) is read by `OffStarterFoods`. Its foods are `FoodSource.OpenFoodFacts` keyed by barcode, so they de-duplicate with online OFF results and are logged and snapshotted like them. Search order: own foods, generic list, bundled OFF, then online OFF.
+
+To refresh the data: run `tools/food-data/build_ro_foods.py` on a new dump and copy `foods_off.tsv` to `src/GymApp.Services/Resources/`.
+
+### If OFF says no: delete exactly this
+1. `src/GymApp.Services/OffStarterFoods.cs` and `src/GymApp.Services/Resources/foods_off.tsv`.
+2. In `src/GymApp.Services/GymApp.Services.csproj`: the `foods_off.tsv` EmbeddedResource line.
+3. In `src/GymApp.Services/FoodService.cs`: in `SearchLocalAsync` the block from `var starter = ...` to `result.AddRange(...)` (restore the shorter generic-only return), and in `LookupBarcodeAsync` the `OffStarterFoods.Find` line.
+4. `tests/GymApp.Tests/OffStarterFoodsTests.cs`.
+5. `CHANGELOG.md`: the "About 12,700 packaged foods" line.
+6. Optional: the credit line `FoodCredit` in `ProfileViewModel.cs` can stay (online OFF results still need it); the TSV output block in `tools/food-data/build_ro_foods.py` can go. Foods users already logged from the list stay in their own table as normal OFF-sourced copies (they are the user's data); there is no migration.
+Quick off switch without deleting: `OffStarterFoods.Enabled = false`.

@@ -177,12 +177,13 @@
                                         <Button Classes="seg" Classes.on="{Binding IsPerServing}" MinHeight="38" FontSize="13" Content="Per serving" Command="{Binding PickPerServingCommand}"/>
                                     </v:SegmentedPill>
                                 </Border>
+                                <StackPanel IsVisible="{Binding ShowKcalField}"><TextBlock Classes="lbl" Text="Calories (kcal)"/><TextBox Classes="field num" TextInputOptions.ContentType="Number" Text="{Binding KcalText}"/></StackPanel>
                                 <UniformGrid Columns="3">
                                     <StackPanel Margin="0,0,4,0"><TextBlock Classes="lbl" Text="Protein (g)"/><TextBox Classes="field num" Classes.amber="{Binding ProteinAmber}" TextInputOptions.ContentType="Number" Text="{Binding ProteinText}"/></StackPanel>
                                     <StackPanel Margin="2,0"><TextBlock Classes="lbl" Text="Carbs (g)"/><TextBox Classes="field num" Classes.amber="{Binding CarbsAmber}" TextInputOptions.ContentType="Number" Text="{Binding CarbsText}"/></StackPanel>
                                     <StackPanel Margin="4,0,0,0"><TextBlock Classes="lbl" Text="Fat (g)"/><TextBox Classes="field num" Classes.amber="{Binding FatAmber}" TextInputOptions.ContentType="Number" Text="{Binding FatText}"/></StackPanel>
                                 </UniformGrid>
-                                <Border Classes="macro" Padding="12,10">
+                                <Border Classes="macro" Padding="12,10" IsVisible="{Binding ShowKcalPreview}">
                                     <TextBlock Text="{Binding KcalPreview}" Classes="mono" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center"/>
                                 </Border>
                                 <Grid ColumnDefinitions="*,110" ColumnSpacing="10">

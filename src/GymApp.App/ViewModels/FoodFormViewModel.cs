@@ -41,8 +41,6 @@ public partial class FoodFormViewModel : ObservableObject
         var perServing = scan.Per100.IsEmpty && scan.PerServing is { IsEmpty: false };
         var v = perServing ? scan.PerServing! : scan.Per100;
         var notes = scan.Notes.ToList();
-        if (v.Kcal is { } kcal && !scan.EnergyFromKj)
-            notes.Insert(0, $"The label says {CalorieGoals.K((int)Math.Round(kcal))} kcal. Calories here are worked out from protein, carbs and fat.");
         var form = new FoodFormViewModel(null, "Check the numbers", notes.Count == 0 ? null : string.Join(" ", notes))
         {
             Barcode = barcode,
@@ -58,6 +56,14 @@ public partial class FoodFormViewModel : ObservableObject
             form.ServingGramsText = Text(g);
             form.ServingName = "1 serving";
         }
+        // The label's own calories (0.29.0): shown in an editable field and kept when the macros are edited; without them the
+        // field follows the macros, as for every other food.
+        if (v.Kcal is { } labelKcal && labelKcal >= 0)
+        {
+            form._kcalOwn = true;
+            form.KcalText = Text(labelKcal);
+        }
+        else form.SyncKcal();
         form.MissingProtein = v.Protein is null;
         form.MissingCarbs = v.Carbs is null;
         form.MissingFat = v.Fat is null;
@@ -77,9 +83,33 @@ public partial class FoodFormViewModel : ObservableObject
     public bool ProteinAmber => MissingProtein && string.IsNullOrWhiteSpace(ProteinText);
     public bool CarbsAmber => MissingCarbs && string.IsNullOrWhiteSpace(CarbsText);
     public bool FatAmber => MissingFat && string.IsNullOrWhiteSpace(FatText);
-    partial void OnProteinTextChanged(string value) => OnPropertyChanged(nameof(ProteinAmber));
-    partial void OnCarbsTextChanged(string value) => OnPropertyChanged(nameof(CarbsAmber));
-    partial void OnFatTextChanged(string value) => OnPropertyChanged(nameof(FatAmber));
+    partial void OnProteinTextChanged(string value) { OnPropertyChanged(nameof(ProteinAmber)); SyncKcal(); }
+    partial void OnCarbsTextChanged(string value) { OnPropertyChanged(nameof(CarbsAmber)); SyncKcal(); }
+    partial void OnFatTextChanged(string value) { OnPropertyChanged(nameof(FatAmber)); SyncKcal(); }
+
+    // The calories field of a scanned label. _kcalOwn: the label's figure or the user's own typing, so editing protein, carbs
+    // or fat never recomputes it; otherwise it follows the macros.
+    private bool _kcalOwn;
+    private bool _settingKcal;
+    [ObservableProperty] public partial string KcalText { get; set; } = "";
+    partial void OnKcalTextChanged(string value)
+    {
+        if (_settingKcal) return;
+        _kcalOwn = !string.IsNullOrWhiteSpace(value);   // emptied again: back to following the macros
+        if (!_kcalOwn) SyncKcal();
+    }
+    private void SyncKcal()
+    {
+        if (!IsFromLabel || _kcalOwn) return;
+        _settingKcal = true;
+        KcalText = FoodAmountViewModel.TryParse(ProteinText, out var p) && FoodAmountViewModel.TryParse(CarbsText, out var c) && FoodAmountViewModel.TryParse(FatText, out var f)
+            ? FoodRules.KcalFromMacros(p, c, f).ToString(CultureInfo.InvariantCulture) : "";
+        _settingKcal = false;
+    }
+
+    /// <summary>True when the check screen shows the calories field (a scanned label).</summary>
+    public bool ShowKcalField => IsFromLabel;
+    public bool ShowKcalPreview => !IsFromLabel;
 
     /// <summary>Under the buttons of a scanned food.</summary>
     public string LabelFooter => string.IsNullOrEmpty(Barcode)
@@ -162,6 +192,12 @@ public partial class FoodFormViewModel : ObservableObject
         else if (FoodRules.CheckMacros(protein, carbs, fat) is { } macroError) { Error = macroError; return null; }
 
         var kcal = Math.Min(FoodRules.KcalFromMacros(protein!.Value, carbs!.Value, fat!.Value), FoodRules.MaxKcalPer100);
+        if (IsFromLabel && !string.IsNullOrWhiteSpace(KcalText))
+        {
+            if (!FoodAmountViewModel.TryParse(KcalText, out var typed) || typed < 0) { Error = "Calories must be a number, e.g. 380."; return null; }
+            kcal = Math.Round(IsPerServing ? FoodRules.To100(typed, servingGrams!.Value) : typed, 1);
+            if (kcal > FoodRules.MaxKcalPer100) { Error = $"Calories per 100 g must be between 0 and {FoodRules.MaxKcalPer100:0}."; return null; }
+        }
         var input = new FoodInput(Name, Brand, IsLiquid, kcal, protein, carbs, fat,
             string.IsNullOrWhiteSpace(ServingName) ? null : ServingName.Trim(), servingGrams, Barcode);
         Error = FoodRules.CheckInput(input.Name, input.Brand, input.Kcal, input.Protein, input.Carbs, input.Fat, input.ServingGrams, input.ServingName);

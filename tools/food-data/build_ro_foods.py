@@ -4,8 +4,8 @@
 Usage (run with -I; keep the dump and the output in their own directories):
   python3 -I tools/food-data/build_ro_foods.py <dump.csv.gz> <out-dir>
 
-Writes <out-dir>/ro_foods.csv (the ODbL-licensed extract to publish), <out-dir>/ro_foods.db
-(SQLite) and <out-dir>/report.txt. The output is a derivative of Open Food Facts data:
+Writes <out-dir>/ro_foods.csv (the ODbL-licensed extract to publish), <out-dir>/foods_off.tsv (the same rows in
+the format the app bundles: src/GymApp.Services/Resources/foods_off.tsv), <out-dir>/ro_foods.db (SQLite) and report.txt. The output is a derivative of Open Food Facts data:
 ODbL 1.0, (c) Open Food Facts contributors, https://openfoodfacts.org. See docs/FUTURE_29_FOOD_DATA.md.
 Rules: tagged en:romania only; name, kcal, P, C, F present; no negatives; kcal <= 900;
 P+C+F <= 100.5 g; kcal within 25% of 4P+4C+9F (or 10 kcal). Alcohol, gum and sweetener
@@ -15,6 +15,7 @@ import csv, gzip, html, os, re, sqlite3, sys, collections
 
 csv.field_size_limit(10**9)
 LOOSE = re.compile(r'alcohol|beer|wine|spirit|liquor|cider|chewing|gum|sweetener|polyol|candies', re.I)
+LIQ = re.compile(r'\d\s*(ml|cl|dl|l|fl\.?\s*oz)\b', re.I)
 TAIL = re.compile(r'[\s,;-]+\d+([.,]\d+)?\s?(kg|g|gr|ml|cl|l|buc)\.?$', re.I)
 LEAD_CODE = re.compile(r'^\d{5,}\s+')
 
@@ -22,7 +23,10 @@ def fl(x):
     try: return float(x)
     except (TypeError, ValueError): return None
 
+CEDILLA = str.maketrans('şţŞŢ', 'șțȘȚ')  # Romanian standard is comma-below; OFF has both
+
 def clean_name(n):
+    n = n.translate(CEDILLA)
     n = re.sub(r'\s+', ' ', html.unescape(n)).strip()
     n = LEAD_CODE.sub('', n)
     for _ in range(2): n = TAIL.sub('', n)
@@ -61,9 +65,11 @@ def main():
         if len(name) < 3 or name.isdigit(): stats['bad_name'] += 1; continue
         if not passes(k, P, C, F, g(row, 'categories_en')): stats['fail_sanity'] += 1; continue
         serv = fl(g(row, 'serving_quantity')); serv = serv if serv and serv > 0 else None
-        brand = g(row, 'brands').split(',')[0].strip()
+        brand = g(row, 'brands').split(',')[0].strip().translate(CEDILLA)
+        stext = re.sub(r'\s+', ' ', g(row, 'serving_size')).strip()[:30]
+        liquid = 1 if LIQ.search(g(row, 'quantity')) or LIQ.search(stext) else 0
         rec = (name, brand, code, round(k), round(P, 1), round(C, 1), round(F, 1),
-               serv, g(row, 'serving_size').strip()[:30], int(fl(g(row, 'last_modified_t')) or 0))
+               serv, stext, int(fl(g(row, 'last_modified_t')) or 0), liquid)
         key = (re.sub(r'\W+', '', name.lower()), brand.lower())
         old = best.get(key)
         if old is not None:
@@ -75,6 +81,14 @@ def main():
     cols = ['name', 'brand', 'barcode', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'serving_g', 'serving_text']
     with open(os.path.join(out, 'ro_foods.csv'), 'w', newline='', encoding='utf-8') as fh:
         w = csv.writer(fh); w.writerow(cols); w.writerows(x[:9] for x in rows)
+    # The app's file: tab separated, no quoting (names never hold a tab). A '#' line is a comment.
+    with open(os.path.join(out, 'foods_off.tsv'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('# Open Food Facts packaged foods sold in Romania, filtered by tools/food-data/build_ro_foods.py.\n'
+                 '# (c) Open Food Facts contributors, https://openfoodfacts.org, Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/).\n'
+                 '# Per 100 g (100 ml when liquid=1). Columns: barcode, name, brand, kcal, protein, carbs, fat, serving_g, serving_text, liquid.\n')
+        for x in rows:
+            fh.write('\t'.join([x[2], x[0].replace('\t', ' '), x[1].replace('\t', ' '), str(x[3]), f'{x[4]:g}', f'{x[5]:g}', f'{x[6]:g}',
+                                '' if x[7] is None else f'{x[7]:g}', x[8].replace('\t', ' '), str(x[10])]) + '\n')
     dbp = os.path.join(out, 'ro_foods.db')
     if os.path.exists(dbp): os.remove(dbp)
     db = sqlite3.connect(dbp)

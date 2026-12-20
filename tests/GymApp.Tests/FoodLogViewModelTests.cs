@@ -670,8 +670,7 @@ public class FoodLogViewModelTests : IDisposable
         Assert.True(form.IsFromLabel);
         Assert.Equal("Check the numbers", form.Title);
         Assert.Equal(["8.5", "68", "5.2"], [form.ProteinText, form.CarbsText, form.FatText]);
-        Assert.Equal("= 353 kcal", form.KcalPreview);   // worked out from the macros, as for every food
-        Assert.Contains("label says 380 kcal", form.Notice);
+        Assert.Equal("380", form.KcalText);   // the label's own figure (the macros alone would give 353)
         Assert.Equal("Save and log", form.SaveLabel);
         await using var db = _db.CreateDbContext();
         Assert.DoesNotContain(db.Foods, f => f.Source == FoodSource.Mine);
@@ -702,6 +701,51 @@ public class FoodLogViewModelTests : IDisposable
         Assert.Equal("Ovaz fulgi", vm.Amount!.Food.Name);
         var found = await Food().SearchLocalAsync(_alice, "ovaz");
         Assert.Equal(FoodSource.Mine, Assert.Single(found, f => f.Source != FoodSource.Generic).Source);
+    }
+
+    [Fact] public async Task ScanLabel_KeepsTheLabelKcal_WhenMacrosAreEdited_AndSavesIt()
+    {
+        var vm = Sheet(labelReader: new FakeLabelReader(OatsLabel));
+        await Run(vm.LabelFromCameraCommand);
+        var form = vm.Form!;
+        form.ProteinText = "9";   // an edit to a macro must not silently recompute the calories
+        Assert.Equal("380", form.KcalText);
+        form.Name = "Ovaz fulgi";
+        var input = form.TryBuild()!;
+        Assert.Equal(380, input.Kcal);
+
+        form.KcalText = "372";   // the user's own correction wins
+        form.FatText = "6";
+        Assert.Equal("372", form.KcalText);
+        Assert.Equal(372, form.TryBuild()!.Kcal);
+
+        form.KcalText = "";   // emptied: back to the macros (9 g, 68 g, 6 g)
+        Assert.Equal("362", form.KcalText);
+        Assert.Equal(362, form.TryBuild()!.Kcal);
+    }
+
+    [Fact] public async Task ScanLabel_WithoutKcal_FollowsTheMacros()
+    {
+        var vm = Sheet(labelReader: new FakeLabelReader("per 100 g\nProteine 8 g\nGlucide 68 g\nGrasimi 5 g"));
+        await Run(vm.LabelFromCameraCommand);
+        var form = vm.Form!;
+        form.Name = "Cereale";
+        Assert.Equal("349", form.KcalText);
+        form.FatText = "10";
+        Assert.Equal("394", form.KcalText);
+        Assert.Equal(394, form.TryBuild()!.Kcal);
+    }
+
+    [Fact] public async Task ScanLabel_PerServingKcal_IsConvertedToPer100WhenSaved()
+    {
+        var vm = Sheet(labelReader: new FakeLabelReader("per portie\nEnergie 114 kcal\nProteine 2,5 g\nGlucide 20 g\nGrasimi 1,5 g"));
+        await Run(vm.LabelFromCameraCommand);
+        var form = vm.Form!;
+        Assert.True(form.IsPerServing);
+        Assert.Equal("114", form.KcalText);
+        form.Name = "Cereale";
+        form.ServingGramsText = "30";
+        Assert.Equal(380, form.TryBuild()!.Kcal);
     }
 
     [Fact] public async Task ScanLabel_SaveWithoutLogging_SavesTheFood_LogsNothing_AndReturnsToTheSearch()
