@@ -188,7 +188,7 @@
                                                                 <Panel>
                                                                     <v:Icon Data="{StaticResource IcDumbbell}" IsVisible="{Binding IsWorkout}"/>
                                                                     <v:Icon Data="{StaticResource IcCalendarCheck}" IsVisible="{Binding IsWeek}"/>
-                                                                    <v:Icon Data="{StaticResource IcFlame}" IsVisible="{Binding IsCalories}"/>
+                                                                    <v:Icon Data="{StaticResource IcFork}" IsVisible="{Binding IsCalories}"/>
                                                                     <v:Icon Data="{StaticResource IcPencil}" IsVisible="{Binding IsAdjustment}"/>
                                                                 </Panel>
                                                             </Border>

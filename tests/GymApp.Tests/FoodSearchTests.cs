@@ -34,10 +34,29 @@ public class FoodSearchTests : IDisposable
         db.SaveChanges();
     }
 
-    [Fact] public async Task NothingSaved_FindsNothing_NoCatalogue()
+    [Fact] public async Task NothingSaved_FindsOnlyTheGenericRomanianList_NoUsda()
     {
-        Assert.Empty(await Svc().SearchLocalAsync(_alice, "chicken"));
-        Assert.Empty(await Svc().SearchLocalAsync(_alice, "piept de pui"));
+        var found = await Svc().SearchLocalAsync(_alice, "chicken");
+        Assert.NotEmpty(found);
+        Assert.All(found, f => Assert.Equal(FoodSource.Generic, f.Source));
+        Assert.Contains("Piept de pui", (await Svc().SearchLocalAsync(_alice, "piept de pui")).First().Name);
+        Assert.Empty(await Svc().SearchLocalAsync(_alice, "zzzxq"));
+    }
+
+    [Fact] public async Task GenericFoods_AfterTheUsersOwn_AndNotListedTwiceOnceSaved()
+    {
+        Add(_alice, "Banana bread");
+        var first = (await Svc().SearchLocalAsync(_alice, "banana")).ToList();
+        Assert.Equal("Banana bread", first[0].Name);
+        Assert.Equal("Banană", first[1].Name);
+        Assert.Equal(FoodSource.Generic, first[1].Source);
+
+        // Logging copies it to the user's table; the saved copy is listed instead of the bundled one.
+        var food = first[1];
+        var logged = await Svc().LogAsync(_alice, food, Meal.Snacks, 1, AmountUnit.Servings, new DateOnly(2026, 12, 19));
+        Assert.True(logged.Success, logged.Error);
+        var after = (await Svc().SearchLocalAsync(_alice, "banana")).ToList();
+        Assert.NotNull(Assert.Single(after, f => f.Name == "Banană").FoodId);
     }
 
     [Fact] public async Task OnlyTheUsersOwnFoods_FavouritesFirst_ThenMostUsed()
@@ -47,14 +66,14 @@ public class FoodSearchTests : IDisposable
         Add(_alice, "Chicken pie", favourite: true);
         Add(_alice, "Chicken curry", hidden: true);
         Add(_bob, "Chicken kebab");
-        var names = (await Svc().SearchLocalAsync(_alice, "chicken")).Select(f => f.Name).ToList();
+        var names = (await Svc().SearchLocalAsync(_alice, "chicken")).Where(f => f.Source != FoodSource.Generic).Select(f => f.Name).ToList();
         Assert.Equal(["Chicken pie", "Chicken soup", "Chicken wrap"], names);
     }
 
     [Fact] public async Task AnOlderCatalogueCopy_StaysSearchable()
     {
         Add(_alice, "Rice, white, cooked", FoodSource.Usda);
-        var found = await Svc().SearchLocalAsync(_alice, "rice");
+        var found = (await Svc().SearchLocalAsync(_alice, "rice")).Where(f => f.Source != FoodSource.Generic);
         Assert.Equal(FoodSource.Usda, Assert.Single(found).Source);
     }
 

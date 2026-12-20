@@ -507,12 +507,12 @@ public class FoodServiceTests : IDisposable
         Assert.False((await svc.CreateFoodAsync(_alice, new FoodInput("Oats", null, false, 100, null, null, null, "1 bowl", null))).Success);   // serving name, no grams
         Assert.False((await svc.CreateFoodAsync(_alice, new FoodInput("Oats", null, false, 100, null, null, null, null, null, "abc"))).Success);
 
-        var ok = await svc.CreateFoodAsync(_alice, new FoodInput(" Oats ", " ", false, 370, null, null, null, null, null));
+        var ok = await svc.CreateFoodAsync(_alice, new FoodInput(" Zorp ", " ", false, 370, null, null, null, null, null));
         Assert.True(ok.Success, ok.Error);
-        Assert.Equal("Oats", ok.Food!.Name);
+        Assert.Equal("Zorp", ok.Food!.Name);
         Assert.Null(ok.Food.Brand);
-        Assert.Empty(await svc.SearchLocalAsync(_bob, "oats"));   // bob has his own foods
-        Assert.Single(await svc.SearchLocalAsync(_alice, "oats"));
+        Assert.Empty(await svc.SearchLocalAsync(_bob, "zorp"));   // bob has his own foods
+        Assert.Single(await svc.SearchLocalAsync(_alice, "zorp"));
     }
 
     [Fact] public async Task ABarcodeIsUniquePerUser_ButADeletedFoodComesBack()
@@ -525,7 +525,7 @@ public class FoodServiceTests : IDisposable
 
         await svc.LogAsync(_alice, first, Meal.Snacks, 10, AmountUnit.Grams, Today);   // entries point to it, so deleting only hides it
         Assert.True((await svc.DeleteFoodAsync(_alice, first.FoodId!.Value)).Success);
-        Assert.Empty(await svc.SearchLocalAsync(_alice, "jam"));
+        Assert.Empty(await svc.SearchLocalAsync(_alice, "local"));
         Assert.Equal(LookupStatus.NotFound, (await Svc(Off()).LookupBarcodeAsync(_alice, "5941000099991")).Status);
 
         var again = await svc.CreateFoodAsync(_alice, input with { Name = "Local jam v2" });
@@ -571,7 +571,7 @@ public class FoodServiceTests : IDisposable
         var thigh = await Catalog("chick thigh");
         await svc.LogAsync(_alice, thigh, Meal.Dinner, 100, AmountUnit.Grams, Today);
 
-        var found = await svc.SearchLocalAsync(_alice, "chicken");
+        var found = (await svc.SearchLocalAsync(_alice, "chicken")).Where(f => f.Source != FoodSource.Generic).ToList();   // generic foods come after
         // 0.29.0: between equally used foods the one used last comes first (the thigh was logged after the salad)
         Assert.Equal(["Chicken soup", "Chicken, thigh, fried", "Chicken salad", "Chicken wrap", "Chicken, breast, cooked"],
             found.Select(f => f.Name));
@@ -615,7 +615,7 @@ public class FoodServiceTests : IDisposable
         var (foods, online) = await svc.SearchAsync(_alice, "chicken");
         Assert.False(online.Success);
         Assert.True(online.Offline);
-        Assert.Equal(2, foods.Count);   // the catalog's two chicken foods
+        Assert.True(foods.Count >= 2);   // the catalog's two chicken foods and the generic list
     }
 
     [Fact] public async Task Search_ShortText_SkipsTheNetwork_AndEmptyTextFindsNothing()

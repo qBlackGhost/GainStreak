@@ -61,7 +61,7 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, OpenFoodFact
 
     /// <summary>The user's own foods matching the text (favourites first, then most used, then latest used). Foods saved
     /// from Open Food Facts, a barcode or an older catalogue entry are among them. Offline-safe: nothing here needs the
-    /// network. (0.29.0: the bundled USDA catalogue is no longer searched.)</summary>
+    /// network. (0.29.0: the bundled USDA catalogue is gone; the bundled generic Romanian list, <see cref="GenericFoods"/>, is searched instead.)</summary>
     public async Task<IReadOnlyList<FoodInfo>> SearchLocalAsync(int userId, string text)
     {
         var words = Words(text);
@@ -75,9 +75,21 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, OpenFoodFact
             q = q.Where(f => EF.Functions.Like(f.Name, like, "\\") || (f.Brand != null && EF.Functions.Like(f.Brand, like, "\\")));
         }
         var rows = await q.Take(LocalResultLimit * 4).ToListAsync();
-        return rows
+        var mine = rows
             .OrderByDescending(f => f.IsFavourite).ThenByDescending(f => f.UseCount).ThenByDescending(f => f.LastUsedAt).ThenBy(f => f.Name)
             .Take(LocalResultLimit).Select(ToInfo).ToList();
+
+        // The bundled generic foods come after the user's own (a saved copy of one is theirs, not listed twice).
+        // A generic food already logged is the user's saved copy (it may be a favourite or edited), found by key as the
+        // search words may not match its name the same way ("banana" and "Banană").
+        var shown = mine.Where(f => f.Source == FoodSource.Generic).Select(f => f.SourceKey).ToHashSet();
+        var generic = GenericFoods.Search(text).Where(g => !shown.Contains(g.SourceKey)).ToList();
+        if (generic.Count == 0) return mine;
+        var keys = generic.Select(g => g.SourceKey!).ToList();
+        var copies = (await db.Foods.AsNoTracking()
+            .Where(f => f.UserId == userId && !f.IsHidden && f.Source == FoodSource.Generic && f.SourceKey != null && keys.Contains(f.SourceKey))
+            .ToListAsync()).ToDictionary(f => f.SourceKey!);
+        return mine.Concat(generic.Select(g => copies.TryGetValue(g.SourceKey!, out var c) ? ToInfo(c) : g)).ToList();
     }
 
     /// <summary>Open Food Facts name search (3 characters or more). Hits the user already has come back as their saved copy.

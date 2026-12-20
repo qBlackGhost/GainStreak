@@ -254,7 +254,7 @@
 
         <!-- ===== The amount: a pop-up from the bottom over the page (A4); a tap on the dimmed page closes it ===== -->
         <Border x:Name="AmountScrim" Classes="scrim" Background="{DynamicResource Scrim}" IsVisible="{Binding IsAmountPage}">
-            <v:Sheet HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Padding="18,12,18,20" CornerRadius="22,22,0,0"
+            <v:Sheet x:Name="AmountSheet" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Padding="18,12,18,20" CornerRadius="22,22,0,0"
                      Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="0,1,0,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="12">

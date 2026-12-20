@@ -1394,7 +1394,7 @@
                 <!-- Phones (0.29 declutter H1, S3): calories in one row, with a lime Manage food -->
                 <Border x:Name="CaloriesRow" Classes="card" Padding="14,12">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                        <v:Icon Data="{StaticResource IcFlame}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.2"
+                        <v:Icon Data="{StaticResource IcFork}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.2"
                                 Width="20" Height="20" VerticalAlignment="Center"/>
                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                             <TextBlock Text="Calories" Classes="h2"/>

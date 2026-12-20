@@ -18,7 +18,11 @@ public class AddExerciseServiceTests : IDisposable
     {
         _alice = _db.AddUser("alice");
         var today = AppClock.Today;
-        var days = _db.AddSplit(_alice, (today.DayOfWeek.ToString(), today.DayOfWeek), ("Other", today.AddDays(1).DayOfWeek));
+        // Split days map to the chosen weekdays Monday-first, so list them in that order (on a Sunday, "Other" is Monday and comes first)
+        var pair = new[] { (Name: today.DayOfWeek.ToString(), Weekday: today.DayOfWeek), (Name: "Other", Weekday: today.AddDays(1).DayOfWeek) }
+            .OrderBy(d => ((int)d.Weekday + 6) % 7).ToArray();
+        var ids = _db.AddSplit(_alice, pair);
+        var days = new[] { ids[Array.FindIndex(pair, d => d.Name != "Other")], ids[Array.FindIndex(pair, d => d.Name == "Other")] };
         _day = days[0];
         using (var db = _db.CreateDbContext())
         {

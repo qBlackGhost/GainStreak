@@ -22,7 +22,8 @@ public partial class AddFoodPageView : UserControl
         };
         AmountScrim.PointerPressed += (_, e) =>
         {
-            if (e.Source == AmountScrim && DataContext is AddFoodPageViewModel page)
+            // By position, not by e.Source: a touch above the pop-up closes it whatever visual reports the press
+            if (e.GetPosition(AmountScrim).Y < AmountSheet.Bounds.Top && DataContext is AddFoodPageViewModel page)
             {
                 page.Add.StepBack();
                 e.Handled = true;

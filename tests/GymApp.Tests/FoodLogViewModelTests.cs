@@ -347,7 +347,8 @@ public class FoodLogViewModelTests : IDisposable
         var vm = Sheet(Food(http));
         vm.SearchText = "eg";
         await vm.SearchTask;
-        Assert.Equal(["Egg, whole, raw, fresh"], vm.Results.Select(r => r.Name));
+        Assert.Equal(["Egg, whole, raw, fresh"], vm.Results.Where(r => r.Info.Source != FoodSource.Generic).Select(r => r.Name));
+        Assert.Contains(vm.Results, r => r.Info.Source == FoodSource.Generic);   // "eg" also finds the generic list
         Assert.Empty(http.Requests);
     }
 
@@ -358,7 +359,7 @@ public class FoodLogViewModelTests : IDisposable
         await vm.SearchTask;
         Assert.True(vm.IsOffline);
         Assert.True(vm.ShowOfflineNote);
-        Assert.Equal(2, vm.Results.Count);
+        Assert.True(vm.Results.Count >= 2);
         Assert.False(vm.IsSearchingOnline);
         Assert.Null(vm.OnlineMessage);
     }
@@ -503,7 +504,7 @@ public class FoodLogViewModelTests : IDisposable
         Assert.True(vm.IsAmountPage);
         Assert.Equal("Bunica's jam", vm.Amount!.Food.Name);
         Assert.Equal("52", vm.Amount.KcalText);   // one 20 g spoon
-        Assert.Single(await food.SearchLocalAsync(_alice, "jam"));
+        Assert.Single(await food.SearchLocalAsync(_alice, "bunica"));
         vm.BackCommand.Execute(null);   // back to the search, not the form
         Assert.True(vm.IsSearchPage);
     }
@@ -700,7 +701,7 @@ public class FoodLogViewModelTests : IDisposable
         Assert.Equal(AddFoodPage.Amount, vm.Page);
         Assert.Equal("Ovaz fulgi", vm.Amount!.Food.Name);
         var found = await Food().SearchLocalAsync(_alice, "ovaz");
-        Assert.Equal(FoodSource.Mine, Assert.Single(found).Source);
+        Assert.Equal(FoodSource.Mine, Assert.Single(found, f => f.Source != FoodSource.Generic).Source);
     }
 
     [Fact] public async Task ScanLabel_SaveWithoutLogging_SavesTheFood_LogsNothing_AndReturnsToTheSearch()

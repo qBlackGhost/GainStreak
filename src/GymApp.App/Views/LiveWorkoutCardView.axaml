@@ -183,14 +183,16 @@
                     <!-- Quick swap: what this replaces today, with Undo until its first set -->
                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Height="28" Padding="9,0" CornerRadius="8"
                             Background="{DynamicResource Fill}" Margin="0,4,0,0" IsVisible="{Binding IsSwapped}">
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding InsteadOfText}" FontSize="12" Classes="soft" VerticalAlignment="Center" TextWrapping="NoWrap"/>
-                            <Button Classes="link" Padding="0" MinHeight="0" Height="20" Background="Transparent" BorderThickness="0"
+                        <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                            <!-- A long name is cut with "…" so Undo always stays visible -->
+                            <TextBlock Grid.Column="0" Text="{Binding InsteadOfText}" FontSize="12" Classes="soft" VerticalAlignment="Center"
+                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                            <Button Grid.Column="1" Classes="link" Padding="0" MinHeight="0" Height="28" Background="Transparent" BorderThickness="0"
                                     VerticalAlignment="Center" VerticalContentAlignment="Center"
                                     Command="{Binding UndoSwapCommand}" IsVisible="{Binding CanUndoSwap}" AutomationProperties.Name="Undo the swap">
-                                <TextBlock Text="Undo" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentInk}"/>
+                                <TextBlock Text="Undo" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentInk}" VerticalAlignment="Center"/>
                             </Button>
-                        </StackPanel>
+                        </Grid>
                     </Border>
                     <!-- 0.28.0 (backlog 17): the PR (all-time record since 0.29.0) replaces "Last time, set N" -->
                     <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding PrText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

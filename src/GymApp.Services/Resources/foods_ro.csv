@@ -1,0 +1,363 @@
+# Generic Romanian foods (0.29.0). Hand-made estimates from general nutrition knowledge, NOT copied from USDA or Open Food Facts.
+# Per 100 g (100 ml when liquid=1): kcal, protein, carbs, fat (carbs include fibre). serving = a common portion, serving_g = its weight in g (ml for liquids).
+# id: a short fixed key, never change it (saved copies use it). aliases: other names people type, separated by "|" (English too); case and diacritics don't matter.
+# Order matters a little: among equal matches, foods higher up come first. PLEASE REVIEW the numbers and serving sizes.
+id,name,aliases,kcal,protein,carbs,fat,serving,serving_g,liquid
+banana,Banană,banana|bananas|banane,89,1.1,22.8,0.3,1 banană medie,120,0
+mar,Măr,apple|mere|apples,52,0.3,13.8,0.2,1 măr mediu,180,0
+para,Pară,pear|pere|pears,57,0.4,15.2,0.1,1 pară medie,180,0
+portocala,Portocală,orange|portocale|oranges,47,0.9,11.8,0.1,1 portocală,150,0
+mandarine,Mandarine,mandarin|clementine|tangerine|clementine,53,0.8,13.3,0.3,1 mandarină,80,0
+lamaie,Lămâie,lemon|lamaie|lemons,29,1.1,9.3,0.3,1 lămâie,60,0
+grapefruit,Grapefruit,grapefruit|grepfrut,42,0.8,10.7,0.1,1/2 grapefruit,150,0
+capsuni,Căpșuni,strawberries|strawberry|capsuni,32,0.7,7.7,0.3,1 pumn,100,0
+zmeura,Zmeură,raspberries|raspberry|zmeura,52,1.2,11.9,0.7,1 pumn,100,0
+afine,Afine,blueberries|blueberry|afine,57,0.7,14.5,0.3,1 pumn,100,0
+mure,Mure,blackberries|blackberry|mure,43,1.4,9.6,0.5,1 pumn,100,0
+cirese,Cireșe,cherries|cherry|cirese,63,1.1,16,0.2,1 pumn,100,0
+visine,Vișine,sour cherries|visine,50,1,12.2,0.3,1 pumn,100,0
+piersici,Piersici,peach|peaches|piersica,39,0.9,9.5,0.3,1 piersică,150,0
+nectarine,Nectarine,nectarine|nectarina,44,1.1,10.6,0.3,1 nectarină,140,0
+caise,Caise,apricot|apricots|caisa,48,1.4,11.1,0.4,1 caisă,40,0
+prune,Prune,plum|plums|prune,46,0.7,11.4,0.3,1 prună,60,0
+struguri,Struguri,grapes|grape|strugure,69,0.7,18.1,0.2,1 ciorchine mic,100,0
+pepene-verde,Pepene verde,watermelon|harbuz|pepene rosu,30,0.6,7.6,0.2,1 felie,300,0
+pepene-galben,Pepene galben,melon|cantaloupe,34,0.8,8.2,0.2,1 felie,200,0
+kiwi,Kiwi,kiwi,61,1.1,14.7,0.5,1 kiwi,75,0
+ananas,Ananas,pineapple,50,0.5,13.1,0.1,1 felie,100,0
+mango,Mango,mango,60,0.8,15,0.4,1 mango,200,0
+avocado,Avocado,avocado,160,2,8.5,14.7,1/2 avocado,100,0
+rodie,Rodie,pomegranate|rodii,83,1.7,18.7,1.2,1/2 rodie (boabe),100,0
+smochine-proaspete,Smochine proaspete,fresh figs|fig|smochine,74,0.8,19.2,0.3,1 smochină,50,0
+gutui,Gutui,quince|gutuie,57,0.4,15.3,0.1,1 gutuie,150,0
+fructe-de-padure-mix,Fructe de pădure mix,mixed berries|berries|fructe de padure,50,0.8,12,0.4,1 pumn,100,0
+curmale,Curmale,dates|curmala,282,2.5,75,0.4,1 curmală,8,0
+stafide,Stafide,raisins|stafide,299,3.1,79.2,0.5,1 pumn,30,0
+prune-uscate,Prune uscate,prunes|dried plums|prune uscate,240,2.2,64.4,0.4,1 prună uscată,10,0
+caise-uscate,Caise uscate,dried apricots|caise uscate,241,3.4,62.6,0.5,1 caisă uscată,8,0
+smochine-uscate,Smochine uscate,dried figs|smochine uscate,249,3.3,63.9,0.9,1 smochină uscată,20,0
+nuca-de-cocos-proaspata,Nucă de cocos proaspătă,coconut|cocos,354,3.3,15.2,33.5,1 bucată,30,0
+cocos-ras,Cocos ras,desiccated coconut|shredded coconut,660,6.9,24,65,1 lingură,8,0
+masline-verzi,Măsline verzi,green olives|masline,145,1,3.8,15.3,10 măsline,40,0
+masline-negre,Măsline negre,black olives|masline negre,115,0.8,6,10.7,10 măsline,40,0
+rosie,Roșie,tomato|tomatoes|rosii|rosie,18,0.9,3.9,0.2,1 roșie medie,120,0
+castravete,Castravete,cucumber|castraveti,15,0.7,3.6,0.1,1 castravete,200,0
+ardei-gras,Ardei gras,bell pepper|pepper|ardei|ardei kapia|capsicum,26,1,6,0.3,1 ardei,150,0
+ardei-iute,Ardei iute,chili pepper|hot pepper|chilli|ardei iute,40,1.9,8.8,0.4,1 ardei,15,0
+morcov,Morcov,carrot|carrots|morcovi,41,0.9,9.6,0.2,1 morcov,80,0
+ceapa,Ceapă,onion|ceapa|onions,40,1.1,9.3,0.1,1 ceapă,110,0
+ceapa-verde,Ceapă verde,spring onion|scallion|green onion|ceapa verde,32,1.8,7.3,0.2,1 fir,15,0
+usturoi,Usturoi,garlic,149,6.4,33,0.5,1 cățel,3,0
+praz,Praz,leek,61,1.5,14.2,0.3,1 praz,90,0
+cartofi-fierti,Cartofi fierți,boiled potatoes|potato|cartofi|cartof,87,1.9,20.1,0.1,1 cartof mediu,150,0
+cartofi-copti,Cartofi copți,baked potato|jacket potato|cartofi copti,93,2.5,21,0.1,1 cartof,170,0
+cartofi-la-cuptor,Cartofi la cuptor,roasted potatoes|oven potatoes|cartofi la cuptor,130,2.5,20,4.5,1 portion,200,0
+piure-de-cartofi,Piure de cartofi,mashed potatoes|piure,100,2,15,3.5,1 portion,200,0
+cartofi-prajiti,Cartofi prăjiți,french fries|fries|chips|cartofi pai|cartofi prajiti,312,3.4,41,15,1 portion,120,0
+cartofi-dulci,Cartofi dulci,sweet potato|batat|batate,86,1.6,20.1,0.1,1 cartof dulce,130,0
+varza-alba,Varză albă,cabbage|white cabbage|varza,25,1.3,5.8,0.1,1 portion,100,0
+varza-rosie,Varză roșie,red cabbage|varza rosie,31,1.4,7.4,0.2,1 portion,100,0
+varza-murata,Varză murată,sauerkraut|pickled cabbage|varza murata,19,0.9,4.3,0.1,1 portion,100,0
+varza-de-bruxelles,Varză de Bruxelles,brussels sprouts|varza de bruxelles,43,3.4,9,0.3,1 portion,100,0
+broccoli,Broccoli,broccoli|brocoli,34,2.8,6.6,0.4,1 portion,100,0
+conopida,Conopidă,cauliflower|conopida,25,1.9,5,0.3,1 portion,100,0
+spanac,Spanac,spinach,23,2.9,3.6,0.4,1 portion,80,0
+salata-verde,Salată verde,lettuce|salata verde|salad,15,1.4,2.9,0.2,1 portion,50,0
+rucola,Rucola,arugula|rocket,25,2.6,3.7,0.7,1 pumn,30,0
+dovlecei,Dovlecei,zucchini|courgette|dovlecel,17,1.2,3.1,0.3,1 dovlecel,200,0
+vinete,Vinete,eggplant|aubergine|vanata|vinete,25,1,5.9,0.2,1 vânătă,250,0
+ciuperci,Ciuperci,mushrooms|champignon|ciuperci,22,3.1,3.3,0.3,1 portion,100,0
+telina-radacina,Țelină rădăcină,celeriac|telina,42,1.5,9.2,0.3,1 portion,100,0
+telina-tulpini,Țelină tulpini,celery|telina,16,0.7,3,0.2,1 tulpină,40,0
+sfecla-rosie,Sfeclă roșie,beetroot|beet|sfecla,43,1.6,9.6,0.2,1 sfeclă,100,0
+ridichi,Ridichi,radish|ridichi,16,0.7,3.4,0.1,5 ridichi,50,0
+dovleac,Dovleac,pumpkin|squash|dovleac,26,1,6.5,0.1,1 portion,200,0
+porumb-fiert,Porumb fiert,corn|boiled corn|porumb|cocean,96,3.4,21,1.5,1 știulete,150,0
+porumb-conserva,Porumb conservă,canned corn|sweet corn|porumb dulce,81,2.5,16.5,1,3 linguri,60,0
+mazare-verde,Mazăre verde,green peas|peas|mazare,81,5.4,14.5,0.4,1 portion,80,0
+fasole-verde,Fasole verde,green beans|string beans|fasole verde pastai,31,1.8,7,0.2,1 portion,100,0
+sparanghel,Sparanghel,asparagus,20,2.2,3.9,0.1,5 vârfuri,80,0
+fenicul,Fenicul,fennel,31,1.2,7.3,0.2,1 bulb,150,0
+muraturi-castraveti,Murături castraveți,pickles|gherkins|castraveti murati|muraturi,12,0.5,2.3,0.2,1 castravete murat,60,0
+zacusca,Zacuscă,zacusca|vegetable spread,92,1.5,9,5.5,1 lingură,30,0
+ghiveci-de-legume,Ghiveci de legume,vegetable stew|ghiveci,70,2,8,3.5,1 portion,300,0
+salata-de-vinete,Salată de vinete,eggplant salad|salata de vinete,143,1.5,5,13,1 portion,50,0
+salata-de-boeuf,Salată de boeuf,boeuf salad|salata de boeuf|olivier,190,6,10,14,1 portion,150,0
+salata-de-rosii-cu-castravet,Salată de roșii cu castraveți,tomato cucumber salad|salata de rosii,38,1,4,2,1 portion,200,0
+salata-de-varza,Salată de varză,coleslaw|cabbage salad|salata de varza,50,1,6,2.5,1 portion,150,0
+salata-greceasca,Salată grecească,greek salad|salata greceasca,95,3,5,7,1 portion,250,0
+salata-caesar-cu-pui,Salată Caesar cu pui,caesar salad|salata caesar,132,9,6,8,1 portion,300,0
+piept-de-pui-crud,Piept de pui crud,raw chicken breast|chicken breast|chicken|pui|piept pui,120,22.5,0,2.6,1 piept,200,0
+piept-de-pui-la-gratar,Piept de pui la grătar,grilled chicken breast|cooked chicken breast|piept de pui fiert|chicken|piept de pui la gratar,165,31,0,3.6,1 portion,150,0
+pulpa-de-pui-cruda-cu-piele,Pulpă de pui crudă cu piele,raw chicken thigh|chicken leg|pulpe de pui|chicken,209,17,0,15.5,1 pulpă,150,0
+pulpa-de-pui-la-cuptor-cu-pi,Pulpă de pui la cuptor cu piele,roasted chicken thigh|baked chicken leg|pulpa de pui la cuptor,230,24,0,15,1 pulpă,120,0
+pulpa-de-pui-la-cuptor-fara,Pulpă de pui la cuptor fără piele,skinless chicken thigh|pulpa de pui fara piele,170,26,0,7,1 pulpă,120,0
+aripioare-de-pui-la-cuptor,Aripioare de pui la cuptor,chicken wings|aripi de pui|aripioare,241,22,0,17,3 aripioare,100,0
+pui-la-rotisor,Pui la rotisor,rotisserie chicken|roast chicken|pui la rotisor|pui la proap,217,25,0,13,1 portion,150,0
+ficat-de-pui,Ficat de pui,chicken liver|ficat,119,17,0.7,4.8,1 portion,100,0
+ficat-de-pui-prajit,Ficat de pui prăjit,fried chicken liver|ficat de pui prajit,168,24,1,7.5,1 portion,100,0
+inimi-de-pui,Inimi de pui,chicken hearts|inimioare,148,16,0.7,9,1 portion,100,0
+pipote-de-pui,Pipote de pui,chicken gizzards|stomacuri de pui|pipote,90,18,0,2,1 portion,100,0
+piept-de-curcan-crud,Piept de curcan crud,raw turkey breast|turkey|curcan,105,24,0,1,1 portion,150,0
+piept-de-curcan-la-gratar,Piept de curcan la grătar,grilled turkey breast|turkey|curcan la gratar,147,30,0,3,1 portion,150,0
+carne-tocata-de-curcan,Carne tocată de curcan,ground turkey|minced turkey|curcan tocat,144,18,0,8,1 portion,150,0
+cotlet-de-porc-crud,Cotlet de porc crud,raw pork chop|pork|cotlet|porc,188,20,0,12,1 cotlet,150,0
+muschi-de-porc-crud,Mușchi de porc crud,raw pork tenderloin|pork loin|muschi de porc|porc,115,21,0,3.5,1 portion,150,0
+muschi-de-porc-la-gratar,Mușchi de porc la grătar,grilled pork tenderloin|pork|porc|muschi de porc la gratar,143,26,0,3.5,1 portion,150,0
+ceafa-de-porc-la-gratar,Ceafă de porc la grătar,grilled pork neck|pork shoulder|ceafa|ceafa de porc,249,24,0,17,1 felie,150,0
+carne-de-porc-tocata,Carne de porc tocată,ground pork|minced pork|carne tocata de porc,248,17,0,20,1 portion,100,0
+costita-de-porc-la-cuptor,Costiță de porc la cuptor,pork ribs|baked ribs|costita|costita de porc,286,22,0,22,1 portion,150,0
+carnati-proaspeti-de-porc,Cârnați proaspeți de porc,pork sausage|fresh sausage|carnati|carnat,298,14,2,26,1 cârnat,80,0
+carnati-de-pui,Cârnați de pui,chicken sausage|carnati de pui,200,15,3,14,1 cârnat,80,0
+sunca-presata,Șuncă presată,cooked ham|ham|sunca|sunca presata,109,18,1.5,3.5,1 felie,20,0
+sunca-de-pui-sau-curcan,Șuncă de pui sau curcan,chicken ham|turkey ham|sunca de pui|sunca de curcan,94,17,1,2.5,1 felie,20,0
+bacon,Bacon,bacon|costita afumata,532,37,1.4,42,1 felie,8,0
+slanina-afumata,Slănină afumată,smoked pork fat|slanina|bacon fat,684,9,0,72,1 felie,25,0
+salam-de-vara,Salam de vară,summer salami|salam|salam de vara,403,20,2,35,1 felie,10,0
+salam-sibiu,Salam Sibiu,sibiu salami|salam de sibiu|salam,428,25,1,36,1 felie,10,0
+parizer,Parizer,bologna|parizer|mortadella,285,11,4,25,1 felie,20,0
+crenvursti,Crenvurști,hot dog sausage|frankfurter|crenvursti|virsli,272,11,3,24,1 crenvurst,50,0
+pateu-de-ficat,Pateu de ficat,liver pate|pate|pateu,267,11,4,23,1 lingură,20,0
+pastrama-de-pui,Pastramă de pui,chicken pastrami|pastrama de pui,102,20,1,2,1 felie,20,0
+carne-de-vita-tocata-cruda,Carne de vită tocată crudă,raw ground beef|beef|minced beef|carne tocata|vita,176,20,0,10,1 portion,150,0
+carne-de-vita-tocata-20-gras,Carne de vită tocată 20% grăsime,fatty ground beef|carne tocata de vita,248,17,0,20,1 portion,150,0
+friptura-de-vita-la-gratar,Friptură de vită la grătar,grilled beef steak|steak|beef|vita|friptura de vita,184,28,0,8,1 friptură,150,0
+antricot-de-vita-la-gratar,Antricot de vită la grătar,ribeye|entrecote|antricot,248,26,0,16,1 portion,200,0
+vita-fiarta,Vită fiartă,boiled beef|carne de vita fiarta|vita fiarta,210,30,0,10,1 portion,100,0
+cotlet-de-vitel,Cotlet de vițel,veal chop|vitel|cotlet de vitel,154,24,0,6.5,1 portion,150,0
+carne-de-miel-la-cuptor,Carne de miel la cuptor,roast lamb|lamb|miel|carne de miel,288,25,0,20,1 portion,150,0
+carne-de-iepure,Carne de iepure,rabbit|iepure,163,33,0,3.5,1 portion,150,0
+rata-la-cuptor,Rață la cuptor,roast duck|duck|rata,328,19,0,28,1 portion,150,0
+somon-crud,Somon crud,raw salmon|salmon|somon,197,20,0,13,1 file,150,0
+somon-la-cuptor,Somon la cuptor,baked salmon|salmon|somon la cuptor,206,22,0,12.4,1 file,150,0
+somon-afumat,Somon afumat,smoked salmon|somon afumat,163,25,0,7,1 felie,30,0
+pastrav-la-cuptor,Păstrăv la cuptor,baked trout|trout|pastrav,146,22,0,6.5,1 file,150,0
+crap-la-cuptor,Crap la cuptor,baked carp|carp|crap,138,20,0,6.5,1 portion,150,0
+macrou-la-cuptor,Macrou la cuptor,baked mackerel|mackerel|macrou,258,24,0,18,1 file,120,0
+macrou-afumat,Macrou afumat,smoked mackerel|macrou afumat,301,19,0,25,1 file,100,0
+hering-marinat,Hering marinat,pickled herring|hering|hering marinat,200,17,6,12,1 portion,80,0
+cod-la-cuptor,Cod la cuptor,baked cod|cod,100,23,0,0.9,1 file,150,0
+merluciu-fiert,Merluciu fiert,boiled hake|hake|merluciu,89,20,0,1,1 file,150,0
+pangasius,Pangasius,pangasius|panga|file de panga,87,15,0,3,1 file,150,0
+biban-sau-salau-la-cuptor,Biban sau șalău la cuptor,baked perch|zander|pike perch|salau|biban,115,22,0,3,1 file,150,0
+ton-la-gratar,Ton la grătar,grilled tuna|tuna steak|ton proaspat,137,23,0,5,1 felie,120,0
+ton-la-conserva-in-apa,Ton la conservă în apă,canned tuna|tuna|ton conserva,116,26,0,0.8,1 conservă scursă,120,0
+ton-la-conserva-in-ulei,Ton la conservă în ulei,canned tuna in oil|tuna|ton in ulei,185,26,0,9,1 conservă scursă,120,0
+sardine-in-ulei,Sardine în ulei,sardines|sardine conserva,199,25,0,11,1 conservă,90,0
+creveti-fierti,Creveți fierți,shrimp|prawns|creveti,100,24,0.2,0.3,1 portion,100,0
+batoane-de-crab-surimi,Batoane de crab (surimi),crab sticks|surimi|batoane de crab,100,15,9,0.5,1 baton,15,0
+icre-de-crap,Icre de crap,carp roe|salata de icre|icre,410,4,4,42,1 lingură,20,0
+ou-crud,Ou crud,raw egg|egg|ou|oua,139,12.6,0.7,9.5,1 ou,55,0
+ou-fiert,Ou fiert,boiled egg|egg|oua fierte|ou,155,12.6,1.1,10.6,1 ou,55,0
+ou-ochi,Ou ochi,fried egg|ochiuri|egg|ou prajit,192,13.6,0.8,15,1 ou,60,0
+omleta,Omletă,omelette|omelet|omleta,154,10.5,1,12,1 omletă din 2 ouă,130,0
+albus-de-ou,Albuș de ou,egg white|albus,52,11,0.7,0.2,1 albuș,33,0
+galbenus-de-ou,Gălbenuș de ou,egg yolk|galbenus,321,16,3.6,27,1 gălbenuș,17,0
+oua-de-prepelita,Ouă de prepeliță,quail eggs|oua de prepelita,158,13,0.4,11,1 ou,9,0
+lapte-1-5,Lapte 1.5%,milk|lapte,46,3.4,4.9,1.5,1 pahar,250,1
+lapte-3-5,Lapte 3.5%,whole milk|lapte gras|lapte,64,3.3,4.8,3.5,1 pahar,250,1
+lapte-degresat,Lapte degresat,skimmed milk|lapte degresat|lapte,35,3.4,5,0.1,1 pahar,250,1
+lapte-de-migdale-neindulcit,Lapte de migdale neîndulcit,almond milk|lapte de migdale,15,0.5,0.3,1.2,1 pahar,250,1
+lapte-de-ovaz,Lapte de ovăz,oat milk|lapte de ovaz,44,1,6.5,1.5,1 pahar,250,1
+lapte-de-soia-neindulcit,Lapte de soia neîndulcit,soy milk|lapte de soia,32,3.3,0.6,1.8,1 pahar,250,1
+lapte-praf,Lapte praf,milk powder|powdered milk|lapte praf,499,26,38,27,1 lingură,10,0
+lapte-condensat,Lapte condensat,condensed milk|lapte condensat,333,8,55,9,1 lingură,20,0
+lapte-cu-cacao,Lapte cu cacao,chocolate milk|lapte cu ciocolata,67,3.3,10,1.5,1 pahar,250,1
+iaurt-2,Iaurt 2%,yogurt|yoghurt|iaurt,56,4,4.7,2,1 pahar,140,0
+iaurt-3-5,Iaurt 3.5%,whole yogurt|iaurt gras|yogurt|iaurt,65,3.5,4.7,3.5,1 pahar,140,0
+iaurt-degresat,Iaurt degresat,fat free yogurt|low fat yogurt|iaurt,40,4,5,0.1,1 pahar,140,0
+iaurt-grecesc,Iaurt grecesc,greek yogurt|iaurt grecesc|yogurt,128,5.5,4,10,1 pahar,150,0
+iaurt-grecesc-degresat,Iaurt grecesc degresat,fat free greek yogurt|skyr|iaurt grecesc,58,10,3.6,0.4,1 pahar,150,0
+iaurt-cu-fructe,Iaurt cu fructe,fruit yogurt|iaurt cu fructe|yogurt,91,3.5,14,2.3,1 pahar,125,0
+kefir,Kefir,kefir,59,3.3,4,3.3,1 pahar,250,1
+smantana-20,Smântână 20%,sour cream|smantana,205,2.7,3.4,20,1 lingură,20,0
+smantana-12,Smântână 12%,light sour cream|smantana,136,3,4,12,1 lingură,20,0
+smantana-lichida-pentru-gati,Smântână lichidă pentru gătit,cooking cream|cream|smantana lichida,292,2.2,3.3,30,1 lingură,15,0
+frisca-lichida,Frișcă lichidă,whipping cream|heavy cream|frisca,335,2,3,35,1 lingură,15,0
+branza-de-vaci,Brânză de vaci,cottage cheese|branza de vaci,98,11,3.4,4.3,1 portion,150,0
+branza-de-vaci-degresata,Brânză de vaci degresată,low fat cottage cheese|branza de vaci degresata,66,12,3.5,0.5,1 portion,150,0
+urda,Urdă,ricotta|urda,148,11,3.5,10,1 portion,100,0
+cas,Caș,fresh sheep cheese|cas,217,14,2,17,1 portion,100,0
+telemea-de-vaca,Telemea de vacă,telemea|feta|white cheese|branza,260,17,1.5,21,1 felie,30,0
+telemea-de-oaie,Telemea de oaie,sheep telemea|branza de oaie,281,17,1.5,23,1 felie,30,0
+branza-feta,Brânză feta,feta cheese|feta,261,14,4,21,1 felie,30,0
+branza-de-burduf,Brânză de burduf,burduf cheese|branza de burduf,349,20,2,29,1 portion,50,0
+branza-topita-triunghiuri,Brânză topită triunghiuri,processed cheese|triangle cheese|branza topita,270,12,6,22,1 triunghi,17,0
+cascaval,Cașcaval,cheese|kashkaval|yellow cheese|cascaval,350,25,1.5,27,1 felie,25,0
+cheddar,Cheddar,cheddar|cheese,402,25,1.3,33,1 felie,25,0
+gouda,Gouda,gouda|edam|cheese,351,25,2,27,1 felie,25,0
+emmental,Emmental,emmental|swiss cheese|cheese,386,28,1,30,1 felie,25,0
+mozzarella,Mozzarella,mozzarella,278,18,2,22,1 portion,50,0
+parmezan,Parmezan,parmesan|parmezan,408,36,3,28,1 lingură,8,0
+gorgonzola,Gorgonzola,blue cheese|gorgonzola|branza cu mucegai,353,21,2,29,1 portion,30,0
+halloumi,Halloumi,halloumi,321,22,2,25,1 felie,40,0
+mascarpone,Mascarpone,mascarpone,430,4.5,4,44,1 lingură,25,0
+branza-crema,Brânză cremă,cream cheese|philadelphia|branza crema,247,6,4,23,1 lingură,20,0
+unt,Unt,butter,717,0.9,0.1,81,1 lingură,14,0
+margarina,Margarină,margarine,724,0.2,0.7,80,1 lingură,14,0
+ulei-de-masline,Ulei de măsline,olive oil|ulei de masline|ulei,884,0,0,100,1 lingură,13,0
+ulei-de-floarea-soarelui,Ulei de floarea-soarelui,sunflower oil|ulei de floarea soarelui|ulei,884,0,0,100,1 lingură,13,0
+ulei-de-cocos,Ulei de cocos,coconut oil|ulei de cocos,862,0,0,100,1 lingură,13,0
+maioneza,Maioneză,mayonnaise|mayo|maioneza,687,1,2,75,1 lingură,15,0
+ketchup,Ketchup,ketchup,107,1.2,25,0.2,1 lingură,17,0
+mustar,Muștar,mustard|mustar,71,4,6,3.5,1 linguriță,5,0
+pasta-de-tomate,Pastă de tomate,tomato paste|pasta de tomate,98,4.3,19,0.5,1 lingură,15,0
+passata-de-rosii,Passata de roșii,passata|tomato sauce|passata de rosii|sos de rosii,30,1.5,5.5,0.2,1 portion,100,0
+sos-de-soia,Sos de soia,soy sauce|sos de soia,53,8,5,0.1,1 lingură,15,1
+sos-pesto,Sos pesto,pesto|sos pesto,445,5,5,45,1 lingură,15,0
+otet,Oțet,vinegar|otet,18,0,0.6,0,1 lingură,15,1
+paine-alba,Pâine albă,white bread|paine|bread|paine alba,265,9,49,3.2,1 felie,30,0
+paine-integrala,Pâine integrală,wholemeal bread|whole wheat bread|paine neagra|paine integrala,247,10.5,41,3.4,1 felie,35,0
+paine-de-secara,Pâine de secară,rye bread|paine de secara,256,8.5,48,3.3,1 felie,35,0
+paine-cu-seminte,Pâine cu semințe,seed bread|paine cu seminte,267,11,40,7,1 felie,35,0
+paine-prajita,Pâine prăjită,toast|paine prajita|paine toast,282,9.5,53,3.5,1 felie,25,0
+franzela,Franzelă,baguette|franzela|bagheta|paine,263,8.5,54,1.5,1 felie,40,0
+covrig-simplu,Covrig simplu,pretzel ring|covrig|bagel,286,10,56,2.5,1 covrig,100,0
+lipie,Lipie,flatbread|lipie|naan,279,9,55,2.5,1 lipie,80,0
+pita,Pită,pita|pita bread|pita,271,9,56,1.2,1 pită,60,0
+tortilla-de-grau,Tortilla de grâu,tortilla|wrap|tortilla de grau,299,8,50,7.5,1 tortilla,45,0
+paine-crocanta,Pâine crocantă,crispbread|wasa|paine crocanta,313,10,65,1.5,1 felie,10,0
+pesmet,Pesmet,breadcrumbs|pesmet,385,13,72,5,1 lingură,10,0
+faina-alba,Făină albă,wheat flour|flour|faina|faina alba,353,10,76,1,1 lingură,10,0
+faina-integrala,Făină integrală,whole wheat flour|faina integrala,340,13,72,2.5,1 lingură,10,0
+faina-de-porumb,Făină de porumb,cornmeal|mamaliga|malai|faina de porumb,361,7,77,3.9,1 lingură,10,0
+gris,Griș,semolina|gris,345,11,73,1,1 lingură,12,0
+amidon-de-porumb,Amidon de porumb,cornstarch|amidon,354,0.3,88,0.1,1 lingură,8,0
+zahar,Zahăr,sugar|zahar,400,0,100,0,1 linguriță,5,0
+miere,Miere,honey|miere,304,0.3,82,0,1 linguriță,7,0
+orez-alb-fiert,Orez alb fiert,cooked white rice|rice|orez|orez fiert,130,2.7,28,0.3,1 portion,180,0
+orez-alb-crud,Orez alb crud,raw rice|rice|orez crud,350,7,79,0.7,1 portion,80,0
+orez-brun-fiert,Orez brun fiert,cooked brown rice|brown rice|orez brun|orez integral,122,2.7,25.6,1,1 portion,180,0
+paste-fierte,Paste fierte,cooked pasta|pasta|spaghete|macaroane|paste,158,5.8,31,0.9,1 portion,200,0
+paste-crude,Paste crude,raw pasta|dry pasta|paste uscate|spaghete crude,351,12.5,72,1.5,1 portion,80,0
+paste-integrale-fierte,Paste integrale fierte,whole wheat pasta|paste integrale,151,6,29,1.2,1 portion,200,0
+cuscus-fiert,Cuscus fiert,cooked couscous|couscous|cuscus,112,3.8,23,0.2,1 portion,180,0
+quinoa-fiarta,Quinoa fiartă,cooked quinoa|quinoa,119,4.4,21,1.9,1 portion,180,0
+bulgur-fiert,Bulgur fiert,cooked bulgur|bulgur,83,3,18.6,0.2,1 portion,180,0
+mei-fiert,Mei fiert,cooked millet|mei,119,3.5,23.7,1,1 portion,180,0
+hrisca-fiarta,Hrișcă fiartă,cooked buckwheat|buckwheat|hrisca,92,3.4,19.9,0.6,1 portion,180,0
+mamaliga,Mămăligă,polenta|cornmeal mush|mamaliga,70,1.6,15,0.4,1 portion,200,0
+fulgi-de-ovaz,Fulgi de ovăz,rolled oats|oatmeal|oats|ovaz,372,13.5,60,7,1 portion,40,0
+terci-de-ovaz-cu-lapte,Terci de ovăz cu lapte,porridge|oatmeal porridge|terci de ovaz,80,3.5,12,2,1 bol,250,0
+gris-cu-lapte,Griș cu lapte,semolina pudding|gris cu lapte,100,3.5,16,2.5,1 portion,200,0
+granola,Granola,granola,449,10,64,17,1 portion,40,0
+cornflakes,Cornflakes,corn flakes|cereale|fulgi de porumb,372,7,84,0.9,1 portion,30,0
+musli,Müsli,muesli|musli,358,10,66,6,1 portion,50,0
+floricele-de-porumb,Floricele de porumb,popcorn|floricele,380,12,74,4,1 portion,20,0
+pufuleti,Pufuleți,corn puffs|pufuleti,513,8,55,29,1 pachet,50,0
+fasole-boabe-fiarta,Fasole boabe fiartă,boiled beans|beans|fasole fiarta|fasole,127,8.7,22.8,0.5,1 portion,200,0
+fasole-boabe-uscata-cruda,Fasole boabe uscată crudă,dry beans|raw beans|fasole uscata,339,22,60,1.2,1 portion,60,0
+fasole-rosie-la-conserva,Fasole roșie la conservă,canned kidney beans|kidney beans|fasole conserva,94,6.5,16,0.5,1/2 conservă,120,0
+linte-fiarta,Linte fiartă,cooked lentils|lentils|linte,120,9,20,0.4,1 portion,150,0
+linte-cruda,Linte crudă,raw lentils|dry lentils|linte cruda,350,25,60,1.1,1 portion,60,0
+naut-fiert,Năut fiert,cooked chickpeas|chickpeas|naut,169,8.9,27.4,2.6,1 portion,150,0
+naut-la-conserva,Năut la conservă,canned chickpeas|naut conserva,118,7,17,2.5,1/2 conservă,120,0
+mazare-uscata-fiarta,Mazăre uscată fiartă,split peas|mazare uscata,120,8,21,0.4,1 portion,150,0
+mazare-cu-morcovi-la-conserv,Mazăre cu morcovi la conservă,canned peas and carrots|mazare cu morcovi,58,3.5,10,0.4,1 portion,150,0
+tofu,Tofu,tofu,83,8,1.9,4.8,1 portion,100,0
+hummus,Hummus,hummus|humus,232,7,15,16,1 lingură,20,0
+nuci,Nuci,walnuts|walnut|nuca,654,15,14,65,1 pumn,30,0
+migdale,Migdale,almonds|almond,579,21,22,50,1 pumn,30,0
+alune-de-padure,Alune de pădure,hazelnuts|alune de padure|alune,628,15,17,61,1 pumn,30,0
+arahide,Arahide,peanuts|alune americane|arahide|alune,567,25.8,16,49,1 pumn,30,0
+arahide-prajite-sarate,Arahide prăjite sărate,roasted peanuts|alune prajite,600,24,16,52,1 pumn,30,0
+fistic,Fistic,pistachios|fistic,560,20,28,45,1 pumn,30,0
+caju,Caju,cashews|caju|nuci caju,553,18,30,44,1 pumn,30,0
+seminte-de-floarea-soarelui,Semințe de floarea-soarelui,sunflower seeds|seminte de floarea soarelui|seminte,584,21,20,51,1 pumn,30,0
+seminte-de-dovleac,Semințe de dovleac,pumpkin seeds|seminte de dovleac|seminte,559,30,11,49,1 pumn,30,0
+seminte-de-in,Semințe de in,flax seeds|linseed|seminte de in,534,18,29,42,1 lingură,10,0
+seminte-de-chia,Semințe de chia,chia seeds|seminte de chia|chia,486,17,42,31,1 lingură,12,0
+susan,Susan,sesame seeds|susan,573,18,23,50,1 lingură,9,0
+unt-de-arahide,Unt de arahide,peanut butter|unt de arahide,590,25,20,50,1 lingură,16,0
+tahini,Tahini,tahini|pasta de susan,595,17,21,54,1 lingură,15,0
+cacao-pudra,Cacao pudră,cocoa powder|cacao,228,20,58,14,1 lingură,8,0
+ciocolata-neagra-70,Ciocolată neagră 70%,dark chocolate|ciocolata neagra,598,7.8,46,43,1 pătrat,10,0
+ciocolata-cu-lapte,Ciocolată cu lapte,milk chocolate|ciocolata cu lapte|ciocolata,532,7.5,58,30,1 pătrat,10,0
+ciocolata-alba,Ciocolată albă,white chocolate|ciocolata alba,553,6,58,33,1 pătrat,10,0
+crema-de-ciocolata-cu-alune,Cremă de ciocolată cu alune,nutella|chocolate spread|crema de ciocolata,535,6,58,31,1 lingură,15,0
+biscuiti-simpli,Biscuiți simpli,biscuits|petit beurre|biscuiti|biscuiti simpli,436,8,74,12,1 biscuit,8,0
+biscuiti-cu-ciocolata,Biscuiți cu ciocolată,chocolate cookies|biscuiti cu ciocolata|cookies,482,6,65,22,1 biscuit,12,0
+napolitane,Napolitane,wafers|napolitane,523,6,64,27,1 baton,40,0
+croissant,Croissant,croissant|cornuri,401,8,45,21,1 croissant,60,0
+gogoasa,Gogoașă,donut|doughnut|gogoasa|gogosi,402,6,45,22,1 gogoașă,60,0
+clatite,Clătite,crepes|pancakes|clatite,187,6,25,7,1 clătită,60,0
+clatite-cu-dulceata,Clătite cu dulceață,crepes with jam|clatite cu dulceata,193,5,32,5,1 clătită,70,0
+clatite-cu-branza-dulce,Clătite cu brânză dulce,sweet cheese crepes|clatite cu branza,217,9,25,9,1 clătită,80,0
+papanasi,Papanași,papanasi|fried cheese doughnuts with sour cream,298,8,35,14,1 portion,250,0
+cozonac,Cozonac,sweet bread|walnut sweet bread|cozonac,360,8,50,14,1 felie,60,0
+chec,Chec,pound cake|chec|cake,385,6,52,17,1 felie,50,0
+prajitura-cu-crema,Prăjitură cu cremă,cream cake|prajitura|cake|prajitura cu crema,349,4,45,17,1 felie,100,0
+tort-cu-frisca,Tort cu frișcă,cake|cream torte|tort,330,4,38,18,1 felie,120,0
+placinta-cu-branza,Plăcintă cu brânză,cheese pie|placinta cu branza,273,9,30,13,1 felie,120,0
+placinta-cu-mere,Plăcintă cu mere,apple pie|placinta cu mere,254,3,38,10,1 felie,120,0
+placinta-cu-varza,Plăcintă cu varză,cabbage pie|placinta cu varza,188,4,25,8,1 felie,120,0
+inghetata-de-vanilie,Înghețată de vanilie,ice cream|vanilla ice cream|inghetata,200,3.5,24,10,1 cupă,80,0
+sorbet,Sorbet,sorbet|fruit ice|inghetata de fructe,130,0.4,32,0,1 cupă,80,0
+jeleuri,Jeleuri,gummy candy|jelly sweets|jeleuri|bomboane,334,6.5,77,0.1,1 pumn,30,0
+bomboane-tari,Bomboane tari,hard candy|bomboane,390,0,98,0,1 bomboană,5,0
+dulceata,Dulceață,jam|dulceata|gem,250,0.4,62,0.1,1 lingură,20,0
+halva,Halva,halva|halva,529,12,55,29,1 felie,30,0
+rahat,Rahat,turkish delight|rahat,320,0.5,80,0,1 bucată,20,0
+crema-de-zahar-ars,Cremă de zahăr ars,creme caramel|flan|crema de zahar ars,136,4,21,4,1 portion,100,0
+orez-cu-lapte,Orez cu lapte,rice pudding|orez cu lapte,119,3,20,3,1 portion,250,0
+suc-de-portocale,Suc de portocale,orange juice|suc de portocale|suc,47,0.7,10.4,0.2,1 pahar,250,1
+suc-de-mere,Suc de mere,apple juice|suc de mere|suc,46,0.1,11.3,0.1,1 pahar,250,1
+suc-de-rosii,Suc de roșii,tomato juice|suc de rosii,17,0.8,3.5,0.1,1 pahar,250,1
+compot-de-fructe,Compot de fructe,compote|fruit compote|compot,50,0.2,12,0,1 pahar,250,1
+cola,Cola,cola|coca cola|pepsi|suc acidulat,42,0,10.6,0,1 doză,330,1
+cola-zero,Cola zero,diet cola|cola zero|zero sugar,0,0,0,0,1 doză,330,1
+limonada,Limonadă,lemonade|limonada,40,0,10,0,1 pahar,250,1
+bautura-energizanta,Băutură energizantă,energy drink|red bull|bautura energizanta,45,0,11,0,1 doză,250,1
+bautura-izotonica,Băutură izotonică,isotonic drink|sports drink|bautura izotonica,25,0,6,0,1 sticlă,500,1
+apa,Apă,water|apa,0,0,0,0,1 pahar,250,1
+ceai-neindulcit,Ceai neîndulcit,tea|unsweetened tea|ceai,1,0,0.2,0,1 cană,250,1
+cafea-neagra,Cafea neagră,black coffee|coffee|cafea|espresso,1,0.1,0,0,1 ceașcă,150,1
+cafea-cu-lapte,Cafea cu lapte,coffee with milk|cafea cu lapte,25,1.5,2.5,1,1 ceașcă,200,1
+cappuccino,Cappuccino,cappuccino|capuccino,40,2.5,3.5,1.8,1 ceașcă,180,1
+latte,Latte,latte|cafea latte,44,2.5,4,2,1 cană,250,1
+bere,Bere,beer|bere,43,0.5,3.6,0,1 sticlă,500,1
+vin-rosu,Vin roșu,red wine|vin rosu|vin,85,0.1,2.6,0,1 pahar,150,1
+vin-alb,Vin alb,white wine|vin alb|vin,82,0.1,2.6,0,1 pahar,150,1
+tuica-sau-vodca,Țuică sau vodcă,tuica|palinca|vodka|rachiu|tuica,231,0,0,0,1 pahar mic,50,1
+pudra-proteica-din-zer,Pudră proteică din zer,whey protein|protein powder|proteina|pudra proteica,398,80,6,6,1 măsură,30,0
+baton-proteic,Baton proteic,protein bar|baton proteic,368,30,35,12,1 baton,60,0
+ciorba-de-legume,Ciorbă de legume,vegetable soup|ciorba de legume|ciorba,26,0.8,3.5,1,1 castron,350,0
+ciorba-de-pui,Ciorbă de pui,chicken soup|ciorba de pui|ciorba,41,3,4,1.5,1 castron,350,0
+ciorba-de-perisoare,Ciorbă de perișoare,meatball soup|ciorba de perisoare|ciorba,41,3,4,1.5,1 castron,350,0
+ciorba-de-vacuta,Ciorbă de văcuță,beef soup|ciorba de vacuta|ciorba,46,4,3,2,1 castron,350,0
+ciorba-de-burta,Ciorbă de burtă,tripe soup|ciorba de burta|ciorba,72,5,3,4.5,1 castron,350,0
+supa-de-pui-cu-taitei,Supă de pui cu tăiței,chicken noodle soup|supa de pui|supa,39,3,4,1.2,1 castron,350,0
+supa-crema-de-legume,Supă cremă de legume,cream of vegetable soup|supa crema|supa crema de legume,46,1,6,2,1 castron,300,0
+sarmale,Sarmale,stuffed cabbage rolls|sarma|cabbage rolls|sarmale,120,7,8,6,1 sarma,90,0
+sarmale-in-foi-de-vita,Sarmale în foi de viță,vine leaf rolls|sarmale in foi de vita|dolma,135,4,12,7,1 sarma,40,0
+mamaliga-cu-branza-si-smanta,Mămăligă cu brânză și smântână,polenta with cheese and sour cream|balmos|mamaliga cu branza si smantana,150,5.5,14,8,1 portion,250,0
+mici,Mici,mititei|grilled minced meat rolls|mici,230,14,2,18,1 mic,70,0
+frigarui-de-porc,Frigărui de porc,pork skewer|frigarui de porc|frigarui,208,22,3,12,1 frigăruie,150,0
+frigarui-de-pui,Frigărui de pui,chicken skewer|frigarui de pui|frigarui,158,24,2,6,1 frigăruie,150,0
+tocanita-de-pui,Tocăniță de pui,chicken stew|tocanita de pui|tocana,127,12,4,7,1 portion,250,0
+tocana-de-cartofi-cu-carne,Tocană de cartofi cu carne,potato and meat stew|tocana de cartofi|tocana,108,6,12,4,1 portion,300,0
+tochitura,Tochitură,tochitura|pork stew,229,17,2,17,1 portion,250,0
+papricas-de-pui,Papricaș de pui,chicken paprikash|papricas de pui|papricas,140,12,5,8,1 portion,250,0
+ciulama-de-pui-cu-ciuperci,Ciulama de pui cu ciuperci,chicken in white sauce|ciulama de pui|ciulama,136,11,5,8,1 portion,250,0
+chiftele,Chiftele,meatballs|chiftele|perisoare,227,14,9,15,1 chiftea,40,0
+snitel-de-pui-pane,Șnițel de pui pane,breaded chicken|chicken schnitzel|snitel de pui|snitel,232,18,13,12,1 șnițel,130,0
+snitel-de-porc-pane,Șnițel de porc pane,pork schnitzel|snitel de porc|snitel|cotlet pane,263,19,13,15,1 șnițel,150,0
+cascaval-pane,Cașcaval pane,breaded cheese|cascaval pane|branza pane,293,15,20,17,1 felie,80,0
+pilaf-de-orez,Pilaf de orez,rice pilaf|pilaf|pilaf de orez,148,3,25,4,1 portion,200,0
+pilaf-cu-pui,Pilaf cu pui,chicken pilaf|chicken and rice|pilaf cu pui,148,8,20,4,1 portion,300,0
+musaca,Musaca,moussaka|musaca,127,6,9,7.5,1 portion,300,0
+gulas,Gulaș,goulash|gulas,92,7,6,4.5,1 portion,300,0
+fasole-batuta,Fasole bătută,mashed beans|fasole batuta|iahnie,121,5,14,5,1 portion,200,0
+iahnie-de-fasole,Iahnie de fasole,bean stew|iahnie de fasole|iahnie,101,4.5,14,3,1 portion,300,0
+fasole-cu-carnati,Fasole cu cârnați,beans with sausage|fasole cu carnati,151,8,14,7,1 portion,350,0
+fasole-cu-ciolan,Fasole cu ciolan,beans with smoked pork|fasole cu ciolan,160,10,12,8,1 portion,350,0
+pizza-margherita,Pizza margherita,pizza|pizza margherita,266,11,33,10,1 felie,120,0
+hamburger,Hamburger,burger|hamburger|cheeseburger,247,12,25,11,1 burger,150,0
+hot-dog,Hot dog,hot dog|hotdog,246,10,20,14,1 hot dog,120,0
+saorma-de-pui,Șaorma de pui,shawarma|kebab|doner|saorma|durum,197,11,18,9,1 șaorma,350,0
+lasagna,Lasagna,lasagna|lasagna,138,8,13,6,1 portion,300,0
+spaghete-bolognese,Spaghete bolognese,spaghetti bolognese|bolognese|spaghete bolognese,136,6,18,4.5,1 portion,350,0
+spaghete-carbonara,Spaghete carbonara,carbonara|spaghete carbonara,192,8,22,8,1 portion,300,0
+paste-cu-sos-de-rosii,Paste cu sos de roșii,pasta with tomato sauce|paste cu sos de rosii,132,4.5,24,2,1 portion,300,0
+sandvis-cu-sunca-si-cascaval,Sandviș cu șuncă și cașcaval,ham and cheese sandwich|sandvis|sandwich|sandvis cu sunca,251,12,26,11,1 sandviș,150,0
+sushi,Sushi,sushi|rulouri|sushi cu somon,150,5,28,2,8 bucăți,200,0

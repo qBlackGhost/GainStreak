@@ -30,6 +30,7 @@ public record FoodInfo(
     {
         FoodSource.Usda => "USDA",
         FoodSource.OpenFoodFacts => "Open Food Facts",
+        FoodSource.Generic => "Generic",
         _ => "My food"
     };
 

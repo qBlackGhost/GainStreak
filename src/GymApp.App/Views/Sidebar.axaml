@@ -138,7 +138,7 @@
                     </Button>
                     <Button x:Name="NavCalories" Classes="nav" Click="OnCalories">
                         <StackPanel Orientation="Horizontal" Spacing="12">
-                            <v:Icon Data="{StaticResource IcFlame}"/><TextBlock Text="Calories" VerticalAlignment="Center"/>
+                            <v:Icon Data="{StaticResource IcFork}"/><TextBlock Text="Calories" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button x:Name="NavGyms" Classes="nav" Click="OnGyms">

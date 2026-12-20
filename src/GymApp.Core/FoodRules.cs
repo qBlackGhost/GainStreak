@@ -2,8 +2,8 @@ using System;
 
 namespace GymApp.Core;
 
-/// <summary>Where a food came from (Phase 26): the bundled USDA catalog, Open Food Facts, or the user's own.</summary>
-public enum FoodSource { Usda, OpenFoodFacts, Mine }
+/// <summary>Where a food came from (Phase 26): the old USDA catalogue, Open Food Facts, the bundled generic Romanian list (0.29.0), or the user's own.</summary>
+public enum FoodSource { Usda, OpenFoodFacts, Mine, Generic }
 
 public enum Meal { Breakfast, Lunch, Dinner, Snacks }
 
