@@ -318,7 +318,8 @@ public sealed class HealthSyncTests : IDisposable
         Assert.False(vm.IsOn);
 
         vm.IsOn = true;
-        await Until(() => profiles.IsHealthEnabledAsync(_alice));
+        // Wait on the view model alone: the in-memory test database has one connection, so polling it while the
+        // card's background save still uses it would collide ("database is locked").
         await Until(() => Task.FromResult(vm.Problem is not null));
         Assert.True(await profiles.IsHealthEnabledAsync(_alice));
         Assert.Equal("Weigh-ins are off for GainStreak in Health, so they aren't saved there.", vm.Problem);

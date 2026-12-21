@@ -8,6 +8,7 @@ namespace GymApp.Tests;
 
 /// <summary>The weekly recap's share image (0.28.0, mockup section 7): what it says in the map and plain versions, and the
 /// Share buttons on the recap page and Home's last week card.</summary>
+[Collection(DataDirectoryCollection.Name)]
 public class RecapShareTests
 {
     private static readonly DateOnly Mon = new(2026, 11, 23);

@@ -44,6 +44,7 @@ public sealed class FakeSocialSignIn(params string[] available) : ISocialSignIn
 
 /// <summary>Sign in with Google and Apple (Phase 28), the app's side: the account service over a fake server, the flow
 /// that decides which buttons show, and the screens after a first sign-in. Old password accounts behave as before.</summary>
+[Collection(DataDirectoryCollection.Name)]
 public sealed class SocialSignInAppTests : IDisposable
 {
     private const string Pw = "correct horse 1";

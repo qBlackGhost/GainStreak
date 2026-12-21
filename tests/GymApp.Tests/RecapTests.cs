@@ -331,6 +331,7 @@ public class RecapMigrationTests
 }
 
 /// <summary>The recap's view models: the page in each state, the compare sheet's masking and the day preview.</summary>
+[Collection(DataDirectoryCollection.Name)]
 public class RecapViewModelTests
 {
     private static readonly DateOnly Mon = new(2026, 11, 23);
