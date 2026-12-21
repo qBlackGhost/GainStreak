@@ -1,13 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:svc="using:GymApp.Services"
              xmlns:v="using:GymApp.App.Views"
              x:Class="GymApp.App.Views.AddFoodPageView"
              x:DataType="vm:AddFoodPageViewModel">
     <!-- Phones (0.29.0, calories rework A2-A4): the add food page, pushed from a meal's "+". "‹ Add to Lunch" (tap the
          title to change meal), the search with the barcode button inside it, Favourites and Recent (or the results), and
-         New food / Quick add / Enter barcode in one row at the bottom. Tapping a food opens its amount in a pop-up over the
-         page; New food, Quick add and the barcode page replace the list, and the chevron comes back. -->
+         Scan label / New food / New recipe in one row at the bottom. Tapping a food opens its amount in a pop-up over the
+         page; New food, New recipe and the barcode page replace the list, and the chevron comes back. -->
     <UserControl.Styles>
         <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
         <StyleInclude Source="/Views/FoodStyles.axaml"/>
@@ -83,14 +84,14 @@
                 </Border>
             </StackPanel>
 
-            <!-- New food · Quick add · Enter barcode, at the bottom of the page; hidden while typing in the search (the keyboard is up) -->
+            <!-- Scan label · New food · New recipe, at the bottom of the page; hidden while typing in the search (the keyboard is up) -->
             <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,*,*" ColumnSpacing="8" Margin="0,10,0,0" IsVisible="{Binding ShowMoreRow}">
                 <Button Classes="btn outline scan" MinHeight="44" FontSize="13" Padding="4,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                         Content="Scan label" Command="{Binding ShowScanLabelCommand}" IsVisible="{Binding CanScanLabel}"/>
                 <Button Grid.Column="1" Classes="btn outline" MinHeight="44" FontSize="13" Padding="4,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                         Content="New food" Command="{Binding NewFoodCommand}"/>
                 <Button Grid.Column="2" Classes="btn outline" MinHeight="44" FontSize="13" Padding="4,0" HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" Content="Quick add" Command="{Binding ShowQuickCommand}"/>
+                        HorizontalContentAlignment="Center" Content="New recipe" Command="{Binding NewRecipeCommand}"/>
             </Grid>
 
             <Panel>
@@ -216,7 +217,150 @@
                                        HorizontalAlignment="Center" TextAlignment="Center"/>
                         </StackPanel>
 
-                        <!-- Quick add -->
+                        <!-- New recipe / edit recipe (0.29.0) -->
+                        <StackPanel Spacing="10" IsVisible="{Binding IsRecipePage}">
+                            <StackPanel DataContext="{Binding Recipe}" x:DataType="vm:RecipeFormViewModel" Spacing="12">
+                                <StackPanel IsVisible="{Binding ShowEditor}" Spacing="12">
+                                    <StackPanel><TextBlock Classes="lbl" Text="Name"/><TextBox Classes="field" Text="{Binding Name}"/></StackPanel>
+                                    <TextBlock Classes="lbl" Text="Ingredients"/>
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:RecipeIngredientViewModel">
+                                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,6">
+                                                    <Grid ColumnDefinitions="*,76,Auto,Auto" ColumnSpacing="6">
+                                                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                            <TextBlock Text="{Binding Sub}" FontSize="11" Classes="muted"/>
+                                                        </StackPanel>
+                                                        <TextBox Grid.Column="1" Classes="field num" TextInputOptions.ContentType="Number" Text="{Binding GramsText}"/>
+                                                        <TextBlock Grid.Column="2" Text="g" FontSize="14" Classes="muted" VerticalAlignment="Center"/>
+                                                        <Button Grid.Column="3" Classes="icon" MinWidth="40" MinHeight="44" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove ingredient">
+                                                            <v:Icon Data="{StaticResource IcX}" Width="14" Height="14" StrokeThickness="2.4" Stroke="{DynamicResource Muted}"/>
+                                                        </Button>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Classes="btn outline" MinHeight="46" Content="＋ Add ingredient" Command="{Binding StartPickCommand}" IsEnabled="{Binding CanAddIngredient}"
+                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Foreground="{DynamicResource AccentInk}"/>
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                        <StackPanel><TextBlock Classes="lbl" Text="Servings"/><TextBox Classes="field num" TextInputOptions.ContentType="Number" Text="{Binding ServingsText}"/></StackPanel>
+                                        <StackPanel Grid.Column="1"><TextBlock Classes="lbl" Text="Cooked weight (g, optional)"/><TextBox Classes="field num" TextInputOptions.ContentType="Number" Text="{Binding CookedText}"/></StackPanel>
+                                    </Grid>
+                                    <StackPanel><TextBlock Classes="lbl" Text="Serving name"/><TextBox Classes="field" PlaceholderText="1 bowl" Text="{Binding ServingName}"/></StackPanel>
+                                    <TextBlock Text="{Binding Hint}" FontSize="12" Foreground="{DynamicResource Warn}" IsVisible="{Binding Hint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                    <TextBlock Text="{Binding Error}" Classes="fieldError" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                </StackPanel>
+                                <!-- The Nutrition screen: the result, per 100 g / serving / whole recipe -->
+                                <StackPanel IsVisible="{Binding IsNutrition}" Spacing="12">
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="12" Classes="muted"/>
+                                    <Border Padding="3" CornerRadius="12" Background="{DynamicResource Fill}">
+                                        <v:SegmentedPill SelectedIndex="{Binding BasisIndex}" PillInset="0">
+                                            <Button Classes="seg" Classes.on="{Binding IsPer100Tab}" MinHeight="36" FontSize="12" Padding="2,0" Content="Per 100 g" Command="{Binding ShowPer100Command}"/>
+                                            <Button Classes="seg" Classes.on="{Binding IsServingTab}" MinHeight="36" FontSize="12" Padding="2,0" Content="Per serving" Command="{Binding ShowServingCommand}"/>
+                                            <Button Classes="seg" Classes.on="{Binding IsWholeTab}" MinHeight="36" FontSize="12" Padding="2,0" Content="Whole" Command="{Binding ShowWholeCommand}"/>
+                                        </v:SegmentedPill>
+                                    </Border>
+                                    <StackPanel HorizontalAlignment="Center" Spacing="0">
+                                        <TextBlock Text="{Binding BigKcal}" Classes="mono" FontSize="44" FontWeight="ExtraBold" HorizontalAlignment="Center" TextWrapping="NoWrap"/>
+                                        <TextBlock Text="{Binding BasisLabel, StringFormat='kcal {0}'}" FontSize="13" Classes="muted" HorizontalAlignment="Center" TextAlignment="Center"/>
+                                    </StackPanel>
+                                    <Grid Height="22" ColumnSpacing="2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{Binding ProteinWidth}"/>
+                                            <ColumnDefinition Width="{Binding CarbsWidth}"/>
+                                            <ColumnDefinition Width="{Binding FatWidth}"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Background="{DynamicResource MacroProtein}" CornerRadius="8,0,0,8"/>
+                                        <Border Grid.Column="1" Background="{DynamicResource MacroCarbs}"/>
+                                        <Border Grid.Column="2" Background="{DynamicResource MacroFat}" CornerRadius="0,8,8,0"/>
+                                    </Grid>
+                                    <UniformGrid Columns="3">
+                                        <Border Classes="macro" Padding="0" ClipToBounds="True" Margin="0,0,4,0">
+                                            <StackPanel>
+                                                <Border Height="3" Background="{DynamicResource MacroProtein}"/>
+                                                <StackPanel Spacing="2" Margin="8,6,8,8">
+                                                    <TextBlock Text="Protein" FontSize="12" Classes="muted" TextWrapping="NoWrap"/>
+                                                    <TextBlock Text="{Binding ProteinText}" Classes="mono" Foreground="{DynamicResource MacroProtein}" FontSize="16" FontWeight="Bold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding ProteinPercent}" FontSize="11" Classes="muted"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="macro" Padding="0" ClipToBounds="True" Margin="2,0">
+                                            <StackPanel>
+                                                <Border Height="3" Background="{DynamicResource MacroCarbs}"/>
+                                                <StackPanel Spacing="2" Margin="8,6,8,8">
+                                                    <TextBlock Text="Carbs" FontSize="12" Classes="muted" TextWrapping="NoWrap"/>
+                                                    <TextBlock Text="{Binding CarbsText}" Classes="mono" Foreground="{DynamicResource MacroCarbs}" FontSize="16" FontWeight="Bold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding CarbsPercent}" FontSize="11" Classes="muted"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="macro" Padding="0" ClipToBounds="True" Margin="4,0,0,0">
+                                            <StackPanel>
+                                                <Border Height="3" Background="{DynamicResource MacroFat}"/>
+                                                <StackPanel Spacing="2" Margin="8,6,8,8">
+                                                    <TextBlock Text="Fat" FontSize="12" Classes="muted" TextWrapping="NoWrap"/>
+                                                    <TextBlock Text="{Binding FatText}" Classes="mono" Foreground="{DynamicResource MacroFat}" FontSize="16" FontWeight="Bold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding FatPercent}" FontSize="11" Classes="muted"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </UniformGrid>
+                                    <TextBlock Text="INGREDIENTS" FontSize="11" Classes="muted" LetterSpacing="1" Margin="0,4,0,0"/>
+                                    <ItemsControl ItemsSource="{Binding Cards}" Margin="-3,0">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:NutritionCard">
+                                                <Border Background="{DynamicResource Fill}" CornerRadius="12" Padding="10" Margin="3,0,3,8">
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Bold" MaxLines="2" TextTrimming="CharacterEllipsis" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding Grams}" FontSize="11" Classes="muted" Margin="0,0,0,3"/>
+                                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6"><Border Width="8" Height="8" CornerRadius="4" Background="{DynamicResource MacroProtein}"/><TextBlock Grid.Column="1" Text="Protein" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/><TextBlock Grid.Column="2" Text="{Binding Protein}" Classes="mono" FontSize="12" FontWeight="Bold" TextWrapping="NoWrap"/></Grid>
+                                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6"><Border Width="8" Height="8" CornerRadius="4" Background="{DynamicResource MacroCarbs}"/><TextBlock Grid.Column="1" Text="Carbs" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/><TextBlock Grid.Column="2" Text="{Binding Carbs}" Classes="mono" FontSize="12" FontWeight="Bold" TextWrapping="NoWrap"/></Grid>
+                                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6"><Border Width="8" Height="8" CornerRadius="4" Background="{DynamicResource MacroFat}"/><TextBlock Grid.Column="1" Text="Fat" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/><TextBlock Grid.Column="2" Text="{Binding Fat}" Classes="mono" FontSize="12" FontWeight="Bold" TextWrapping="NoWrap"/></Grid>
+                                                        <Border Height="1" Background="{DynamicResource Line}" Margin="0,2"/>
+                                                        <TextBlock Text="{Binding Kcal}" Classes="mono" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right" TextWrapping="NoWrap"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{Binding Hint}" FontSize="12" Foreground="{DynamicResource Warn}" IsVisible="{Binding Hint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                    <TextBlock Text="{Binding Error}" Classes="fieldError" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                </StackPanel>
+                                <!-- Adding an ingredient: the food search, in the page -->
+                                <StackPanel IsVisible="{Binding IsPicking}" Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBox Classes="field" PlaceholderText="Search foods" Text="{Binding PickText}"/>
+                                        <Button Grid.Column="1" Classes="btn outline" MinHeight="46" Padding="14,0" Content="Cancel" Command="{Binding CancelPickCommand}"/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding PickMessage}" FontSize="13" Classes="muted" IsVisible="{Binding PickMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                    <ItemsControl ItemsSource="{Binding PickResults}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="svc:FoodInfo">
+                                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+                                                    <Button Classes="rowBtn" Command="{Binding $parent[ItemsControl].((vm:RecipeFormViewModel)DataContext).PickCommand}" CommandParameter="{Binding}">
+                                                        <StackPanel Spacing="3">
+                                                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                            <TextBlock Text="{Binding Origin}" FontSize="12" Classes="muted" TextWrapping="NoWrap"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                            <Button Classes="btn primary big" Content="Next" Command="{Binding Recipe.ShowNutritionCommand}"
+                                    IsVisible="{Binding Recipe.ShowEditor}" IsEnabled="{Binding Recipe.HasTotals}"/>
+                            <Button Classes="btn primary big" Content="Save recipe" Command="{Binding SaveRecipeCommand}" IsVisible="{Binding Recipe.IsNutrition}"/>
+                            <Button Classes="btn outline big" Content="Delete recipe" Foreground="{DynamicResource ErrorText}" Command="{Binding DeleteRecipeCommand}"
+                                    IsVisible="{Binding Recipe.ShowEditorAndEditing}"/>
+                        </StackPanel>
+
+                        <!-- Quick add (still used to edit an old Quick add entry) -->
                         <v:QuickAddPanel IsVisible="{Binding IsQuickPage}"/>
 
                         <!-- Barcode: scan or type the number; "We couldn't find this barcode." -->

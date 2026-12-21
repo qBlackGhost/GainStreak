@@ -571,6 +571,39 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, OpenFoodFact
         return new FoodResult(true, Food: ToInfo(row));
     }
 
+    /// <summary>Saves a recipe (0.29.0) as a food of the user's own: kcal, protein, carbs and fat per 100 g of its weight, one serving of
+    /// weight / servings, and the ingredients kept on the food. <paramref name="original"/> is the recipe being edited (its row is
+    /// changed in place; past entries keep their numbers), or null for a new one.</summary>
+    public async Task<FoodResult> SaveRecipeAsync(int userId, FoodInfo? original, string name, string? servingName, RecipeData data)
+    {
+        if (RecipeRules.Check(data) is { } problem) return FoodResult.Fail(problem);
+        var t = RecipeRules.Compute(data)!;
+        var input = new FoodInput(name ?? "", null, false, Math.Round(t.KcalPer100, 1), t.ProteinPer100, t.CarbsPer100, t.FatPer100,
+            string.IsNullOrWhiteSpace(servingName) ? "1 serving" : servingName.Trim(), t.ServingGrams);
+        if (Check(input) is { } error) return FoodResult.Fail(error);
+        await using var db = await dbFactory.CreateDbContextAsync();
+        if (await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId) is false) return FoodResult.Fail("User not found.");
+
+        Food? row = null;
+        if (original is { FoodId: { } id })
+        {
+            row = await db.Foods.FirstOrDefaultAsync(f => f.Id == id && f.UserId == userId && f.Source == FoodSource.Mine && f.RecipeJson != null);
+            if (row is null) return FoodResult.Fail("That recipe is gone.");
+        }
+        else
+        {
+            row = new Food { UserId = userId, Source = FoodSource.Mine };
+            db.Foods.Add(row);
+        }
+        Apply(row, input);
+        row.ServingGrams = Math.Round(t.ServingGrams, 1);
+        row.RecipeJson = RecipeRules.ToJson(data);
+        row.IsHidden = false;
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException) { return FoodResult.Fail("Could not save that recipe."); }
+        return new FoodResult(true, Food: ToInfo(row));
+    }
+
     /// <summary>Deletes one of the user's own foods. Entries that point to it keep their numbers; the food is then only
     /// hidden. Catalog and Open Food Facts foods can't be deleted (unstar them instead).</summary>
     public async Task<FoodResult> DeleteFoodAsync(int userId, int foodId)
@@ -731,5 +764,6 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, OpenFoodFact
     internal static FoodInfo ToInfo(Food f) =>
         new(f.Id, f.Source, f.SourceKey, f.Name, f.Brand, f.IsLiquid, f.KcalPer100, f.ProteinPer100, f.CarbsPer100, f.FatPer100,
             f.ServingName, f.ServingGrams, f.IsFavourite,
-            FoodRules.CheckPer100(f.KcalPer100, f.ProteinPer100, f.CarbsPer100, f.FatPer100) ?? FoodRules.CheckServing(f.ServingGrams));
+            FoodRules.CheckPer100(f.KcalPer100, f.ProteinPer100, f.CarbsPer100, f.FatPer100) ?? FoodRules.CheckServing(f.ServingGrams),
+            f.RecipeJson);
 }

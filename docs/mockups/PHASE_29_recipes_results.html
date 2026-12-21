@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recipe results screen (0.29.0)</title>
+<!-- 0.29.0 mockup: the separate "Nutrition" screen after the ingredients. Dark theme. Macro colours from GainStreakResources: protein #C6F432, carbs #FF8A2A, fat #5CB8FF. -->
+<style>
+:root{--pg:#121212;--pgInk:#eee;--pgMuted:#a3a39e;--bg:#000;--card:#0B0B0B;--fill:#161616;--line:#222;--ink:#fff;--muted:#9a9a9a;--accent:#C6F432;--P:#C6F432;--C:#FF8A2A;--F:#5CB8FF}
+*{box-sizing:border-box}body{margin:0;background:var(--pg);color:var(--pgInk);font-family:Inter,-apple-system,sans-serif;font-size:14px}
+header,section{max-width:1280px;margin:0 auto;padding:22px 16px 0}h1{font-size:26px;margin:0 0 6px}p{color:var(--pgMuted);max-width:840px}
+.row{display:flex;flex-wrap:wrap;gap:26px;justify-content:center;padding:14px 0 30px}
+figure{margin:0;width:310px;display:flex;flex-direction:column;align-items:center;gap:10px}figcaption{font-size:13px;line-height:1.45;color:var(--pgMuted)}.ttl{font-weight:700}
+.phone{width:300px;min-height:600px;border-radius:34px;border:8px solid #161616;background:var(--bg);padding:14px 13px;color:var(--ink);display:flex;flex-direction:column;gap:10px}
+.top{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:800}.top .b{color:var(--muted);font-weight:400}
+.sub{font-size:12px;color:var(--muted);margin-top:-6px}
+.pill{display:flex;background:var(--fill);border-radius:12px;padding:3px}.pill span{flex:1;text-align:center;padding:8px 0;font-size:12px;font-weight:600;border-radius:10px;color:var(--muted)}.pill .on{background:#2a2a2a;color:var(--ink)}
+.center{display:flex;justify-content:center}
+.mc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.mh{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}.mh b{margin-left:auto;font:700 15px Menlo,monospace}.mh i{font-style:normal;color:var(--muted);font-size:11px;width:34px;text-align:right}
+.dot{width:10px;height:10px;border-radius:50%}
+.bar{height:8px;background:#1c1c1c;border-radius:5px;overflow:hidden}.bar div{height:100%;border-radius:5px}
+.legend{display:flex;justify-content:center;gap:14px;font-size:11px;color:var(--muted)}.legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--c)}
+.btn{background:var(--accent);color:#0a0a0a;border-radius:14px;padding:13px;text-align:center;font-weight:800;margin-top:auto}
+.btn.o{background:none;border:1px solid #444;color:var(--ink);font-weight:600;padding:11px;font-size:13px;margin:0}
+.stack{display:flex;height:22px;border-radius:8px;overflow:hidden;gap:2px}.stack div{height:100%}
+.ing{display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--line);padding-top:8px}.ing .n{display:flex;justify-content:space-between;font-size:12px}.ing .n b{font-family:Menlo,monospace}
+.big{display:flex;align-items:baseline;gap:6px;justify-content:center}.big b{font-size:34px}.big span{color:var(--muted)}
+.hint{font-size:11px;color:var(--muted);text-align:center}
+.sec{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:-4px}
+.ings{display:flex;flex-direction:column;gap:10px}.ig{display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--line);padding-top:8px}.ig .n{display:flex;justify-content:space-between;font-size:13px;font-weight:600}.ig .n b{font-family:Menlo,monospace;font-weight:700}.ig .m{display:flex;justify-content:space-between;font:600 12px Menlo,monospace}
+.ic{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:5px}.ic .n{display:flex;flex-direction:column;font-size:13px;font-weight:700;line-height:1.25;margin-bottom:3px}.ic .n i{font-style:normal;font-weight:400;font-size:11px;color:var(--muted)}.ml{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}.ml b{margin-left:auto;color:var(--ink);font:700 12px Menlo,monospace}.ic .k{border-top:1px solid var(--line);margin-top:3px;padding-top:6px;font:700 12px Menlo,monospace;text-align:right}
+</style></head><body>
+<header><h1>Recipe: the separate Nutrition screen</h1><p>After the ingredients, <b>Next</b> opens this screen (the editor page loses its totals box). You can go back to change grams. The colours are the app's macro colours: protein lime, carbs orange, fat blue. Percentages are each macro's share of the calories (protein 4, carbs 4, fat 9 kcal per gram). A per 100 g / per serving switch changes every number. Example: Chicken rice bowl, 2 servings.</p></header>
+<section><div class="row">
+
+<figure><div class="ttl">A · Ring + three macro cards</div><div class="phone">
+<div class="top"><span class="b">‹</span> Chicken rice bowl</div><div class="sub">Whole recipe 380 g · 2 servings of 190 g</div>
+<div class="pill"><span>Per 100 g</span><span class="on">Per serving</span><span>Whole</span></div>
+<div class="center"><svg width="150" height="150" viewBox="0 0 120 120"><g transform="rotate(-90 60 60)" fill="none" stroke-width="14">
+<circle cx="60" cy="60" r="50" stroke="#1c1c1c"/>
+<circle cx="60" cy="60" r="50" stroke="#C6F432" stroke-dasharray="136.2 314.2" stroke-dashoffset="0"/>
+<circle cx="60" cy="60" r="50" stroke="#FF8A2A" stroke-dasharray="139.4 314.2" stroke-dashoffset="-138.2"/>
+<circle cx="60" cy="60" r="50" stroke="#5CB8FF" stroke-dasharray="32.6 314.2" stroke-dashoffset="-279.6"/></g>
+<text x="60" y="58" text-anchor="middle" fill="#fff" font-size="21" font-weight="800" font-family="Menlo,monospace">237</text>
+<text x="60" y="74" text-anchor="middle" fill="#9a9a9a" font-size="9">kcal / serving</text></svg></div>
+<div class="legend"><span style="--c:#C6F432">Protein 44%</span><span style="--c:#FF8A2A">Carbs 45%</span><span style="--c:#5CB8FF">Fat 11%</span></div>
+<div class="mc"><div class="mh"><span class="dot" style="background:#C6F432"></span>Protein<b>24.9 g</b><i>44%</i></div><div class="bar"><div style="width:90%;background:#C6F432"></div></div></div><div class="mc"><div class="mh"><span class="dot" style="background:#FF8A2A"></span>Carbs<b>25.2 g</b><i>44%</i></div><div class="bar"><div style="width:92%;background:#FF8A2A"></div></div></div><div class="mc"><div class="mh"><span class="dot" style="background:#5CB8FF"></span>Fat<b>2.9 g</b><i>10%</i></div><div class="bar"><div style="width:12%;background:#5CB8FF"></div></div></div>
+<div class="btn">Save recipe</div></div>
+<figcaption>The classic: a calorie ring split by macro, then one card per macro with its grams and a bar. Bars are scaled to the biggest macro. Simple and the closest to the Calories tab's look.</figcaption></figure>
+
+<figure><div class="ttl">B · Big number + split bar + each ingredient's macros</div><div class="phone">
+<div class="top"><span class="b">‹</span> Chicken rice bowl</div><div class="sub">Whole recipe 380 g · 2 servings of 190 g</div>
+<div class="pill"><span>Per 100 g</span><span class="on">Per serving</span><span>Whole</span></div>
+<div class="big"><b style="font-family:Menlo,monospace">237</b><span>kcal</span></div>
+<div class="stack"><div style="width:44%;background:#C6F432"></div><div style="width:45%;background:#FF8A2A"></div><div style="width:11%;background:#5CB8FF"></div></div>
+<div style="display:flex;justify-content:space-between;font:700 14px Menlo,monospace"><span style="color:#C6F432">P 24.9 g</span><span style="color:#FF8A2A">C 25.2 g</span><span style="color:#5CB8FF">F 2.9 g</span></div>
+<div class="sec">Ingredients (per serving)</div><div class="ings" style="flex-direction:row;gap:8px"><div class="ic"><div class="n"><span>Piept de pui crud</span><i>100 g</i></div><div class="ml"><span class="dot" style="background:#C6F432"></span>Protein<b>22.5 g</b></div><div class="ml"><span class="dot" style="background:#FF8A2A"></span>Carbs<b>0 g</b></div><div class="ml"><span class="dot" style="background:#5CB8FF"></span>Fat<b>2.6 g</b></div><div class="k">120 kcal</div></div><div class="ic"><div class="n"><span>Orez alb fiert</span><i>90 g</i></div><div class="ml"><span class="dot" style="background:#C6F432"></span>Protein<b>2.5 g</b></div><div class="ml"><span class="dot" style="background:#FF8A2A"></span>Carbs<b>25.2 g</b></div><div class="ml"><span class="dot" style="background:#5CB8FF"></span>Fat<b>0.3 g</b></div><div class="k">117 kcal</div></div></div>
+<div class="btn">Save recipe</div></div>
+<figcaption>One big number and a stacked bar for the macro split, then each ingredient as a small card: its name and grams as the title, and under it protein, carbs and fat in grams, each with a dot in its colour, and its kcal at the bottom. Two cards sit side by side (more ingredients wrap to the next line). The cards follow the switch above (per 100 g, per serving or whole), and the ingredient rows add up to the totals.</figcaption></figure>
+
+<figure><div class="ttl">C · Ring + per-macro ingredient bars</div><div class="phone">
+<div class="top"><span class="b">‹</span> Chicken rice bowl</div><div class="sub">Whole recipe 380 g · 2 servings of 190 g</div>
+<div class="pill"><span>Per 100 g</span><span class="on">Per serving</span><span>Whole</span></div>
+<div class="center"><svg width="120" height="120" viewBox="0 0 120 120"><g transform="rotate(-90 60 60)" fill="none" stroke-width="14">
+<circle cx="60" cy="60" r="50" stroke="#1c1c1c"/>
+<circle cx="60" cy="60" r="50" stroke="#C6F432" stroke-dasharray="136.2 314.2" stroke-dashoffset="0"/>
+<circle cx="60" cy="60" r="50" stroke="#FF8A2A" stroke-dasharray="139.4 314.2" stroke-dashoffset="-138.2"/>
+<circle cx="60" cy="60" r="50" stroke="#5CB8FF" stroke-dasharray="32.6 314.2" stroke-dashoffset="-279.6"/></g>
+<text x="60" y="58" text-anchor="middle" fill="#fff" font-size="21" font-weight="800" font-family="Menlo,monospace">237</text>
+<text x="60" y="74" text-anchor="middle" fill="#9a9a9a" font-size="9">kcal / serving</text></svg></div>
+<div class="mc"><div class="mh"><span class="dot" style="background:#C6F432"></span>Protein<b>24.9 g</b><i>44%</i></div><div class="stack" style="height:10px"><div style="width:91%;background:#C6F432"></div><div style="width:9%;background:#6f8a1d"></div></div><div class="hint" style="text-align:left">Pui 91% · Orez 9%</div></div>
+<div class="mc"><div class="mh"><span class="dot" style="background:#FF8A2A"></span>Carbs<b>25.2 g</b><i>45%</i></div><div class="stack" style="height:10px"><div style="width:0%;background:#FF8A2A"></div><div style="width:100%;background:#a85a1a"></div></div><div class="hint" style="text-align:left">Pui 0% · Orez 100%</div></div>
+<div class="mc"><div class="mh"><span class="dot" style="background:#5CB8FF"></span>Fat<b>2.9 g</b><i>11%</i></div><div class="stack" style="height:10px"><div style="width:91%;background:#5CB8FF"></div><div style="width:9%;background:#2f6a94"></div></div><div class="hint" style="text-align:left">Pui 91% · Orez 9%</div></div>
+<div class="btn">Save recipe</div></div>
+<figcaption>The most detail: the ring on top, then each macro with a bar split by ingredient (light shade = the ingredient that gives most). Takes more room; might need scrolling with 5+ ingredients.</figcaption></figure>
+
+</div></section>
+<section><p><b>Flow:</b> Name, ingredients, servings, cooked weight and serving name stay on the editor page, with a <b>Next: nutrition</b> button (greyed until there is at least one ingredient with grams). The Nutrition screen shows the result and <b>Save recipe</b>; ‹ goes back to the editor with everything kept. Editing an existing recipe opens the editor first, then the same screen. Recommendation: <b>B</b> for the phone (compact, and each ingredient's own macros are listed), or A if you want the least new design.</p></section></body></html>

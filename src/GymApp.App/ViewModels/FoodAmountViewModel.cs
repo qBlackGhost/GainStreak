@@ -146,6 +146,17 @@ public partial class FoodAmountViewModel : ObservableObject
         _ => Food.IsLiquid ? Units.MlToFlOz(grams) : Units.GramsToOz(grams)
     };
 
+    /// <summary>Each macro's share of the food's macro calories (protein 4, carbs 4, fat 9 per gram), "44%"; empty when a macro is unknown.</summary>
+    public string ProteinPercent => Share(Food.ProteinPer100 * FoodRules.KcalPerGramProtein);
+    public string CarbsPercent => Share(Food.CarbsPer100 * FoodRules.KcalPerGramCarbs);
+    public string FatPercent => Share(Food.FatPer100 * FoodRules.KcalPerGramFat);
+    private string Share(double? macroKcal)
+    {
+        if (macroKcal is not { } mine || Food.ProteinPer100 is not { } p || Food.CarbsPer100 is not { } c || Food.FatPer100 is not { } f) return "";
+        var all = p * FoodRules.KcalPerGramProtein + c * FoodRules.KcalPerGramCarbs + f * FoodRules.KcalPerGramFat;
+        return all > 0 ? $"{Math.Round(mine / all * 100):0}%" : "";
+    }
+
     private static string Macro(double? per100, double grams) =>
         per100 is { } v ? FoodRules.Scale(v, grams).ToString("0.#", CultureInfo.InvariantCulture) : "—";
 

@@ -20,8 +20,10 @@ public record FoodInfo(
     string? ServingName,
     double? ServingGrams,
     bool IsFavourite = false,
-    string? Problem = null)
+    string? Problem = null,
+    string? RecipeJson = null)
 {
+    public bool IsRecipe => RecipeJson is not null;
     public bool NeedsEdit => Problem is not null;
     public bool HasServing => ServingGrams is > 0;
 
@@ -31,7 +33,7 @@ public record FoodInfo(
         FoodSource.Usda => "USDA",
         FoodSource.OpenFoodFacts => "Open Food Facts",
         FoodSource.Generic => "Generic",
-        _ => "My food"
+        _ => IsRecipe ? "Recipe" : "My food"
     };
 
     /// <summary>"Open Food Facts" for its foods (the data's licence asks to name it), else null.</summary>

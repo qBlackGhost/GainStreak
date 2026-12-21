@@ -21,7 +21,7 @@ namespace GymApp.Data.CompiledModels
                 "GymApp.Data.Models.Food",
                 typeof(Food),
                 baseEntityType,
-                propertyCount: 17,
+                propertyCount: 18,
                 navigationCount: 1,
                 foreignKeyCount: 1,
                 unnamedIndexCount: 1,
@@ -105,6 +105,13 @@ namespace GymApp.Data.CompiledModels
                 typeof(double?),
                 propertyInfo: typeof(Food).GetProperty("ProteinPer100", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Food).GetField("<ProteinPer100>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
+            var recipeJson = runtimeEntityType.AddProperty(
+                "RecipeJson",
+                typeof(string),
+                propertyInfo: typeof(Food).GetProperty("RecipeJson", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Food).GetField("<RecipeJson>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 nullable: true);
 
             var servingGrams = runtimeEntityType.AddProperty(

@@ -821,6 +821,9 @@ namespace GymApp.Data.Migrations
                     b.Property<double?>("ProteinPer100")
                         .HasColumnType("REAL");
 
+                    b.Property<string>("RecipeJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<double?>("ServingGrams")
                         .HasColumnType("REAL");
 

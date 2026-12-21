@@ -58,22 +58,53 @@
             </Grid>
             <TextBlock Text="{Binding Error}" Classes="fieldError" TextWrapping="Wrap"
                        IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-            <UniformGrid Columns="4">
-                <Border Classes="macro" Margin="0,0,4,0"><StackPanel Spacing="1" HorizontalAlignment="Center"><TextBlock Classes="mono" Text="{Binding KcalText}" FontSize="17" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="kcal" FontSize="11" Classes="muted" HorizontalAlignment="Center"/></StackPanel></Border>
-                <Border Classes="macro" Margin="2,0"><StackPanel Spacing="1" HorizontalAlignment="Center"><TextBlock Classes="mono" Text="{Binding ProteinText}" FontSize="15" HorizontalAlignment="Center"/><TextBlock Text="protein" FontSize="11" Classes="muted" HorizontalAlignment="Center"/></StackPanel></Border>
-                <Border Classes="macro" Margin="2,0"><StackPanel Spacing="1" HorizontalAlignment="Center"><TextBlock Classes="mono" Text="{Binding CarbsText}" FontSize="15" HorizontalAlignment="Center"/><TextBlock Text="carbs" FontSize="11" Classes="muted" HorizontalAlignment="Center"/></StackPanel></Border>
-                <Border Classes="macro" Margin="4,0,0,0"><StackPanel Spacing="1" HorizontalAlignment="Center"><TextBlock Classes="mono" Text="{Binding FatText}" FontSize="15" HorizontalAlignment="Center"/><TextBlock Text="fat" FontSize="11" Classes="muted" HorizontalAlignment="Center"/></StackPanel></Border>
+            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left">
+                <TextBlock Classes="mono" Text="{Binding KcalText}" FontSize="28" FontWeight="ExtraBold" TextWrapping="NoWrap"/>
+                <TextBlock Text="kcal" FontSize="13" Classes="muted" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
+            </StackPanel>
+            <UniformGrid Columns="3">
+<Border Classes="macro" Padding="0" ClipToBounds="True" Margin="0,0,4,0">
+                    <StackPanel>
+                        <Border Height="3" Background="{DynamicResource MacroProtein}"/>
+                        <StackPanel Spacing="2" Margin="8,6,8,8">
+                            <TextBlock Text="Protein" FontSize="12" Classes="muted" TextWrapping="NoWrap"/>
+                            <TextBlock Classes="mono" Foreground="{DynamicResource MacroProtein}" FontSize="16" FontWeight="Bold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding ProteinText, StringFormat='{}{0} g'}"/>
+                            <TextBlock Text="{Binding ProteinPercent}" FontSize="11" Classes="muted"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+<Border Classes="macro" Padding="0" ClipToBounds="True" Margin="2,0">
+                    <StackPanel>
+                        <Border Height="3" Background="{DynamicResource MacroCarbs}"/>
+                        <StackPanel Spacing="2" Margin="8,6,8,8">
+                            <TextBlock Text="Carbs" FontSize="12" Classes="muted" TextWrapping="NoWrap"/>
+                            <TextBlock Classes="mono" Foreground="{DynamicResource MacroCarbs}" FontSize="16" FontWeight="Bold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding CarbsText, StringFormat='{}{0} g'}"/>
+                            <TextBlock Text="{Binding CarbsPercent}" FontSize="11" Classes="muted"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+<Border Classes="macro" Padding="0" ClipToBounds="True" Margin="4,0,0,0">
+                    <StackPanel>
+                        <Border Height="3" Background="{DynamicResource MacroFat}"/>
+                        <StackPanel Spacing="2" Margin="8,6,8,8">
+                            <TextBlock Text="Fat" FontSize="12" Classes="muted" TextWrapping="NoWrap"/>
+                            <TextBlock Classes="mono" Foreground="{DynamicResource MacroFat}" FontSize="16" FontWeight="Bold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding FatText, StringFormat='{}{0} g'}"/>
+                            <TextBlock Text="{Binding FatPercent}" FontSize="11" Classes="muted"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
             </UniformGrid>
         </StackPanel>
 
-        <TextBlock Text="{Binding AfterThisText}" FontSize="13" Classes="soft" TextWrapping="Wrap"
-                   IsVisible="{Binding AfterThisText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
         <TextBlock Text="{Binding Error}" Classes="error" FontSize="13" TextWrapping="Wrap"
                    IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
         <Button Classes="btn primary big" Content="{Binding LogLabel}" Command="{Binding LogAmountCommand}"/>
         <Grid ColumnDefinitions="*,Auto">
-            <Button Classes="link" Content="Edit this food" Command="{Binding EditFoodCommand}" IsVisible="{Binding CanEditFood}" HorizontalAlignment="Left"/>
+            <Button Classes="link" Content="{Binding EditFoodText}" Command="{Binding EditFoodCommand}" IsVisible="{Binding CanEditFood}" HorizontalAlignment="Left"/>
             <Button Grid.Column="1" Classes="link" Content="Delete" Foreground="{DynamicResource ErrorText}"
                     Command="{Binding DeleteEntryCommand}" IsVisible="{Binding IsEditingEntry}"/>
         </Grid>

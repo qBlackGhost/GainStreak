@@ -326,6 +326,30 @@ public class FoodLogViewModelTests : IDisposable
         Assert.True(vm.HasRecents && vm.HasFavourites);
     }
 
+    [Fact] public async Task EditThisFood_ThenBack_ReturnsToTheList_NotTheAmountPopUp()
+    {
+        var vm = Sheet();
+        vm.SearchText = "egg";
+        await vm.SearchTask;
+        await vm.Results[0].OpenCommand.ExecuteAsync(null);
+        Assert.True(vm.IsAmountPage);
+        vm.EditFoodCommand.Execute(null);
+        Assert.True(vm.IsFormPage);
+        Assert.True(vm.StepBack());
+        Assert.True(vm.IsSearchPage);
+        Assert.False(vm.IsAmountPage);
+
+        Assert.True((await Food().SaveRecipeAsync(_alice, null, "Bowl", null,
+            new RecipeData([new RecipeIngredient("Rice", null, 100, 130, 2.7, 28, 0.3)], 1))).Success);
+        vm.SearchText = "Bowl";
+        await vm.SearchTask;
+        await vm.Results[0].OpenCommand.ExecuteAsync(null);
+        vm.EditFoodCommand.Execute(null);
+        Assert.True(vm.IsRecipePage);
+        Assert.True(vm.StepBack());
+        Assert.True(vm.IsSearchPage);
+    }
+
     [Fact] public async Task Typing_ShowsFoodsOnThePhoneAtOnce_ThenOpenFoodFactsAfterThePause()
     {
         var vm = Sheet(Food(Off(("search.openfoodfacts.org", Fixtures.Read("off_search_covrigi.json")))));

@@ -11,7 +11,7 @@ using GymApp.Services;
 
 namespace GymApp.App.ViewModels;
 
-public enum AddFoodPage { Search, Amount, Form, Quick, Barcode, Label }
+public enum AddFoodPage { Search, Amount, Form, Quick, Barcode, Label, Recipe }
 
 /// <summary>How the add food model is shown: the sheet (desktop, a past day's list), the phones' add page (0.29.0), or the
 /// phones' sheet that edits one entry from the Calories tab.</summary>
@@ -164,7 +164,7 @@ public partial class AddFoodViewModel : ViewModelBase
     public Meal SelectedMeal => MealOptions[SelectedMealIndex].Meal;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSearchPage), nameof(IsAmountPage), nameof(IsFormPage), nameof(IsQuickPage), nameof(IsBarcodePage), nameof(IsLabelPage), nameof(Title),
+    [NotifyPropertyChangedFor(nameof(IsSearchPage), nameof(IsAmountPage), nameof(IsFormPage), nameof(IsRecipePage), nameof(IsQuickPage), nameof(IsBarcodePage), nameof(IsLabelPage), nameof(Title),
         nameof(ShowMealPill), nameof(CanGoBack), nameof(PageTitle), nameof(ShowPageList), nameof(CanChangeMeal), nameof(ShowMoreRow))]
     public partial AddFoodPage Page { get; set; }
 
@@ -223,15 +223,17 @@ public partial class AddFoodViewModel : ViewModelBase
     public bool IsAmountPage => Page == AddFoodPage.Amount;
     public bool IsFormPage => Page == AddFoodPage.Form;
     public bool IsQuickPage => Page == AddFoodPage.Quick;
+    public bool IsRecipePage => Page == AddFoodPage.Recipe;
     public bool IsBarcodePage => Page == AddFoodPage.Barcode;
     public bool IsLabelPage => Page == AddFoodPage.Label;
-    public bool ShowMealPill => Page != AddFoodPage.Form && !IsReadOnlyDay;
+    public bool ShowMealPill => Page != AddFoodPage.Form && Page != AddFoodPage.Recipe && !IsReadOnlyDay;
     public bool CanGoBack => Page != AddFoodPage.Search;
 
     public string Title => Page switch
     {
         AddFoodPage.Amount => _entryId is null ? "Add food" : "Edit food",
         AddFoodPage.Form => Form?.Title ?? "New food",
+        AddFoodPage.Recipe => Recipe?.Title ?? "New recipe",
         AddFoodPage.Quick => _entryId is null ? "Quick add" : "Edit quick add",
         AddFoodPage.Barcode => "Scan barcode",
         AddFoodPage.Label => "Scan label",
@@ -277,7 +279,8 @@ public partial class AddFoodViewModel : ViewModelBase
     public string LoggedEmptyText => IsReadOnlyDay ? "Nothing was logged this day." : "Nothing logged yet today.";
 
     // ===== Amount =====
-    [ObservableProperty] public partial FoodAmountViewModel? Amount { get; set; }
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(EditFoodText))] public partial FoodAmountViewModel? Amount { get; set; }
+    public string EditFoodText => Amount?.Food.IsRecipe == true ? "Edit this recipe" : "Edit this food";
     [ObservableProperty] public partial bool IsFavourite { get; set; }
     public bool IsEditingEntry => _entryId is not null;
     public bool CanEditFood => _entryId is null;
@@ -287,6 +290,9 @@ public partial class AddFoodViewModel : ViewModelBase
 
     // ===== New food form =====
     [ObservableProperty] public partial FoodFormViewModel? Form { get; set; }
+
+    /// <summary>The recipe editor (0.29.0), while its page is open.</summary>
+    [ObservableProperty] public partial RecipeFormViewModel? Recipe { get; set; }
 
     // ===== Barcode (Phase 26d) =====
 
@@ -563,6 +569,8 @@ public partial class AddFoodViewModel : ViewModelBase
     {
         if (IsMealPickerOpen) { IsMealPickerOpen = false; return true; }
         if (Page == AddFoodPage.Search) return false;
+        if (Page == AddFoodPage.Recipe && Recipe is { IsNutrition: true } nutrition) { nutrition.BackToEditCommand.Execute(null); return true; }
+        if (Page == AddFoodPage.Recipe && Recipe is { IsPicking: true } picking) { picking.CancelPickCommand.Execute(null); return true; }
         Back();
         return true;
     }
@@ -839,12 +847,13 @@ public partial class AddFoodViewModel : ViewModelBase
     private void EditFood()
     {
         if (Amount is null) return;
+        if (Amount.Food.IsRecipe) { OpenRecipe(Amount.Food); return; }
         OpenForm(new FoodFormViewModel(Amount.Food, Amount.Food.Source == FoodSource.Mine ? "Edit food" : "Edit as your own food"));
     }
 
     private void OpenForm(FoodFormViewModel form)
     {
-        _backTo = Page;
+        _backTo = Page == AddFoodPage.Amount ? AddFoodPage.Search : Page;   // back from "Edit this food" must not land on the pop-up again
         Form = form;
         Page = AddFoodPage.Form;
     }
@@ -866,6 +875,61 @@ public partial class AddFoodViewModel : ViewModelBase
             await OpenFoodAsync(r.Food!);
         }
         catch (Exception) { if (Form is not null) Form.Error = "Could not save that food."; }
+    }
+
+    // ===== Recipe (0.29.0) =====
+
+    [RelayCommand]
+    private void NewRecipe()
+    {
+        Notice = null;
+        OpenRecipe(null);
+        if (SearchText.Trim() is { Length: > 0 } typed && !OpenFoodFactsClient.IsBarcode(typed)) Recipe!.Name = typed;
+    }
+
+    private void OpenRecipe(FoodInfo? from)
+    {
+        Error = null;
+        Recipe = new RecipeFormViewModel(async (text, ct) =>
+        {
+            var me = UserId ?? throw new InvalidOperationException();
+            return (await _food.SearchAsync(me, text, Language(), ct)).Foods;
+        }, from);
+        _backTo = Page == AddFoodPage.Amount ? AddFoodPage.Search : Page;   // back from "Edit this recipe" must not land on the pop-up again
+        Page = AddFoodPage.Recipe;
+    }
+
+    [RelayCommand]
+    private void PickIngredient(FoodInfo food) => Recipe?.AddIngredient(food);
+
+    [RelayCommand]
+    private async Task SaveRecipeAsync()
+    {
+        try
+        {
+            if (UserId is not { } me || Recipe?.TryBuild() is not var (name, servingName, data)) return;
+            var r = await _food.SaveRecipeAsync(me, Recipe.Original, name, servingName, data);
+            if (!r.Success) { Recipe.Error = r.Error; return; }
+            Recipe = null;
+            await OpenFoodAsync(r.Food!);
+        }
+        catch (Exception) { if (Recipe is not null) Recipe.Error = "Could not save that recipe."; }
+    }
+
+    [RelayCommand]
+    private async Task DeleteRecipeAsync()
+    {
+        try
+        {
+            if (UserId is not { } me || Recipe?.Original?.FoodId is not { } id) return;
+            var r = await _food.DeleteFoodAsync(me, id);
+            if (!r.Success) { Recipe.Error = r.Error; return; }
+            Recipe = null;
+            Page = AddFoodPage.Search;
+            Notice = "Recipe deleted. Days you logged it on keep their numbers.";
+            await LoadSuggestionsAsync();
+        }
+        catch (Exception) { if (Recipe is not null) Recipe.Error = "Could not delete that recipe."; }
     }
 
     // ===== Quick add =====
@@ -1122,6 +1186,7 @@ public partial class AddFoodViewModel : ViewModelBase
     {
         Error = null;
         Form = null;
+        Recipe = null;
         if (Page == AddFoodPage.Label)
         {
             LabelProblem = null;

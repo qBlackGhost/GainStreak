@@ -25,6 +25,7 @@ public class Food
     public DateTime? LastUsedAt { get; set; }
     public int UseCount { get; set; }
     public bool IsHidden { get; set; }                  // a deleted "Mine" food that entries still point to
+    public string? RecipeJson { get; set; }             // 0.29.0: a recipe's ingredients (RecipeRules); null for any other food
 }
 
 /// <summary>One thing eaten (Phase 26). The numbers are a snapshot of the food at the time, so editing a food later never
