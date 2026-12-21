@@ -435,11 +435,11 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     }
 
     /// <summary>The picker's choice: <paramref name="exerciseId"/> is done as <paramref name="replacementId"/> today.</summary>
-    public async Task SwapToAsync(int exerciseId, int replacementId)
+    public async Task SwapToAsync(int exerciseId, int replacementId, (int Warmup, int Working)? sets = null)
     {
         try
         {
-            if (await _service.SwapAsync(_userId, exerciseId, replacementId) is { } info)
+            if (await _service.SwapAsync(_userId, exerciseId, replacementId, sets) is { } info)
             {
                 EditingIndex = null;
                 _editOriginal = null;
@@ -463,11 +463,11 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     [RelayCommand] private void AddExercise() => _add?.Invoke();
 
     /// <summary>The picker's choices join the end of today's workout.</summary>
-    public async Task AddExercisesAsync(IReadOnlyList<int> exerciseIds)
+    public async Task AddExercisesAsync(IReadOnlyList<int> exerciseIds, IReadOnlyList<LiveSetupChoice>? setup = null)
     {
         try
         {
-            if (await _service.AddExercisesAsync(_userId, exerciseIds) is { } info)
+            if (await _service.AddExercisesAsync(_userId, exerciseIds, setup) is { } info)
             {
                 Error = null;
                 Apply(info, keepFields: !IsDropping && EditingIndex is null);

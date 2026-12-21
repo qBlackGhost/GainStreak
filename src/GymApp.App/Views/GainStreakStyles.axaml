@@ -258,6 +258,10 @@
             <Setter Property="Opacity" Value="1"/>
             <Setter Property="IsHitTestVisible" Value="True"/>
         </Style>
+        <!-- Phones: a list's bar is an overlay, so the list keeps a gutter for it and never covers a row's trailing button -->
+        <Style Selector=".phone ScrollViewer.showBar">
+            <Setter Property="Padding" Value="0,0,12,0"/>
+        </Style>
 
         <!-- Phones: a touch has no hover, so a pressed button dims at once (and keeps the theme's slight shrink) -->
         <Style Selector=".phone Button">

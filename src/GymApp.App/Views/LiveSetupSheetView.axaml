@@ -1,0 +1,143 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.LiveSetupSheetView"
+             x:DataType="vm:LiveSetupSheetViewModel">
+    <!-- 0.29.0 (docs/mockups/PHASE_29_swap_settings.html): set up an exercise added or swapped into a live workout. The frame is
+         the rep range sheet's; the middle scrolls so the buttons stay in reach. A remembered exercise shows what was
+         chosen with Keep or Change; several go one at a time with Next and Back. -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <!-- − / + steppers (the exercise page's) -->
+        <Style Selector="Button.step">
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.step:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Fill3}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        </Style>
+    </UserControl.Styles>
+    <Border x:Name="Scrim" Classes="scrim" Background="{DynamicResource Scrim}" Padding="24">
+        <v:Sheet MaxWidth="460" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,12,18,14" CornerRadius="22"
+                 Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10" TextElement.Foreground="{DynamicResource Ink}">
+                <StackPanel Spacing="8">
+                    <Border Classes="phoneOnly" Width="40" Height="5" CornerRadius="3" Background="{DynamicResource Control}" HorizontalAlignment="Center"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="ExtraBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Subtitle}" FontSize="12" Classes="muted" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding ProgressText}" FontSize="11" FontWeight="SemiBold" LetterSpacing="1.2" Classes="muted"
+                                       IsVisible="{Binding ShowProgress}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="icon" Width="44" Height="44" VerticalAlignment="Top" AutomationProperties.Name="Close"
+                                Command="{Binding CloseCommand}">
+                            <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4"/>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="10">
+                        <!-- Set up before: what was chosen -->
+                        <Border Padding="12,10" CornerRadius="12" Background="{DynamicResource Fill}" IsVisible="{Binding ShowChange}">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{Binding RememberedKicker}" FontSize="10" FontWeight="Bold" LetterSpacing="1.3"
+                                           Foreground="{DynamicResource AccentInk}"/>
+                                <TextBlock Text="{Binding SetsSummary}" FontSize="16" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding DetailSummary}" FontSize="13" Classes="soft" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding HintSummary}" FontSize="13" Classes="soft" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Spacing="8" IsVisible="{Binding ShowForm}">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Warm-up sets" FontSize="13" Classes="light"/>
+                                    <Border HorizontalAlignment="Left" BorderBrush="{DynamicResource Control}" BorderThickness="1" CornerRadius="10">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Classes="step" Content="−" Command="{Binding FewerWarmupCommand}" AutomationProperties.Name="Fewer warm-up sets"/>
+                                            <TextBlock Text="{Binding WarmupSets}" Classes="mono" FontWeight="Bold" MinWidth="30" TextAlignment="Center" VerticalAlignment="Center"/>
+                                            <Button Classes="step" Content="+" Command="{Binding MoreWarmupCommand}" AutomationProperties.Name="More warm-up sets"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="Working sets" FontSize="13" Classes="light"/>
+                                    <Border HorizontalAlignment="Left" BorderBrush="{DynamicResource Control}" BorderThickness="1" CornerRadius="10">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Classes="step" Content="−" Command="{Binding FewerWorkingCommand}" AutomationProperties.Name="Fewer working sets"/>
+                                            <TextBlock Text="{Binding WorkingSets}" Classes="mono" FontWeight="Bold" MinWidth="30" TextAlignment="Center" VerticalAlignment="Center"/>
+                                            <Button Classes="step" Content="+" Command="{Binding MoreWorkingCommand}" AutomationProperties.Name="More working sets"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="Rep range" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,-2"/>
+                            <ContentControl Content="{Binding Rep}">
+                                <ContentControl.DataTemplates>
+                                    <DataTemplate DataType="vm:RepRangeSheetViewModel"><v:RepRangeCompactView/></DataTemplate>
+                                </ContentControl.DataTemplates>
+                            </ContentControl>
+
+                            <Border Padding="10,8" CornerRadius="12" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}"
+                                    BorderThickness="1" IsVisible="{Binding UsesBar}">
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <Border Width="150" Padding="2" CornerRadius="9" Background="{DynamicResource Fill}" VerticalAlignment="Center">
+                                            <v:SegmentedPill SelectedIndex="{Binding WeightModeIndex}" PillInset="0" PillCornerRadius="7">
+                                                <Button Classes="seg" Classes.on="{Binding IsTotalMode}" MinHeight="30" Padding="0" FontSize="12"
+                                                        CornerRadius="7" Content="Total" Command="{Binding SetTotalModeCommand}"/>
+                                                <Button Classes="seg" Classes.on="{Binding IsPerSide}" MinHeight="30" Padding="0" FontSize="12"
+                                                        CornerRadius="7" Content="Per side" Command="{Binding SetPerSideModeCommand}"/>
+                                            </v:SegmentedPill>
+                                        </Border>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsPerSide}">
+                                            <TextBlock Text="Bar" FontSize="13" Classes="light" VerticalAlignment="Center"/>
+                                            <TextBox TextInputOptions.ContentType="Number" Classes="field" Width="68" MinHeight="34" FontSize="14"
+                                                     PlaceholderText="{Binding WeightUnitText, Mode=OneWay}" Text="{Binding BarText}" AutomationProperties.Name="Bar weight, optional"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    
+                                </StackPanel>
+                            </Border>
+
+                            <Border Padding="12,2" CornerRadius="12" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="One side at a time" FontSize="14" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsOneSided}" OnContent="" OffContent="" VerticalAlignment="Center"
+                                                  AutomationProperties.Name="One side at a time"/>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding Error}" Classes="error" FontSize="13" TextWrapping="Wrap"
+                                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <StackPanel Grid.Row="2" Spacing="8">
+                    <Button Classes="btn primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50" FontSize="15"
+                            Content="{Binding PrimaryText}" Command="{Binding NextCommand}" IsEnabled="{Binding !IsSaving}"/>
+                    <Button Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50" FontSize="15"
+                            Content="Change" Command="{Binding ChangeCommand}" IsVisible="{Binding ShowChange}"/>
+                    <Button Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50" FontSize="15"
+                            Content="Back" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}"/>
+                </StackPanel>
+            </Grid>
+        </v:Sheet>
+    </Border>
+</UserControl>

@@ -48,12 +48,16 @@ public partial class RepRangeSheetViewModel : ViewModelBase
             Picker.SelectOff(followed);
             UsesDefault = true;
         }
+        IsCustomOpen = Picker.IsOwn;
         // A card or a number is a range for this exercise only
         Picker.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName == nameof(RepRangePickerViewModel.IsOwn) && Picker.IsOwn) IsCustomOpen = true;
+            if (e.PropertyName == nameof(RepRangePickerViewModel.Selected) && Picker.Selected is not null) IsCustomOpen = false;
             if (e.PropertyName != nameof(RepRangePickerViewModel.IsOff)) return;
             if (!Picker.IsOff) UsesDefault = false;
             OnPropertyChanged(nameof(IsNoRange));
+            OnPropertyChanged(nameof(HasRange));
         };
         StepKg = current.StepKg is { } step && WeightHint.IsValidStep(step) ? WeightHint.StepInUnit(step, _units) : DefaultStepKg;
     }
@@ -74,6 +78,9 @@ public partial class RepRangeSheetViewModel : ViewModelBase
     /// <summary>The kicker above "Rep range": the exercise's name in capitals.</summary>
     public string Kicker => ExerciseName.ToUpperInvariant();
     public RepRangePickerViewModel Picker { get; }
+    /// <summary>The ranges as chips (the pop-up of 0.29.0): an isolation exercise keeps strength at the mass range, so a
+    /// range already listed isn't listed twice.</summary>
+    public System.Collections.Generic.IReadOnlyList<RepRangeOptionViewModel> ChipOptions => Picker.Options.DistinctBy(o => o.RepsText).ToList();
     public bool IsPerDumbbell { get; }
     public double DefaultStepKg { get; }
 
@@ -83,8 +90,22 @@ public partial class RepRangeSheetViewModel : ViewModelBase
 
     /// <summary>No setting of its own: the exercise follows the profile's default.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNoRange))]
+    [NotifyPropertyChangedFor(nameof(IsNoRange), nameof(HasRange))]
     public partial bool UsesDefault { get; set; }
+
+    /// <summary>The pop-up's "Custom" chip is open: From and To show (0.29.0).</summary>
+    [ObservableProperty]
+    public partial bool IsCustomOpen { get; set; }
+
+    [RelayCommand]
+    private void ToggleCustom()
+    {
+        if (IsNoRange || UsesDefault) { UsesDefault = false; Picker.Select(Picker.Selected ?? RepRanges.Recommended); }
+        IsCustomOpen = !IsCustomOpen;
+    }
+
+    /// <summary>The hint needs a rep range: not shown for "No rep range".</summary>
+    public bool HasRange => !IsNoRange;
 
     /// <summary>"No rep range" is picked.</summary>
     public bool IsNoRange => Picker.IsOff && !UsesDefault;
@@ -95,6 +116,7 @@ public partial class RepRangeSheetViewModel : ViewModelBase
         if (_current.Default is not { } usual) return;
         Picker.SelectOff(usual);
         UsesDefault = true;
+        IsCustomOpen = false;
     }
 
     [RelayCommand]
@@ -102,6 +124,7 @@ public partial class RepRangeSheetViewModel : ViewModelBase
     {
         UsesDefault = false;
         Picker.SelectOff();
+        IsCustomOpen = false;
     }
 
     // ===== Weight step: 1 / 2 / 2.5 / 5 behind "Change" =====
@@ -154,18 +177,22 @@ public partial class RepRangeSheetViewModel : ViewModelBase
     [RelayCommand] private void Cancel() => _close();
     [RelayCommand] private void Close() => _close();
 
+    /// <summary>What's picked now as a setting (the default, an own range or "No rep range", and the step; the usual step
+    /// is kept as null).</summary>
+    public RepSetting BuildSetting() => _current with
+    {
+        Range = UsesDefault ? null : Picker.Range,
+        Off = IsNoRange,
+        StepKg = StepKg == DefaultStepKg ? null : StepKg,
+    };
+
     /// <summary>Saves what's picked (the default, an own range or "No rep range") and the step; the usual step is kept as
     /// null.</summary>
     [RelayCommand]
     private async Task SaveAsync()
     {
         if (IsSaving) return;
-        var setting = _current with
-        {
-            Range = UsesDefault ? null : Picker.Range,
-            Off = IsNoRange,
-            StepKg = StepKg == DefaultStepKg ? null : StepKg,
-        };
+        var setting = BuildSetting();
         IsSaving = true;
         try
         {

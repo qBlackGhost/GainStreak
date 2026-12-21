@@ -29,6 +29,9 @@ public class LiveWorkout
     /// <summary>Exercises added for this session only (0.28.0, backlog 2e), in the order added: ids separated by commas.
     /// They join the end of the plan and count toward the workout; the split is unchanged.</summary>
     public string AddedExerciseIds { get; set; } = "";
+    /// <summary>Sets chosen for exercises added or swapped in this session (0.29.0): "exerciseId:warmup:working" separated
+    /// by commas, e.g. "9:1:4". An exercise not listed has the planned sets.</summary>
+    public string SetupSets { get; set; } = "";
     public DateTime? EndedAt { get; set; }
     /// <summary>The gym the phone was near during the workout (18c), once found; never checked again after that. Only
     /// the result is kept, never a position.</summary>

@@ -23,6 +23,7 @@ public class AppDbContext : DbContext
     public DbSet<SetLog> SetLogs => Set<SetLog>();
     public DbSet<PrAdjustment> PrAdjustments => Set<PrAdjustment>();
     public DbSet<ExerciseBarSetting> ExerciseBarSettings => Set<ExerciseBarSetting>();
+    public DbSet<LiveSetupMemory> LiveSetupMemories => Set<LiveSetupMemory>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
     public DbSet<WeightLog> WeightLogs => Set<WeightLog>();
     public DbSet<PointsEntry> PointsEntries => Set<PointsEntry>();
@@ -200,7 +201,15 @@ public class AppDbContext : DbContext
             .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ExerciseBarSetting>().HasOne(x => x.Exercise).WithMany()
             .HasForeignKey(x => x.ExerciseId).OnDelete(DeleteBehavior.Cascade);
-        
+
+        b.Entity<LiveSetupMemory>().HasIndex(x => new { x.UserId, x.ExerciseId, x.ReplacesExerciseId });
+        b.Entity<LiveSetupMemory>().HasOne(x => x.User).WithMany()
+            .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<LiveSetupMemory>().HasOne(x => x.Exercise).WithMany()
+            .HasForeignKey(x => x.ExerciseId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<LiveSetupMemory>().HasOne(x => x.ReplacesExercise).WithMany()
+            .HasForeignKey(x => x.ReplacesExerciseId).OnDelete(DeleteBehavior.Cascade);
+
         b.Entity<UserProfile>().HasOne(p => p.User).WithOne()
             .HasForeignKey<UserProfile>(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<UserProfile>().Property(p => p.Sex).HasConversion<string>();

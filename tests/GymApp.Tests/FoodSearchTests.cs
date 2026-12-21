@@ -77,5 +77,18 @@ public class FoodSearchTests : IDisposable
         Assert.Equal(FoodSource.Usda, Assert.Single(found).Source);
     }
 
+    [Fact] public async Task AnOldCatalogueFoodLoggedOnce_ComesAfterTheGenericList_ButAKeptOneStaysFirst()
+    {
+        Add(_alice, "Bananas, raw", FoodSource.Usda, uses: 1);
+        var once = (await Svc().SearchLocalAsync(_alice, "banana")).ToList();
+        Assert.Equal("Banană", once[0].Name);
+        Assert.Equal("Bananas, raw", once[^1].Name);   // still found, just not first
+
+        Add(_alice, "Apples, raw", FoodSource.Usda, uses: 3);
+        Add(_alice, "Pears, raw", FoodSource.Usda, favourite: true, uses: 1);
+        Assert.Equal("Apples, raw", (await Svc().SearchLocalAsync(_alice, "apples")).First().Name);
+        Assert.Equal("Pears, raw", (await Svc().SearchLocalAsync(_alice, "pears")).First().Name);
+    }
+
     [Fact] public async Task BlankText_FindsNothing() => Assert.Empty(await Svc().SearchLocalAsync(_alice, "  "));
 }

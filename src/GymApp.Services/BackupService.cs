@@ -95,6 +95,7 @@ public sealed class BackupService(IDbContextFactory<AppDbContext> dbFactory, str
         T((db, u) => db.SetLogs.Where(x => x.UserId == u)),
         T((db, u) => db.PrAdjustments.Where(x => x.UserId == u)),
         T((db, u) => db.ExerciseBarSettings.Where(x => x.UserId == u)),
+        T((db, u) => db.LiveSetupMemories.Where(x => x.UserId == u)),
         T((db, u) => db.UserProfiles.Where(x => x.UserId == u)),
         T((db, u) => db.WeightLogs.Where(x => x.UserId == u)),
         T((db, u) => db.PointsEntries.Where(x => x.UserId == u)),

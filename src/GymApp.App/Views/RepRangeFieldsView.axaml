@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.RepRangeFieldsView"
+             x:DataType="vm:RepRangeSheetViewModel">
+    <!-- The rep range sheet's fields (default / no range chips, the picker, the weight step), also used by the pop-up
+         that sets up an exercise added or swapped into a live workout (0.29.0). -->
+    <StackPanel Spacing="6">
+        <!-- The two choices that aren't a range of this exercise's own, in one row: the weight step stays in view -->
+        <WrapPanel ItemSpacing="8">
+            <Button Classes="offChip" Classes.on="{Binding UsesDefault}" Command="{Binding UseDefaultCommand}"
+                    IsVisible="{Binding HasDefault}" AutomationProperties.Name="{Binding DefaultLabel}">
+                <Border Classes="chipFace">
+                    <TextBlock Text="{Binding DefaultLabel}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </Border>
+            </Button>
+            <Button Classes="offChip" Classes.on="{Binding IsNoRange}" Command="{Binding NoRangeCommand}"
+                    AutomationProperties.Name="No rep range">
+                <Border Classes="chipFace">
+                    <TextBlock Text="No rep range" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </Border>
+            </Button>
+        </WrapPanel>
+
+        <v:RepRangePickerView DataContext="{Binding Picker}"/>
+
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" MinHeight="44">
+            <TextBlock FontSize="13" Classes="soft" VerticalAlignment="Center" TextWrapping="Wrap">
+                <Run Text="Weight step "/><Run Text="{Binding StepText}" FontWeight="Bold" Foreground="{DynamicResource Ink}"/><Run Text="{Binding StepSuffix}"/>
+            </TextBlock>
+            <Button Grid.Column="1" Classes="link" MinHeight="44" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"
+                    Content="Change" Command="{Binding ChangeStepCommand}" IsVisible="{Binding ShowChange}"
+                    AutomationProperties.Name="Change the weight step"/>
+        </Grid>
+        <Border x:Name="StepPill" Padding="2" CornerRadius="11" Background="{DynamicResource Fill}" IsVisible="{Binding IsChangingStep}">
+            <Panel>
+            <v:SegmentedPill SelectedIndex="{Binding StepIndex}" PillInset="0" PillCornerRadius="9" IsVisible="{Binding IsImperial}">
+                <Button Classes="seg" Classes.on="{Binding IsLb2}" MinHeight="40" Padding="0" Content="2 lb"
+                        Command="{Binding PickStepCommand}" CommandParameter="0"/>
+                <Button Classes="seg" Classes.on="{Binding IsLb5}" MinHeight="40" Padding="0" Content="5 lb"
+                        Command="{Binding PickStepCommand}" CommandParameter="1"/>
+                <Button Classes="seg" Classes.on="{Binding IsLb10}" MinHeight="40" Padding="0" Content="10 lb"
+                        Command="{Binding PickStepCommand}" CommandParameter="2"/>
+            </v:SegmentedPill>
+            <v:SegmentedPill SelectedIndex="{Binding StepIndex}" PillInset="0" PillCornerRadius="9" IsVisible="{Binding IsMetric}">
+                <Button Classes="seg" Classes.on="{Binding IsStep1}" MinHeight="40" Padding="0" Content="1 kg"
+                        Command="{Binding PickStepCommand}" CommandParameter="0"/>
+                <Button Classes="seg" Classes.on="{Binding IsStep2}" MinHeight="40" Padding="0" Content="2 kg"
+                        Command="{Binding PickStepCommand}" CommandParameter="1"/>
+                <Button Classes="seg" Classes.on="{Binding IsStep25}" MinHeight="40" Padding="0" Content="2.5 kg"
+                        Command="{Binding PickStepCommand}" CommandParameter="2"/>
+                <Button Classes="seg" Classes.on="{Binding IsStep5}" MinHeight="40" Padding="0" Content="5 kg"
+                        Command="{Binding PickStepCommand}" CommandParameter="3"/>
+            </v:SegmentedPill>
+            </Panel>
+        </Border>
+        <TextBlock Text="{Binding Error}" Classes="error" FontSize="13" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+    </StackPanel>
+</UserControl>

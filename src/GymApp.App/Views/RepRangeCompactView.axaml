@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.RepRangeCompactView"
+             x:DataType="vm:RepRangeSheetViewModel">
+    <!-- 0.29.0: the rep range in the set-up pop-up, small: the three ranges as chips, From and To on one line, the
+         weight step as a row of chips. Same view model as the rep range sheet. -->
+    <StackPanel Spacing="6">
+        <WrapPanel ItemSpacing="6" LineSpacing="6">
+            <Button Classes="offChip" Classes.on="{Binding UsesDefault}" Command="{Binding UseDefaultCommand}"
+                    IsVisible="{Binding HasDefault}" AutomationProperties.Name="{Binding DefaultLabel}">
+                <Border Classes="chipFace">
+                    <TextBlock Text="{Binding DefaultLabel}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </Border>
+            </Button>
+            <Button Classes="offChip" Classes.on="{Binding IsNoRange}" Command="{Binding NoRangeCommand}" AutomationProperties.Name="No rep range">
+                <Border Classes="chipFace">
+                    <TextBlock Text="None" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </Border>
+            </Button>
+            <ItemsControl ItemsSource="{Binding ChipOptions}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RepRangeOptionViewModel">
+                        <Button Classes="offChip" Classes.on="{Binding IsSelected}" Command="{Binding SelectCommand}"
+                                AutomationProperties.Name="{Binding AccessibleName}">
+                            <Border Classes="chipFace">
+                                <TextBlock Text="{Binding RepsText}" FontFamily="{StaticResource Mono}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </Border>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Classes="offChip" Classes.on="{Binding IsCustomOpen}" Command="{Binding ToggleCustomCommand}" AutomationProperties.Name="Custom rep range">
+                <Border Classes="chipFace">
+                    <TextBlock Text="Custom" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </Border>
+            </Button>
+        </WrapPanel>
+
+        <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="8" IsVisible="{Binding IsCustomOpen}">
+            <TextBlock Text="From" FontSize="13" Classes="light" VerticalAlignment="Center"/>
+            <Border Grid.Column="1" HorizontalAlignment="Left" BorderBrush="{DynamicResource Control}" BorderThickness="1" CornerRadius="10">
+                <StackPanel Orientation="Horizontal">
+                    <Button Classes="step" Content="−" Command="{Binding Picker.FewerFromCommand}" AutomationProperties.Name="Fewer reps, from"/>
+                    <TextBlock Text="{Binding Picker.From}" Classes="mono" FontWeight="Bold" MinWidth="26" TextAlignment="Center" VerticalAlignment="Center"/>
+                    <Button Classes="step" Content="+" Command="{Binding Picker.MoreFromCommand}" AutomationProperties.Name="More reps, from"/>
+                </StackPanel>
+            </Border>
+            <TextBlock Grid.Column="2" Text="To" FontSize="13" Classes="light" VerticalAlignment="Center"/>
+            <Border Grid.Column="3" HorizontalAlignment="Left" BorderBrush="{DynamicResource Control}" BorderThickness="1" CornerRadius="10">
+                <StackPanel Orientation="Horizontal">
+                    <Button Classes="step" Content="−" Command="{Binding Picker.FewerToCommand}" AutomationProperties.Name="Fewer reps, to"/>
+                    <TextBlock Text="{Binding Picker.To}" Classes="mono" FontWeight="Bold" MinWidth="26" TextAlignment="Center" VerticalAlignment="Center"/>
+                    <Button Classes="step" Content="+" Command="{Binding Picker.MoreToCommand}" AutomationProperties.Name="More reps, to"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding HasRange}">
+            <TextBlock Text="Hint step" FontSize="13" Classes="light" VerticalAlignment="Center"/>
+            <Border Grid.Column="1" Padding="2" CornerRadius="10" Background="{DynamicResource Fill}">
+                <Panel>
+                    <v:SegmentedPill SelectedIndex="{Binding StepIndex}" PillInset="0" PillCornerRadius="8" IsVisible="{Binding IsImperial}">
+                        <Button Classes="seg" Classes.on="{Binding IsLb2}" MinHeight="32" Padding="0" Content="2 lb" Command="{Binding PickStepCommand}" CommandParameter="0"/>
+                        <Button Classes="seg" Classes.on="{Binding IsLb5}" MinHeight="32" Padding="0" Content="5 lb" Command="{Binding PickStepCommand}" CommandParameter="1"/>
+                        <Button Classes="seg" Classes.on="{Binding IsLb10}" MinHeight="32" Padding="0" Content="10 lb" Command="{Binding PickStepCommand}" CommandParameter="2"/>
+                    </v:SegmentedPill>
+                    <v:SegmentedPill SelectedIndex="{Binding StepIndex}" PillInset="0" PillCornerRadius="8" IsVisible="{Binding IsMetric}">
+                        <Button Classes="seg" Classes.on="{Binding IsStep1}" MinHeight="32" Padding="0" Content="1" Command="{Binding PickStepCommand}" CommandParameter="0"/>
+                        <Button Classes="seg" Classes.on="{Binding IsStep2}" MinHeight="32" Padding="0" Content="2" Command="{Binding PickStepCommand}" CommandParameter="1"/>
+                        <Button Classes="seg" Classes.on="{Binding IsStep25}" MinHeight="32" Padding="0" Content="2.5" Command="{Binding PickStepCommand}" CommandParameter="2"/>
+                        <Button Classes="seg" Classes.on="{Binding IsStep5}" MinHeight="32" Padding="0" Content="5 kg" Command="{Binding PickStepCommand}" CommandParameter="3"/>
+                    </v:SegmentedPill>
+                </Panel>
+            </Border>
+        </Grid>
+        <TextBlock Text="{Binding Error}" Classes="error" FontSize="13" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+    </StackPanel>
+</UserControl>

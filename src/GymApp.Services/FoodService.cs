@@ -77,7 +77,18 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, OpenFoodFact
         var rows = await q.Take(LocalResultLimit * 4).ToListAsync();
         var mine = rows
             .OrderByDescending(f => f.IsFavourite).ThenByDescending(f => f.UseCount).ThenByDescending(f => f.LastUsedAt).ThenBy(f => f.Name)
-            .Take(LocalResultLimit).Select(ToInfo).ToList();
+            .Take(LocalResultLimit).ToList();
+        // 0.29.0: an old catalogue (USDA) food that was only logged once and never starred was not saved on purpose: it
+        // comes after the common and packaged foods, so it no longer outranks a better match.
+        var oldCatalogue = mine.Where(IsOldCatalogueFood).Select(ToInfo).ToList();
+        var mineInfo = mine.Where(f => !IsOldCatalogueFood(f)).Select(ToInfo).ToList();
+        return await WithBundledAsync(userId, text, db, mineInfo, oldCatalogue);
+    }
+
+    private static bool IsOldCatalogueFood(Food f) => f.Source == FoodSource.Usda && !f.IsFavourite && f.UseCount <= 1;
+
+    private async Task<IReadOnlyList<FoodInfo>> WithBundledAsync(int userId, string text, AppDbContext db, List<FoodInfo> mine, List<FoodInfo> oldCatalogue)
+    {
 
         // The bundled generic foods come after the user's own (a saved copy of one is theirs, not listed twice).
         // A generic food already logged is the user's saved copy (it may be a favourite or edited), found by key as the
@@ -87,19 +98,20 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, OpenFoodFact
         var starter = await Task.Run(() => OffStarterFoods.Search(text));   // 0.29.0: bundled Open Food Facts list (removable)
         var haveKeys = mine.Where(f => f.Source != FoodSource.Generic).Select(f => f.SourceKey).ToHashSet();
         starter = starter.Where(s => !haveKeys.Contains(s.SourceKey)).ToList();
-        if (generic.Count == 0 && starter.Count == 0) return mine;
+        if (generic.Count == 0 && starter.Count == 0) return mine.Concat(oldCatalogue).ToList();
         var keys = generic.Select(g => g.SourceKey!).ToList();
         var copies = (await db.Foods.AsNoTracking()
             .Where(f => f.UserId == userId && !f.IsHidden && f.Source == FoodSource.Generic && f.SourceKey != null && keys.Contains(f.SourceKey))
             .ToListAsync()).ToDictionary(f => f.SourceKey!);
         var result = mine.Concat(generic.Select(g => copies.TryGetValue(g.SourceKey!, out var c) ? ToInfo(c) : g)).ToList();
-        if (starter.Count == 0) return result;
+        if (starter.Count == 0) return result.Concat(oldCatalogue).ToList();
         // A bundled product the user already saved (found by its barcode) comes back as their copy, with their edits.
         var starterKeys = starter.Select(s => s.SourceKey!).ToList();
         var saved = await db.Foods.AsNoTracking()
             .Where(f => f.UserId == userId && !f.IsHidden && f.SourceKey != null && starterKeys.Contains(f.SourceKey) && f.Source != FoodSource.Usda)
             .ToListAsync();
         result.AddRange(starter.Select(s => PreferSaved(saved, s.SourceKey!) is { } own ? ToInfo(own) : s));
+        result.AddRange(oldCatalogue);
         return result;
     }
 

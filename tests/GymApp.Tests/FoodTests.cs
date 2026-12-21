@@ -572,12 +572,12 @@ public class FoodServiceTests : IDisposable
         await svc.LogAsync(_alice, thigh, Meal.Dinner, 100, AmountUnit.Grams, Today);
 
         var found = (await svc.SearchLocalAsync(_alice, "chicken")).Where(f => f.Source != FoodSource.Generic).ToList();   // generic foods come after
-        // 0.29.0: between equally used foods the one used last comes first (the thigh was logged after the salad)
-        Assert.Equal(["Chicken soup", "Chicken, thigh, fried", "Chicken salad", "Chicken wrap", "Chicken, breast, cooked"],
+        // the seeded catalogue foods count as used twice (kept), so the thigh (now 3) and the breast (2) pass the salad (1)
+        Assert.Equal(["Chicken soup", "Chicken, thigh, fried", "Chicken, breast, cooked", "Chicken salad", "Chicken wrap"],
             found.Select(f => f.Name));
         Assert.Equal(1, found.Count(f => f.Name == "Chicken, thigh, fried"));
         Assert.True(found[0].IsFavourite);
-        Assert.Equal([FoodSource.Mine, FoodSource.Usda, FoodSource.Mine, FoodSource.Mine, FoodSource.Usda], found.Select(f => f.Source));
+        Assert.Equal([FoodSource.Mine, FoodSource.Usda, FoodSource.Usda, FoodSource.Mine, FoodSource.Mine], found.Select(f => f.Source));
     }
 
     [Fact] public async Task Search_MatchesBrand_AnyWordOrder_AndTreatsPercentLiterally()
@@ -880,7 +880,8 @@ internal static class TestCatalog
         using var ctx = db.CreateDbContext();
         void Add(int id, string name, double kcal, double p, double c, double f, string? servingName, double? servingGrams) =>
             ctx.Foods.Add(new Food { UserId = userId, Source = FoodSource.Usda, SourceKey = id.ToString(), Name = name, KcalPer100 = kcal,
-                ProteinPer100 = p, CarbsPer100 = c, FatPer100 = f, ServingName = servingName, ServingGrams = servingGrams });
+                ProteinPer100 = p, CarbsPer100 = c, FatPer100 = f, ServingName = servingName, ServingGrams = servingGrams,
+                UseCount = 2 });   // 0.29.0: stands for an older catalogue food the user kept (used more than once)
         Add(1001, "Chicken, breast, cooked", 165, 31, 0, 3.6, "1 breast", 172);
         Add(1002, "Chicken, thigh, fried", 210, 24, 6, 10, "1 thigh", 90);
         Add(1003, "Bread, oatmeal", 269, 9, 50, 4, "1 slice", 30);

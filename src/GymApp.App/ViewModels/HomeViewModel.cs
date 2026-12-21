@@ -876,10 +876,18 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             var choices = await _workouts.GetPickerChoicesAsync(userId);
             if (Live is not { } card) return;
             var inWorkout = card.Info.Exercises.Select(e => e.ExerciseId).ToHashSet();
-            Picker = RestDayPickerViewModel.ForAdd(choices, inWorkout, async picks =>
+            // 0.29.0: the picks go through the set-up pop-up first; closing it leaves the picker as it was
+            Picker = RestDayPickerViewModel.ForAdd(choices, inWorkout, picks =>
                 {
-                    Picker = null;
-                    if (Live is { } live) await live.AddExercisesAsync(picks);
+                    var targets = picks.Select(id => choices.First(c => c.ExerciseId == id))
+                        .Select(c => new LiveSetupTarget(c.ExerciseId, c.Name, c.Group != "Custom")).ToList();
+                    _shell().OpenSheet(new LiveSetupSheetViewModel(_liveWorkouts, _sets, userId, targets, null, null, async setup =>
+                    {
+                        _shell().ClosePopup();
+                        Picker = null;
+                        if (Live is { } live) await live.AddExercisesAsync(picks, setup);
+                    }, _shell().ClosePopup));
+                    return Task.CompletedTask;
                 }, () => Picker = null);
         }
         catch (Exception)
@@ -898,10 +906,17 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             if (Live is not { } card) return;
             var inWorkout = card.Info.Exercises.Select(e => e.ExerciseId).ToHashSet();
             Picker = RestDayPickerViewModel.ForSwap(choices, name, choices.FirstOrDefault(c => c.ExerciseId == exerciseId)?.Group,
-                inWorkout, async pick =>
+                inWorkout, pick =>
                 {
-                    Picker = null;
-                    if (Live is { } live) await live.SwapToAsync(exerciseId, pick);
+                    var c = choices.First(x => x.ExerciseId == pick);
+                    _shell().OpenSheet(new LiveSetupSheetViewModel(_liveWorkouts, _sets, userId,
+                        [new LiveSetupTarget(c.ExerciseId, c.Name, c.Group != "Custom")], exerciseId, name, async setup =>
+                    {
+                        _shell().ClosePopup();
+                        Picker = null;
+                        if (Live is { } live) await live.SwapToAsync(exerciseId, pick, setup.Count == 1 ? (setup[0].WarmupSets, setup[0].WorkingSets) : null);
+                    }, _shell().ClosePopup));
+                    return Task.CompletedTask;
                 }, () => Picker = null);
         }
         catch (Exception)

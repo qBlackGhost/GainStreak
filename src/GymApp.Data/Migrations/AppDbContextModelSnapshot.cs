@@ -1022,6 +1022,38 @@ namespace GymApp.Data.Migrations
                     b.ToTable("Gyms");
                 });
 
+            modelBuilder.Entity("GymApp.Data.Models.LiveSetupMemory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExerciseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ReplacesExerciseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("WarmupSets")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("WorkingSets")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciseId");
+
+                    b.HasIndex("ReplacesExerciseId");
+
+                    b.HasIndex("UserId", "ExerciseId", "ReplacesExerciseId");
+
+                    b.ToTable("LiveSetupMemories");
+                });
+
             modelBuilder.Entity("GymApp.Data.Models.LiveWorkout", b =>
                 {
                     b.Property<int>("Id")
@@ -1050,6 +1082,10 @@ namespace GymApp.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("LastActiveAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SetupSets")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("SkippedExerciseIds")
@@ -2137,6 +2173,32 @@ namespace GymApp.Data.Migrations
                     b.Navigation("City");
 
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("GymApp.Data.Models.LiveSetupMemory", b =>
+                {
+                    b.HasOne("GymApp.Data.Models.Exercise", "Exercise")
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GymApp.Data.Models.Exercise", "ReplacesExercise")
+                        .WithMany()
+                        .HasForeignKey("ReplacesExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("GymApp.Data.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Exercise");
+
+                    b.Navigation("ReplacesExercise");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("GymApp.Data.Models.LiveWorkout", b =>

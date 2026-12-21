@@ -44,6 +44,13 @@ public record LiveWorkoutInfo(int Id, DateOnly Date, int? SplitDayId, string Day
 public record LiveStartResult(bool Success, string? Error = null, LiveWorkoutInfo? Workout = null, bool NeedsDay = false,
     IReadOnlyList<CheckInDay>? PickableDays = null);
 
+/// <summary>0.29.0: the sets the pop-up offers for an exercise added or swapped in. <see cref="Remembered"/>: they are what the
+/// user chose last time for this exercise (an add) or this replaced → replacement pair (a swap).</summary>
+public record LiveSetupSuggestion(int WarmupSets, int WorkingSets, bool Remembered);
+
+/// <summary>0.29.0: the sets chosen in the pop-up for one exercise; <see cref="ReplacesExerciseId"/> is set for a swap.</summary>
+public record LiveSetupChoice(int ExerciseId, int WarmupSets, int WorkingSets, int? ReplacesExerciseId = null);
+
 /// <summary>A session that stopped by itself (4 hours; midnight until 0.28.0), for Home's one-time note: how much was done and,
 /// when it counted, the points the workout earned.</summary>
 public record LiveStopNote(int Id, bool AtMidnight, int Filled, int Total, bool Counted, int WorkoutPoints);
@@ -283,9 +290,10 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
     /// out stay in its history. Swapping back to the planned exercise undoes the swap. Refused (null) for an exercise
     /// that isn't in the workout, a replacement already in it, or one the user can't see.
     /// </summary>
-    public async Task<LiveWorkoutInfo?> SwapAsync(int userId, int exerciseId, int replacementId)
+    public async Task<LiveWorkoutInfo?> SwapAsync(int userId, int exerciseId, int replacementId, (int Warmup, int Working)? sets = null)
     {
         if (await GetOpenAsync(userId) is not { } live) return null;
+        if (sets is { } given && !ValidSets(given.Warmup, given.Working)) sets = null;
         var slot = live.Exercises.FirstOrDefault(e => e.ExerciseId == exerciseId);
         if (slot is null || exerciseId == replacementId) return null;
         var planned = slot.InsteadOfId ?? exerciseId;
@@ -301,11 +309,17 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
             if (replacementId == planned) swaps.Remove(planned);
             else swaps[planned] = replacementId;
             l.SwappedExerciseIds = LiveWorkoutRules.FormatSwaps(swaps);
+            // The sets chosen for the exercise swapped out go with it; the replacement's (0.29.0) are kept
+            var setup = LiveWorkoutRules.ParseSetup(l.SetupSets).ToDictionary();
+            setup.Remove(exerciseId);
+            if (sets is { } chosen && replacementId != planned) setup[replacementId] = chosen;
+            l.SetupSets = LiveWorkoutRules.FormatSetup(setup);
             if (l.CurrentExerciseId == exerciseId) l.CurrentExerciseId = replacementId;
             var skipped = LiveWorkoutRules.ParseIds(l.SkippedExerciseIds);
             if (skipped.Contains(exerciseId))
                 l.SkippedExerciseIds = LiveWorkoutRules.FormatIds(skipped.Select(id => id == exerciseId ? replacementId : id));
         });
+        if (sets is { } kept && replacementId != planned) await RememberAsync(userId, replacementId, exerciseId, kept);
         await workouts.RefreshCompletionAsync(userId, live.Date);   // a logged workout counts the replacement now
         return await GetOpenAsync(userId);
     }
@@ -319,7 +333,13 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
     /// split doesn't change. Ids already in the workout, repeats and ones the user can't see are left out; null when
     /// nothing could be added.
     /// </summary>
-    public async Task<LiveWorkoutInfo?> AddExercisesAsync(int userId, IReadOnlyList<int> exerciseIds)
+    public Task<LiveWorkoutInfo?> AddExercisesAsync(int userId, IReadOnlyList<int> exerciseIds) =>
+        AddExercisesAsync(userId, exerciseIds, null);
+
+    /// <summary>0.29.0: as above, with the sets chosen in the pop-up for some of them (others keep their planned sets). What
+    /// was chosen is remembered for next time.</summary>
+    public async Task<LiveWorkoutInfo?> AddExercisesAsync(int userId, IReadOnlyList<int> exerciseIds,
+        IReadOnlyList<LiveSetupChoice>? choices)
     {
         if (await GetOpenAsync(userId) is not { } live) return null;
         var inWorkout = live.Exercises.SelectMany(e => e.InsteadOfId is { } p ? new[] { e.ExerciseId, p } : [e.ExerciseId]).ToHashSet();
@@ -333,10 +353,57 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
         var room = MaxAddedExercises - live.Exercises.Count(e => e.IsAdded);
         candidates = candidates.Take(Math.Max(0, room)).ToList();
         if (candidates.Count == 0) return null;
-        await UpdateAsync(userId, l => l.AddedExerciseIds = LiveWorkoutRules.FormatIds(
-            LiveWorkoutRules.ParseIds(l.AddedExerciseIds).Concat(candidates)));
+        var chosen = (choices ?? []).Where(c => candidates.Contains(c.ExerciseId) && ValidSets(c.WarmupSets, c.WorkingSets))
+            .GroupBy(c => c.ExerciseId).Select(g => g.Last()).ToList();
+        await UpdateAsync(userId, l =>
+        {
+            l.AddedExerciseIds = LiveWorkoutRules.FormatIds(LiveWorkoutRules.ParseIds(l.AddedExerciseIds).Concat(candidates));
+            var setup = LiveWorkoutRules.ParseSetup(l.SetupSets).ToDictionary();
+            foreach (var c in chosen) setup[c.ExerciseId] = (c.WarmupSets, c.WorkingSets);
+            l.SetupSets = LiveWorkoutRules.FormatSetup(setup);
+        });
+        foreach (var c in chosen) await RememberAsync(userId, c.ExerciseId, null, (c.WarmupSets, c.WorkingSets));
         await workouts.RefreshCompletionAsync(userId, live.Date);   // a logged workout's share includes them now
         return await GetOpenAsync(userId);
+    }
+
+    private static bool ValidSets(int warmup, int working) =>
+        warmup is >= 0 and <= DayExerciseService.MaxWarmupSets && working is >= 1 and <= DayExerciseService.MaxWorkingSets;
+
+    /// <summary>
+    /// 0.29.0: the sets the pop-up starts on for <paramref name="exerciseId"/> being added (<paramref name="replacesId"/>
+    /// null) or swapped in for <paramref name="replacesId"/>. What the user chose last time for the exercise or the pair,
+    /// else the exercise's sets on the user's days; a swap with neither takes the replaced exercise's slot sets, else 0
+    /// warm-up and 3 working.
+    /// </summary>
+    public async Task<LiveSetupSuggestion> GetSetupAsync(int userId, int exerciseId, int? replacesId = null)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var memory = await db.LiveSetupMemories.AsNoTracking()
+            .FirstOrDefaultAsync(m => m.UserId == userId && m.ExerciseId == exerciseId && m.ReplacesExerciseId == replacesId);
+        if (memory is not null) return new(memory.WarmupSets, memory.WorkingSets, true);
+        if (replacesId is not null && await GetOpenAsync(userId) is { } live
+            && live.Exercises.FirstOrDefault(e => e.ExerciseId == replacesId) is { } slot)
+            return new(slot.WarmupSets, slot.WorkingSets, false);
+        var planned = await db.UserDayExercises.AsNoTracking()
+            .Where(x => x.UserId == userId && x.ExerciseId == exerciseId)
+            .OrderBy(x => x.SplitDayId).ThenBy(x => x.Order)
+            .Select(x => new { x.WarmupSets, x.WorkingSets }).FirstOrDefaultAsync();
+        return planned is null ? new(0, WorkoutService.DefaultPickedSets, false) : new(planned.WarmupSets, planned.WorkingSets, false);
+    }
+
+    private async Task RememberAsync(int userId, int exerciseId, int? replacesId, (int Warmup, int Working) sets)
+    {
+        if (!ValidSets(sets.Warmup, sets.Working)) return;
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var row = await db.LiveSetupMemories
+            .FirstOrDefaultAsync(m => m.UserId == userId && m.ExerciseId == exerciseId && m.ReplacesExerciseId == replacesId);
+        if (row is null)
+            db.LiveSetupMemories.Add(row = new LiveSetupMemory { UserId = userId, ExerciseId = exerciseId, ReplacesExerciseId = replacesId });
+        row.WarmupSets = sets.Warmup;
+        row.WorkingSets = sets.Working;
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException) { }   // a memory is a convenience, never a reason to refuse the add
     }
 
     /// <summary>Takes an exercise added for today back off (its ✕), until its first set is logged. Null when it isn't
@@ -352,6 +419,10 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
             var swaps = LiveWorkoutRules.ParseSwaps(l.SwappedExerciseIds).ToDictionary();
             swaps.Remove(added);
             l.SwappedExerciseIds = LiveWorkoutRules.FormatSwaps(swaps);
+            var setup = LiveWorkoutRules.ParseSetup(l.SetupSets).ToDictionary();
+            setup.Remove(exerciseId);
+            setup.Remove(added);
+            l.SetupSets = LiveWorkoutRules.FormatSetup(setup);
             l.SkippedExerciseIds = LiveWorkoutRules.FormatIds(LiveWorkoutRules.ParseIds(l.SkippedExerciseIds).Where(id => id != exerciseId));
             if (l.CurrentExerciseId == exerciseId) l.CurrentExerciseId = null;
         });

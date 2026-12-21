@@ -162,6 +162,12 @@ public partial class RestDayPickerViewModel : ObservableObject
     public ObservableCollection<RestDayPickGroup> Groups { get; } = new();
 
     [ObservableProperty] public partial string Search { get; set; } = "";
+
+    /// <summary>0.29.0: the search field has the keyboard. The muscle chips and the picks tray step aside so the list gets
+    /// the room (the picks stay counted in the button).</summary>
+    [ObservableProperty] public partial bool IsTyping { get; set; }
+    public bool HasSearch => Search.Length > 0;
+    [RelayCommand] private void ClearSearch() => Search = "";
     [ObservableProperty] public partial bool NoResults { get; set; }
     [ObservableProperty] public partial string? Error { get; set; }
     [ObservableProperty] public partial bool IsBusy { get; set; }
@@ -193,7 +199,11 @@ public partial class RestDayPickerViewModel : ObservableObject
         Rebuild();
     }
 
-    partial void OnSearchChanged(string value) => Rebuild();
+    partial void OnSearchChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearch));
+        Rebuild();
+    }
 
     private void Rebuild()
     {

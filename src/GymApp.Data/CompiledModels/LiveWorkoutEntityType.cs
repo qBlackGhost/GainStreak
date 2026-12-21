@@ -20,7 +20,7 @@ namespace GymApp.Data.CompiledModels
                 "GymApp.Data.Models.LiveWorkout",
                 typeof(LiveWorkout),
                 baseEntityType,
-                propertyCount: 15,
+                propertyCount: 16,
                 navigationCount: 3,
                 foreignKeyCount: 3,
                 unnamedIndexCount: 3,
@@ -84,6 +84,12 @@ namespace GymApp.Data.CompiledModels
                 propertyInfo: typeof(LiveWorkout).GetProperty("LastActiveAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(LiveWorkout).GetField("<LastActiveAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified));
+
+            var setupSets = runtimeEntityType.AddProperty(
+                "SetupSets",
+                typeof(string),
+                propertyInfo: typeof(LiveWorkout).GetProperty("SetupSets", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(LiveWorkout).GetField("<SetupSets>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var skippedExerciseIds = runtimeEntityType.AddProperty(
                 "SkippedExerciseIds",

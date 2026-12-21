@@ -169,4 +169,18 @@ public static class LiveWorkoutRules
 
     public static string FormatSwaps(IReadOnlyDictionary<int, int> swaps) =>
         string.Join(",", swaps.Where(p => p.Key != p.Value).Select(p => $"{p.Key}:{p.Value}"));
+
+    /// <summary>0.29.0: "9:1:4,12:0:3" as exercise → (warm-up, working) sets chosen for an exercise added or swapped in.</summary>
+    public static IReadOnlyDictionary<int, (int Warmup, int Working)> ParseSetup(string? text)
+    {
+        var setup = new Dictionary<int, (int, int)>();
+        foreach (var part in (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            if (part.Split(':') is [var a, var b, var c] && int.TryParse(a, out var id) && int.TryParse(b, out var warm)
+                && int.TryParse(c, out var work) && warm >= 0 && work >= 1)
+                setup[id] = (warm, work);
+        return setup;
+    }
+
+    public static string FormatSetup(IReadOnlyDictionary<int, (int Warmup, int Working)> setup) =>
+        string.Join(",", setup.Select(p => $"{p.Key}:{p.Value.Warmup}:{p.Value.Working}"));
 }

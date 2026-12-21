@@ -11,7 +11,7 @@ namespace GymApp.Data.CompiledModels
     public partial class AppDbContextModel
     {
         private AppDbContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("8df97fb2-6438-4556-a76a-43cdfe2eca3a"), entityTypeCount: 30)
+            : base(skipDetectChanges: false, modelId: new Guid("c89327ac-0144-4fa5-acee-a3b634f675ac"), entityTypeCount: 31)
         {
         }
 
@@ -29,6 +29,7 @@ namespace GymApp.Data.CompiledModels
             var friendInvite = FriendInviteEntityType.Create(this);
             var friendship = FriendshipEntityType.Create(this);
             var gym = GymEntityType.Create(this);
+            var liveSetupMemory = LiveSetupMemoryEntityType.Create(this);
             var liveWorkout = LiveWorkoutEntityType.Create(this);
             var missedDayChoice = MissedDayChoiceEntityType.Create(this);
             var pointsEntry = PointsEntryEntityType.Create(this);
@@ -64,6 +65,9 @@ namespace GymApp.Data.CompiledModels
             FriendshipEntityType.CreateForeignKey2(friendship, user);
             GymEntityType.CreateForeignKey1(gym, city);
             GymEntityType.CreateForeignKey2(gym, user);
+            LiveSetupMemoryEntityType.CreateForeignKey1(liveSetupMemory, exercise);
+            LiveSetupMemoryEntityType.CreateForeignKey2(liveSetupMemory, exercise);
+            LiveSetupMemoryEntityType.CreateForeignKey3(liveSetupMemory, user);
             LiveWorkoutEntityType.CreateForeignKey1(liveWorkout, splitDay);
             LiveWorkoutEntityType.CreateForeignKey2(liveWorkout, user);
             LiveWorkoutEntityType.CreateForeignKey3(liveWorkout, gym);
@@ -109,6 +113,7 @@ namespace GymApp.Data.CompiledModels
             FriendInviteEntityType.CreateAnnotations(friendInvite);
             FriendshipEntityType.CreateAnnotations(friendship);
             GymEntityType.CreateAnnotations(gym);
+            LiveSetupMemoryEntityType.CreateAnnotations(liveSetupMemory);
             LiveWorkoutEntityType.CreateAnnotations(liveWorkout);
             MissedDayChoiceEntityType.CreateAnnotations(missedDayChoice);
             PointsEntryEntityType.CreateAnnotations(pointsEntry);

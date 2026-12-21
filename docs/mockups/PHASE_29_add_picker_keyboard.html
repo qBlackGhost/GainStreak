@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Add picker with the keyboard open</title>
+<!-- 0.29.0 mockup: the Add to today / Swap picker while the search keyboard is open. For review only. Dark theme, app tokens. -->
+<style>
+:root{--pg:#121212;--pgInk:#eee;--pgMuted:#a3a39e;--card:#0B0B0B;--fill:#161616;--line:#222;--ink:#fff;--muted:#9a9a9a;--lime:#C6F432}
+*{box-sizing:border-box}body{margin:0;background:var(--pg);color:var(--pgInk);font-family:Inter,-apple-system,sans-serif;font-size:14px}
+header,section{max-width:1100px;margin:0 auto;padding:22px 16px 0}h1{font-size:26px;margin:0 0 6px}p,li{color:var(--pgMuted);max-width:780px;line-height:1.5}
+.wrap{display:flex;flex-wrap:wrap;gap:26px;justify-content:center;padding:14px 0 30px}
+figure{margin:0;width:310px;display:flex;flex-direction:column;align-items:center;gap:10px}figcaption{font-size:13px;line-height:1.45;color:var(--pgMuted)}.ttl{font-weight:700;color:#fff}
+.phone{width:300px;height:620px;border-radius:34px;border:8px solid #161616;background:#050505;position:relative;overflow:hidden}
+.sheet{position:absolute;left:0;right:0;background:var(--card);border-radius:24px 24px 0 0;border-top:1px solid #2a2a2a;padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;color:var(--ink)}
+.kb{position:absolute;left:0;right:0;bottom:0;height:250px;background:#1c1c1e;border-top:1px solid #333;display:flex;align-items:center;justify-content:center;color:#666;font-weight:700}
+.hd{display:flex;justify-content:space-between;align-items:center}.t{font-size:19px;font-weight:800}.x{border:1px solid #333;border-radius:10px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:#bbb}
+.search{background:#000;border:1px solid var(--lime);border-radius:10px;height:38px;display:flex;align-items:center;padding:0 12px;color:#ddd;font-size:13px;justify-content:space-between}.search i{font-style:normal;color:#999;border:1px solid #444;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:11px}
+.chips{display:flex;gap:6px;overflow:hidden}.chip{border:1px solid #333;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;white-space:nowrap;color:#ddd}.chip.on{background:#eee;color:#000}
+.row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;height:42px;padding:0 11px;background:#000}.row.sel{border-color:var(--lime)}
+.box{width:18px;height:18px;border-radius:6px;border:1.5px solid #555}.box.on{background:var(--lime);border-color:var(--lime)}.nm{flex:1;font-weight:600;font-size:13px}.sub{font-size:10px;color:var(--muted);font-weight:400}
+.tray{display:flex;gap:6px}.pk{background:#fff;color:#000;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:700}
+.btn{height:44px;border-radius:12px;background:var(--lime);color:#000;font-weight:800;display:flex;align-items:center;justify-content:center}
+.grp{font-size:11px;letter-spacing:1.2px;font-weight:700;color:var(--muted)}.dim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+</style></head><body>
+<header><h1>Add / Swap picker with the keyboard open</h1>
+<p>Today the sheet keeps everything (muscle chips, search, list, picked tray, button) while the keyboard takes 40% of the screen, so the list shows about two rows. Proposal: while the search field has focus, the sheet shrinks to what is needed for typing.</p></header>
+<section><div class="wrap">
+
+<figure><div class="ttl">Now</div><div class="phone"><div class="dim"></div>
+<div class="sheet" style="top:20px;bottom:250px;overflow:hidden"><div class="hd"><div class="t">Add to today</div><div class="x">✕</div></div>
+<div class="search">ben</div><div class="chips"><span class="chip">Today's muscles</span><span class="chip on">All</span><span class="chip">Chest</span></div>
+<div class="grp">CHEST</div><div class="row"><div class="box"></div><div class="nm">Bench Press</div></div>
+<div class="tray"><span class="pk">Dumbbell Bench Press ✕</span></div><div class="btn">Add · 2 exercises</div></div>
+<div class="kb">keyboard</div></div>
+<figcaption>The list is squeezed between the chips and the tray.</figcaption></figure>
+
+<figure><div class="ttl">Proposal: typing</div><div class="phone"><div class="dim"></div>
+<div class="sheet" style="top:20px;bottom:250px;overflow:hidden"><div class="hd"><div class="t">Add to today</div><div class="x">✕</div></div>
+<div class="search"><span>ben</span><i>✕</i></div>
+<div class="row"><div class="box on"></div><div class="nm">Dumbbell Bench Press<div class="sub">Chest</div></div></div>
+<div class="row sel"><div class="box on"></div><div class="nm">Incline Bench Press<div class="sub">Chest</div></div></div>
+<div class="row"><div class="box"></div><div class="nm">Bench Press<div class="sub">in today's workout</div></div></div>
+<div class="row"><div class="box"></div><div class="nm">Close-grip Bench<div class="sub">Triceps</div></div></div>
+<div class="row"><div class="box"></div><div class="nm">Decline Bench Press<div class="sub">Chest</div></div></div>
+<div class="btn">Add · 2 exercises</div></div>
+<div class="kb">keyboard</div></div>
+<figcaption>Chips and the picked tray are hidden while typing (the count stays in the button). The search gets a ✕ to clear it. The button stays above the keyboard. Five rows fit.</figcaption></figure>
+
+<figure><div class="ttl">Proposal: keyboard closed</div><div class="phone"><div class="dim"></div>
+<div class="sheet" style="top:70px;bottom:0"><div class="hd"><div class="t">Add to today</div><div class="x">✕</div></div>
+<div class="search" style="border-color:#2a2a2a;color:#777">Search exercises</div><div class="chips"><span class="chip">Today's muscles</span><span class="chip on">All</span><span class="chip">Chest</span></div>
+<div class="grp">CHEST</div><div class="row"><div class="box"></div><div class="nm">Bench Press</div></div><div class="row sel"><div class="box on"></div><div class="nm">Cable Fly</div></div><div class="row"><div class="box"></div><div class="nm">Dumbbell Fly</div></div><div class="row"><div class="box"></div><div class="nm">Incline Bench Press</div></div>
+<div class="tray"><span class="pk">Cable Fly ✕</span></div><div class="btn">Add · 1 exercise</div></div></div>
+<figcaption>As today. The chips and tray come back as soon as the keyboard closes (tap the list, scroll it, or tap outside the search).</figcaption></figure>
+
+</div></section>
+<section><ul>
+<li><b>Closing the keyboard:</b> scrolling the list or tapping a row hides it; Return does too.</li>
+<li><b>Same for Swap</b> (one pick at a time, so no tray) and for the exercise search elsewhere that uses this list.</li>
+<li><b>Android:</b> the sheet follows the keyboard the same way; the system back button closes the keyboard first, then the sheet.</li>
+</ul></section></body></html>
