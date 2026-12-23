@@ -418,6 +418,19 @@ public class AppDbContext : DbContext
         //Forearm
         E(61, "Forearm Cable Curl", MuscleGroup.Forearms), E(62, "Forearm Cable Extension", MuscleGroup.Forearms),
         E(63, "Reverse Curls", MuscleGroup.Forearms),  E(64, "Wrist Curls", MuscleGroup.Forearms),
-        E(65, "Reverse Wrist Curls", MuscleGroup.Forearms));
+        E(65, "Reverse Wrist Curls", MuscleGroup.Forearms),
+
+        // Added in 0.29.0. Ids from 10001, because custom exercises took the ids after 84 on upgraded phones. SQLite
+        // numbers new custom exercises after the highest id, so a later batch needs its own high block (20001, …).
+        E(10001, "Machine Crunch", MuscleGroup.Core), E(10002, "Crunch", MuscleGroup.Core),
+        E(10003, "Side Plank", MuscleGroup.Core),
+        E(10004, "Decline Bench Press", MuscleGroup.Chest), E(10005, "Cable Crossover", MuscleGroup.Chest),
+        E(10006, "Machine Row", MuscleGroup.Back), E(10007, "Straight-Arm Pulldown", MuscleGroup.Back),
+        E(10008, "Machine Lateral Raise", MuscleGroup.Shoulders), E(10009, "Front Raise", MuscleGroup.Shoulders),
+        E(10010, "Barbell Shrug", MuscleGroup.Shoulders), E(10011, "Dumbbell Shrug", MuscleGroup.Shoulders),
+        E(10012, "EZ-Bar Curl", MuscleGroup.Biceps), E(10013, "Machine Preacher Curl", MuscleGroup.Biceps),
+        E(10014, "Machine Triceps Extension", MuscleGroup.Triceps), E(10015, "Triceps Dip Machine", MuscleGroup.Triceps),
+        E(10016, "Smith Machine Squat", MuscleGroup.Quads), E(10017, "Step-Up", MuscleGroup.Quads),
+        E(10018, "Machine Hip Thrust", MuscleGroup.Glutes));
 }
 }

@@ -382,6 +382,11 @@ public sealed class BackupService(IDbContextFactory<AppDbContext> dbFactory, str
             maps[typeof(Gym)][Long(row, "Id")] = gym.Id;
         }
 
+        // A backup from before a built-in existed can hold the user's own exercise of that name: it becomes the built-in,
+        // as the upgrade does, so the list never shows the name twice
+        var builtInNames = (await db.Exercises.AsNoTracking().Where(e => e.OwnerUserId == null).ToListAsync())
+            .ToDictionary(e => e.Name, e => e.Id, StringComparer.OrdinalIgnoreCase);
+
         // 3. The account's rows, table by table, so each table's new ids are known before the next points to them
         foreach (var table in Tables)
         {
@@ -389,6 +394,11 @@ public sealed class BackupService(IDbContextFactory<AppDbContext> dbFactory, str
             foreach (var row in Rows(tables, table.Type))
             {
                 var entity = Build(db.Model, table.Type, row, userId, maps, builtIn);
+                if (entity is Exercise own && builtInNames.TryGetValue(own.Name.Trim(), out var same))
+                {
+                    maps[table.Type][Long(row, "Id")] = same;
+                    continue;
+                }
                 db.Add(entity);
                 added.Add((Long(row, "Id"), entity));
             }

@@ -14,7 +14,7 @@ public static class PerHand
         ["one arm", "one-arm", "single arm", "single-arm", "one leg", "one-leg", "single leg", "single-leg", "bulgarian",
          "concentration"];
 
-    private static readonly string[] OneSidedNames = ["preacher hammer curl"];
+    private static readonly string[] OneSidedNames = ["preacher hammer curl", "step-up"];
 
     /// <summary>Whether the exercise starts as one side at a time, before the user switches it.</summary>
     public static bool IsOneSidedByDefault(string exerciseName)

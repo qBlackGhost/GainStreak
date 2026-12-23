@@ -736,6 +736,114 @@ namespace GymApp.Data.Migrations
                             Id = 65,
                             MuscleGroup = "Forearms",
                             Name = "Reverse Wrist Curls"
+                        },
+                        new
+                        {
+                            Id = 10001,
+                            MuscleGroup = "Core",
+                            Name = "Machine Crunch"
+                        },
+                        new
+                        {
+                            Id = 10002,
+                            MuscleGroup = "Core",
+                            Name = "Crunch"
+                        },
+                        new
+                        {
+                            Id = 10003,
+                            MuscleGroup = "Core",
+                            Name = "Side Plank"
+                        },
+                        new
+                        {
+                            Id = 10004,
+                            MuscleGroup = "Chest",
+                            Name = "Decline Bench Press"
+                        },
+                        new
+                        {
+                            Id = 10005,
+                            MuscleGroup = "Chest",
+                            Name = "Cable Crossover"
+                        },
+                        new
+                        {
+                            Id = 10006,
+                            MuscleGroup = "Back",
+                            Name = "Machine Row"
+                        },
+                        new
+                        {
+                            Id = 10007,
+                            MuscleGroup = "Back",
+                            Name = "Straight-Arm Pulldown"
+                        },
+                        new
+                        {
+                            Id = 10008,
+                            MuscleGroup = "Shoulders",
+                            Name = "Machine Lateral Raise"
+                        },
+                        new
+                        {
+                            Id = 10009,
+                            MuscleGroup = "Shoulders",
+                            Name = "Front Raise"
+                        },
+                        new
+                        {
+                            Id = 10010,
+                            MuscleGroup = "Shoulders",
+                            Name = "Barbell Shrug"
+                        },
+                        new
+                        {
+                            Id = 10011,
+                            MuscleGroup = "Shoulders",
+                            Name = "Dumbbell Shrug"
+                        },
+                        new
+                        {
+                            Id = 10012,
+                            MuscleGroup = "Biceps",
+                            Name = "EZ-Bar Curl"
+                        },
+                        new
+                        {
+                            Id = 10013,
+                            MuscleGroup = "Biceps",
+                            Name = "Machine Preacher Curl"
+                        },
+                        new
+                        {
+                            Id = 10014,
+                            MuscleGroup = "Triceps",
+                            Name = "Machine Triceps Extension"
+                        },
+                        new
+                        {
+                            Id = 10015,
+                            MuscleGroup = "Triceps",
+                            Name = "Triceps Dip Machine"
+                        },
+                        new
+                        {
+                            Id = 10016,
+                            MuscleGroup = "Quads",
+                            Name = "Smith Machine Squat"
+                        },
+                        new
+                        {
+                            Id = 10017,
+                            MuscleGroup = "Quads",
+                            Name = "Step-Up"
+                        },
+                        new
+                        {
+                            Id = 10018,
+                            MuscleGroup = "Glutes",
+                            Name = "Machine Hip Thrust"
                         });
                 });
 

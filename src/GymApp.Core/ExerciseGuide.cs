@@ -88,6 +88,10 @@ public static class ExerciseGuide
             "Letting the arms swing back too far.", "Out as you squeeze, in as you open."),
         [68] = X(Db, false, 2, "chest-fly", "Lie flat, weights above your chest, elbows slightly bent.",
             "Going so low that your shoulders strain.", "In as you open, out as you close."),
+        [10004] = X(Bar, true, 2, "flat-press", "Lock your legs in on the decline bench, eyes under the bar.",
+            "Lowering the bar toward your neck.", "In as you lower, out as you press."),
+        [10005] = X(Cable, false, 2, "chest-fly", "High cables, lean in a little, elbows slightly bent.",
+            "Bending your elbows more to move more weight.", "Out as your hands cross, in as they open."),
 
         // Back
         [7] = X(Body, true, 2, "pull-up", "Hang with hands just wider than shoulders, palms away.",
@@ -118,6 +122,10 @@ public static class ExerciseGuide
             "Pulling the handle down to your stomach.", "Out as you pull, in as it rises."),
         [72] = X(Body, false, 2, "back-extension", "Hips just above the pad edge, ankles locked in.",
             "Swinging up past a straight line.", "In as you lower, out as you lift."),
+        [10006] = X(Machine, true, 1, "machine-row", "Set the seat so the handles line up with your lower chest.",
+            "Lifting your chest off the pad to pull more.", "Out as you row, in as you return."),
+        [10007] = X(Cable, false, 2, "straight-arm-pulldown", "High cable, hinge a little, arms nearly straight.",
+            "Bending your elbows and turning it into a pushdown.", "Out as you pull down, in as it rises."),
 
         // Shoulders
         [13] = X(Bar, true, 1, "overhead-press", "Bar at your collarbones, glutes and stomach tight.",
@@ -138,6 +146,14 @@ public static class ExerciseGuide
             "Rushing the turn of your wrists.", "Out as you press, in as you lower."),
         [75] = X(Machine, false, 1, "rear-delt", "Face the pad, handles at shoulder height.",
             "Pulling your shoulder blades hard together.", "Out as you open, in as you return."),
+        [10008] = X(Machine, false, 1, "lateral-raise", "Seat set so your shoulders line up with the pivots.",
+            "Shrugging to lift the pads.", "Out as you raise, in as you lower."),
+        [10009] = X(Db, false, 2, "front-raise", "Stand tall, weights in front of your thighs, elbows soft.",
+            "Leaning back to swing the weights up.", "Out as you raise, in as you lower."),
+        [10010] = X(Bar, false, 2, "shrug", "Stand tall, hands just outside your hips, arms straight.",
+            "Rolling your shoulders in circles.", "Out as you shrug, in as you lower."),
+        [10011] = X(Db, false, 2, "shrug", "Stand tall, weights at your sides, palms facing in.",
+            "Bending your elbows to help the lift.", "Out as you shrug, in as you lower."),
 
         // Biceps
         [18] = X(Bar, false, 1, "curl", "Stand tall, hands shoulder width, elbows at your sides.",
@@ -154,6 +170,10 @@ public static class ExerciseGuide
             "Bringing your elbows forward as you curl.", "Out as you curl, in as you lower."),
         [76] = X(Cable, false, 1, "curl", "Low cable, stand close, elbows at your sides.",
             "Leaning back against the weight.", "Out as you curl, in as you lower."),
+        [10012] = X(Bar, false, 2, "curl", "Grip the angled parts of the bar, elbows at your sides.",
+            "Swinging your hips to lift the bar.", "Out as you curl, in as you lower."),
+        [10013] = X(Machine, false, 2, "preacher-curl", "Upper arms flat on the pad, elbows level with the pivot.",
+            "Lifting your elbows off the pad.", "Out as you curl, in as you lower."),
 
         // Triceps
         [22] = X(Cable, false, 1, "pushdown", "High cable, elbows pinned to your sides.",
@@ -172,6 +192,10 @@ public static class ExerciseGuide
             "Leaning your weight over the rope.", "Out as you push and spread, in as it rises."),
         [78] = X(Cable, false, 2, "overhead-extension", "Face away from the cable, rope behind your head.",
             "Letting your elbows swing out wide.", "In as you bend, out as you extend."),
+        [10014] = X(Machine, false, 1, "machine-extension", "Upper arms on the pad, elbows level with the pivot.",
+            "Lifting your elbows as you push.", "Out as you extend, in as you return."),
+        [10015] = X(Machine, true, 2, "dip", "Sit tall, handles by your sides, elbows pointing back.",
+            "Shrugging as the handles come up.", "Out as you push down, in as it rises."),
 
         // Quads
         [27] = X(Bar, true, 1, "squat", "Bar on your upper back, feet shoulder width, brace.",
@@ -188,6 +212,10 @@ public static class ExerciseGuide
             "Lifting your hips off the pad.", "In as you lower, out as you push."),
         [79] = X(Db, true, 1, "goblet-squat", "Hold one weight at your chest, feet shoulder width.",
             "Rounding forward as you sit down.", "In going down, out coming up."),
+        [10016] = X(Smith, true, 2, "squat", "Bar on your upper back, feet a little forward, safeties set.",
+            "Knees caving inward on the way up.", "In and brace going down, out coming up."),
+        [10017] = X(Db, true, 2, "lunge", "Whole foot on a knee-high box, stand up through that leg.",
+            "Pushing off hard with the back foot.", "Out as you step up, in coming down."),
 
         // Hamstrings
         [32] = X(Bar, true, 1, "romanian-deadlift", "Soft knees, push your hips back, bar close to your legs.",
@@ -216,6 +244,8 @@ public static class ExerciseGuide
             "Bouncing the pads apart.", "Out as you open, in as you close."),
         [83] = X(Machine, false, 2, "adduction", "Sit tall, pads against the insides of your knees.",
             "Starting wider than feels comfortable.", "Out as you squeeze, in as you open."),
+        [10018] = X(Machine, true, 1, "hip-thrust", "Back on the pad, belt or bar over your hips, feet flat.",
+            "Arching your back at the top.", "Out as you drive up, in as you lower."),
 
         // Calves
         [40] = X(Machine, false, 1, "standing-calf", "Balls of your feet on the step, legs straight.",
@@ -240,6 +270,12 @@ public static class ExerciseGuide
             "Pulling on your neck.", "Out as you curl up, in as you lower."),
         [84] = X(Body, false, 1, "leg-raise", "Hang from the bar and bring your knees up.",
             "Swinging between reps.", "Out as your knees rise, in as they lower."),
+        [10001] = X(Machine, false, 1, "crunch", "Set the seat so the pivot is level with your lower ribs.",
+            "Pulling with your arms instead of your stomach.", "Out as you crunch, in as you rise."),
+        [10002] = X(Body, false, 2, "crunch", "Lie on your back, knees bent, hands by your head.",
+            "Pulling on your neck.", "Out as you curl up, in as you lower."),
+        [10003] = X(Body, false, 2, "plank", "On one forearm, elbow under shoulder, hips lifted.",
+            "Letting your hips sag or roll back.", "Keep breathing slowly; don't hold it."),
 
         // Forearms
         [61] = X(Cable, false, 1, "wrist-curl", "Forearms resting, palms up, low cable.",

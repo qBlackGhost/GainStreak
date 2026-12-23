@@ -63,7 +63,7 @@ public class RecapRuleTests
 
     [Fact] public void HelperMuscles_AreListedOncePerExercise()
     {
-        foreach (var id in Enumerable.Range(1, 84))
+        foreach (var id in ExerciseGuide.ById.Keys)
             Assert.Equal(SecondaryMuscles.For(id).Count, SecondaryMuscles.For(id).Distinct().Count());
         Assert.Empty(SecondaryMuscles.For(5));      // Cable Fly: an isolation lift
         Assert.Empty(SecondaryMuscles.For(999));    // custom

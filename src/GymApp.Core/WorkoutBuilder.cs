@@ -176,11 +176,11 @@ public static class WorkoutBuilder
     }
 
     /// <summary>The candidates for one muscle of this focus: no tier 3; the rear shoulders only on a Pull day, never on a
-    /// Push day.</summary>
+    /// Push day; no shrugs on a Push day.</summary>
     public static bool Fits(BuilderExercise e, BuilderFocus focus, Muscle muscle) =>
         e.Muscle == muscle && e.Tier != ExerciseTier.Advanced
         && !(muscle == Muscle.Shoulders && focus.Preset == FocusPreset.Pull && !RearShoulder.Contains(e.Movement))
-        && !(muscle == Muscle.Shoulders && focus.Preset == FocusPreset.Push && RearShoulder.Contains(e.Movement));
+        && !(muscle == Muscle.Shoulders && focus.Preset == FocusPreset.Push && (RearShoulder.Contains(e.Movement) || e.Movement == "shrug"));
 
     /// <summary>
     /// Builds a list. Slots go round the muscles, big ones first, each big muscle's first pick a compound lift, until the

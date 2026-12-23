@@ -30,6 +30,8 @@ and lets "Increase strength" use 4–6 reps. "Pick" is how readily the Helper ch
 | Machine Chest Press | Machine, staple, compound | Set the seat so the handles line up with mid chest. | Letting your shoulders roll forward. | Out as you press, in as you return. |
 | Pec Deck | Machine, staple | Back against the pad, handles at chest height. | Letting the arms swing back too far. | Out as you squeeze, in as you open. |
 | Dumbbell Fly | Dumbbell, variation | Lie flat, weights above your chest, elbows slightly bent. | Going so low that your shoulders strain. | In as you open, out as you close. |
+| Decline Bench Press | Barbell, variation | Lock your legs in on the decline bench, eyes under the bar. | Lowering the bar toward your neck. | In as you lower, out as you press. |
+| Cable Crossover | Cable, variation | High cables, lean in a little, elbows slightly bent. | Bending your elbows more to move more weight. | Out as your hands cross, in as they open. |
 
 ## Back
 
@@ -49,6 +51,8 @@ and lets "Increase strength" use 4–6 reps. "Pick" is how readily the Helper ch
 | Chin-Up | Bodyweight, variation, compound | Hang with palms facing you, hands shoulder width. | Stopping short of straight arms at the bottom. | Out as you pull, in as you lower. |
 | Close Grip Lat Pulldown | Cable, variation, compound | Thighs under the pad, close handle, chest up. | Pulling the handle down to your stomach. | Out as you pull, in as it rises. |
 | Back Extension | Bodyweight, variation | Hips just above the pad edge, ankles locked in. | Swinging up past a straight line. | In as you lower, out as you lift. |
+| Machine Row | Machine, staple | Set the seat so the handles line up with your lower chest. | Lifting your chest off the pad to pull more. | Out as you row, in as you return. |
+| Straight-Arm Pulldown | Cable, variation | High cable, hinge a little, arms nearly straight. | Bending your elbows and turning it into a pushdown. | Out as you pull down, in as it rises. |
 
 ## Shoulders
 
@@ -63,6 +67,10 @@ and lets "Increase strength" use 4–6 reps. "Pick" is how readily the Helper ch
 | Machine Shoulder Press | Machine, staple, compound | Seat set so the handles start at shoulder height. | Locking your elbows hard at the top. | Out as you press, in as you lower. |
 | Arnold Press | Dumbbell, variation, compound | Start palms facing you at chin height, sit tall. | Rushing the turn of your wrists. | Out as you press, in as you lower. |
 | Reverse Pec Deck | Machine, staple | Face the pad, handles at shoulder height. | Pulling your shoulder blades hard together. | Out as you open, in as you return. |
+| Machine Lateral Raise | Machine, staple | Seat set so your shoulders line up with the pivots. | Shrugging to lift the pads. | Out as you raise, in as you lower. |
+| Front Raise | Dumbbell, variation | Stand tall, weights in front of your thighs, elbows soft. | Leaning back to swing the weights up. | Out as you raise, in as you lower. |
+| Barbell Shrug | Barbell, variation | Stand tall, hands just outside your hips, arms straight. | Rolling your shoulders in circles. | Out as you shrug, in as you lower. |
+| Dumbbell Shrug | Dumbbell, variation | Stand tall, weights at your sides, palms facing in. | Bending your elbows to help the lift. | Out as you shrug, in as you lower. |
 
 ## Biceps
 
@@ -75,6 +83,8 @@ and lets "Increase strength" use 4–6 reps. "Pick" is how readily the Helper ch
 | Preacher Hammer Curl | Dumbbell, variation | Upper arm on the pad, palm facing inward. | Dropping fast into a locked elbow. | Out as you curl, in as you lower. |
 | Incline Dumbbell Curl | Dumbbell, variation | Lie back on an incline bench, arms hanging straight. | Bringing your elbows forward as you curl. | Out as you curl, in as you lower. |
 | Cable Curl | Cable, staple | Low cable, stand close, elbows at your sides. | Leaning back against the weight. | Out as you curl, in as you lower. |
+| EZ-Bar Curl | Barbell, variation | Grip the angled parts of the bar, elbows at your sides. | Swinging your hips to lift the bar. | Out as you curl, in as you lower. |
+| Machine Preacher Curl | Machine, variation | Upper arms flat on the pad, elbows level with the pivot. | Lifting your elbows off the pad. | Out as you curl, in as you lower. |
 
 ## Triceps
 
@@ -88,6 +98,8 @@ and lets "Increase strength" use 4–6 reps. "Pick" is how readily the Helper ch
 | One Arm Cable Pushdown | Cable, variation | One hand on the handle, elbow tucked to your side. | Turning your body to push harder. | Out as you push down, in as it rises. |
 | Rope Pushdown | Cable, staple | Rope on a high cable, elbows at your sides. | Leaning your weight over the rope. | Out as you push and spread, in as it rises. |
 | Overhead Cable Triceps Extension | Cable, variation | Face away from the cable, rope behind your head. | Letting your elbows swing out wide. | In as you bend, out as you extend. |
+| Machine Triceps Extension | Machine, staple | Upper arms on the pad, elbows level with the pivot. | Lifting your elbows as you push. | Out as you extend, in as you return. |
+| Triceps Dip Machine | Machine, variation | Sit tall, handles by your sides, elbows pointing back. | Shrugging as the handles come up. | Out as you push down, in as it rises. |
 
 ## Quads
 
@@ -100,6 +112,8 @@ and lets "Increase strength" use 4–6 reps. "Pick" is how readily the Helper ch
 | Front Squat | Barbell, variation, compound | Bar on the front of your shoulders, elbows high. | Letting your elbows drop. | Brace going down, out coming up. |
 | Hack Squat | Machine, variation, compound | Back flat on the pad, feet slightly forward. | Lifting your hips off the pad. | In as you lower, out as you push. |
 | Goblet Squat | Dumbbell, staple, compound | Hold one weight at your chest, feet shoulder width. | Rounding forward as you sit down. | In going down, out coming up. |
+| Smith Machine Squat | Smith, variation | Bar on your upper back, feet a little forward, safeties set. | Knees caving inward on the way up. | In and brace going down, out coming up. |
+| Step-Up | Dumbbell, variation | Whole foot on a knee-high box, stand up through that leg. | Pushing off hard with the back foot. | Out as you step up, in coming down. |
 
 ## Hamstrings
 
@@ -122,6 +136,7 @@ and lets "Increase strength" use 4–6 reps. "Pick" is how readily the Helper ch
 | Walking Lunge | Dumbbell, staple, compound | Stand tall with weights, take a long step forward. | Short steps that push your knee far forward. | In as you lower, out as you step up. |
 | Hip Abduction | Machine, staple | Sit tall, pads against the outsides of your knees. | Bouncing the pads apart. | Out as you open, in as you close. |
 | Hip Adduction | Machine, variation | Sit tall, pads against the insides of your knees. | Starting wider than feels comfortable. | Out as you squeeze, in as you open. |
+| Machine Hip Thrust | Machine, staple | Back on the pad, belt or bar over your hips, feet flat. | Arching your back at the top. | Out as you drive up, in as you lower. |
 
 ## Calves
 
@@ -142,6 +157,9 @@ and lets "Increase strength" use 4–6 reps. "Pick" is how readily the Helper ch
 | Russian Twist | Bodyweight, variation | Sit, lean back a little, chest up, hands together. | Only moving your arms from side to side. | Out on each twist. |
 | Decline Crunches | Bodyweight, variation | Lock your feet on the decline bench, hands at your chest. | Pulling on your neck. | Out as you curl up, in as you lower. |
 | Hanging Knee Raise | Bodyweight, staple | Hang from the bar and bring your knees up. | Swinging between reps. | Out as your knees rise, in as they lower. |
+| Machine Crunch | Machine, staple | Set the seat so the pivot is level with your lower ribs. | Pulling with your arms instead of your stomach. | Out as you crunch, in as you rise. |
+| Crunch | Bodyweight, variation | Lie on your back, knees bent, hands by your head. | Pulling on your neck. | Out as you curl up, in as you lower. |
+| Side Plank | Bodyweight, variation | On one forearm, elbow under shoulder, hips lifted. | Letting your hips sag or roll back. | Keep breathing slowly; don't hold it. |
 
 ## Forearms
 
