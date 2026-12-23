@@ -35,6 +35,15 @@ public partial class AddFoodPageView : UserControl
     {
         base.OnDataContextChanged(e);
         if (DataContext is not AddFoodPageViewModel page) return;
+        // The number box opens ready to type, with digits (the scan button had left the search box's keyboard up)
+        page.Add.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName != nameof(AddFoodViewModel.IsBarcodePage) || !page.Add.IsBarcodePage) return;
+            Avalonia.Threading.DispatcherTimer.RunOnce(() =>
+            {
+                if (page.Add.IsBarcodePage && page.Add.BarcodeText.Length == 0) BarcodeBox.Focus();
+            }, System.TimeSpan.FromMilliseconds(150));
+        };
         // A scanned label opens its check screen with the name field focused: that and the numbers are what to confirm
         page.Add.PropertyChanged += (_, args) =>
         {

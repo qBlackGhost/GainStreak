@@ -9,7 +9,7 @@ namespace GymApp.Android;
 
 /// <summary>
 /// The food log's barcode scanner on Android (Phase 26): Google's code scanner (Play services), which draws its own camera
-/// screen and needs no camera permission. The scanner's module downloads the first time (the manifest asks Play services
+/// screen (with a button to type the number) and needs no camera permission. The scanner's module downloads the first time (the manifest asks Play services
 /// to fetch it at install); until it has, the scan fails with a message that says to try again or enter the number.
 /// </summary>
 public sealed class AndroidBarcodeScanner(Context context) : IBarcodeScanner
@@ -25,6 +25,7 @@ public sealed class AndroidBarcodeScanner(Context context) : IBarcodeScanner
         {
             var options = new GmsBarcodeScannerOptions.Builder()
                 .SetBarcodeFormats(Barcode.FormatEan13, Barcode.FormatEan8, Barcode.FormatUpcA, Barcode.FormatUpcE)!
+                .AllowManualInput()!   // the screen is Google's: its own button for typing the number
                 .Build();
             var client = GmsBarcodeScanning.GetClient(MainActivity.Current ?? context, options);
             var listener = new Listener(result, this);

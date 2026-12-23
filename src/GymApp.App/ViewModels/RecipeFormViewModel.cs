@@ -74,6 +74,7 @@ public partial class RecipeFormViewModel : ObservableObject
     [ObservableProperty] public partial string CookedText { get; set; } = "";
     [ObservableProperty] public partial string ServingName { get; set; } = "";
     [ObservableProperty] public partial string? Error { get; set; }
+    partial void OnNameChanged(string value) { if (Error is not null && !string.IsNullOrWhiteSpace(value)) Error = null; }
     partial void OnServingsTextChanged(string value) => Recalculate();
     partial void OnCookedTextChanged(string value) => Recalculate();
 

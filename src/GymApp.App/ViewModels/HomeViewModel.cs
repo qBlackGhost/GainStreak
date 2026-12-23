@@ -878,22 +878,31 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             var inWorkout = card.Info.Exercises.Select(e => e.ExerciseId).ToHashSet();
             // 0.29.0: the picks go through the set-up pop-up first; closing it leaves the picker as it was
             Picker = RestDayPickerViewModel.ForAdd(choices, inWorkout, picks =>
+                OpenSetupSheet(userId, choices, picks, async setup =>
                 {
-                    var targets = picks.Select(id => choices.First(c => c.ExerciseId == id))
-                        .Select(c => new LiveSetupTarget(c.ExerciseId, c.Name, c.Group != "Custom")).ToList();
-                    _shell().OpenSheet(new LiveSetupSheetViewModel(_liveWorkouts, _sets, userId, targets, null, null, async setup =>
-                    {
-                        _shell().ClosePopup();
-                        Picker = null;
-                        if (Live is { } live) await live.AddExercisesAsync(picks, setup);
-                    }, _shell().ClosePopup));
-                    return Task.CompletedTask;
-                }, () => Picker = null);
+                    Picker = null;
+                    if (Live is { } live) await live.AddExercisesAsync(picks, setup);
+                }), () => Picker = null);
         }
         catch (Exception)
         {
             Error = "Could not open the exercises.";
         }
+    }
+
+    /// <summary>0.29.0: the set-up pop-up over the picker, for a rest day's workout and Add to today. Closing it leaves
+    /// the picker as it was; <paramref name="done"/> runs after the last step.</summary>
+    private Task OpenSetupSheet(int userId, IReadOnlyList<PickableExercise> choices, IReadOnlyList<int> picks,
+        Func<IReadOnlyList<LiveSetupChoice>, Task> done, bool startsWorkout = false)
+    {
+        var targets = picks.Select(id => choices.First(c => c.ExerciseId == id))
+            .Select(c => new LiveSetupTarget(c.ExerciseId, c.Name, c.Group != "Custom")).ToList();
+        _shell().OpenSheet(new LiveSetupSheetViewModel(_liveWorkouts, _sets, userId, targets, null, null, async setup =>
+        {
+            _shell().ClosePopup();
+            await done(setup);
+        }, _shell().ClosePopup, startsWorkout));
+        return Task.CompletedTask;
     }
 
     /// <summary>Quick swap (0.28.0, backlog 2d): the rest day's picker, one pick at a time, opened on the swapped
@@ -959,17 +968,20 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     /// instead of leaving the page wherever the Start button was.</summary>
     public event EventHandler? LiveStarted;
 
-    private async Task StartAsync(IReadOnlyList<int>? exerciseIds)
+    private async Task StartAsync(IReadOnlyList<int>? exerciseIds, IReadOnlyList<LiveSetupChoice>? setup = null)
     {
         if (_session.CurrentUser is not { } user) return;
         try
         {
             Error = null;
-            var r = await _liveWorkouts.StartAsync(user.Id, exerciseIds: exerciseIds);
+            var r = await _liveWorkouts.StartAsync(user.Id, exerciseIds: exerciseIds, choices: setup);
             if (r.NeedsDay)
             {
                 var choices = await _workouts.GetPickerChoicesAsync(user.Id);
-                Picker = new RestDayPickerViewModel(choices, StartAsync, () => Picker = null);
+                // 0.29.0: the picks go through the set-up pop-up before the workout starts
+                Picker = new RestDayPickerViewModel(choices,
+                    picks => OpenSetupSheet(user.Id, choices, picks, setup => StartAsync(picks, setup), startsWorkout: true),
+                    () => Picker = null);
                 return;
             }
             if (!r.Success || r.Workout is null)

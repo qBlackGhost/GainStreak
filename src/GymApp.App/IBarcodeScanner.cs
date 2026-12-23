@@ -19,6 +19,10 @@ public interface IBarcodeScanner
     /// <summary>Set by the last <see cref="ScanAsync"/> when it returned null for a reason the user can act on:
     /// "Camera access is off. Turn it on in Settings, or enter the number." Null after a cancel or a good scan.</summary>
     string? Problem { get; }
+
+    /// <summary>True when the last <see cref="ScanAsync"/> returned null because the user tapped "Type barcode" on the
+    /// scanner's screen: the app opens its number box. (Android's scanner takes the number itself and returns it.)</summary>
+    bool TypeRequested => false;
 }
 
 /// <summary>The desktop's: nothing to scan with.</summary>

@@ -86,6 +86,27 @@ public class LiveSetupTests : IDisposable
         Assert.Single(db.LiveSetupMemories.Where(m => m.ExerciseId == Extra));
     }
 
+    [Fact] public async Task RestDayStart_AppliesTheChosenSets_AndSharesTheAddMemory()
+    {
+        using (var db = _db.CreateDbContext())
+        {
+            // The split trains another weekday, so today is a rest day
+            var day = db.SplitDays.Single(d => d.Id == _day);
+            day.Weekday = AppClock.Today.AddDays(1).DayOfWeek;
+            db.SaveChanges();
+        }
+        var started = await _live.StartAsync(_alice, exerciseIds: [Extra, Other],
+            choices: [new LiveSetupChoice(Extra, 2, 5), new LiveSetupChoice(Other, 0, 0), new LiveSetupChoice(Replacement, 1, 1)]);
+        Assert.True(started.Success, started.Error);
+
+        Assert.Equal([(Extra, 2, 5), (Other, 0, WorkoutService.DefaultPickedSets)],
+            started.Workout!.Exercises.Select(e => (e.ExerciseId, e.WarmupSets, e.WorkingSets)));
+        var again = await _live.GetSetupAsync(_alice, Extra);
+        Assert.Equal((2, 5, true), (again.WarmupSets, again.WorkingSets, again.Remembered));
+        Assert.False((await _live.GetSetupAsync(_alice, Other)).Remembered);
+        Assert.False((await _live.GetSetupAsync(_alice, Replacement)).Remembered);
+    }
+
     [Fact] public async Task InvalidSets_AreIgnored()
     {
         await StartAsync();

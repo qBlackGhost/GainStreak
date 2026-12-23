@@ -1655,7 +1655,7 @@
         <v:Sheet Width="420" HorizontalAlignment="Center" VerticalAlignment="Center" DataContext="{Binding Live}"
                  Padding="20,20,20,28" CornerRadius="18" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
             <StackPanel Spacing="10" x:DataType="vm:LiveWorkoutCardViewModel">
-                <TextBlock Text="End without logging?" FontSize="22" FontWeight="ExtraBold"/>
+                <TextBlock Text="End this workout early?" FontSize="22" FontWeight="ExtraBold"/>
                 <TextBlock Text="Your sets are kept, but this workout won't count and earns no points." FontSize="14" Classes="soft"/>
                 <TextBlock Text="Your streak is at risk unless you finish a workout today or tomorrow." FontSize="14" FontWeight="SemiBold"
                            Foreground="{DynamicResource ErrorText}"/>

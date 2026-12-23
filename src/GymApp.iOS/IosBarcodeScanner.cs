@@ -9,19 +9,21 @@ namespace GymApp.iOS;
 
 /// <summary>
 /// The food log's barcode scanner on iOS (Phase 26): a full-screen camera view (AVFoundation, <c>AVCaptureMetadataOutput</c> for
-/// EAN-13, EAN-8 and UPC-E; UPC-A comes back as EAN-13) presented over the app, with Cancel and a torch button. Asks for the
-/// camera the first time. The Simulator has no camera: the screen still opens, says so, and Cancel closes it.
+/// EAN-13, EAN-8 and UPC-E; UPC-A comes back as EAN-13) presented over the app, with Cancel, a torch button and Type barcode. Asks for the
+/// camera the first time. The Simulator has no camera: the screen still opens, says so, and Cancel or Type barcode closes it.
 /// </summary>
 public sealed class IosBarcodeScanner : IBarcodeScanner
 {
     public bool IsSupported => true;
     public string? Problem { get; private set; }
+    public bool TypeRequested { get; private set; }
 
     private const string Denied = "Camera access is off. Turn it on in Settings, or enter the number.";
 
     public async Task<string?> ScanAsync()
     {
         Problem = null;
+        TypeRequested = false;
         var camera = AVCaptureDevice.GetDefaultDevice(AVMediaTypes.Video);
 
         if (camera is not null)
@@ -39,7 +41,7 @@ public sealed class IosBarcodeScanner : IBarcodeScanner
         {
             var top = TopController();
             if (top is null) { result.TrySetResult(null); return; }
-            var screen = new ScannerController(camera, result) { ModalPresentationStyle = UIModalPresentationStyle.FullScreen };
+            var screen = new ScannerController(camera, result, () => TypeRequested = true) { ModalPresentationStyle = UIModalPresentationStyle.FullScreen };
             top.PresentViewController(screen, true, null);
         });
         return await result.Task;
@@ -54,7 +56,7 @@ public sealed class IosBarcodeScanner : IBarcodeScanner
         return top;
     }
 
-    private sealed class ScannerController(AVCaptureDevice? camera, TaskCompletionSource<string?> result) : UIViewController
+    private sealed class ScannerController(AVCaptureDevice? camera, TaskCompletionSource<string?> result, Action typeInstead) : UIViewController
     {
         private AVCaptureSession? _session;
         private AVCaptureVideoPreviewLayer? _preview;
@@ -76,7 +78,7 @@ public sealed class IosBarcodeScanner : IBarcodeScanner
             {
                 var note = new UILabel
                 {
-                    Text = camera is null ? "No camera on this device.\nGo back and enter the number instead." : "The camera couldn't start.\nGo back and enter the number instead.",
+                    Text = camera is null ? "No camera on this device.\nType the barcode number instead." : "The camera couldn't start.\nType the barcode number instead.",
                     TextColor = UIColor.White, TextAlignment = UITextAlignment.Center, Lines = 0,
                     Font = UIFont.SystemFontOfSize(16), TranslatesAutoresizingMaskIntoConstraints = false
                 };
@@ -109,6 +111,17 @@ public sealed class IosBarcodeScanner : IBarcodeScanner
                 ]);
             }
 
+            // Always there, so typing is reachable when the camera shows nothing
+            var type = Button("Type barcode");
+            type.TouchUpInside += (_, _) => { if (_finished) return; typeInstead(); Finish(null); };
+            View.AddSubview(type);
+            NSLayoutConstraint.ActivateConstraints([
+                type.CenterXAnchor.ConstraintEqualTo(View.CenterXAnchor),
+                type.BottomAnchor.ConstraintEqualTo(View.SafeAreaLayoutGuide.BottomAnchor, -20),
+                type.WidthAnchor.ConstraintGreaterThanOrEqualTo(200),
+                type.HeightAnchor.ConstraintGreaterThanOrEqualTo(44)
+            ]);
+
             if (_preview is not null)
             {
                 var hint = new UILabel
@@ -119,7 +132,7 @@ public sealed class IosBarcodeScanner : IBarcodeScanner
                 View.AddSubview(hint);
                 NSLayoutConstraint.ActivateConstraints([
                     hint.CenterXAnchor.ConstraintEqualTo(View.CenterXAnchor),
-                    hint.BottomAnchor.ConstraintEqualTo(View.SafeAreaLayoutGuide.BottomAnchor, -28)
+                    hint.BottomAnchor.ConstraintEqualTo(type.TopAnchor, -22)
                 ]);
             }
         }

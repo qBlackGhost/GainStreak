@@ -79,6 +79,44 @@ public sealed class HomeStartTests : IAsyncLifetime
         Assert.Equal(1, scrolled);
     }
 
+    [Fact] public async Task RestDayPicks_GoThroughTheSetUpPopup_AndClosingItKeepsThem()
+    {
+        // A start weekday that leaves today as a rest day
+        var splits = _sp.GetRequiredService<SplitService>();
+        var workouts = _sp.GetRequiredService<WorkoutService>();
+        var preset = (await splits.GetPresetsAsync())[0];
+        for (var offset = 1; offset < 7 && (await workouts.GetCheckInAsync(_userId)).PlannedDay is not null; offset++)
+            Assert.True(await splits.SelectAsync(_userId, preset.Id, preset.Variants.FirstOrDefault()?.Id, AppClock.Today.AddDays(offset).DayOfWeek));
+        Assert.Null((await workouts.GetCheckInAsync(_userId)).PlannedDay);
+        var shell = _sp.GetRequiredService<MainViewModel>();
+        shell.ShowHome();
+        var home = Assert.IsType<HomeViewModel>(shell.Current);
+        await Until(() => home.CanStart);
+
+        await home.StartWorkoutCommand.ExecuteAsync(null);
+var picker = Assert.IsType<RestDayPickerViewModel>(home.Picker);
+        picker.Groups.SelectMany(g => g.Items).First().ToggleCommand.Execute(null);
+        await picker.StartCommand.ExecuteAsync(null);
+
+        var sheet = Assert.IsType<LiveSetupSheetViewModel>(shell.Popup);
+        Assert.Null(home.Live);
+        sheet.CloseCommand.Execute(null);
+        Assert.Null(shell.Popup);
+        Assert.Same(picker, home.Picker);
+        Assert.Equal(1, picker.PickedCount);
+
+        await picker.StartCommand.ExecuteAsync(null);
+        sheet = Assert.IsType<LiveSetupSheetViewModel>(shell.Popup);
+        await Until(() => !sheet.IsLoading);
+        Assert.Equal(("For today's workout", "Start · 1 exercise"), (sheet.Subtitle, sheet.PrimaryText));
+        sheet.MoreWorkingCommand.Execute(null);
+        await sheet.NextCommand.ExecuteAsync(null);
+
+        Assert.Null(shell.Popup);
+        Assert.Null(home.Picker);
+        Assert.Equal(WorkoutService.DefaultPickedSets + 1, Assert.Single(home.Live!.Info.Exercises).WorkingSets);
+    }
+
     [Fact] public async Task CompletingAnExercise_HoldsTheRing_UntilTheViewReleasesIt()
     {
         var shell = _sp.GetRequiredService<MainViewModel>();

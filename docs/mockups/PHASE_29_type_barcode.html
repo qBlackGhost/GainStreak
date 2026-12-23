@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Type barcode moves to the scanner</title>
+<style>
+  body{margin:0;background:#e6e8df;font:14px -apple-system,system-ui,sans-serif;color:#14160f;padding:24px}
+  h1{font-size:18px;margin:0 0 18px}
+  .row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+  figure{margin:0;width:300px} figcaption{margin-top:10px;font-size:13px;line-height:1.45}
+  .phone{width:300px;height:560px;border-radius:30px;overflow:hidden;position:relative;border:6px solid #111;box-sizing:border-box}
+  .light{background:#f4f5f0} .cam{background:linear-gradient(160deg,#3a3d35,#14160f);color:#fff}
+  .head{display:flex;align-items:center;gap:14px;padding:28px 14px 12px;font-size:22px;font-weight:800}
+  .search{margin:0 14px;border:1px solid #cfd2c8;border-radius:12px;padding:12px;color:#9a9d93;display:flex;justify-content:space-between}
+  .seg{margin:12px 14px;background:#e8eae2;border-radius:12px;padding:3px;display:flex;font-size:13px;font-weight:700}
+  .seg span{flex:1;text-align:center;padding:8px;border-radius:9px} .seg span:first-child{background:#14160f;color:#fff}
+  .pill{position:absolute;background:rgba(0,0,0,.55);border-radius:18px;padding:9px 16px;font-weight:700}
+  .frame{position:absolute;left:11%;right:11%;top:205px;height:120px;border:2px solid #c6f432;border-radius:14px}
+  .hint{position:absolute;left:0;right:0;text-align:center;font-weight:700}
+  .new{outline:3px dashed #ff8a1f;outline-offset:3px}
+</style></head><body>
+<h1>“Type barcode” moves from the header into the scanning screen</h1>
+<div class="row">
+
+<figure><div class="phone light">
+  <div class="head"><span>‹</span><span>Add to Lunch ⌄</span></div>
+  <div class="search"><span>⌕ Search foods</span><span>▌▍▌▌▍</span></div>
+  <div class="seg"><span>Frequent</span><span>Recent</span><span>Starred</span></div>
+</div><figcaption><b>Header (both phones):</b> the “Type barcode” link is gone. The barcode icon in the search box opens the scanner.</figcaption></figure>
+
+<figure><div class="phone cam">
+  <div class="pill" style="left:14px;top:28px">Cancel</div>
+  <div class="pill" style="right:14px;top:28px">Torch</div>
+  <div class="frame"></div>
+  <div class="hint" style="bottom:92px">Point the camera at the barcode</div>
+  <div class="pill new" style="left:60px;right:60px;bottom:28px;text-align:center">Type barcode</div>
+</div><figcaption><b>iPhone scanner:</b> new <b>Type barcode</b> button at the bottom. It closes the camera and opens the number box (next screen). Also shown when the camera can't start.</figcaption></figure>
+
+<figure><div class="phone light">
+  <div class="head"><span>‹</span><span>Scan barcode</span></div>
+  <div style="margin:0 14px">
+    <div style="background:#c6f432;border-radius:12px;padding:14px;text-align:center;font-weight:800">Scan with the camera</div>
+    <div style="margin:14px 0 4px;font-size:12px;font-weight:700">Barcode number</div>
+    <div style="display:flex;gap:8px"><div class="search" style="margin:0;flex:1">5941487002222</div><div class="search" style="margin:0;color:#14160f;font-weight:700">Look up</div></div>
+  </div>
+</div><figcaption><b>Number box</b> (the page you have today, unchanged). Camera access off also lands here, with the reason shown.</figcaption></figure>
+
+<figure><div class="phone cam">
+  <div class="pill" style="left:14px;top:28px">✕</div>
+  <div class="frame"></div>
+  <div class="pill new" style="left:40px;right:40px;bottom:28px;text-align:center">⌨ Enter code manually</div>
+</div><figcaption><b>Android scanner:</b> Google draws this screen, so the layout and the wording are theirs (drawing is approximate). We switch on its manual-entry button; the typed number is looked up like a scanned one. If the scanner can't start, you get the number box.</figcaption></figure>
+
+</div></body></html>

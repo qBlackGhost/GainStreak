@@ -1071,8 +1071,9 @@ public partial class AddFoodViewModel : ViewModelBase
             var code = await _scanner.ScanAsync();
             if (code is null)
             {
-                // Cancelled: stay where we were. Refused or no camera: say why, with the box to type the number instead
-                if (_scanner.Problem is { } problem)
+                // Cancelled: stay where we were. "Type barcode": the number box. Refused: say why, with that box
+                if (_scanner.TypeRequested) ShowBarcode();
+                else if (_scanner.Problem is { } problem)
                 {
                     ResetBarcode();
                     BarcodeError = problem;
@@ -1086,7 +1087,7 @@ public partial class AddFoodViewModel : ViewModelBase
         catch (Exception) { Error = "Could not scan that."; }
     }
 
-    /// <summary>"Enter number": the barcode page with its box.</summary>
+    /// <summary>The barcode page with its number box: from the scanner's "Type barcode" (phones) or the desktop's link.</summary>
     [RelayCommand]
     private void ShowBarcode()
     {

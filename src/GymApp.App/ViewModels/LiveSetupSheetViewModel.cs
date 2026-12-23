@@ -17,7 +17,8 @@ public record LiveSetupTarget(int ExerciseId, string Name, bool IsBuiltIn);
 /// opened through the shell's popup so back and a tap on the dimmed area close it and leave the picker as it was). One exercise
 /// at a time with Next and Back: its warm-up and working sets (for today only) and the exercise's own settings, the rep range,
 /// how weight is typed, one side at a time and the hint step. An exercise set up before shows what was chosen, with Keep
-/// or Change. Nothing is saved or added before the last step.
+/// or Change. Nothing is saved or added before the last step. Before a rest day's workout (<c>startsWorkout</c>) the
+/// subtitle and the last button speak of starting instead of adding.
 /// </summary>
 public partial class LiveSetupSheetViewModel : ViewModelBase
 {
@@ -26,6 +27,7 @@ public partial class LiveSetupSheetViewModel : ViewModelBase
     private readonly int _userId;
     private readonly int? _replacesId;
     private readonly string? _replacesName;
+    private readonly bool _startsWorkout;
     private readonly IReadOnlyList<LiveSetupTarget> _targets;
     private readonly Func<IReadOnlyList<LiveSetupChoice>, Task> _done;
     private readonly Action _close;
@@ -33,8 +35,10 @@ public partial class LiveSetupSheetViewModel : ViewModelBase
     private readonly List<StepState?> _steps;
 
     public LiveSetupSheetViewModel(LiveWorkoutService live, SetService sets, int userId, IReadOnlyList<LiveSetupTarget> targets,
-        int? replacesId, string? replacesName, Func<IReadOnlyList<LiveSetupChoice>, Task> done, Action close)
+        int? replacesId, string? replacesName, Func<IReadOnlyList<LiveSetupChoice>, Task> done, Action close,
+        bool startsWorkout = false)
     {
+        _startsWorkout = startsWorkout;
         _live = live;
         _sets = sets;
         _userId = userId;
@@ -82,7 +86,8 @@ public partial class LiveSetupSheetViewModel : ViewModelBase
     public bool IsSwap => _replacesId is not null;
 
     public string Title => _state?.Target.Name ?? _targets[Index].Name;
-    public string Subtitle => IsSwap ? $"Instead of {_replacesName}" : "Added for today only";
+    public string Subtitle => IsSwap ? $"Instead of {_replacesName}"
+        : _startsWorkout ? "For today's workout" : "Added for today only";
 
     // ===== What the current step shows =====
 
@@ -113,6 +118,7 @@ public partial class LiveSetupSheetViewModel : ViewModelBase
     public string PrimaryText => IsRemembered && Count == 1 ? "Keep these"
         : !IsLast ? "Next"
         : IsSwap ? "Swap exercise"
+        : _startsWorkout ? (Count == 1 ? "Start · 1 exercise" : $"Start · {Count} exercises")
         : Count == 1 ? "Add exercise" : $"Add {Count} exercises";
 
     private async Task ShowStepAsync(int index)

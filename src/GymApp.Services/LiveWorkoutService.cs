@@ -173,8 +173,11 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
     /// days, or <paramref name="exerciseIds"/>, exercises picked one by one (0.18.1; without either,
     /// <see cref="LiveStartResult.NeedsDay"/>). An open session is returned as it is. Refused when today is already
     /// logged, while yesterday's missed workout needs a choice, with no split, or when the day has no exercises.
+    /// With <paramref name="choices"/> (0.29.0, picked exercises only) those sets apply to the new session and are
+    /// remembered, as when adding; an already open session ignores them.
     /// </summary>
-    public async Task<LiveStartResult> StartAsync(int userId, int? splitDayId = null, IReadOnlyList<int>? exerciseIds = null)
+    public async Task<LiveStartResult> StartAsync(int userId, int? splitDayId = null, IReadOnlyList<int>? exerciseIds = null,
+        IReadOnlyList<LiveSetupChoice>? choices = null)
     {
         if (await GetOpenAsync(userId) is { } running) return new LiveStartResult(true, Workout: running);
 
@@ -191,8 +194,15 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
                 return new LiveStartResult(false, $"Pick up to {WorkoutService.MaxPickedExercises} exercises.");
             var picked = await workouts.GetPickedExercisesAsync(userId, exerciseIds, today);
             if (picked.Count == 0) return new LiveStartResult(false, "Pick at least one exercise.");
-            return await OpenAsync(new LiveWorkout
-                { UserId = userId, Date = today, ExerciseIds = LiveWorkoutRules.FormatIds(picked.Select(e => e.ExerciseId)) });
+            var chosen = ValidChoices(choices, picked.Select(e => e.ExerciseId));
+            var result = await OpenAsync(new LiveWorkout
+            {
+                UserId = userId, Date = today, ExerciseIds = LiveWorkoutRules.FormatIds(picked.Select(e => e.ExerciseId)),
+                SetupSets = LiveWorkoutRules.FormatSetup(chosen.ToDictionary(c => c.ExerciseId, c => (c.WarmupSets, c.WorkingSets))),
+            });
+            if (result.Success)
+                foreach (var c in chosen) await RememberAsync(userId, c.ExerciseId, null, (c.WarmupSets, c.WorkingSets));
+            return result;
         }
         // A rest day: the phone picks exercises (0.18.1); the split's built days are offered too
         if (checkIn.PlannedDay is null && splitDayId is null)
@@ -353,8 +363,7 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
         var room = MaxAddedExercises - live.Exercises.Count(e => e.IsAdded);
         candidates = candidates.Take(Math.Max(0, room)).ToList();
         if (candidates.Count == 0) return null;
-        var chosen = (choices ?? []).Where(c => candidates.Contains(c.ExerciseId) && ValidSets(c.WarmupSets, c.WorkingSets))
-            .GroupBy(c => c.ExerciseId).Select(g => g.Last()).ToList();
+        var chosen = ValidChoices(choices, candidates);
         await UpdateAsync(userId, l =>
         {
             l.AddedExerciseIds = LiveWorkoutRules.FormatIds(LiveWorkoutRules.ParseIds(l.AddedExerciseIds).Concat(candidates));
@@ -365,6 +374,13 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
         foreach (var c in chosen) await RememberAsync(userId, c.ExerciseId, null, (c.WarmupSets, c.WorkingSets));
         await workouts.RefreshCompletionAsync(userId, live.Date);   // a logged workout's share includes them now
         return await GetOpenAsync(userId);
+    }
+
+    private static List<LiveSetupChoice> ValidChoices(IReadOnlyList<LiveSetupChoice>? choices, IEnumerable<int> ids)
+    {
+        var allowed = ids.ToHashSet();
+        return (choices ?? []).Where(c => allowed.Contains(c.ExerciseId) && ValidSets(c.WarmupSets, c.WorkingSets))
+            .GroupBy(c => c.ExerciseId).Select(g => g.Last()).ToList();
     }
 
     private static bool ValidSets(int warmup, int working) =>

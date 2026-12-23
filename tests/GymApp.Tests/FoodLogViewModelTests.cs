@@ -829,8 +829,9 @@ public class FoodLogViewModelTests : IDisposable
         Assert.Equal(AddFoodPage.Barcode, vm.Page);
     }
 
-    private sealed class FakeScanner(string? code, string? problem = null, bool supported = true) : IBarcodeScanner
+    private sealed class FakeScanner(string? code, string? problem = null, bool supported = true, bool type = false) : IBarcodeScanner
     {
+        public bool TypeRequested => type;
         public bool IsSupported { get; } = supported;
         public string? Problem { get; private set; }
         public int Scans { get; private set; }
@@ -851,6 +852,19 @@ public class FoodLogViewModelTests : IDisposable
         Assert.False(Sheet(scanner: new FakeScanner(null, supported: false)).CanScan);
         Assert.False(Sheet().CanScan);   // the desktop's no-op
         Assert.False(new NoBarcodeScanner().IsSupported);
+    }
+
+    [Fact] public async Task TypeBarcodeOnTheScanner_OpensTheNumberBox_AndBackReturnsToTheSearch()
+    {
+        var vm = Sheet(BarcodeFood(), scanner: new FakeScanner(null, type: true));
+
+        await Run(vm.ScanCommand);
+
+        Assert.True(vm.IsBarcodePage);
+        Assert.Null(vm.BarcodeError);
+        Assert.Equal("", vm.BarcodeText);
+        vm.BackCommand.Execute(null);
+        Assert.True(vm.IsSearchPage);
     }
 
     [Fact] public async Task AScannedProduct_OpensAtItsAmount_AndLogs()
