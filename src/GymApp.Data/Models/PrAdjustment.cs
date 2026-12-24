@@ -11,5 +11,7 @@ public class PrAdjustment
     public DateOnly Date { get; set; }
     public double WeightKg { get; set; }
     public int Reps { get; set; }
+    public int? RepsLeft { get; set; }               // one side at a time (0.29.0), both null otherwise
+    public int? RepsRight { get; set; }
     public double? OneRepMaxKg { get; set; }         // null = estimate with Epley
 }

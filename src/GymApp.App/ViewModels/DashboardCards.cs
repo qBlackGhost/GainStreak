@@ -78,7 +78,7 @@ public class TodayExerciseViewModel(TodayExercise e, UnitSystem units = UnitSyst
     /// <summary>"1 + 3": warm-up + working sets.</summary>
     public string Sets { get; } = $"{e.WarmupSets} + {e.WorkingSets}";
     public string LastTime { get; } = e.LastTopSet is { } s
-        ? DashboardWeight.Set(s.WeightKg, s.Reps, units)
+        ? DashboardWeight.Set(s.WeightKg, s.Reps, units, s.Left, s.Right)
         : "First time";
 }
 
@@ -140,16 +140,23 @@ public partial class TodayWorkoutCardViewModel(Func<MainViewModel> shell, bool c
 /// <summary>A set on Home's cards, in the user's units: "60 kg × 8", "132.3 lb × 8".</summary>
 internal static class DashboardWeight
 {
-    public static string Set(double kg, int reps, UnitSystem units) =>
+    public static string Set(double kg, int reps, UnitSystem units, int? left = null, int? right = null) =>
+        $"{Weight(kg, units)} × {PerHand.Reps(reps, left, right)}";
+
+    public static string Spoken(double kg, int reps, UnitSystem units, int? left, int? right) =>
+        left is { } l && right is { } r ? $"{Weight(kg, units)}, left {l}, right {r}" : Set(kg, reps, units);
+
+    private static string Weight(double kg, UnitSystem units) =>
         units == UnitSystem.Imperial
-            ? $"{Units.FormatWeight(kg, units)} × {reps}"
-            : $"{NumberParsing.FormatKg(kg)} kg × {reps}";   // keeps two decimals (81.25), which FormatWeight rounds
+            ? Units.FormatWeight(kg, units)
+            : $"{NumberParsing.FormatKg(kg)} kg";   // keeps two decimals (81.25), which FormatWeight rounds
 }
 
 public class RecentPrViewModel(RecentPr pr, UnitSystem units = UnitSystem.Metric, Func<RecentPr, Task>? share = null)
 {
     public string Exercise { get; } = pr.ExerciseName;
-    public string Value { get; } = DashboardWeight.Set(pr.WeightKg, pr.Reps, units);
+    public string Value { get; } = DashboardWeight.Set(pr.WeightKg, pr.Reps, units, pr.Left, pr.Right);
+    public string SpokenValue { get; } = DashboardWeight.Spoken(pr.WeightKg, pr.Reps, units, pr.Left, pr.Right);
     public string Date { get; } = DayLabel(pr.Date, AppClock.Today);
 
     /// <summary>Row dates (0.29 consistency S12): "Today", "Yesterday", else "Tue 15 Dec".</summary>

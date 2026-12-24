@@ -1441,7 +1441,7 @@
                                                 <TextBlock Text="{Binding Exercise}" FontWeight="SemiBold" FontSize="15"
                                                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                                    <TextBlock Text="{Binding Value}" Classes="mono" FontSize="14" FontWeight="Bold"
+                                                    <TextBlock Text="{Binding Value}" Classes="mono" FontSize="14" FontWeight="Bold" AutomationProperties.Name="{Binding SpokenValue}"
                                                                Foreground="{DynamicResource PrYellowInk}" VerticalAlignment="Bottom"/>
                                                     <TextBlock Text="{Binding Date, StringFormat='· {0}'}" Classes="muted" FontSize="11" VerticalAlignment="Bottom"/>
                                                 </StackPanel>

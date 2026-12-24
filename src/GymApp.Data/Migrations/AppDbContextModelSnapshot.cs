@@ -1311,6 +1311,12 @@ namespace GymApp.Data.Migrations
                     b.Property<int>("Reps")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("RepsLeft")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("RepsRight")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("UserId")
                         .HasColumnType("INTEGER");
 

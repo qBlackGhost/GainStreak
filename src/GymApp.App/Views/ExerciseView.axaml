@@ -712,7 +712,7 @@
                                                 Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <Panel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock IsVisible="{Binding HasPr}" TextWrapping="NoWrap" FontFamily="{StaticResource Mono}"
+                                        <TextBlock IsVisible="{Binding HasPr}" TextWrapping="NoWrap" FontFamily="{StaticResource Mono}" AutomationProperties.Name="{Binding PrSpoken}"
                                                    FontWeight="ExtraBold" Foreground="{DynamicResource PrYellowInk}"><Run Text="{Binding PrWeight}"
                                                    FontSize="30"/><Run Text="{Binding WeightUnitTimes, Mode=OneWay}" FontSize="17"/><Run
                                                    Text="{Binding PrReps}" FontSize="17"/></TextBlock>
@@ -759,20 +759,25 @@
                             <!-- Edit the PR -->
                             <Border Padding="14" CornerRadius="12" Background="{DynamicResource Surface2}" IsVisible="{Binding IsEditingPr}">
                                 <StackPanel Spacing="10">
-                                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                                        <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,*,*,*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="10">
+                                        <StackPanel Grid.ColumnSpan="{Binding PrWeightSpan}" Spacing="6">
                                             <TextBlock Text="{Binding WeightLabel}" FontSize="12" Classes="muted"/>
                                             <TextBox TextInputOptions.ContentType="Number" Classes="field" Text="{Binding PrWeightText}"/>
                                             <TextBlock Classes="fieldError" Text="{Binding PrWeightError}"
                                                        IsVisible="{Binding PrWeightError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                         </StackPanel>
-                                        <StackPanel Grid.Column="1" Spacing="6">
-                                            <TextBlock Text="Reps" FontSize="12" Classes="muted"/>
+                                        <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Spacing="6" IsVisible="{Binding IsOneSided}">
+                                            <TextBlock Text="Left reps" FontSize="12" Classes="muted"/>
+                                            <TextBox TextInputOptions.ContentType="Digits" Classes="field" Text="{Binding PrLeftText}"
+                                                     AutomationProperties.Name="Left reps"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="{Binding PrRepsRow}" Grid.Column="{Binding PrRepsColumn}" Grid.ColumnSpan="{Binding PrRepsSpan}" Spacing="6">
+                                            <TextBlock Text="{Binding PrRepsLabel}" FontSize="12" Classes="muted"/>
                                             <TextBox TextInputOptions.ContentType="Digits" Classes="field" Text="{Binding PrRepsText}"/>
                                             <TextBlock Classes="fieldError" Text="{Binding PrRepsError}"
                                                        IsVisible="{Binding PrRepsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                         </StackPanel>
-                                        <StackPanel Grid.Column="2" Spacing="6">
+                                        <StackPanel Grid.Row="{Binding PrOneRmRow}" Grid.Column="{Binding PrOneRmColumn}" Grid.ColumnSpan="{Binding PrOneRmSpan}" Spacing="6">
                                             <TextBlock Text="1RM (optional)" FontSize="12" Classes="muted"/>
                                             <TextBox TextInputOptions.ContentType="Number" Classes="field" PlaceholderText="auto" Text="{Binding PrOneRmInput}"/>
                                             <TextBlock Classes="fieldError" Text="{Binding PrOneRmError}"
@@ -854,7 +859,8 @@
                                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                                     <StackPanel Spacing="3">
                                                         <TextBlock Text="{Binding Date}" FontSize="13" Classes="muted"/>
-                                                        <TextBlock Text="{Binding Sets}" Classes="mono" FontSize="14" FontWeight="Bold" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding Sets}" Classes="mono" FontSize="14" FontWeight="Bold" TextWrapping="Wrap"
+                                                                   AutomationProperties.Name="{Binding Spoken}"/>
                                                     </StackPanel>
                                                     <v:Icon Grid.Column="1" Data="{StaticResource IcChevronRight}" VerticalAlignment="Center"/>
                                                 </Grid>

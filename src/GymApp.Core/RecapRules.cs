@@ -196,8 +196,8 @@ public static class WeeklyRecap
     }
 
     /// <summary>"82.5 kg × 6", "BW × 60" for a set with no weight. Kilograms, like the workout screens.</summary>
-    public static string SetText(double kg, int reps, UnitSystem units = UnitSystem.Metric) =>
-        kg <= 0 ? $"BW × {reps}" : $"{Units.LiftText(kg, units)} × {reps}";
+    public static string SetText(double kg, int reps, UnitSystem units = UnitSystem.Metric, int? left = null, int? right = null) =>
+        kg <= 0 ? $"BW × {PerHand.Reps(reps, left, right)}" : $"{Units.LiftText(kg, units)} × {PerHand.Reps(reps, left, right)}";
 
     public static string Plural(int n, string one, string many) => $"{n.ToString("N0", Inv)} {(n == 1 ? one : many)}";
 

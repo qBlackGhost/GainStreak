@@ -318,7 +318,7 @@ public static class BadgeEvaluator
             ColdDays = inputs.ColdDays.Where(d => d <= today).Order().ToList();
             PrDates = Working.GroupBy(s => s.ExerciseId)
                 .SelectMany(g => PrCalculator.Compute(
-                        g.Select(s => new SetEntry(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg)),
+                        g.Select(s => new SetEntry(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg, s.Left, s.Right)),
                         inputs.PrAdjustments.GetValueOrDefault(g.Key))
                     .Entries.Where(e => e.Kind == PrEntryKind.Pr).Select(e => e.Date))
                 .Order().ToList();

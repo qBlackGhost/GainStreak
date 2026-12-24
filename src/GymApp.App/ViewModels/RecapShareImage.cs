@@ -57,7 +57,7 @@ public sealed class RecapShareImage
             : d.Kind == WeekChipKind.Vacation ? RecapShareDayLook.Vacation
             : RecapShareDayLook.Plain)).ToList();
         var shown = week.Prs.Count > ShownPrs + 1 ? ShownPrs : week.Prs.Count;   // never "+ 1 more PRs": the fourth just shows
-        Prs = week.Prs.Take(shown).Select(p => new RecapSharePr(p.ExerciseName, WeeklyRecap.SetText(p.WeightKg, p.Reps, imperial ? UnitSystem.Imperial : UnitSystem.Metric))).ToList();
+        Prs = week.Prs.Take(shown).Select(p => new RecapSharePr(p.ExerciseName, WeeklyRecap.SetText(p.WeightKg, p.Reps, imperial ? UnitSystem.Imperial : UnitSystem.Metric, p.Left, p.Right))).ToList();
         MorePrsText = week.Prs.Count > shown ? $"+ {week.Prs.Count - shown} more PRs" : null;
         Footer = withMap ? "Once a day · helper muscles count half · no warm-ups" : "Warm-ups not counted";
         FileName = $"GainStreak-week-{week.Monday.ToString("yyyy-MM-dd", Inv)}.png";

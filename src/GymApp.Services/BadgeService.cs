@@ -434,12 +434,12 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
             w.FilledExercises, w.TotalExercises, w.CardioMinutes)).ToList();
 
         var sets = await db.SetLogs.AsNoTracking().Where(s => s.UserId == userId && s.Date <= today)
-            .Select(s => new { s.Date, s.ExerciseId, s.SetNumber, s.Kind, s.Reps, s.WeightKg, s.Exercise.MuscleGroup })
+            .Select(s => new { s.Date, s.ExerciseId, s.SetNumber, s.Kind, s.Reps, s.WeightKg, s.RepsLeft, s.RepsRight, s.Exercise.MuscleGroup })
             .ToListAsync();
         var adjustments = (await db.PrAdjustments.AsNoTracking().Where(a => a.UserId == userId).ToListAsync())
             .GroupBy(a => a.ExerciseId)
             .ToDictionary(g => g.Key,
-                g => (IReadOnlyList<CorePrAdjustment>)g.Select(a => new CorePrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg)).ToList());
+                g => (IReadOnlyList<CorePrAdjustment>)g.Select(a => new CorePrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg, a.RepsLeft, a.RepsRight)).ToList());
 
         var (dates, schedule, choices, rule) = await StreakService.LoadAsync(db, userId, today);
         var streak = StreakCalculator.Calculate(dates, schedule, choices, today, rule);
@@ -462,7 +462,7 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
         {
             Workouts = workouts,
             Sets = sets.Select(s => new BadgeSet(s.Date, s.ExerciseId, s.SetNumber, s.Kind, s.Reps, s.WeightKg,
-                Legs.Contains(s.MuscleGroup))).ToList(),
+                Legs.Contains(s.MuscleGroup), s.RepsLeft, s.RepsRight)).ToList(),
             PrAdjustments = adjustments,
             LongestStreak = asOfToday ? streak.Longest : Math.Max(user.LongestStreak, streak.Longest),
             TrainingDays = trainingDays,

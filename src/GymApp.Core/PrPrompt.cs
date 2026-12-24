@@ -7,7 +7,7 @@ public enum PrStatus { Info, Below, Tie, NewPr }
 public record PrPrompt(string Text, PrStatus Status);
 
 /// <summary>One row of today's draft on the exercise screen. Null = not typed yet (or not a number).</summary>
-public record DraftSet(SetKind Kind, double? WeightKg, int? Reps);
+public record DraftSet(SetKind Kind, double? WeightKg, int? Reps, int? Left = null, int? Right = null);
 
 public static class PrPrompts
 {
@@ -50,11 +50,11 @@ public static class PrPrompts
     {
         var best = rows.Select((r, i) => (Row: r, Index: i))
             .Where(x => x.Row.Kind == SetKind.Working && x.Row.WeightKg is not null && x.Row.Reps is > 0)
-            .OrderByDescending(x => x.Row.WeightKg).ThenByDescending(x => x.Row.Reps).ThenBy(x => x.Index)
+            .OrderByDescending(x => x.Row.WeightKg).ThenByDescending(x => PerHand.TotalReps(x.Row.Reps!.Value, x.Row.Left, x.Row.Right)).ThenBy(x => x.Index)
             .FirstOrDefault();
         if (best.Row is null) return null;
         return PrCalculator.RecordBefore(savedSets, adjustments, today) is { } before
-               && PrCalculator.Beats(best.Row.WeightKg!.Value, best.Row.Reps!.Value, before)
+               && PrCalculator.Beats(best.Row.WeightKg!.Value, best.Row.Reps!.Value, before, best.Row.Left, best.Row.Right)
             ? best.Index
             : null;
     }

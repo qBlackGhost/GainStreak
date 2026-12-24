@@ -20,7 +20,7 @@ namespace GymApp.Data.CompiledModels
                 "GymApp.Data.Models.PrAdjustment",
                 typeof(PrAdjustment),
                 baseEntityType,
-                propertyCount: 7,
+                propertyCount: 9,
                 navigationCount: 2,
                 foreignKeyCount: 2,
                 unnamedIndexCount: 2,
@@ -62,6 +62,20 @@ namespace GymApp.Data.CompiledModels
                 propertyInfo: typeof(PrAdjustment).GetProperty("Reps", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(PrAdjustment).GetField("<Reps>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: 0);
+
+            var repsLeft = runtimeEntityType.AddProperty(
+                "RepsLeft",
+                typeof(int?),
+                propertyInfo: typeof(PrAdjustment).GetProperty("RepsLeft", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PrAdjustment).GetField("<RepsLeft>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
+            var repsRight = runtimeEntityType.AddProperty(
+                "RepsRight",
+                typeof(int?),
+                propertyInfo: typeof(PrAdjustment).GetProperty("RepsRight", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PrAdjustment).GetField("<RepsRight>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
 
             var userId = runtimeEntityType.AddProperty(
                 "UserId",

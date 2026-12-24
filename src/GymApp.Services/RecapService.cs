@@ -11,7 +11,8 @@ namespace GymApp.Services;
 
 /// <summary>A PR in the recap: one per exercise per day, with the record it beat (null for none before it).</summary>
 public sealed record RecapPr(int ExerciseId, string ExerciseName, DateOnly Date, double WeightKg, int Reps,
-    double? BeatWeightKg = null, int? BeatReps = null);
+    double? BeatWeightKg = null, int? BeatReps = null,
+    int? Left = null, int? Right = null, int? BeatLeft = null, int? BeatRight = null);
 
 /// <summary>
 /// One week of the weekly recap (0.28.0). <see cref="Today"/> is the day it was worked out on; for this week the numbers
@@ -42,7 +43,8 @@ public sealed record RecapWeek(
 }
 
 /// <summary>One exercise in the day preview: its working and drop sets and its best set.</summary>
-public sealed record RecapDayExercise(int ExerciseId, string Name, int WorkingSets, int DropSets, double BestKg, int BestReps);
+public sealed record RecapDayExercise(int ExerciseId, string Name, int WorkingSets, int DropSets, double BestKg, int BestReps,
+    int? BestLeft = null, int? BestRight = null);
 
 /// <summary>A day of the recap's strip opened (0.28.0): what was logged, PRs first.</summary>
 public sealed record RecapDayDetail(
@@ -157,7 +159,7 @@ public class RecapService(IDbContextFactory<AppDbContext> dbFactory, BadgeServic
             .Select(s => s.ExerciseId).Distinct().ToListAsync();
         if (ids.Count == 0) return [];
         var sets = await db.SetLogs.Where(s => s.UserId == userId && s.Kind == SetKind.Working && ids.Contains(s.ExerciseId) && s.Date <= until)
-            .Select(s => new { s.ExerciseId, Entry = new SetEntry(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg) })
+            .Select(s => new { s.ExerciseId, Entry = new SetEntry(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg, s.RepsLeft, s.RepsRight) })
             .ToListAsync();
         var adjustments = (await db.PrAdjustments.AsNoTracking().Where(a => a.UserId == userId && ids.Contains(a.ExerciseId)).ToListAsync())
             .ToLookup(a => a.ExerciseId);
@@ -167,14 +169,14 @@ public class RecapService(IDbContextFactory<AppDbContext> dbFactory, BadgeServic
         foreach (var g in sets.GroupBy(s => s.ExerciseId))
         {
             var entries = PrCalculator.Compute(g.Select(s => s.Entry),
-                adjustments[g.Key].Select(a => new Core.PrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg))).Entries;
+                adjustments[g.Key].Select(a => new Core.PrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg, a.RepsLeft, a.RepsRight))).Entries;
             for (var i = 0; i < entries.Count; i++)
             {
                 var e = entries[i];
                 if (e.Kind != PrEntryKind.Pr || e.Date < from || e.Date > until) continue;
                 var beat = i > 0 ? entries[i - 1] : null;
                 result.Add(new RecapPr(g.Key, names.GetValueOrDefault(g.Key, "Exercise"), e.Date, e.WeightKg, e.Reps,
-                    beat?.WeightKg, beat?.Reps));
+                    beat?.WeightKg, beat?.Reps, e.Left, e.Right, beat?.Left, beat?.Right));
             }
         }
         return result.OrderBy(p => p.Date).ThenBy(p => p.ExerciseName).ToList();
@@ -189,7 +191,7 @@ public class RecapService(IDbContextFactory<AppDbContext> dbFactory, BadgeServic
             .Select(w => new { w.Name, DayName = w.SplitDay == null ? null : w.SplitDay.Name, w.ExerciseIds, w.CardioOnly, w.CardioMinutes })
             .FirstOrDefaultAsync();
         var sets = await db.SetLogs.AsNoTracking().Where(s => s.UserId == userId && s.Date == date)
-            .Select(s => new { s.ExerciseId, s.Exercise.Name, s.SetNumber, s.Kind, s.Reps, s.WeightKg })
+            .Select(s => new { s.ExerciseId, s.Exercise.Name, s.SetNumber, s.Kind, s.Reps, s.WeightKg, s.RepsLeft, s.RepsRight })
             .ToListAsync();
         if (log is null && sets.Count == 0) return null;
 
@@ -198,9 +200,9 @@ public class RecapService(IDbContextFactory<AppDbContext> dbFactory, BadgeServic
             .Select(g =>
             {
                 var best = g.Where(s => s.Kind == SetKind.Working).DefaultIfEmpty(g.First())
-                    .OrderByDescending(s => s.WeightKg).ThenByDescending(s => s.Reps).First();
+                    .OrderByDescending(s => s.WeightKg).ThenByDescending(s => PerHand.TotalReps(s.Reps, s.RepsLeft, s.RepsRight)).First();
                 return new RecapDayExercise(g.Key, g.First().Name, g.Count(s => s.Kind == SetKind.Working),
-                    g.Count(s => s.Kind == SetKind.Drop), best.WeightKg, best.Reps);
+                    g.Count(s => s.Kind == SetKind.Drop), best.WeightKg, best.Reps, best.RepsLeft, best.RepsRight);
             })
             .OrderBy(e => sets.Where(s => s.ExerciseId == e.ExerciseId).Min(s => s.SetNumber))
             .ThenBy(e => e.Name)

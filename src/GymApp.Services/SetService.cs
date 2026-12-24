@@ -55,7 +55,8 @@ public record ExerciseHistory(IReadOnlyList<SetEntry> Sets, IReadOnlyList<CorePr
 /// <summary>A PR for the dashboard: the set that beat the previous best.</summary>
 /// <summary>A PR for the dashboard. The Prev* fields are the record it beat (null for a first one), for the PR card's "before".</summary>
 public record RecentPr(int ExerciseId, string ExerciseName, DateOnly Date, double WeightKg, int Reps,
-    double? PrevWeightKg = null, int? PrevReps = null, DateOnly? PrevDate = null);
+    double? PrevWeightKg = null, int? PrevReps = null, DateOnly? PrevDate = null,
+    int? Left = null, int? Right = null, int? PrevLeft = null, int? PrevRight = null);
 
 /// <param name="workouts">Keeps today's workout log's completion in line with the saved sets (Phase 18). Absent in
 /// tests that only check sets.</param>
@@ -207,7 +208,7 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
 
         return new ExerciseHistory(
             sets.Select(ToEntry).ToList(),
-            adjustments.Select(a => new CorePrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg)).ToList());
+            adjustments.Select(a => new CorePrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg, a.RepsLeft, a.RepsRight)).ToList());
     }
 
     /// <summary>Sets from the most recent earlier session, for the "pre-fill from last time" button. With a
@@ -235,7 +236,7 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
         await using var db = await dbFactory.CreateDbContextAsync();
         // Just the columns the PR rule reads: this is every working set the user ever logged
         var sets = await db.SetLogs.Where(s => s.UserId == userId && s.Kind == SetKind.Working)
-            .Select(s => new { s.ExerciseId, Entry = new SetEntry(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg) })
+            .Select(s => new { s.ExerciseId, Entry = new SetEntry(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg, s.RepsLeft, s.RepsRight) })
             .ToListAsync();
         var adjustments = await db.PrAdjustments.AsNoTracking().Where(a => a.UserId == userId).ToListAsync();
         var ids = sets.Select(s => s.ExerciseId).Distinct().ToList();
@@ -246,10 +247,11 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
             .SelectMany(g =>
             {
                 var entries = PrCalculator.Compute(g.Select(s => s.Entry),
-                    adjustmentsBy[g.Key].Select(a => new CorePrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg))).Entries;
+                    adjustmentsBy[g.Key].Select(a => new CorePrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg, a.RepsLeft, a.RepsRight))).Entries;
                 return entries.Select((e, i) => (e, prev: i > 0 ? entries[i - 1] : null)).Where(x => x.e.Kind == PrEntryKind.Pr)
                     .Select(x => new RecentPr(g.Key, names.GetValueOrDefault(g.Key, "Exercise"), x.e.Date, x.e.WeightKg, x.e.Reps,
-                        x.prev?.WeightKg, x.prev?.Reps, x.prev?.Date));
+                        x.prev?.WeightKg, x.prev?.Reps, x.prev?.Date,
+                        x.e.Left, x.e.Right, x.prev?.Left, x.prev?.Right));
             })
             .OrderByDescending(p => p.Date).ThenBy(p => p.ExerciseName)
             .Take(count)
@@ -267,11 +269,16 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
     /// <summary>
     /// Manually sets the current best ("modify the PR"). From today on it replaces the derived PR and later
     /// sets are compared against it. oneRepMaxKg null = estimate with Epley. One adjustment per exercise per
-    /// day: setting it twice in a day updates the same row.
+    /// day: setting it twice in a day updates the same row. One side at a time: give <paramref name="left"/> and
+    /// <paramref name="right"/>; the reps are then the better side.
     /// </summary>
     public async Task<SetResult> SetPrAsync(
-        int userId, int exerciseId, double weightKg, int reps, double? oneRepMaxKg = null, DateOnly? today = null)
+        int userId, int exerciseId, double weightKg, int reps, double? oneRepMaxKg = null, DateOnly? today = null,
+        int? left = null, int? right = null)
     {
+        var input = new SetInput(SetKind.Working, reps, weightKg, left, right);
+        if (SidesError(input) is { } sides) return new(false, sides, FormField.Reps);
+        reps = input.CountedReps;
         if (ValidateSet(reps, weightKg) is ({ } error, var field)) return new(false, error, field);
         if (oneRepMaxKg is { } rm && (!double.IsFinite(rm) || rm < weightKg || rm > MaxOneRepMaxKg))
             return new(false, $"The 1RM must be at least the weight and at most {MaxOneRepMaxKg:0} kg.", FormField.OneRepMax);
@@ -289,13 +296,15 @@ public class SetService(IDbContextFactory<AppDbContext> dbFactory, WorkoutServic
             db.PrAdjustments.Add(new DbPrAdjustment
             {
                 UserId = userId, ExerciseId = exerciseId, Date = date,
-                WeightKg = weightKg, Reps = reps, OneRepMaxKg = oneRepMaxKg
+                WeightKg = weightKg, Reps = reps, OneRepMaxKg = oneRepMaxKg, RepsLeft = left, RepsRight = right
             });
         else
         {
             row.WeightKg = weightKg;
             row.Reps = reps;
             row.OneRepMaxKg = oneRepMaxKg;
+            row.RepsLeft = left;
+            row.RepsRight = right;
         }
 
         try { await db.SaveChangesAsync(); }

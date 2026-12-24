@@ -16,23 +16,29 @@ public sealed class PrShareImage
 
     /// <summary>The PR card for a record. <paramref name="previous"/> is the record it beat; null for a first PR.</summary>
     public static PrShareImage From(string exercise, DateOnly date, double weightKg, int reps,
-        double? previousWeightKg, int? previousReps, DateOnly? previousDate, DateOnly today, UnitSystem units)
-        => new(exercise, date, weightKg, reps, previousWeightKg, previousReps, previousDate, today, units);
+        double? previousWeightKg, int? previousReps, DateOnly? previousDate, DateOnly today, UnitSystem units,
+        int? left = null, int? right = null, int? previousLeft = null, int? previousRight = null)
+        => new(exercise, date, weightKg, reps, previousWeightKg, previousReps, previousDate, today, units,
+            left, right, previousLeft, previousRight);
 
     private PrShareImage(string exercise, DateOnly date, double weightKg, int reps,
-        double? previousWeightKg, int? previousReps, DateOnly? previousDate, DateOnly today, UnitSystem units)
+        double? previousWeightKg, int? previousReps, DateOnly? previousDate, DateOnly today, UnitSystem units,
+        int? left, int? right, int? previousLeft, int? previousRight)
     {
         ExerciseName = exercise;
         DateText = date.ToString("d MMMM yyyy", Inv);
         Unit = Units.WeightUnit(units);
         NowValue = Units.LiftNumber(weightKg, units);
-        NowSub = $"× {reps} · {Short(date, today)}";
+        NowSub = $"× {PerHand.Reps(reps, left, right)} · {Short(date, today)}";
         HasBefore = previousWeightKg is not null && previousReps is not null && previousDate is not null;
         if (HasBefore)
         {
             BeforeValue = Units.LiftNumber(previousWeightKg!.Value, units);
-            BeforeSub = $"× {previousReps} · {Short(previousDate!.Value, today)}";
-            GainText = Gain(weightKg, reps, previousWeightKg.Value, previousReps!.Value, units);
+            BeforeSub = $"× {PerHand.Reps(previousReps!.Value, previousLeft, previousRight)} · {Short(previousDate!.Value, today)}";
+            // One side at a time: the gain is in both sides' total
+            var oneSided = left is not null || previousLeft is not null;
+            GainText = Gain(weightKg, oneSided ? PerHand.TotalReps(reps, left, right) : reps, previousWeightKg.Value,
+                oneSided ? PerHand.TotalReps(previousReps.Value, previousLeft, previousRight) : previousReps.Value, units);
         }
         else GainText = "First record";
         FileName = $"GainStreak-pr-{Slug(exercise)}-{date.ToString("yyyy-MM-dd", Inv)}.png";

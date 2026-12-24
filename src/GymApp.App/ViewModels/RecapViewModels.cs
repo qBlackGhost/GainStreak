@@ -84,9 +84,11 @@ public sealed class RecapPrRowViewModel(RecapPr pr, bool imperial = false)
 {
     public string Exercise { get; } = pr.ExerciseName;
     public string DateText { get; } = pr.Date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
-    public string Value { get; } = WeeklyRecap.SetText(pr.WeightKg, pr.Reps, RecapUnits.Of(imperial));
+    public string Value { get; } = WeeklyRecap.SetText(pr.WeightKg, pr.Reps, RecapUnits.Of(imperial), pr.Left, pr.Right);
+    public string SpokenValue { get; } = pr.Left is { } l && pr.Right is { } r ? $"{Units.LiftText(pr.WeightKg, RecapUnits.Of(imperial))}, left {l}, right {r}"
+        : WeeklyRecap.SetText(pr.WeightKg, pr.Reps, RecapUnits.Of(imperial));
     /// <summary>"beat 97.5 kg × 8" in the day preview; empty when there was nothing to beat.</summary>
-    public string Beat { get; } = pr.BeatWeightKg is { } kg && pr.BeatReps is { } reps ? $"beat {WeeklyRecap.SetText(kg, reps, RecapUnits.Of(imperial))}" : "";
+    public string Beat { get; } = pr.BeatWeightKg is { } kg && pr.BeatReps is { } reps ? $"beat {WeeklyRecap.SetText(kg, reps, RecapUnits.Of(imperial), pr.BeatLeft, pr.BeatRight)}" : "";
     public bool HasBeat => Beat.Length > 0;
 }
 
@@ -615,7 +617,7 @@ public sealed class RecapDayExerciseRowViewModel(RecapDayExercise e, bool imperi
 {
     public string Name { get; } = e.Name;
     public string Sets { get; } = RecapDayText.SetsText(e.WorkingSets, e.DropSets);
-    public string Best { get; } = WeeklyRecap.SetText(e.BestKg, e.BestReps, RecapUnits.Of(imperial));
+    public string Best { get; } = WeeklyRecap.SetText(e.BestKg, e.BestReps, RecapUnits.Of(imperial), e.BestLeft, e.BestRight);
 }
 
 /// <summary>

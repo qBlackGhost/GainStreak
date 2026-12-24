@@ -161,6 +161,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     /// the day never did it); null until there is one. Replaces the "Last time, set N" line, whose data still feeds the
     /// prefill hints and the "Beat it" tag.</summary>
     [ObservableProperty] public partial string? PrText { get; set; }
+    [ObservableProperty] public partial string? PrSpoken { get; set; }
     /// <summary>"↑ +2.5 kg on last time": the typed working set beats last time's matching one (the PR rule).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasBeat))]
@@ -555,7 +556,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         else
         {
             ExerciseName = "";
-            PrText = null;
+            PrText = PrSpoken = null;
         }
 
         var next = current is null ? null : LiveWorkoutRules.NextSet(current);
@@ -671,9 +672,9 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         }
     }
 
-    /// <summary>"80×8", or "20 · 12/10" (left/right) for a set done one side at a time.</summary>
+    /// <summary>"80×8", or "20×12/10" (left/right) for a set done one side at a time.</summary>
     private string ChipNumbers(SetEntry s) =>
-        s.Left is { } l && s.Right is { } r ? $"{Kg(s.WeightKg)} · {l}/{r}" : $"{Kg(s.WeightKg)}×{s.Reps}";
+        $"{Kg(s.WeightKg)}×{PerHand.Reps(s.Reps, s.Left, s.Right)}";
 
     private string SpokenNumbers(SetEntry s) =>
         s.Left is { } l && s.Right is { } r ? $"{Kg(s.WeightKg)} {Spoken}, left {l}, right {r}" : $"{Kg(s.WeightKg)} {Spoken} × {s.Reps}";
@@ -701,7 +702,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     private void ShowLastTime(CheckInExerciseInfo? info, LiveSet? next, bool dropping)
     {
         _lastMatch = null;
-        PrText = info?.PrNow is { } pr ? PerHand.Set(Kg(pr.WeightKg), pr.Reps, null, null, Unit) : null;
+        PrText = info?.PrNow is { } pr ? PerHand.Set(Kg(pr.WeightKg), pr.Reps, pr.Left, pr.Right, Unit) : null;
+        PrSpoken = info?.PrNow is { } p ? $"PR: {PerHand.Spoken(Kg(p.WeightKg), p.Reps, p.Left, p.Right, Unit)}" : null;
         if (info is null || dropping) return;
         (SetKind kind, int number)? target = next is null ? null : (next.Kind, next.Number);
         if (EditingIndex is { } index)
@@ -723,7 +725,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         string? text = null;
         bool weight = false, reps = false;
         if (_lastMatch is { Kind: SetKind.Working } m && !IsDropping && Input(SetKind.Working) is { } typed
-            && PrCalculator.Beats(typed.WeightKg, typed.Reps, new PrEntry(m.Date, m.WeightKg, m.Reps, 0, PrEntryKind.Pr)))
+            && PrCalculator.Beats(typed.WeightKg, typed.CountedReps,
+                new PrEntry(m.Date, m.WeightKg, m.Reps, 0, PrEntryKind.Pr, m.Left, m.Right), typed.Left, typed.Right))
         {
             if (typed.WeightKg > m.WeightKg)
             {
@@ -733,7 +736,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
             else
             {
                 reps = true;
-                var more = typed.Reps - m.Reps;
+                var more = typed.Left is null && m.Left is null ? typed.CountedReps - m.Reps
+                    : PerHand.TotalReps(typed.CountedReps, typed.Left, typed.Right) - m.TotalReps;
                 text = $"↑ +{more} {(more == 1 ? "rep" : "reps")} on last time";
             }
         }

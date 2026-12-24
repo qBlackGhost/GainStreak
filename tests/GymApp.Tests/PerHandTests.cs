@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GymApp.Tests;
 
-/// <summary>One side at a time (0.28.0, backlog 2b): one weight, left and right reps; the better side counts.</summary>
+/// <summary>One side at a time (0.28.0, backlog 2b): one weight, left and right reps; the better side counts, except for PRs
+/// (0.29.0), which compare both sides added up.</summary>
 public class PerHandRuleTests
 {
     [Theory]
@@ -21,7 +22,7 @@ public class PerHandRuleTests
 
     [Fact] public void Text()
     {
-        Assert.Equal("20 kg · L 12 · R 10", PerHand.Set("20", 12, 12, 10));
+        Assert.Equal("20 kg × 12/10", PerHand.Set("20", 12, 12, 10));
         Assert.Equal("20 kg × 8", PerHand.Set("20", 8, null, null));
         Assert.Equal("12/10", PerHand.Reps(12, 12, 10));
     }
@@ -34,11 +35,46 @@ public class PerHandRuleTests
     public void Sides_AreChecked(int? left, int? right, string? error) =>
         Assert.Equal(error, SetService.SidesError(new SetInput(SetKind.Working, 1, 20, left, right)));
 
-    [Fact] public void ThePr_UsesTheBetterSide()
+    [Fact] public void ThePr_AHeavierSetWins()
     {
         var d = new DateOnly(2026, 11, 30);
         var h = PrCalculator.Compute([new SetEntry(d, 1, SetKind.Working, 12, 20, 12, 10), new SetEntry(d, 2, SetKind.Working, 8, 22.5, 7, 8)]);
         Assert.Equal((22.5, 8), (h.Current!.WeightKg, h.Current.Reps));
+    }
+
+    [Theory]
+    [InlineData(10, 10, 10, true)]
+    [InlineData(10, 10, 9, false)]                   // the same total
+    [InlineData(10, 8, 12, true)]                    // one more in total, though left went down
+    [InlineData(10, 9, 9, false)]
+    [InlineData(12, 5, 5, true)]                     // heavier
+    public void ThePr_ComparesBothSidesAddedUp(double kg, int left, int right, bool pr)
+    {
+        var d = new DateOnly(2026, 12, 1);
+        SetEntry first = new(d, 1, SetKind.Working, 10, 10, 9, 10);
+        SetEntry next = new(d.AddDays(1), 1, SetKind.Working, Math.Max(left, right), kg, left, right);
+        var h = PrCalculator.Compute([first, next]);
+
+        Assert.Equal(pr ? (left, right) : (9, 10), (h.Current!.Left!.Value, h.Current.Right!.Value));
+        Assert.Equal(pr, PrCalculator.IsSessionPr([next], PrCalculator.RecordBefore([first], null, next.Date)));
+        Assert.Equal(pr ? 0 : (int?)null, PrPrompts.NewPrRow(
+            [new DraftSet(SetKind.Working, kg, next.Reps, left, right)], [first], [], next.Date));
+    }
+
+    [Fact] public void ThePr_PicksTheBestSetByTotal_ThenTheMoreEvenOne()
+    {
+        var d = new DateOnly(2026, 12, 1);
+        var h = PrCalculator.Compute([new(d, 1, SetKind.Working, 12, 20, 12, 7), new(d, 2, SetKind.Working, 12, 20, 8, 12),
+            new(d, 3, SetKind.Working, 10, 20, 10, 10)]);
+        Assert.Equal((10, 10), (h.Current!.Left!.Value, h.Current.Right!.Value));
+        Assert.Equal(OneRepMax.Epley(20, 10), h.Current.OneRepMaxKg, 6);
+    }
+
+    [Fact] public void ARecordWithoutSides_CountsItsRepsForBoth()
+    {
+        var best = new PrEntry(new DateOnly(2026, 12, 1), 20, 10, 0, PrEntryKind.Pr);
+        Assert.False(PrCalculator.Beats(20, 10, best, 10, 10));
+        Assert.True(PrCalculator.Beats(20, 11, best, 10, 11));
     }
 }
 
@@ -63,6 +99,27 @@ public class PerHandServiceTests : IDisposable
         var set = Assert.Single(await _sets.GetDayAsync(_alice, OneArmRow));
         Assert.Equal((12, 12, 10), (set.Reps, set.Left, set.Right));
     }
+
+    [Fact] public async Task AnEditedPr_KeepsBothSides_AndRecentPrsShowThem()
+    {
+        var day = new DateOnly(2026, 12, 1);
+        Assert.True((await _sets.SetPrAsync(_alice, OneArmRow, 20, 0, null, day, left: 9, right: 10)).Success);
+        await _sets.SaveDayAsync(_alice, OneArmRow, [new SetInput(SetKind.Working, 0, 20, 10, 10)], day.AddDays(1));
+
+        var history = await _sets.GetHistoryAsync(_alice, OneArmRow);
+        Assert.Equal((10, 9, 10), (history.Pr.Entries[0].Reps, history.Pr.Entries[0].Left!.Value, history.Pr.Entries[0].Right!.Value));
+        var recent = Assert.Single(await _sets.GetRecentPrsAsync(_alice));
+        Assert.Equal((10, 10, 9, 10), (recent.Left!.Value, recent.Right!.Value, recent.PrevLeft!.Value, recent.PrevRight!.Value));
+        Assert.Equal("20 kg × 10/10", new RecentPrViewModel(recent).Value);
+        Assert.Equal("20 kg, left 10, right 10", new RecentPrViewModel(recent).SpokenValue);
+
+        var image = PrShareImage.From("Row", recent.Date, recent.WeightKg, recent.Reps, recent.PrevWeightKg, recent.PrevReps,
+            recent.PrevDate, recent.Date, UnitSystem.Metric, recent.Left, recent.Right, recent.PrevLeft, recent.PrevRight);
+        Assert.Equal(("× 10/10 · today", "+1 rep"), (image.NowSub, image.GainText));
+    }
+
+    [Fact] public async Task AnEditedPr_WithOneSideOnly_IsRefused() =>
+        Assert.False((await _sets.SetPrAsync(_alice, OneArmRow, 20, 10, left: 10)).Success);
 
     [Fact] public async Task BothSidesAtZero_IsRefused() =>
         Assert.False((await _sets.SaveDayAsync(_alice, OneArmRow, [new SetInput(SetKind.Working, 0, 20, 0, 0)])).Success);
@@ -138,7 +195,7 @@ public class PerHandScreenTests : IDisposable
         await card.NextCommand.ExecuteAsync(null);
         Assert.Null(card.Error);
 
-        Assert.Equal("1: 20 · 12/10", card.Chips[0].Text);
+        Assert.Equal("1: 20×12/10", card.Chips[0].Text);
         card.LeftRepsText = "11";
         card.RepsText = "11";
         await card.NextCommand.ExecuteAsync(null);

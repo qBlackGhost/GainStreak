@@ -13,7 +13,8 @@ public sealed record BadgeWorkout(
     int? CardioMinutes = null);
 
 /// <summary>One logged set. <paramref name="IsLegs"/>: the exercise's muscle group is Quads, Hamstrings, Glutes or Calves.</summary>
-public sealed record BadgeSet(DateOnly Date, int ExerciseId, int SetNumber, SetKind Kind, int Reps, double WeightKg, bool IsLegs = false)
+public sealed record BadgeSet(DateOnly Date, int ExerciseId, int SetNumber, SetKind Kind, int Reps, double WeightKg, bool IsLegs = false,
+    int? Left = null, int? Right = null)
 {
     /// <summary>The built-in Deadlift. It is filed under Back, but its weight is a leg lift's.</summary>
     public const int DeadliftExerciseId = 12;

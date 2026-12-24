@@ -50,7 +50,7 @@
                                             <TextBlock Text="{Binding Exercise}" FontSize="14" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Text="{Binding Beat}" FontSize="12" Classes="muted" IsVisible="{Binding HasBeat}"/>
                                         </StackPanel>
-                                        <TextBlock Grid.Column="2" Text="{Binding Value}" FontSize="14" FontWeight="Bold" FontFamily="{StaticResource Mono}"
+                                        <TextBlock Grid.Column="2" Text="{Binding Value}" AutomationProperties.Name="{Binding SpokenValue}" FontSize="14" FontWeight="Bold" FontFamily="{StaticResource Mono}"
                                                    VerticalAlignment="Center"/>
                                     </Grid>
                                 </Border>

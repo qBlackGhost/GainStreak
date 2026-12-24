@@ -518,7 +518,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         try
         {
             var image = PrShareImage.From(pr.ExerciseName, pr.Date, pr.WeightKg, pr.Reps, pr.PrevWeightKg, pr.PrevReps, pr.PrevDate,
-                AppClock.Today, units);
+                AppClock.Today, units, pr.Left, pr.Right, pr.PrevLeft, pr.PrevRight);
             await _platform.ShareImageAsync(RenderPrImage(image), image.FileName, null);
         }
         catch (Exception)

@@ -86,7 +86,9 @@ public partial class SetRowViewModel : ObservableObject
     public DraftSet ToDraft() => new(
         Kind,
         _owner.TryReadTotal(WeightText, out var kg) ? kg : (double?)null,
-        CountedReps);
+        CountedReps,
+        IsOneSided && ExerciseViewModel.TryParseSide(LeftRepsText, out var l) ? l : null,
+        IsOneSided && ExerciseViewModel.TryParseSide(RepsText, out var r) ? r : null);
 
     [RelayCommand] private void ToggleKind() => IsWarmup = !IsWarmup;
     [RelayCommand] private void SetWarmup() => IsWarmup = true;
@@ -96,7 +98,7 @@ public partial class SetRowViewModel : ObservableObject
 
 /// <summary>One set of the "Last time" card.</summary>
 /// <summary>One day in the History tab (phones, 0.28.0): its date and the sets, "60 × 10 · 70 × 8".</summary>
-public record HistoryDay(DateOnly Day, string Date, string Sets);
+public record HistoryDay(DateOnly Day, string Date, string Sets, string Spoken);
 
 public record LastSetRow(string Number, string Kind, string Set, bool IsWarmup);
 
@@ -127,8 +129,22 @@ public partial class ExerciseViewModel : ViewModelBase
     public partial bool IsOneSided { get; set; }
     public string RepsHeader => IsOneSided ? "LEFT" : "REPS";
 
+    // The Edit PR form is a grid of six columns: weight, reps and 1RM in one line; one side at a time, weight,
+    // then left and right, then 1RM
+    public string PrRepsLabel => IsOneSided ? "Right reps" : "Reps";
+    public int PrWeightSpan => IsOneSided ? 6 : 2;
+    public int PrRepsRow => IsOneSided ? 1 : 0;
+    public int PrRepsColumn => IsOneSided ? 3 : 2;
+    public int PrRepsSpan => IsOneSided ? 3 : 2;
+    public int PrOneRmRow => IsOneSided ? 2 : 0;
+    public int PrOneRmColumn => IsOneSided ? 0 : 4;
+    public int PrOneRmSpan => IsOneSided ? 6 : 2;
+
     partial void OnIsOneSidedChanged(bool value)
     {
+        foreach (var name in (string[])[nameof(PrRepsLabel), nameof(PrWeightSpan), nameof(PrRepsRow), nameof(PrRepsColumn),
+                     nameof(PrRepsSpan), nameof(PrOneRmRow), nameof(PrOneRmColumn), nameof(PrOneRmSpan)])
+            OnPropertyChanged(name);
         // What's typed keeps its meaning: both sides start as the reps, and switching off keeps the better side
         foreach (var r in Rows)
         {
@@ -199,6 +215,8 @@ public partial class ExerciseViewModel : ViewModelBase
     [ObservableProperty] public partial bool HasPr { get; set; }
     [ObservableProperty] public partial string PrWeight { get; set; } = "";
     [ObservableProperty] public partial string PrReps { get; set; } = "";
+    /// <summary>The record for a screen reader ("left 8, right 9").</summary>
+    [ObservableProperty] public partial string PrSpoken { get; set; } = "";
     [ObservableProperty] public partial string PrOneRm { get; set; } = "";
     [ObservableProperty] public partial string PrDateText { get; set; } = "";
 
@@ -259,6 +277,8 @@ public partial class ExerciseViewModel : ViewModelBase
     [ObservableProperty] public partial bool IsEditingPr { get; set; }
     [ObservableProperty] public partial string PrWeightText { get; set; } = "";
     [ObservableProperty] public partial string PrRepsText { get; set; } = "";
+    /// <summary>One side at a time: the left side; <see cref="PrRepsText"/> is then the right one.</summary>
+    [ObservableProperty] public partial string PrLeftText { get; set; } = "";
     [ObservableProperty] public partial string PrOneRmInput { get; set; } = "";
     [ObservableProperty] public partial string? PrWeightError { get; set; }
     [ObservableProperty] public partial string? PrRepsError { get; set; }
@@ -319,7 +339,8 @@ public partial class ExerciseViewModel : ViewModelBase
             // The record it beat: the entry before the current one (a first PR has none)
             var entries = _history.Pr.Entries;
             var prev = entries.Count > 1 ? entries[^2] : null;
-            var image = PrShareImage.From(Title, cur.Date, cur.WeightKg, cur.Reps, prev?.WeightKg, prev?.Reps, prev?.Date, _today, _units);
+            var image = PrShareImage.From(Title, cur.Date, cur.WeightKg, cur.Reps, prev?.WeightKg, prev?.Reps, prev?.Date, _today, _units,
+                cur.Left, cur.Right, prev?.Left, prev?.Right);
             await _platform.ShareImageAsync(RenderPrImage(image), image.FileName, null);
         }
         catch (Exception)
@@ -382,7 +403,9 @@ public partial class ExerciseViewModel : ViewModelBase
             .Select(g => new HistoryDay(g.Key,
                 g.Key == _today ? "Today" : g.Key.ToString("ddd d MMM", CultureInfo.InvariantCulture),
                 string.Join(" · ", g.OrderBy(x => x.SetNumber)
-                    .Select(x => PerHand.Set(W(x.WeightKg), x.Reps, x.Left, x.Right, Unit)))))
+                    .Select(x => PerHand.Set(W(x.WeightKg), x.Reps, x.Left, x.Right, Unit))),
+                string.Join(", ", g.OrderBy(x => x.SetNumber)
+                    .Select(x => PerHand.Spoken(W(x.WeightKg), x.Reps, x.Left, x.Right, Unit)))))
             .ToList();
         HasHistory = HistoryDays.Count > 0;
     }
@@ -830,7 +853,7 @@ public partial class ExerciseViewModel : ViewModelBase
 
         var after = _history.Pr.Current;
         var improved = after is not null && after.Kind != PrEntryKind.Manual
-                       && PrCalculator.Beats(after.WeightKg, after.Reps, before);
+                       && PrCalculator.Beats(after.WeightKg, after.Reps, before, after.Left, after.Right);
         Error = null;
         IsPrFresh = improved;
         Info = inputs.Count == 0 ? "Cleared today's sets."
@@ -904,7 +927,7 @@ public partial class ExerciseViewModel : ViewModelBase
         }
         else
         {
-            BestText = $"{Units.LiftText(cur.WeightKg, _units)} × {cur.Reps}";
+            BestText = $"{Units.LiftText(cur.WeightKg, _units)} × {PerHand.Reps(cur.Reps, cur.Left, cur.Right)}";
             OneRmText = $"≈ {Units.LiftText(Math.Round(cur.OneRepMaxKg, 1), _units)} est. 1RM";
             BestNote = cur.Kind == PrEntryKind.Manual ? "Edited by you" : $"Set on {FormatDate(cur.Date)}";
         }
@@ -915,7 +938,8 @@ public partial class ExerciseViewModel : ViewModelBase
         if (pr.Current is { } c)
         {
             PrWeight = W(c.WeightKg);
-            PrReps = c.Reps.ToString(CultureInfo.InvariantCulture);
+            PrReps = PerHand.Reps(c.Reps, c.Left, c.Right);
+            PrSpoken = PerHand.Spoken(W(c.WeightKg), c.Reps, c.Left, c.Right, Unit);
             PrOneRm = Units.LiftText(Math.Round(c.OneRepMaxKg, 1), _units);
             PrDateText = c.Kind == PrEntryKind.Manual ? $"Edited {FormatShort(c.Date)}"
                        : c.Date == _today ? "Today" : c.Date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
@@ -953,7 +977,7 @@ public partial class ExerciseViewModel : ViewModelBase
         var tops = _history.Sets
             .Where(x => x.Kind == SetKind.Working)
             .GroupBy(x => x.Date)
-            .Select(g => g.OrderByDescending(x => x.WeightKg).ThenByDescending(x => x.Reps).First())
+            .Select(g => PrCalculator.BestFirst(g).First())
             .OrderByDescending(x => x.Date).Take(ChartSessions).Reverse().ToList();
         HasTopSets = tops.Count > 1;
         if (!HasTopSets) { TopSets = []; return; }
@@ -974,7 +998,8 @@ public partial class ExerciseViewModel : ViewModelBase
     {
         var cur = _history.Pr.Current;
         PrWeightText = cur is null ? "" : W(cur.WeightKg);
-        PrRepsText = cur is null ? "" : cur.Reps.ToString(CultureInfo.InvariantCulture);
+        PrRepsText = cur is null ? "" : (IsOneSided ? cur.Right ?? cur.Reps : cur.Reps).ToString(CultureInfo.InvariantCulture);
+        PrLeftText = cur is null || !IsOneSided ? "" : (cur.Left ?? cur.Reps).ToString(CultureInfo.InvariantCulture);
         PrOneRmInput = "";      // empty = estimate from weight and reps
         Error = null;
         ClearPrErrors();
@@ -992,7 +1017,19 @@ public partial class ExerciseViewModel : ViewModelBase
             ClearPrErrors();
             Error = null;
             if (!Units.TryParseLift(PrWeightText, _units, out var kg)) PrWeightError = _units == UnitSystem.Metric ? "Enter the weight in kg, e.g. 100 or 82.5." : "Enter the weight in lb, e.g. 225 or 182.5.";
-            if (!NumberParsing.TryParseReps(PrRepsText, out var reps)) PrRepsError = "Enter the number of reps.";
+            int reps;
+            int? left = null, right = null;
+            if (!IsOneSided)
+            {
+                if (!NumberParsing.TryParseReps(PrRepsText, out reps)) PrRepsError = "Enter the number of reps.";
+            }
+            else if (TryParseSide(PrLeftText, out var l) && TryParseSide(PrRepsText, out var r) && Math.Max(l, r) > 0)
+                (left, right, reps) = (l, r, Math.Max(l, r));
+            else
+            {
+                reps = 0;
+                PrRepsError = "Enter the reps for both sides.";
+            }
             if (PrWeightError is not null || PrRepsError is not null) return;
 
             double? oneRm = null;
@@ -1006,7 +1043,7 @@ public partial class ExerciseViewModel : ViewModelBase
                 oneRm = rm;
             }
 
-            var result = await _sets.SetPrAsync(UserId, _exerciseId, kg, reps, oneRm);
+            var result = await _sets.SetPrAsync(UserId, _exerciseId, kg, reps, oneRm, left: left, right: right);
             if (!result.Success)
             {
                 switch (result.Field)
@@ -1026,7 +1063,7 @@ public partial class ExerciseViewModel : ViewModelBase
 
             // Sets logged today are applied after today's edit, so a heavier one today wins
             var cur = _history.Pr.Current;
-            if (cur is null || cur.WeightKg != Math.Round(kg, 2) || cur.Reps != reps)
+            if (cur is null || cur.WeightKg != Math.Round(kg, 2) || cur.Reps != reps || cur.Left != left || cur.Right != right)
             {
                 Info = null;
                 Error = "Sets you logged today are heavier than that, so the PR stays. Edit those sets to lower it today.";

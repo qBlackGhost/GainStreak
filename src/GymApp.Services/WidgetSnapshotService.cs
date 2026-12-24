@@ -137,7 +137,7 @@ public class WidgetSnapshotService(IDbContextFactory<AppDbContext> dbFactory, Wo
     {
         var day = await workouts.GetTodayWorkoutAsync(userId, date);
         var exercises = day.Exercises.Take(MaxExercises).Select(e => new WidgetExercise(e.Name,
-            e.LastTopSet is { } s ? $"{Units.LiftText(s.WeightKg, units)} × {s.Reps}" : "First time")).ToList();
+            e.LastTopSet is { } s ? $"{Units.LiftText(s.WeightKg, units)} × {PerHand.Reps(s.Reps, s.Left, s.Right)}" : "First time")).ToList();
         return new WidgetDay(WidgetFormat.Day(date), day.HasSplit, day.DayName, exercises, day.Exercises.Count);
     }
 

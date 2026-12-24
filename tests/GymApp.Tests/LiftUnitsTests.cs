@@ -99,7 +99,7 @@ public class LiftUnitsRuleTests
         var pr = new PrEntry(new DateOnly(2026, 12, 1), 100, 5, 0, PrEntryKind.Pr);
         Assert.Equal("PR: 220.5 lb × 5. Go above 220.5 lb to beat it.", PrPrompts.For(pr, 90, 5, UnitSystem.Imperial).Text);
         Assert.Equal("220.5 lb × 5", WeeklyRecap.SetText(100, 5, UnitSystem.Imperial));
-        Assert.Equal("20 lb · L 12 · R 10", PerHand.Set("20", 12, 12, 10, "lb"));
+        Assert.Equal("20 lb × 12/10", PerHand.Set("20", 12, 12, 10, "lb"));
     }
 }
 

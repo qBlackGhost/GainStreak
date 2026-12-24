@@ -51,7 +51,9 @@ public class CommonExercisesTests
             db.UserDayExercises.Add(new UserDayExercise { UserId = user, SplitDayId = day, ExerciseId = crunch, Order = 1 });
             foreach (var (u, ex) in new[] { (user, crunch), (user, shrug), (user, mine), (other, theirs) })
                 db.SetLogs.Add(new SetLog { UserId = u, ExerciseId = ex, Date = Day, SetNumber = 1, Kind = SetKind.Working, Reps = 10, WeightKg = 30 });
-            db.PrAdjustments.Add(new Data.Models.PrAdjustment { UserId = user, ExerciseId = crunch, Date = Day });
+            // In SQL: the model has columns (0.29.0, per-side PRs) that this older database doesn't
+            db.Database.ExecuteSql(
+                $"INSERT INTO PrAdjustments (UserId, ExerciseId, Date, WeightKg, Reps) VALUES ({user}, {crunch}, {Day}, 0, 0)");
             db.ExerciseBarSettings.Add(new ExerciseBarSetting { UserId = user, ExerciseId = shrug, PerSide = true, BarKg = 20 });
             db.LiveSetupMemories.Add(new LiveSetupMemory { UserId = user, ExerciseId = crunch, ReplacesExerciseId = shrug, WorkingSets = 3 });
             db.WorkoutLogs.Add(new WorkoutLog { UserId = user, Date = Day, ExerciseIds = $"1,{crunch},{mine},{shrug}" });

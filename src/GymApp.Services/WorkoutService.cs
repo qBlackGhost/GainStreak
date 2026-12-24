@@ -43,8 +43,8 @@ public record CheckInExerciseInfo(int ExerciseId, string Name, int WarmupSets, i
         {
             var best = RecordBefore;
             foreach (var s in TodaySets.Where(x => x.Kind == SetKind.Working))
-                if (best is null || PrCalculator.Beats(s.WeightKg, s.Reps, best))
-                    best = new PrEntry(s.Date, s.WeightKg, s.Reps, 0, PrEntryKind.Pr);
+                if (best is null || PrCalculator.Beats(s, best))
+                    best = new PrEntry(s.Date, s.WeightKg, s.Reps, 0, PrEntryKind.Pr, s.Left, s.Right);
             return best;
         }
     }
@@ -599,13 +599,13 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
         var ids = exercises.Select(e => e.ExerciseId).ToList();
         var sets = (await db.SetLogs
                 .Where(s => s.UserId == userId && s.Date < date && s.Kind == SetKind.Working && ids.Contains(s.ExerciseId))
-                .Select(s => new { s.ExerciseId, Entry = new SetEntry(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg) })
+                .Select(s => new { s.ExerciseId, Entry = new SetEntry(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg, s.RepsLeft, s.RepsRight) })
                 .ToListAsync())
             .ToLookup(s => s.ExerciseId, s => s.Entry);
         var adjustments = (await db.PrAdjustments.AsNoTracking()
                 .Where(a => a.UserId == userId && a.Date <= date && ids.Contains(a.ExerciseId))
                 .ToListAsync())
-            .ToLookup(a => a.ExerciseId, a => new GymApp.Core.PrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg));
+            .ToLookup(a => a.ExerciseId, a => new GymApp.Core.PrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg, a.RepsLeft, a.RepsRight));
         var builtIn = (await db.Exercises
                 .Where(e => ids.Contains(e.Id) && e.OwnerUserId == null)
                 .Select(e => e.Id)

@@ -198,7 +198,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding PrText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                         <v:Icon Data="{StaticResource IcTrophy}" Stroke="{DynamicResource PrYellowInk}" StrokeThickness="2.2" Width="15" Height="15"
                                 VerticalAlignment="Center"/>
-                        <TextBlock FontSize="13" Classes="soft" VerticalAlignment="Center">
+                        <TextBlock FontSize="13" Classes="soft" VerticalAlignment="Center" AutomationProperties.Name="{Binding PrSpoken}">
                             <Run Text="PR:"/><Run Text=" "/><Run Text="{Binding PrText}" FontFamily="{StaticResource Mono}"/>
                         </TextBlock>
                     </StackPanel>
