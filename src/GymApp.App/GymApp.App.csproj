@@ -18,6 +18,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Exercise animations (0.29.0): made by tools/exercise-anims/pack.py -->
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\GymApp.Core\GymApp.Core.csproj" />
     <ProjectReference Include="..\GymApp.Data\GymApp.Data.csproj" />
     <ProjectReference Include="..\GymApp.Services\GymApp.Services.csproj" />

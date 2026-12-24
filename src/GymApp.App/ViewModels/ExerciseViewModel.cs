@@ -438,6 +438,7 @@ public partial class ExerciseViewModel : ViewModelBase
     private readonly bool _hasTips;
     private bool _isBuiltIn;
     [ObservableProperty] public partial bool HasHowTo { get; set; }
+    [ObservableProperty] public partial bool IsRecommended { get; set; }
 
     [RelayCommand]
     private void OpenHowTo()
@@ -531,6 +532,7 @@ public partial class ExerciseViewModel : ViewModelBase
             MuscleText = row.Exercise.OwnerUserId is null ? row.Exercise.MuscleGroup.ToString() : "Custom";
             _isBuiltIn = row.Exercise.OwnerUserId is null;
             HasHowTo = _hasTips && ExerciseGuide.For(_exerciseId, _isBuiltIn) is not null;
+            IsRecommended = _isBuiltIn && RecommendedExercises.Contains(_exerciseId);
             DayText = _day.Weekdays.Length > 0 ? $"{_day.Name} · {_day.Weekdays}" : _day.Name;
             PositionText = $"Exercise {list.IndexOf(row) + 1} of {list.Count}";
             OnPropertyChanged(nameof(BackLabel));

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using GymApp.Core;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymApp.Data.Models;
@@ -69,6 +70,7 @@ public partial class PickerItemViewModel : ObservableObject
 
     public int ExerciseId { get; }
     public string Name { get; }
+    public bool IsRecommended => RecommendedExercises.Contains(ExerciseId);
     public bool IsAdded { get; }
     public string Glyph => IsAdded ? "✓" : "+";
 
@@ -168,6 +170,7 @@ public partial class DayViewModel : ViewModelBase, IClosesOnBack
     [ObservableProperty] public partial string Search { get; set; } = "";
     [ObservableProperty] public partial GroupFilter? SelectedFilter { get; set; }
     [ObservableProperty] public partial bool NoPickerResults { get; set; }
+    [ObservableProperty] public partial bool ShowStarKey { get; set; }
 
     [ObservableProperty] public partial bool IsCopyOpen { get; set; }
     [ObservableProperty] public partial bool HasCopySources { get; set; }
@@ -254,6 +257,7 @@ public partial class DayViewModel : ViewModelBase, IClosesOnBack
         PickerGroups.Clear();
         foreach (var g in groups) PickerGroups.Add(g);
         NoPickerResults = groups.Count == 0;
+        ShowStarKey = groups.Any(g => g.Items.Any(i => i.IsRecommended));
     }
 
     partial void OnSearchChanged(string value) => RebuildPicker();

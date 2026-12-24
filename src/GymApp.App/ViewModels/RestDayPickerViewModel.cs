@@ -17,6 +17,7 @@ public partial class RestDayPickItem(PickableExercise exercise, RestDayPickerVie
     public PickableExercise Exercise { get; } = exercise;
     public int ExerciseId => Exercise.ExerciseId;
     public string Name => Exercise.Name;
+    public bool IsRecommended => RecommendedExercises.Contains(ExerciseId);
     /// <summary>"60 kg × 8", the top set of the last time; null if never done.</summary>
     public string? LastText => Exercise.LastText;
     public bool HasLast => Exercise.LastText is not null;
@@ -141,6 +142,8 @@ public partial class RestDayPickerViewModel : ObservableObject
     /// <summary>"Chest · Shoulders · Triceps": the muscles of today's workout, under the chips on "Today's muscles".</summary>
     public string TodayMuscles { get; private set; } = "";
     [ObservableProperty] public partial bool ShowTodayHint { get; set; }
+    /// <summary>The "★ Recommended" line over the list, only while a starred exercise is in it.</summary>
+    [ObservableProperty] public partial bool ShowStarKey { get; set; }
     /// <summary>The picks, as chips in Add to today (tap to remove).</summary>
     public ObservableCollection<RestDayPickItem> PickedItems { get; } = new();
 
@@ -239,6 +242,7 @@ public partial class RestDayPickerViewModel : ObservableObject
         Groups.Clear();
         foreach (var g in groups) Groups.Add(g);
         NoResults = groups.Count == 0;
+        ShowStarKey = groups.Any(g => g.Items.Any(i => i.IsRecommended));
     }
 
     /// <summary>Muscle groups in the app's usual order (the enum's), by name.</summary>

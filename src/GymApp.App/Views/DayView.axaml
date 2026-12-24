@@ -434,6 +434,10 @@
 
                         <ScrollViewer Classes="showBar list" VerticalScrollBarVisibility="Auto">
                             <StackPanel Spacing="18">
+                                <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding ShowStarKey}">
+                                    <v:RecommendedStar VerticalAlignment="Center"/>
+                                    <TextBlock Text="Recommended" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
+                                </StackPanel>
                                 <TextBlock Text="No exercises match. Add it with &quot;New exercise&quot;." FontSize="14" Classes="muted"
                                            IsVisible="{Binding NoPickerResults}"/>
                                 <ItemsControl ItemsSource="{Binding PickerGroups}">
@@ -452,7 +456,10 @@
                                                         <DataTemplate x:DataType="vm:PickerItemViewModel">
                                                             <Button Classes="tile" Command="{Binding AddCommand}">
                                                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                                                    <DockPanel HorizontalAlignment="Left" HorizontalSpacing="6">
+                                                                        <v:RecommendedStar DockPanel.Dock="Right" VerticalAlignment="Center" IsVisible="{Binding IsRecommended}"/>
+                                                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                                                    </DockPanel>
                                                                     <v:Icon Grid.Column="1" Data="{StaticResource IcCheck}" Stroke="{DynamicResource AccentInk}"
                                                                             StrokeThickness="2.8" Width="16" Height="16" IsVisible="{Binding IsAdded}"
                                                                             ToolTip.Tip="Added"/>

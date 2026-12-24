@@ -248,7 +248,11 @@
                             AutomationProperties.Name="{Binding BackLabel, StringFormat='Back to {0}'}">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                             <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="24" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                            <DockPanel Grid.Column="1" HorizontalAlignment="Left" HorizontalSpacing="8">
+                                <v:RecommendedStar DockPanel.Dock="Right" Width="19" Height="19" VerticalAlignment="Center" IsVisible="{Binding IsRecommended}"/>
+                                <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="ExtraBold" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
                         </Grid>
                     </Button>
                     <WrapPanel ItemSpacing="8" LineSpacing="8">

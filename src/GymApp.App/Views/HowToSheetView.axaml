@@ -47,6 +47,13 @@
                         </Button>
                     </Grid>
 
+                    <!-- 0.29.0: the animation, on the sheets' own background color -->
+                    <Border Width="220" Height="220" CornerRadius="14" ClipToBounds="True" HorizontalAlignment="Center"
+                            IsVisible="{Binding HasAnimation}">
+                        <v:ExerciseAnimationView ExerciseId="{Binding ExerciseId}"
+                                                 AutomationProperties.Name="{Binding ExerciseName, StringFormat='{}{0} animation'}"/>
+                    </Border>
+
                     <StackPanel>
                         <StackPanel Classes="guideLine">
                             <TextBlock Classes="kicker" Text="SETUP"/>

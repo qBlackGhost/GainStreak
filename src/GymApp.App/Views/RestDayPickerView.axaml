@@ -177,6 +177,10 @@
         <ScrollViewer x:Name="List" Classes="showBar" VerticalScrollBarVisibility="Auto">
             <!-- Room on the right for the scroll bar, so it never covers the last sets -->
             <StackPanel Spacing="16" Margin="0,0,12,0">
+                <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding ShowStarKey}">
+                    <v:RecommendedStar VerticalAlignment="Center"/>
+                    <TextBlock Text="Recommended" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
+                </StackPanel>
                 <TextBlock Text="No exercises match." FontSize="14" Classes="muted" IsVisible="{Binding NoResults}"/>
                 <ItemsControl ItemsSource="{Binding Groups}">
                     <ItemsControl.ItemsPanel>
@@ -202,8 +206,12 @@
                                                                 Width="14" Height="14" IsVisible="{Binding IsSelected}"/>
                                                     </Border>
                                                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
-                                                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                        <!-- The star follows the name; a long name is trimmed before it -->
+                                                        <DockPanel HorizontalAlignment="Left" HorizontalSpacing="6">
+                                                            <v:RecommendedStar DockPanel.Dock="Right" VerticalAlignment="Center" IsVisible="{Binding IsRecommended}"/>
+                                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                        </DockPanel>
                                                         <TextBlock Text="{Binding Muscle}" FontSize="11" Classes="muted" IsVisible="{Binding IsAddMode}"/>
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="2" Text="{Binding LastText}" Classes="mono muted" FontSize="12"
