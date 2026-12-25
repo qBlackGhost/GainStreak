@@ -1,3 +1,5 @@
+using Mapsui.Tiling.Layers;
+using System.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -15,7 +17,6 @@ using Mapsui;
 using Mapsui.Layers;
 using Mapsui.Projections;
 using Mapsui.Styles;
-using Mapsui.Tiling;
 using Brush = Mapsui.Styles.Brush;
 using Color = Mapsui.Styles.Color;
 using Font = Mapsui.Styles.Font;
@@ -55,9 +56,7 @@ public partial class GymsView : UserControl
 
         // The OSM tiles at full strength, on their own land colour so tiles still loading don't show a dark patch. Dimmed
         // tiles looked grey, and while zooming the old and new ones overlapped in blotches (the OSM credit is Mapsui's own)
-        var map = new Map { BackColor = OsmLand };
-        var tiles = OpenStreetMap.CreateTileLayer(OsmHttp.UserAgent);   // the OSM tile policy asks for a real User-Agent
-        map.Layers.Add(tiles);
+        var map = new Map { BackColor = OsmLand };   // the tiles go underneath once the view model says whose (AddTilesAsync)
         map.Layers.Add(_dots);
         map.Layers.Add(_friends);   // added after the dots: drawn on top
         map.Layers.Add(_me);
@@ -126,6 +125,7 @@ public partial class GymsView : UserControl
             PageScroll.IsVisible = !phone;
             PhoneMap.IsVisible = PhoneControls.IsVisible = PhoneSheet.IsVisible = phone;
             if (!phone) SettingsSheet.IsVisible = false;
+            if (!phone) PlaceMapCredit();
             EmptyNote.HorizontalAlignment = phone ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
             StartNote();
             EmptyNote.MaxWidth = phone ? double.PositiveInfinity : 230;
@@ -196,7 +196,11 @@ public partial class GymsView : UserControl
         PhoneSheet.AddHandler(PointerCaptureLostEvent, (_, e) => { if (e.Pointer == _dragPointer && _dragging) EndDrag(); }, tunnel, handledEventsToo: true);
         PhoneSheetBody.SizeChanged += (_, _) => { if (_phone && !_dragging) LayOutPhone(true); };
         // The gym card on the map stays above the sheet, whatever its height
-        PhoneSheet.SizeChanged += (_, e) => { if (_phone) GymCard.Margin = new Thickness(16, 0, 16, e.NewSize.Height + 12); };
+        PhoneSheet.SizeChanged += (_, e) =>
+        {
+            if (_phone) GymCard.Margin = new Thickness(16, 0, 16, e.NewSize.Height + 12);
+            PlaceMapCredit();   // the size on screen, so it follows the sheet as it slides
+        };
     }
 
     private void OnSheetDown(object? sender, Avalonia.Input.PointerPressedEventArgs e)
@@ -341,7 +345,46 @@ public partial class GymsView : UserControl
         if (vm is null) return;
         vm.MapChanged += OnMapChanged;
         vm.PropertyChanged += OnVmChanged;
+        _ = AddTilesAsync(vm);
         Redraw();
+    }
+
+    private bool _hasTiles;
+    private TileLayer? _tileLayer;
+
+    /// <summary>The tile layer under the dots, once it's known whose tiles to draw (the server may name a provider).</summary>
+    private async Task AddTilesAsync(GymsViewModel vm)
+    {
+        if (_hasTiles || FriendMap.Map is not { } map || vm.MapTiles is not { } tiles || vm.TileCache is not { } cache) return;
+        _hasTiles = true;
+        _tileLayer = MapTileLayer.Create(await tiles.GetAsync(), cache);
+        _tileLayer.Attribution.Tapped += (_, e) =>
+        {
+            e.Handled = true;   // Mapsui's own opener runs a desktop command, which does nothing on a phone
+            _ = OpenCreditAsync(_tileLayer.Attribution.Url);
+        };
+        PlaceMapCredit();
+        map.Layers.Insert(0, _tileLayer);
+    }
+
+    private async Task OpenCreditAsync(string? url)
+    {
+        try
+        {
+            if (url is not null && TopLevel.GetTopLevel(this) is { } top) await top.Launcher.LaunchUriAsync(new Uri(url));
+        }
+        catch (Exception) { }   // no browser to open: nothing to do here
+    }
+
+    /// <summary>The tile provider's credit (the layer's own, bottom right) must stay readable: on phones the sheet covers
+    /// the bottom of the map, so the credit sits just above it.</summary>
+    private void PlaceMapCredit()
+    {
+        if (_tileLayer is null) return;
+        var covered = _phone ? PhoneSheet.Bounds.Height : 0;
+        // Margin is an MRect (minX, minY = bottom, maxX, maxY = top) and refuses bottom > top; a bottom-aligned widget ignores Top
+        _tileLayer.Attribution.Margin = new MRect(2, covered + 2, 2, covered + 2);
+        FriendMap.RefreshGraphics();
     }
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)

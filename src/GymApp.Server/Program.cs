@@ -4,6 +4,7 @@ using GymApp.Server.Auth;
 using GymApp.Server.Data;
 using GymApp.Server.Email;
 using GymApp.Server.Endpoints;
+using GymApp.Server.Alerts;
 using GymApp.Server.Feedback;
 using GymApp.Server.Friends;
 using GymApp.Server.Push;
@@ -116,6 +117,8 @@ if (discordWebhook is not null)
         .RemoveAllLoggers();
     builder.Services.AddSingleton(sp => ActivatorUtilities.CreateInstance<DiscordFeedbackForwarder>(sp, discordWebhook));
 }
+builder.Services.AddSingleton(sp => new MapTileAlerts(sp.GetRequiredService<IHttpClientFactory>(),
+    sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<MapTileAlerts>>(), discordWebhook));
 builder.Services.AddHealthChecks().AddDbContextCheck<ServerDbContext>();
 builder.Services.AddTrustedProxies(builder.Configuration);
 
@@ -196,6 +199,7 @@ app.MapShares();
 app.MapInviteLinks();
 app.MapPush();
 app.MapGyms();   // 0.27.0
+app.MapMapTiles();   // 0.29.0
 
 app.Run();
 

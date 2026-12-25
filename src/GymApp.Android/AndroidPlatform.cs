@@ -12,6 +12,8 @@ public sealed class AndroidPlatform(Context context) : PhonePlatform(BuiltSettin
 {
     public override string DataDirectory { get; } = Path.Combine(context.FilesDir!.AbsolutePath, "GymApp");
 
+    public override string CacheDirectory { get; } = Path.Combine(context.CacheDir!.AbsolutePath, "GymApp");
+
     public override ITokenStore CreateTokenStore() => new KeystoreTokenStore(Path.Combine(DataDirectory, "session.token"));
 
     public override string? SystemBackupName => "Google";

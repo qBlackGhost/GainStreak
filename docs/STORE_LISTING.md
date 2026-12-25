@@ -24,6 +24,10 @@ Notes for filling in the store forms for the GainStreak phone betas (Phase 16h).
 | Points, weekly points, level, current streak | The friends leaderboard | Friends |
 | Active split (which built-in preset, or "custom") | "Who uses it" percentages on split pages | Everyone, only as totals |
 | Gym check-ins: gym name, its OpenStreetMap id and coordinates, city, date (optional: only once the user turns on "Visible to friends") | The friends map | Friends, as gym and day only, never the time |
+| Avatar (colour and icon) | Showing the user in the app | Friends |
+| Badges: id, tier, day earned, the featured one, whether friends may see them | Badges for friends | Friends, unless "Friends can see my badges" is off |
+| Main built-in exercise per muscle group (0.29.0) | "Who uses it" percentages | Everyone, only as totals |
+| Who joined through an invite, and when | The invite badge | The inviter, only as a number |
 | Friend requests and friendships | Friends | The two people involved |
 | Invite code (random, one per account, resettable; Phase 21) | Adding friends by QR code or link | Whoever the user shows it to; the `/add/<code>` page never says whose it is |
 | Push token per signed-in phone (Phase 22; only while friend notifications are on) | Friend notifications: a request, an accepted request, an accepted invite | Nobody; deleted on logout, account deletion, turning them off, or when APNs/FCM report it dead |
@@ -46,13 +50,13 @@ The email address also receives codes, for confirming it and resetting the passw
 
 **Health Connect (Phase 23, Android):** the same as Apple Health, off until turned on in Profile. It saves the app's own workouts, cardio sessions and weigh-ins and reads weight, height and daily steps (Health Connect has no birth date or sex). Everything read stays on the phone.
 
-**Food log (Phase 26):** foods and entries stay on the phone. To look up a packaged food, the barcode or the search text goes to Open Food Facts (openfoodfacts.org, no account, no identifier; it sees the IP address). The camera is used only to read barcodes on the user's tap: no picture is kept or sent. USDA FoodData Central is bundled in the app and works offline.
+**Food log (Phase 26):** foods and entries stay on the phone. To look up a packaged food, the barcode or the search text goes to Open Food Facts (openfoodfacts.org, no account, no identifier; it sees the IP address). The camera reads barcodes and nutrition labels on the user's tap; pictures are never sent. A list of common foods is bundled in the app and works offline.
 
 **Not collected by GainStreak:** location (see above: the server never gets it; the only position that leaves the phone is the rounded one sent to Nominatim on the user's tap), contacts, photos, health data (Apple Health and Health Connect are read and written on the phone only), advertising ids. There are no ads, no analytics and no tracking SDKs. Crashes aren't sent anywhere unless the user sends them through Feedback.
 
 ## Google Play: Data safety form
 
-- **Does the app collect or share data?** Collects: yes. Shared with third parties: no. Discord forwarding of feedback and reports is a service the developer uses, which Play counts as processing, not sharing.
+- **Does the app collect or share data?** Collects: yes. Shared with third parties: yes, approximate location (Nominatim) and in-app search history (Open Food Facts, Nominatim). Discord forwarding of feedback and reports is a service the developer uses, which Play counts as processing, not sharing.
 - **Encrypted in transit:** yes (HTTPS only; release builds refuse plain HTTP).
 - **Users can request deletion:** yes (see "Deleting an account").
 - **Data types:**
@@ -66,37 +70,42 @@ The email address also receives codes, for confirming it and resetting the passw
     - Fitness info (for each muscle group, the built-in exercise done most in the last 90 days): collected; not shared; required; used for app functionality ("Who uses it").
   - **App info and performance:**
     - Crash logs and diagnostics: collected only when the user attaches them to feedback; optional; used for analytics (bug fixing).
-  - **Device or other IDs (from 0.22.0, decided 2026-11-15, to confirm before entering):**
-    - Device or other IDs (the push token): collected; not shared (FCM is the developer's service provider); optional (only while friend notifications are on); used for app functionality (friend notifications). Not processed ephemerally: kept until logout, turning it off or account deletion.
+  - **Device or other IDs:**
+    - The push token, Firebase's installation id (made when the app starts, whether or not friend notifications are on) and ML Kit's per-install id: collected; not shared (Google acts as service provider); **required**, not optional; not ephemeral; used for app functionality and analytics (ML Kit's own usage analytics).
+  - **Diagnostics:** besides the reports above, ML Kit's performance numbers and error codes from the scanners: collected; not shared; add **analytics** as a purpose.
   - **Messages:**
     - Other in-app messages (feedback text, notes on reports about other users): collected; optional; used for developer communications and fraud prevention, security and compliance.
+  - **App activity, in-app search history:** collected; shared; not ephemeral; optional; app functionality. Food text and barcodes sent to Open Food Facts (sent while typing, from 3 characters), city and address searches sent to Nominatim, username searches in our server's logs.
+  - **Location, precise:** collected; not shared; not ephemeral; optional; app functionality. Check-ins put a known user at a gym's exact coordinates on a day. The phone's own GPS position still never leaves it.
   - **Location (from 0.19.0):**
-    - Approximate location: collected; shared; processed ephemerally; optional; used for app functionality. Only the rounded position (about 1 km) sent to OpenStreetMap's Nominatim when the user taps "Show me gyms near me" on vacation.
-- **Not collected:** precise location, financial info, health data and the rest of fitness (sets, weights, body data and what's read from or saved to Health Connect never leave the phone; the one exception is the main exercises above), contacts, photos, files. Device ids apart from the push token (0.22.0, above).
-- **Location (Phase 18):** *accessed* (`ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`, foreground only). The precise position is **not collected and not shared**: it's used on the phone only (for the rounded one, see Phase 19 below). No background location, so no location permissions declaration is needed in the Play Console.
-- **Approximate location (Phase 19), decided:** declared as above. "Show me gyms near me" sends a rounded position (about 1 km) to Nominatim, a third party (OpenStreetMap), on the user's tap; Play counts data sent off the device as collected, and sent to a third party that isn't the developer's service provider as shared. Ephemeral: GainStreak doesn't keep it, and it isn't used for anything but naming the city. Enter it in Play Console before 0.19.0 goes to the store.
+    - Approximate location: collected; shared; **not** ephemeral (changed 25 December 2026: a shared check-in stores its city for 31 days); optional; used for app functionality. Also the rounded position (about 1 km) sent to OpenStreetMap's Nominatim when the user taps "Show me gyms near me" on vacation.
+- **Not collected:** financial info, health data and the rest of fitness (sets, weights, body data and what's read from or saved to Health Connect never leave the phone; the one exception is the main exercises above), contacts, photos, files. Device ids apart from the push token and the install ids above.
+- **Location (Phase 18):** *accessed* (`ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`, foreground only). The phone's precise position is **not collected and not shared** (check-ins are declared above): it's used on the phone only (for the rounded one, see Phase 19 below). No background location, so no location permissions declaration is needed in the Play Console.
+- **Approximate location (Phase 19), decided:** declared as above. "Show me gyms near me" sends a rounded position (about 1 km) to Nominatim, a third party (OpenStreetMap), on the user's tap; Play counts data sent off the device as collected, and sent to a third party that isn't the developer's service provider as shared. GainStreak doesn't keep this rounded position, and it isn't used for anything but naming the city. Enter it in Play Console before 0.19.0 goes to the store.
 
-- **Food log and camera (Phase 26), decided:** food data is **not collected** (it never leaves the phone). Barcodes and search text sent to Open Food Facts are not tied to the user, hold no identifier and are used only for the lookup: no extra data type to declare beyond what's above; if Play's form asks, treat it like the Nominatim case (sent to a third party, ephemeral, app functionality) and answer "search history" only if you decide it counts. **Camera:** the Android scanner is Google's code scanner (Google Play services), which needs **no CAMERA permission** in the manifest and returns only the number. The Barcode UI module downloads on first use.
+- **Food log and camera (Phase 26):** what the user eats is **not collected** (it never leaves the phone). Barcodes and search text are declared as in-app search history, above (changed 25 December 2026). **Camera:** the Android scanner is Google's code scanner (Google Play services), which needs **no CAMERA permission** in the manifest and returns only the number. The Barcode UI module downloads on first use.
 
 ## App Store: App Privacy ("nutrition label")
 
+Drafted 25 December 2026 from the code. Everything is for App Functionality; nothing is used for tracking. The same data types are in the app's privacy manifest, `src/GymApp.iOS/PrivacyInfo.xcprivacy`: change both together. After updating SkiaSharp, check whether its package brings its own manifest; if so, drop `SkiaSharp.PrivacyInfo.xcprivacy`.
+
 - **Data linked to the user:**
-  - Contact Info: Email Address (App Functionality).
-  - Identifiers: User ID (App Functionality).
-  - Identifiers: Device ID (App Functionality), from 0.22.0: the APNs push token, kept per signed-in phone while friend notifications are on. To confirm before entering.
-  - User Content: Other User Content, meaning shared splits and workouts, check-ins, feedback and reports about other users (App Functionality).
-  - Usage Data: Other Usage Data, meaning points, streak and level (App Functionality).
-  - Diagnostics: Crash Data and Other Diagnostic Data, only when attached to feedback (App Functionality).
-  - Health & Fitness: Fitness, from 0.29.0, to enter before that build goes out: the built-in exercise done most per muscle group, shown only as totals (App Functionality).
-- **Location (Phase 18):** precise location is **not collected.** Apple counts data as collected only when it's sent off the device, and the precise position never is (for the rounded one, see Phase 19 below). The permission prompt shows `NSLocationWhenInUseUsageDescription` from `Info.plist`: "GainStreak checks that you're at one of your gyms during a workout. Your location stays on your phone." When in use only, no "Always".
-- **Coarse Location (Phase 19), decided:** declared under "Data not linked to the user" below: the rounded position sent to Nominatim for "Show me gyms near me". Apple counts data as collected when it leaves the device and a party can keep it longer than the request needs, and OpenStreetMap's servers keep request logs for a while. Precise location stays not collected. Enter it in App Store Connect before 0.19.0 goes to the store.
+  - Contact Info: Email Address.
+  - Identifiers: User ID (username, account id, Apple or Google id); Device ID (push token).
+  - Location: Coarse Location (the city of a shared check-in); Precise Location (shared check-ins: a gym's exact coordinates and the day). A cautious reading: the phone's own position is never sent.
+  - Health & Fitness: Fitness (main exercises, streak, badges, shared workouts).
+  - User Content: Other User Content (shared splits, report notes, avatar, custom gym names); Customer Support (feedback).
+  - Usage Data: Other Usage Data (points, level, active split).
+  - Diagnostics: Crash Data and Other Diagnostic Data, only when attached to feedback.
+- **Location (Phase 18):** the phone's precise position is **not collected.** Apple counts data as collected only when it's sent off the device, and the precise position never is (for the rounded one, see Phase 19 below). The permission prompt shows `NSLocationWhenInUseUsageDescription` from `Info.plist`: "GainStreak checks that you're at one of your gyms during a workout. Your location stays on your phone." When in use only, no "Always".
+- **Coarse Location (Phase 19), decided:** declared as **linked** (changed 25 December 2026), because a shared check-in stores its city with the account, also for a custom gym. The other use is the rounded position sent to Nominatim for "Show me gyms near me". Apple counts data as collected when it leaves the device and a party can keep it longer than the request needs, and OpenStreetMap's servers keep request logs for a while. Enter it in App Store Connect before 0.19.0 goes to the store.
 - **The prompt (Phase 19):** `NSLocationWhenInUseUsageDescription` now reads "GainStreak checks that you're at one of your gyms during a workout and notices when you're travelling. Your location stays on your phone unless you ask for gyms near you." Android's note before its prompt says the same.
-- **Health & Fitness (Phase 20):** **not collected.** What's read from Apple Health and what's saved there never leaves the phone (same reasoning as precise location). Nothing to declare; Apple's HealthKit rules still apply: no ads or marketing use, no iCloud storage of Health data (the app keeps it in its local database only), and a privacy policy that says how it's used (`site/privacy.html`, "Apple Health").
-- **Food log and camera (Phase 26), decided:** food data is **not collected** (stays on the phone). Barcodes and search text sent to Open Food Facts carry no identifier and aren't linked to the user; they are the same kind of lookup as the OpenStreetMap ones, so nothing new to declare (if you want to be strict, add "Search History, not linked, App Functionality"). Camera prompt, `NSCameraUsageDescription`: "GainStreak uses the camera to scan food barcodes." Nothing is recorded.
+- **Apple Health (Phase 20):** Health is **not collected.** What's read from Apple Health and what's saved there never leaves the phone (same reasoning as precise location). Nothing to declare; Apple's HealthKit rules still apply: no ads or marketing use, no iCloud storage of Health data (the app keeps it in its local database only), and a privacy policy that says how it's used (`site/privacy.html`, "Apple Health").
+- **Food log and camera (Phase 26):** what the user eats is **not collected** (stays on the phone). Barcodes and search text are declared as Search History, below: Open Food Facts keeps visit logs with IP addresses for 3 years and doesn't say whether they hold search terms. Camera prompt, `NSCameraUsageDescription`: "GainStreak uses the camera to scan food barcodes and nutrition labels." The label photo is read on the phone and not sent.
 - **Previous usernames (0.28.0):** the same kind of data as the username, kept for moderation and deleted with the account. Nothing new to declare: it's linked to the user, used for App Functionality, and not used for tracking.
 - **Data used to track you:** none.
 - **Data not linked to the user:**
-  - Location: Coarse Location (App Functionality), from 0.19.0. Not used for tracking.
+  - Usage Data: Search History (App Functionality): food, city, address and username searches. Not used for tracking.
 - **Health Connect (Phase 23):** *accessed*, **not collected and not shared** (it never leaves the phone), so nothing to add to the data types. What Play asks for separately is below.
 - **Export compliance:** `ITSAppUsesNonExemptEncryption` is false in `Info.plist` (HTTPS only), so no questions on upload.
 
@@ -105,8 +114,8 @@ The email address also receives codes, for confirming it and resetting the passw
 - **A note before Android's prompt:** built. Android's prompt shows no word from the app, so a "Verify your workouts" note comes first, with Continue / Not now. Google asks for a prominent disclosure only when location is collected, which it isn't; the note is there to make the request clear.
 - **Approximate location:** built. With approximate only, the card says "Turn on precise location to verify your workouts" with Open Settings, instead of reading fixes too vague to count.
 - **Store descriptions.** The long description should mention it ("Workouts done at your gym are marked verified; your location stays on your phone"), so reviewers see why the app asks. Both reviews check that the prompt matches a visible feature.
-- **App Review notes (iOS), Apple Health (Phase 20).** Apple asks that HealthKit be clearly visible in the app. Say: "Apple Health is in Profile → Apple Health. Turning it on shows the permission sheet; GainStreak saves finished workouts, cardio sessions and weigh-ins, and reads weight, height, birth date, sex and steps to fill in the profile and suggest an activity level. Health data never leaves the phone." The review account can turn it on; Health on a review device is usually empty, so expect the step suggestion to stay hidden.
-- **App Review notes (iOS), notifications (Phase 22).** Notifications are asked for only when the user turns on Reminders or Friend requests in Profile → Notifications, or taps Turn on on Friends' card. A reviewer sees a friend notification by sending the review account a request from a second account.
+- **App Review notes (iOS), Apple Health (Phase 20).** Apple asks that HealthKit be clearly visible in the app. Say: "Apple Health is in Profile → Settings → Apple Health. Turning it on shows the permission sheet; GainStreak saves finished workouts, cardio sessions and weigh-ins, and reads weight, height, birth date, sex and steps to fill in the profile and suggest an activity level. Health data never leaves the phone." The review account can turn it on; Health on a review device is usually empty, so expect the step suggestion to stay hidden.
+- **App Review notes (iOS), notifications (Phase 22).** Notifications are asked for only when the user turns on Reminders or Friend requests in Profile → Settings → Notifications, or taps Turn on on Friends' card. A reviewer sees a friend notification by sending the review account a request from a second account.
 - **Store descriptions (0.22.0).** Mention it: "Get a notification when a friend sends you a request or accepts yours."
 - **App Review notes (iOS).** Say where location is used (Start workout on Home) and that the review account's gyms are in Timișoara, so a reviewer elsewhere sees the "not at one of your gyms" path, which is expected.
 
@@ -137,7 +146,7 @@ Google reviews every app that asks for Health Connect permissions. Before the fi
 - [ ] **Terms of use URL:** https://qblackghost.github.io/GainStreak-releases/terms.html, from `site/terms.html`. Sign-up requires agreeing to it. Publish it before a build that links to it goes out.
 - [x] **Support URL or email** (App Store): https://qblackghost.github.io/GainStreak-releases/ (names `gainstreak.app@gmail.com`).
 - [ ] **Content rating questionnaire** (Play) and **age rating** (App Store). There's no violence, gambling or purchases. Other people see usernames (to friends and in username search) and the names in what friends share. Users can report and block each other.
-- [ ] **Screenshots** (see below).
+- [ ] **Screenshots:** the iPhone and Google Play sets are made (`docs/store-screenshots/`, see below), not uploaded.
 - [ ] **Push Notifications capability (Phase 22):** on developer.apple.com, App ID `com.gainstreak.app` → Capabilities → Push Notifications, then make the profiles again. The APNs key (Keys → +, Apple Push Notifications service) is separate and goes to the server through Secret Manager.
 - [ ] **Firebase (Phase 22):** an Android app `com.gainstreak.app` in the Firebase project, with both SHA-256 fingerprints, and its `google-services.json` for the build (see the README).
 - [ ] **HealthKit capability (Phase 20):** on developer.apple.com, App ID `com.gainstreak.app` → Capabilities → HealthKit, then make the App Store profile again and download it. A signed build fails without it, since the app's entitlements now include HealthKit.
@@ -167,22 +176,33 @@ It makes **alex** (six weeks of Push / Pull / Legs, PRs, weekly weigh-ins, calor
 - **iOS Simulator:** `xcrun simctl get_app_container booted com.gainstreak.app data` gives the app's folder; copy the file to `Library/Application Support/GymApp/gymapp.db` there while the app is closed.
 - **Android emulator:** `adb push gymapp.db /data/local/tmp/` then `adb shell run-as com.gainstreak.app cp /data/local/tmp/gymapp.db files/GymApp/gymapp.db` (Debug builds only), with the app stopped.
 
-1. **Home:** the greeting, level card and today's workout.
-2. **Workouts → a day:** the exercise list.
-3. **Exercise:** sets, plan and the PR block.
-4. **Calories:** the today ring and the last 7 days.
-5. **Friends:** the leaderboard.
-6. **Map:** friends' check-ins, with the Your gym sheet closed.
-7. **Splits:** the active split banner.
+**The finished iPhone set** (25 December 2026) is in `docs/store-screenshots/`, with an overview in `preview.png`. Upload in this order:
+
+1. Keep your streak alive (Home, workout done)
+2. Log every set as you train (live workout)
+3. Watch your PRs climb (exercise page)
+4. Compete with your friends (leaderboard)
+5. Track calories and macros
+6. A split that fits your week
+7. See how it's done (How to do it)
+8. Your week at a glance (recap)
+9. See where your friends train (map; it carries the OpenStreetMap credit, so keep it). The App Store takes up to 10 images, Google Play up to 8: leave this one out there.
+
+`raw/` has the plain captures and `source/` the layout. To change a caption or a capture, edit `source/compose.html` or replace the file in `raw/`, then run `source/render.sh <output folder> <width> <height>`.
+
+When retaking captures: add meals and a logged workout for alex (the seed has none for today), give the sample gym a neutral name, and avoid screens showing "% of lifters" (the local server's test accounts) or the "Premium · free for now" label.
 
 **Sizes:**
 
-- **App Store:**
-  - 6.9" iPhone at 1320 × 2868, taken on an iPhone 17 Pro Max Simulator with `xcrun simctl io booted screenshot home.png`. App Store Connect scales these down for smaller iPhones.
-  - 13" iPad at 2064 × 2752, because the app also runs on iPad (`UIDeviceFamily` 1 and 2). Alternatively, remove iPad support before the first upload.
-- **Google Play:** at least 2 phone screenshots, 1080 × 2400 from the emulator (`adb exec-out screencap -p > home.png`), plus a 512 × 512 icon and a 1024 × 500 feature graphic.
+- **App Store** (PNG, no transparency):
+  - `iphone-1206x2622/`: the 6.3" size.
+  - `iphone-1320x2868/`: the 6.9" size. App Store Connect scales these down for smaller iPhones.
+  - No iPad screenshots: 1.0 is iPhone only (`UIDeviceFamily` 1). iPad can be added later, but not taken away once released.
+- **Google Play** (PNG, no transparency): `android-1440x2560/`, eight images (the most Play takes), the same order as 1 to 8 above, overview in `preview-android.png`. Made from emulator captures (`raw-android/`, 1080 × 2400) with `source/compose-play.html` and `source/render-play.sh <output folder> 1440`. Play's rules, read 25 December 2026: 9:16 and at least 1080 × 1920 to be shown in recommendations, captions under 20% of the image, and no device imagery, so there is no phone frame or status bar.
+  - For a retake, start the emulator with `-read-only`, so the sample data never replaces what's on it.
+  - `google-play/` has the other two images the listing needs: `icon-512.png` (a full square with the app icon's flame; Play rounds the corners itself) and `feature-graphic-1024x500.png` (the banner). To change them, edit `source/play-graphics.html` and run `source/render-graphics.sh`.
 
 ## Food data attribution (Phase 26)
 
-- Profile's About shows "Food data: USDA FoodData Central and Open Food Facts (openfoodfacts.org, ODbL)"; results from Open Food Facts show its name under the food. USDA FoodData Central is public domain (CC0). Open Food Facts' database is ODbL and its contents DbCL; product images aren't used.
+- Profile's About shows "Packaged food data: Open Food Facts (openfoodfacts.org), under the Open Database License (ODbL)"; results from Open Food Facts show its name under the food. The USDA catalogue was removed in 0.29.0; the bundled generic foods are our own list. Open Food Facts' database is ODbL and its contents DbCL; product images aren't used.
 - **Store long description:** mention "log what you eat: search foods, scan barcodes" so reviewers see why the app asks for the camera (iOS review notes: the scan button is on Calories > Add food; a typed barcode works without a camera, e.g. 3017620422003).

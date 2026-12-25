@@ -206,6 +206,26 @@ public sealed class BadgesAfterWorkoutTests : IAsyncLifetime
         db.SaveChanges();
     }
 
+    /// <summary>The 1.0 reset's sheet: it comes up with no badges at all.</summary>
+    [Fact] public async Task TheResetSheet_SaysTheBadgesStartOver()
+    {
+        var shell = _sp.GetRequiredService<MainViewModel>();
+        shell.ShowHome();
+        using (var db = _sp.GetRequiredService<IDbContextFactory<GymApp.Data.AppDbContext>>().CreateDbContext())
+        {
+            db.BadgeEvents.Add(new GymApp.Data.Models.BadgeEvent { UserId = _userId, Kind = "reset-sheet", Date = AppClock.Today, Value = 1 });
+            db.Users.First(u => u.Id == _userId).BadgeHistorySheetPending = true;
+            db.SaveChanges();
+        }
+
+        await shell.PresentBadgeNewsAsync();
+
+        var sheet = Assert.IsType<BadgeUnlockViewModel>(shell.Popup);
+        Assert.Equal("Your badges start from zero", sheet.Headline);
+        Assert.Equal(BadgeUnlockViewModel.ResetLine, sheet.Line);
+        Assert.False(sheet.ShowsPreview || sheet.HasChanges || sheet.CanShare);
+    }
+
     [Fact] public async Task TheSheetWaits_WhileAWorkoutIsOpen_ThenShowsEveryBadgeWithNext()
     {
         var shell = _sp.GetRequiredService<MainViewModel>();

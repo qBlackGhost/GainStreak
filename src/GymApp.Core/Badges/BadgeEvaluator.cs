@@ -43,10 +43,10 @@ public static class BadgeEvaluator
 
             // Body & health
             Running("fuel-streak", LongestRun(c.Inputs.Calories
-                .Where(d => d.Date <= today && d.Goal is { } goal && CalorieGoals.HitTarget(goal, d.Consumed))
+                .Where(d => c.Counts(d.Date) && d.Goal is { } goal && CalorieGoals.HitTarget(goal, d.Consumed))
                 .Select(d => d.Date), 1)),
             Running("weigh-in-habit", WeeklyRun(c.Inputs.WeighIns
-                .Where(w => w.Date <= today && (!w.FromHealth || w.Date >= c.Inputs.UsingSince))   // no date: false
+                .Where(w => c.Counts(w.Date) && (!w.FromHealth || w.Date >= c.Inputs.UsingSince))   // no date: false
                 .Select(w => w.Date))),
             Running("cardio-minutes", Cumulative(c.Workouts.Select(w => (w.Date, (double)(w.CardioMinutes ?? 0)))
                 .Concat(c.Cardio.Select(s => (s.Date, (double)s.Minutes))))),
@@ -56,7 +56,7 @@ public static class BadgeEvaluator
             Explorer(c),
             Counted("we-go-jim", WithFriends(c)),
             OnceValue("recruiter", inputs.AcceptedInvites, 1, null),
-            Counted("top-of-the-board", inputs.WeekResults.Where(w => w.First && w.WeekStart.AddDays(6) <= today)
+            Counted("top-of-the-board", inputs.WeekResults.Where(w => w.First && c.Counts(w.WeekStart.AddDays(6)))
                 .Select(w => w.WeekStart.AddDays(6))),
 
             // Hidden
@@ -297,30 +297,32 @@ public static class BadgeEvaluator
         }
     }
 
-    /// <summary>The inputs cut to <c>today</c> and sorted once.</summary>
+    /// <summary>The inputs cut to the days that count (<see cref="Counts"/>) and sorted once.</summary>
     private sealed class Context
     {
         public Context(BadgeInputs inputs, DateOnly today)
         {
             Inputs = inputs;
             Today = today;
-            Workouts = inputs.Workouts.Where(w => w.Date <= today).OrderBy(w => w.Date).ToList();
+            Workouts = inputs.Workouts.Where(w => Counts(w.Date)).OrderBy(w => w.Date).ToList();
             WorkoutDates = Workouts.Select(w => w.Date).Distinct().ToList();
             workedOn = WorkoutDates.ToHashSet();
-            Working = inputs.Sets.Where(s => s.Kind == SetKind.Working && s.Date <= today)
+            var allWorking = inputs.Sets.Where(s => s.Kind == SetKind.Working && s.Date <= today)
                 .OrderBy(s => s.Date).ThenBy(s => s.SetNumber).ToList();
+            Working = allWorking.Where(s => Counts(s.Date)).ToList();
             // Drops (0.28.0) count for volume and reps, never for PRs or the heaviest-weight badges
-            Volume = inputs.Sets.Where(s => s.Kind is SetKind.Working or SetKind.Drop && s.Date <= today)
+            Volume = inputs.Sets.Where(s => s.Kind is SetKind.Working or SetKind.Drop && Counts(s.Date))
                 .OrderBy(s => s.Date).ThenBy(s => s.SetNumber).ToList();
             StrengthDays = Working.Select(s => s.Date).ToHashSet();
-            Live = inputs.LiveWorkouts.Where(l => l.Date <= today).OrderBy(l => l.StartedLocal).ToList();
-            Cardio = inputs.Cardio.Where(s => s.Date <= today).OrderBy(s => s.Date).ToList();
+            Live = inputs.LiveWorkouts.Where(l => Counts(l.Date)).OrderBy(l => l.StartedLocal).ToList();
+            Cardio = inputs.Cardio.Where(s => Counts(s.Date)).OrderBy(s => s.Date).ToList();
             ColdDays = inputs.ColdDays.Where(d => d <= today).Order().ToList();
-            PrDates = Working.GroupBy(s => s.ExerciseId)
+            // Over every set, so the first lift after a reset has to beat the old best
+            PrDates = allWorking.GroupBy(s => s.ExerciseId)
                 .SelectMany(g => PrCalculator.Compute(
                         g.Select(s => new SetEntry(s.Date, s.SetNumber, s.Kind, s.Reps, s.WeightKg, s.Left, s.Right)),
                         inputs.PrAdjustments.GetValueOrDefault(g.Key))
-                    .Entries.Where(e => e.Kind == PrEntryKind.Pr).Select(e => e.Date))
+                    .Entries.Where(e => e.Kind == PrEntryKind.Pr && Counts(e.Date)).Select(e => e.Date))
                 .Order().ToList();
         }
 
@@ -337,6 +339,9 @@ public static class BadgeEvaluator
         public List<BadgeCardio> Cardio { get; }
         public List<DateOnly> ColdDays { get; }
         public List<DateOnly> PrDates { get; }
+
+        /// <summary>Whether a day counts: not after today, nor before <see cref="BadgeInputs.CountFrom"/>.</summary>
+        public bool Counts(DateOnly d) => d <= Today && !(d < Inputs.CountFrom);   // no start: every day
 
         public bool Worked(DateOnly d) => workedOn.Contains(d);
     }

@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8">
+<!-- Google Play listing graphics: ?g=icon (512 x 512) and ?g=banner (1024 x 500). Rendered by render-graphics.sh.
+     The flame is the app icon's artwork (src/GymApp.Desktop/Assets/gainstreak-icon.svg). -->
+<style>
+@font-face{font-family:InterB;src:url(Inter-Bold.ttf)}
+*{box-sizing:border-box}html,body{margin:0;overflow:hidden;background:#0B0B0B}
+#icon{width:512px;height:512px;display:block}
+#banner{position:relative;width:1024px;height:500px;overflow:hidden}
+#banner>svg{position:absolute;left:0;top:0}
+#banner>svg.mark{left:460px;top:104px}
+.word{position:absolute;left:0;right:0;top:272px;text-align:center;font:700 79px/1 InterB;letter-spacing:-.03em;color:#fff;-webkit-text-stroke:2.8px currentColor;paint-order:stroke;white-space:nowrap}
+.word b{color:#C6F432;font-weight:700}
+.tag{position:absolute;left:0;right:0;top:366px;text-align:center;font:700 38px/1 InterB;letter-spacing:-.015em;color:#fff}
+</style><body><script>
+// Play rounds the corners and adds the shadow itself, so the icon is a full square
+const flame=(o='#C6F432')=>`<path d="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z" fill="none" stroke="${o}" stroke-width="7" stroke-linejoin="round"/>
+<path d="M50 15 L65 33 H57 C66 42 71 50 71 61 A21 21 0 0 1 29 61 C29 50 34 42 43 33 H35 Z" fill="#FF4A00"/>
+<path d="M50 45 C57 52 60 57 60 63 A10 10 0 0 1 40 63 C40 57 43 52 50 45 Z" fill="#FF9A00"/>
+<path d="M50 55 C53 58 54.5 60.5 54.5 63.5 A4.5 4.5 0 0 1 45.5 63.5 C45.5 60.5 47 58 50 55 Z" fill="#FFD400"/>`;
+const g=new URLSearchParams(location.search).get('g');
+if(g==='icon')document.body.innerHTML=`<svg id="icon" viewBox="0 -1.5 100 100"><rect y="-2" width="100" height="102" fill="#0B0B0B"/>${flame()}</svg>`;
+else{
+ // The half circle is Home's ring (HomeView): FireBrush colours, stroke 0.13 of the radius, round ends, orange glow
+ const arc='M 172 402 A 340 340 0 0 1 852 402';
+ document.body.innerHTML=`<div id="banner"><svg width="1024" height="500"><defs>
+ <linearGradient id="r" gradientUnits="userSpaceOnUse" x1="172" x2="852" y1="0" y2="0"><stop offset="0" stop-color="#C81D00"/><stop offset=".35" stop-color="#FF4A00"/><stop offset=".7" stop-color="#FF9A00"/><stop offset="1" stop-color="#FFD400"/></linearGradient>
+ <linearGradient id="bg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#5A1000"/><stop offset=".5" stop-color="#451400"/><stop offset="1" stop-color="#6A3600"/></linearGradient>
+ <radialGradient id="d" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(512 402) scale(345 345)"><stop offset="0" stop-color="#120400" stop-opacity=".96"/><stop offset=".72" stop-color="#120400" stop-opacity=".88"/><stop offset="1" stop-color="#120400" stop-opacity="0"/></radialGradient>
+ <filter id="b" filterUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="900"><feGaussianBlur stdDeviation="46"/></filter>
+ <filter id="g" filterUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="900"><feGaussianBlur stdDeviation="13"/></filter></defs>
+ <rect width="1024" height="500" fill="url(#bg)"/>
+ <path d="${arc}" fill="none" stroke="url(#r)" stroke-width="130" stroke-linecap="round" opacity=".6" filter="url(#b)"/><rect width="1024" height="500" fill="url(#d)"/>
+ <path d="${arc}" fill="none" stroke="#FF5A00" stroke-width="48" stroke-linecap="round" opacity=".6" filter="url(#g)"/>
+ <path d="${arc}" fill="none" stroke="url(#r)" stroke-width="44" stroke-linecap="round"/></svg>
+ <svg class="mark" width="104" height="152" viewBox="24 10 52 76">${flame()}</svg><div class="word">GAIN<b>STREAK</b></div>
+ <div class="tag">Keep your streak alive</div></div>`;
+}
+</script>

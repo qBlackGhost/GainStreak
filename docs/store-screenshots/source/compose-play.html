@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8">
+<!-- Google Play images, one per ?p=1..8. Rendered by render-play.sh; captures come from ../raw-android (1080 x 2400).
+     All sizes are in a 1080 x 1920 canvas. No phone frame (Play advises against device imagery) and no status bar. -->
+<style>
+@font-face{font-family:InterB;src:url(Inter-Bold.ttf)}
+*{box-sizing:border-box}html{overflow:hidden}body{margin:0;background:#070707}
+#c{position:relative;width:1080px;height:1920px;overflow:hidden;background:#070707;transform-origin:0 0}
+#rib{position:absolute;left:0;top:0}
+h1{position:absolute;left:0;right:0;top:66px;margin:0;text-align:center;font:700 122px/1.06 InterB;letter-spacing:-.035em;color:#fff;-webkit-text-stroke:3px currentColor;paint-order:stroke;white-space:nowrap}
+h1 b{font-weight:700}
+.screen{position:absolute;left:110px;top:396px;width:860px;height:1700px;border-radius:56px;overflow:hidden;background:#000;box-shadow:0 0 0 3px #3a3a3e,0 40px 110px 26px rgba(0,0,0,.75)}
+.screen img{position:absolute;left:0;top:-104px;width:860px}
+.pull{position:absolute;overflow:hidden;box-shadow:0 30px 80px 10px rgba(0,0,0,.85)}
+.pull img{position:absolute}
+.pull i{position:absolute;inset:0;border-radius:inherit;border:3px solid var(--line)}
+</style>
+<div id="c"></div>
+<script>
+const q=new URLSearchParams(location.search),p=+q.get('p')||1,z=+q.get('z')||1;
+const L='#C6F432',Y='#FFD400',F='#FF7A00';
+// pull: [x,y,w,h] in capture pixels, r = corner radius there, s = size next to the screen's, dy = shift down, pad = extra space under it
+const P=[
+ {f:'1-streak',t:'Keep your<br><b>streak</b> alive',c:F,pull:[43,670,994,254],r:44,s:1.13,line:'#3E4E14'},
+ {f:'2-live-workout',t:'Log <b>every set</b><br>as you train',c:L,pull:[43,684,994,712],r:44,s:1.12,dy:28,line:'#3E4E14'},
+ {f:'3-prs',t:'Watch your<br><b>PRs</b> climb',c:Y,pull:[43,801,994,382],r:48,s:1.13,line:'#B79A00'},
+ {f:'4-friends',t:'Compete with<br>your <b>friends</b>',c:L,pull:[88,955,906,168],r:34,s:1.24,line:'#C6F432'},
+ {f:'5-calories',t:'Track calories<br>and <b>macros</b>',c:L,pull:[43,445,994,794],r:48,s:1.12,dy:22,line:'#3E4E14'},
+ {f:'6-splits',t:'A split that fits<br><b>your week</b>',c:L,pull:[43,902,994,294],r:48,s:1.13,line:'#C6F432'},
+ {f:'7-how-to',t:'See how<br>it’s <b>done</b>',c:L,pull:[0,762,1080,956],r:60,s:1.12,dy:32,pad:24,bg:'#111',line:'#3E4E14'},
+ {f:'8-recap',t:'Your week<br>at a <b>glance</b>',c:L,pull:[43,378,994,678],r:48,s:1.12,dy:30,line:'#3E4E14'},
+];
+const d=P[p-1],c=document.getElementById('c');c.style.transform=`scale(${z})`;
+// The streak: one line through all eight images, dipping behind each screen
+const W=1080,H=1920,n=P.length;let path='';
+for(let x=-300;x<=n*W+300;x+=12)path+=(path?' L ':'M ')+x+' '+(1090-16*x/W+400*Math.sin(Math.PI*x/W)).toFixed(1);
+const svg=`<svg id="rib" width="${W}" height="${H}" viewBox="${(p-1)*W} 0 ${W} ${H}"><defs>
+<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="${n*W}" y1="0" y2="0">${Array.from({length:n+1},(_,i)=>`<stop offset="${i/n}" stop-color="${['#FF3D00','#FF9A00','#FFD400','#FF8A00'][i%4]}"/>`).join('')}</linearGradient>
+<filter id="b" x="-20%" y="-60%" width="140%" height="220%" filterUnits="objectBoundingBox"><feGaussianBlur stdDeviation="76"/></filter></defs>
+<path d="${path}" fill="none" stroke="url(#g)" stroke-width="170" opacity=".5" filter="url(#b)"/>
+<path d="${path}" fill="none" stroke="url(#g)" stroke-width="66"/></svg>`;
+const k=860/1080,src=`../raw-android/${d.f}.png`,[x,y,w,hh]=d.pull,s=d.s*k,cx=110+(x+w/2)*k,cy=292+(y+hh/2)*k+(d.dy||0);
+c.innerHTML=svg+`<h1>${d.t.replace('<b>',`<b style="color:${d.c}">`)}</h1><div class="screen"><img src="${src}"></div>`+
+ `<div class="pull" style="--line:${d.line};left:${cx-w*s/2}px;top:${cy-hh*s/2}px;width:${w*s}px;height:${hh*s+(d.pad||0)}px;background:${d.bg||"#0B0B0B"};border-radius:${d.r*s}px"><img src="${src}" style="width:${1080*s}px;left:${-x*s}px;top:${-y*s}px;clip-path:inset(0 0 ${(2400-y-hh)*s}px 0)"><i></i></div>`;
+</script>

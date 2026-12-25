@@ -101,7 +101,6 @@ plist "$p" CFBundleSupportedPlatforms array
 plist "$p" CFBundleSupportedPlatforms:0 string "$platform"
 plist "$p" UIDeviceFamily array
 plist "$p" UIDeviceFamily:0 integer 1
-plist "$p" UIDeviceFamily:1 integer 2
 # App Store Connect rejects an extension without these (the app gets them from the .NET build; this plist is made by
 # hand): arm64 in UIRequiredDeviceCapabilities, and the DT* keys that say what built it
 plist "$p" UIRequiredDeviceCapabilities array

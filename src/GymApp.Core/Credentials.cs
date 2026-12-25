@@ -7,6 +7,9 @@ public static class Credentials
     /// <summary>The terms new accounts agree to, from <c>site/terms.html</c>.</summary>
     public const string TermsUrl = "https://qblackghost.github.io/GainStreak-releases/terms.html";
 
+    /// <summary>The privacy policy, from <c>site/privacy.html</c>. Apple wants it inside the app too, not only in the store.</summary>
+    public const string PrivacyUrl = "https://qblackghost.github.io/GainStreak-releases/privacy.html";
+
     public const int MinUsernameLength = 3;
     public const int MaxUsernameLength = 32;
     public const int MinPasswordLength = 8;

@@ -232,6 +232,14 @@ public sealed class SocialApiClient
         SendAsync<GymBoxResponse>(HttpMethod.Get, string.Create(System.Globalization.CultureInfo.InvariantCulture,
             $"v1/gyms?south={south}&west={west}&north={north}&east={east}"), null, ct);
 
+    /// <summary>The map's tile provider (0.29.0); 404 from an older server.</summary>
+    public Task<ApiResult<MapTilesResponse>> GetMapTilesAsync(CancellationToken ct = default) =>
+        SendAsync<MapTilesResponse>(HttpMethod.Get, "v1/map-tiles", null, ct);
+
+    /// <summary>Tells the server the tile server refused us (0.29.0); 404 from an older server.</summary>
+    public Task<ApiResult> ReportMapTilesBlockedAsync(MapTilesBlockedRequest request, CancellationToken ct = default) =>
+        SendAsync(HttpMethod.Post, "v1/map-tiles/blocked", request, ct);
+
     // --- Check-ins ---
 
     public Task<ApiResult> SetAvatarAsync(string? avatar, CancellationToken ct = default) =>

@@ -33,15 +33,15 @@ public record GymRefreshResult(GymRefreshOutcome Outcome, DateTime? FetchedAt, s
 /// Refresh button. Register as a singleton: it spaces requests out and never runs two refreshes at once.</summary>
 public class GymFetchService
 {
-    // The main server first; the mirror only when the main one is down or overloaded (5xx, 429, no connection).
-    // Mirrors checked 2026-10-15: kumi.systems answered 500 to everything, private.coffee had 3-month-old data.
+    // The main public server only; our own server is asked before it. A server added here gets the user's IP address and the
+    // city's area, so the privacy policy must name it. Several are tried in order when one is down or overloaded (5xx, 429,
+    // no connection). Checked 2026-10-15: kumi.systems answered 500 to everything, private.coffee had 3-month-old data.
     public static readonly IReadOnlyList<string> DefaultEndpoints =
     [
-        "https://overpass-api.de/api/interpreter",
-        "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+        "https://overpass-api.de/api/interpreter"
     ];
 
-    /// <summary>Both servers are tried this many times, with RetryDelay between rounds, before giving up.
+    /// <summary>Every server is tried this many times, with RetryDelay between rounds, before giving up.
     /// The public servers often fail for a moment under load and work again seconds later.</summary>
     public const int Rounds = 2;
     public static readonly TimeSpan DefaultRetryDelay = TimeSpan.FromSeconds(5);
@@ -186,7 +186,7 @@ public class GymFetchService
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                 catch (OperationCanceledException)
                 {
-                    // This server sat on the request: move on to the other one instead of giving up
+                    // This server sat on the request: move on to the next try instead of giving up
                     error = "Loading gyms took too long. The map server may be busy, try again later.";
                 }
                 catch (HttpRequestException)

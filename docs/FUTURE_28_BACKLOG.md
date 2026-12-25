@@ -819,8 +819,17 @@ exercises and days; taps snap to the nearest muscle within 14 pt. The share imag
 ## Before the 1.0 App Store launch
 
 - **Wipe all badges to zero** when 1.0 launches on the App Store (a one-time reset on the first start of 1.0, with
-  no history re-earn), as the developer decided. This is separate from the 0.28 re-earn-from-history run. Plan it as
-  its own item for the 1.0 release.
+  no history re-earn), as the developer decided. This is separate from the 0.28 re-earn-from-history run.
+  **Built and switched off** (25 December 2026): `BadgeService.LaunchResetEnabled` is `false`, so nothing changes yet.
+  - To turn it on, once the 1.0 update is agreed: set `LaunchResetEnabled` to `true` in the same build as version
+    1.0.0, review the sheet text (`BadgeUnlockViewModel.ResetLine`, Eyebrow and Headline) on a phone, and add a
+    `CHANGELOG.md` entry. `BadgeLaunchResetTests.TheSwitch_IsOffBefore1_0_AndOnFromIt` fails if version and switch disagree.
+    The beta testers' phones reset at their first start of that build too.
+  - What it does: removes every earned badge once per account and stores the first day that counts (today, or tomorrow
+    if today already has a workout). Earlier logs earn nothing, but a new PR still has to beat the old best. The badge
+    streak starts over; the app's own streak, workouts and PRs don't change. The picked featured badge is cleared, invites
+    accepted before don't count, and friends see the empty list after the next sync. No migration; a backup from before
+    1.0 resets again when restored.
 
 ## Order and versions
 

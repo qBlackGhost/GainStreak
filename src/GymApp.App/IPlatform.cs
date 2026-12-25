@@ -18,6 +18,10 @@ public interface IPlatform
     /// (GYMAPP_DATA_DIR still overrides it there).</summary>
     string DataDirectory { get; }
 
+    /// <summary>For files that can be fetched again (the map tiles, 0.29.0): the system may empty it and it stays out of
+    /// backups. Phones: the app's cache folder.</summary>
+    string CacheDirectory => System.IO.Path.Combine(DataDirectory, "cache");
+
     /// <summary>The server address the build was published with, or null (a Debug build uses localhost).</summary>
     string? ServerUrl { get; }
 

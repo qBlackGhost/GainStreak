@@ -1294,6 +1294,14 @@
                         </Grid>
                     </Button>
                     <Border Classes="rowDivider"/>
+                    <Button Classes="rowLink settingsRow" Click="OnOpenPrivacy">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                            <v:Icon Data="{StaticResource IcShield}" Stroke="{DynamicResource Soft}" StrokeThickness="2" Width="18" Height="18" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Classes="rowLabel" Text="Privacy policy"/>
+                            <v:Icon Grid.Column="3" Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Muted}" Width="16" Height="16" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Button>
+                    <Border Classes="rowDivider"/>
                     <Button Classes="rowLink settingsRow" Command="{Binding LogOutCommand}">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                             <v:Icon Data="{StaticResource IcLogout}" Stroke="{DynamicResource ErrorText}" StrokeThickness="2" Width="18" Height="18" VerticalAlignment="Center"/>
@@ -1313,6 +1321,8 @@
             </StackPanel>
 
             <TextBlock Text="{Binding VersionText}" Classes="mono" FontSize="12" Foreground="{DynamicResource Faint}" HorizontalAlignment="Center"/>
+            <!-- The Settings list has this row only in the phone layout; a phone on its side is wider than that -->
+            <Button Classes="link" Content="Privacy policy" FontSize="12" HorizontalAlignment="Center" Click="OnOpenPrivacy" IsVisible="{Binding !IsPhone}"/>
             <TextBlock Text="{Binding FoodCredit}" FontSize="11" Foreground="{DynamicResource Faint}" HorizontalAlignment="Center" TextAlignment="Center"
                        TextWrapping="Wrap" IsVisible="{Binding ShowFoodCredit}"/>
         </StackPanel>

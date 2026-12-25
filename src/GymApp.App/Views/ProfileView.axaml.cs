@@ -3,7 +3,9 @@ using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using GymApp.App.ViewModels;
+using GymApp.Core;
 
 namespace GymApp.App.Views;
 
@@ -39,6 +41,15 @@ public partial class ProfileView : UserControl
         // Enter submits, like the buttons (city search runs only on purpose: Nominatim allows one request a second)
         CityBox.KeyDown += (_, e) => Run(e, vm => vm.SearchCityCommand);
         PhoneWeightBox.KeyDown += (_, e) => Run(e, vm => vm.LogWeightCommand);
+    }
+
+    private async void OnOpenPrivacy(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (TopLevel.GetTopLevel(this) is { } top) await top.Launcher.LaunchUriAsync(new System.Uri(Credentials.PrivacyUrl));
+        }
+        catch (System.Exception) { }   // no browser to open: nothing to do here
     }
 
     private ProfileViewModel? _vm;

@@ -298,6 +298,10 @@ public class GymFetchServiceTests : IDisposable
         Assert.Equal(4, h.Requests.Count);
     }
 
+    // Each server sees the user's IP address and city: a new one goes in the privacy policy first (site/privacy.html)
+    [Fact] public void OnlyTheMainPublicServerIsAsked() =>
+        Assert.Equal(["https://overpass-api.de/api/interpreter"], GymFetchService.DefaultEndpoints);
+
     [Fact] public async Task WaitsBetweenRounds()
     {
         var h = FakeHttpHandler.Json("", HttpStatusCode.ServiceUnavailable);

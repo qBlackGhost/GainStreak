@@ -14,6 +14,10 @@ public sealed class IosPlatform() : PhonePlatform(BuiltSettings.ServerUrl)
         NSFileManager.DefaultManager.GetUrls(NSSearchPathDirectory.ApplicationSupportDirectory, NSSearchPathDomain.User)[0].Path!,
         "GymApp");
 
+    public override string CacheDirectory { get; } = Path.Combine(
+        NSFileManager.DefaultManager.GetUrls(NSSearchPathDirectory.CachesDirectory, NSSearchPathDomain.User)[0].Path!,
+        "GymApp");
+
     public override ITokenStore CreateTokenStore() => new KeychainTokenStore();
 
     public override string? SystemBackupName => "iCloud";

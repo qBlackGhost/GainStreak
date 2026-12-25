@@ -40,6 +40,7 @@ public static class AppServices
             sc.AddTransient<IShareService, LocalShareService>();
             sc.AddTransient<IUserReportService, LocalUserReportService>();
             sc.AddTransient<IBadgeShareService, LocalBadgeShareService>();
+            sc.AddSingleton<IMapTiles, LocalMapTiles>();
             sc.AddSingleton<IPushRegistration>(sp => new LocalPushRegistration(sp.GetRequiredService<IPushNotifications>(),
                 sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), sp.GetRequiredService<SessionService>(), sp.GetRequiredService<ErrorLog>()));
         }
@@ -51,6 +52,8 @@ public static class AppServices
                 new HttpClient { BaseAddress = ServerAddress.FromEnvironment(platform.ServerUrl) }, sp.GetRequiredService<ITokenStore>(),
                 appVersion: AppVersion.Current));
             sc.AddSingleton<IServerGyms>(sp => new RemoteServerGyms(sp.GetRequiredService<SocialApiClient>()));
+            sc.AddSingleton<IMapTiles>(sp => new RemoteMapTiles(sp.GetRequiredService<SocialApiClient>(),
+                platform: AppVersion.PlatformName));
             sc.AddSingleton(sp => new AccountService(sp.GetRequiredService<SocialApiClient>(),
                 sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), sp.GetRequiredService<ITokenStore>(),
                 sp.GetRequiredService<SessionService>()));
@@ -184,6 +187,10 @@ public static class AppServices
             sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), sp.GetRequiredService<GeocodingService>()));
         sc.AddTransient<GymPickerViewModel>();
         sc.AddTransient<GymSummaryService>();
+        // One, so its count of the folder's size holds
+        sc.AddSingleton(sp => new MapTileCache(Path.Combine(platform.CacheDirectory, "map-tiles"),
+            AppHttp.CreateClient(TimeSpan.FromSeconds(20)),
+            refused: status => _ = sp.GetRequiredService<IMapTiles>().ReportBlockedAsync(status)));
         sc.AddTransient<GymsViewModel>();
         sc.AddTransient<PointsHistoryViewModel>();
         sc.AddSingleton<FeedbackViewModel>();   // one, so a half-written note survives closing the popup

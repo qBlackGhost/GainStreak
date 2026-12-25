@@ -22,13 +22,13 @@
   <p>GainStreak is a gym tracker with a small social side: friends, a leaderboard and a map of the gyms your friends train at. It's a student project made by Cristi Delamarian, who is responsible for the data described here. Questions go to <a href="mailto:gainstreak.app@gmail.com">gainstreak.app@gmail.com</a>.</p>
 
   <div class="note">
-    <p><strong>In short:</strong> your workouts, sets, body data and calories stay on your device and are never sent anywhere. The server only holds your account, what your friends see (your username, points, level, streak and, if you turn it on, the gyms you check in at) and two things it only shows as totals: which split you use and the exercise you do most for each muscle group.</p>
+    <p><strong>In short:</strong> your workout log, body data and calories stay on your device. The server holds your account, what your friends see (your username, avatar, points, level, streak, badges and, if you turn it on, the gyms you check in at), the splits and workout plans you choose to send to a friend, what you send as feedback or reports, and two things it only shows as totals: which split you use and the exercise you do most for each muscle group. The full list is below.</p>
     <p>You can connect Apple Health on an iPhone, or Health Connect on Android: what the app reads from them and what it saves there stays on the phone too.</p>
-    <p>No ads, no analytics and no tracking. On a phone the app uses your location to check that a workout is at one of your gyms and to notice when you're travelling; your location stays on the phone, except a rough position (about 1 km) when you ask for gyms near you on vacation.</p>
+    <p>No ads and no tracking. GainStreak has no analytics of its own; on Android, Google's scanner sends Google some technical usage data (see "Other services" below). On a phone the app uses your location to check that a workout is at one of your gyms and to notice when you're travelling; your location stays on the phone, except a rough position (about 1 km) when you ask for gyms near you on vacation.</p>
   </div>
 
   <h2>Kept only on your device</h2>
-  <p>These are stored in the app's database on your phone or computer and never leave it:</p>
+  <p>These are stored in the app's database on your phone or computer. They leave it only in the ways listed under "Sent to the GainStreak server", or when you export, back up or share something yourself:</p>
   <ul>
     <li>Workouts, exercises, sets and reps, personal records and splits</li>
     <li>Body data: gender, birth date, height, weight, activity level and weigh-ins</li>
@@ -57,7 +57,8 @@
   <h2>Food log and barcodes (iPhone and Android)</h2>
   <p>What you eat stays on your phone: the foods you log, the ones you create and your favourites are never sent to the GainStreak server. Generic foods come from a list of common foods that is bundled in the app and works offline.</p>
   <p>To look up a packaged food, the app sends the barcode number, or the text you search for, to <a href="https://world.openfoodfacts.org/">Open Food Facts</a>, a public food database, and shows what it returns. There is no account and no identifier in those requests; Open Food Facts sees your device's IP address and what you asked for, like any website. Their privacy policy is at <a href="https://world.openfoodfacts.org/privacy">openfoodfacts.org</a>. Products you've looked up are kept on your phone, so they work offline next time.</p>
-  <p>The camera is used only to read a barcode when you tap the scan button. Nothing is recorded, saved or sent: the picture is never kept, only the number printed under the barcode is used. You can refuse the camera and type the number instead.</p>
+  <p>The camera is used only when you tap to scan a barcode or a nutrition label. For a barcode, only its number is used.</p>
+  <p>For a nutrition label, you take a photo or choose one from your photos. The text is read on the phone, and the photo isn't sent to GainStreak or added to your food log. The app sees only the photo you choose. On Android, Google's scanner may leave a temporary copy in the app's own cache. You can refuse the camera and type the number or the values instead.</p>
 
   <h2>Apple Health (iPhone)</h2>
   <p>Apple Health is off until you turn it on in Profile, and iOS then asks which data GainStreak may use. You can change that at any time in the iPhone's Settings, or turn it off in Profile.</p>
@@ -109,6 +110,16 @@
           <td data-label="Who can see it">Your friends</td>
         </tr>
         <tr>
+          <td data-label="What">Your avatar: the colour and icon you pick</td>
+          <td data-label="Why">Showing you in the app</td>
+          <td data-label="Who can see it">Your friends</td>
+        </tr>
+        <tr>
+          <td data-label="What">Badges you earn: which badge, its tier and the day you earned it, the one you feature, and whether friends may see them</td>
+          <td data-label="Why">Showing badges to friends</td>
+          <td data-label="Who can see it">Your friends, unless you turn off "Friends can see my badges" in Profile. The server still keeps them when it's off</td>
+        </tr>
+        <tr>
           <td data-label="What">Which split you use (a built-in one, or "custom")</td>
           <td data-label="Why">The "who uses it" percentages on split pages</td>
           <td data-label="Who can see it">Everyone, but only as totals, never by name</td>
@@ -134,12 +145,17 @@
           <td data-label="Who can see it">Anyone you show the code or send the link to. Opening the link without the app shows only the code and the app's store pages, never whose code it is. Reset it in Friends → Show my QR code, and the old one stops working</td>
         </tr>
         <tr>
+          <td data-label="What">Who became your friend through your invite, and when</td>
+          <td data-label="Why">Counting invites for a badge</td>
+          <td data-label="Who can see it">You see only the number</td>
+        </tr>
+        <tr>
           <td data-label="What">A push token for each phone signed in with friend notifications on: a random address from Apple or Google that lets the server send that phone a notification. Only while friend notifications are on</td>
           <td data-label="Why">Telling you when someone sends you a friend request, accepts yours, or adds you with your QR code</td>
           <td data-label="Who can see it">Nobody. It's deleted when you turn friend notifications off, log out on that phone, or delete your account, and when Apple or Google say it no longer works</td>
         </tr>
         <tr>
-          <td data-label="What">Splits and workouts you share with a friend (the exercises and sets in them)</td>
+          <td data-label="What">Splits and workouts you share with a friend (the exercises and how many sets of each, not the weights or reps you logged)</td>
           <td data-label="Why">Sending a plan to a friend</td>
           <td data-label="Who can see it">The friend you sent it to</td>
         </tr>
@@ -161,7 +177,7 @@
       </tbody>
     </table>
   </div>
-  <p>Like any web server, it also sees your IP address with each request. It's used to limit abuse (for example, how many accounts can be made from one address in an hour) and appears in the server's logs.</p>
+  <p>Like any web server, it also sees your IP address with each request. It's used to limit abuse (for example, how many accounts can be made from one address in an hour) and appears in the server's logs. The logs also hold the address of each request, which includes a username you search for and the map area of a city whose gyms you load.</p>
 
   <h2>How long it's kept</h2>
   <ul>
@@ -171,16 +187,18 @@
     <li><strong>Shared splits and workouts</strong> are removed once the friend adds or dismisses them, after 30 days, or when you're no longer friends.</li>
     <li><strong>Sessions</strong> end when you log out, or after 90 days without use. A phone's push token goes with its session.</li>
     <li><strong>Suspended accounts</strong> stay on the server, hidden from everyone, until the suspension is lifted or the account is deleted. You can ask for that by email.</li>
-    <li><strong>Server logs</strong>, which include IP addresses, are kept by Google Cloud for up to 30 days.</li>
+    <li><strong>Badges and accepted invites</strong> are kept with your account and deleted with it.</li>
+    <li><strong>Server logs</strong>, which include IP addresses and the requests described above, are kept by Google Cloud for up to 30 days.</li>
   </ul>
 
   <h2>Other services the app talks to</h2>
-  <p>The map, city search and gym list come from <a href="https://www.openstreetmap.org/">OpenStreetMap</a>'s public servers: map tiles, Nominatim (city search, and the city you're in when you ask for gyms near you on vacation) and the Overpass API (gyms in a city). They see your device's IP address and the area you're looking at, or the rounded position described above, but nothing about your account. Food lookups go to Open Food Facts, as described above. Their own privacy policy is at <a href="https://osmfoundation.org/wiki/Privacy_Policy">osmfoundation.org</a>.</p>
-  <p>Friend notifications are delivered by Apple's push service on an iPhone and by Firebase Cloud Messaging (Google) on Android. They carry the notification itself, for example "Friend request: alex wants to be your friend.", to the phone's push token. That's your friend's username and what happened, nothing else about either of you. Nothing goes through them while friend notifications are off.</p>
+  <p>The map and city and address search come from <a href="https://www.openstreetmap.org/">OpenStreetMap</a>'s public servers: map tiles and Nominatim (the city or address you search for, addresses of listed gyms, and the city you're in when you ask for gyms near you on vacation). The gyms in a city come from the GainStreak server. If it can't answer, the app asks a public Overpass server, overpass-api.de. Versions 0.28.0 and earlier may then also try a copy run by the Russian company VK at maps.mail.ru; newer versions never contact it. These services see your device's IP address and the area or text you asked for, or the rounded position described above, but nothing about your account. If the map tile server starts refusing the app, the app tells the GainStreak server the error code, the app's version and whether the phone is an iPhone or an Android one, so the developer can be alerted on Discord. None of this is stored with your account. Food lookups go to Open Food Facts, as described above. Their own privacy policy is at <a href="https://osmfoundation.org/wiki/Privacy_Policy">osmfoundation.org</a>.</p>
+  <p>Friend notifications are delivered by Apple's push service on an iPhone and by Firebase Cloud Messaging (Google) on Android. They carry the notification itself, for example "Friend request: alex wants to be your friend.", to the phone's push token. That's your friend's username and what happened, nothing else about either of you. No friend notifications go through them while they're off. On Android, Firebase still gives each install of the app a random id when the app starts, and Google receives it with technical details such as the phone's model and the Android and app versions.</p>
+  <p>On Android, the barcode and nutrition label scanners are Google's (ML Kit). The reading happens on the phone, but the scanner sends Google technical data for diagnostics and usage analytics: the phone's model and Android version, the app's version, an id for the install, how fast it ran and any error codes. Google says it doesn't pass this on to third parties. The iPhone app uses Apple's own scanners and doesn't include these Google tools.</p>
   <p>The companies that run the server for GainStreak, Google Cloud (hosting) and Neon (database), process the server data above on its behalf. Resend, an email delivery service, sends the codes emailed to you for confirming your address and resetting your password, from noreply@gainstreak.app; it gets your email address and the code. Discord receives the feedback and report notifications. None of them get it for their own use, and nothing is sold or shared for advertising.</p>
 
   <h2>What isn't collected</h2>
-  <p>Your location (it's used on the phone as described above, and the only position that leaves it is the rounded one sent to Nominatim when you ask for gyms near you; the GainStreak server never gets it), contacts, photos, files, what you eat (the food log stays on your phone; Open Food Facts only gets the barcode or search text you send it), health data (what the app reads from or saves to Apple Health or Health Connect stays on your phone), advertising ids, or ids of the phone itself such as its serial number (the push token above is the only phone-specific value, and it only delivers friend notifications). There are no ads, no analytics and no tracking tools. Crashes aren't reported anywhere unless you send them yourself through Feedback.</p>
+  <p>Your location (it's used on the phone as described above, and the only position that leaves it is the rounded one sent to Nominatim when you ask for gyms near you; the GainStreak server gets the gyms you share as check-ins, never your phone's position), contacts, photos, files, what you eat (the food log stays on your phone; Open Food Facts only gets the barcode or search text you send it), health data (what the app reads from or saves to Apple Health or Health Connect stays on your phone), advertising ids, or ids of the phone itself such as its serial number (the push token, and on Android the install ids Google's tools use, belong to the app's install and not to the phone). There are no ads and no tracking tools. Crashes aren't reported anywhere unless you send them yourself through Feedback.</p>
 
   <h2>Your choices and rights</h2>
   <ul>

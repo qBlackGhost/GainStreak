@@ -80,6 +80,12 @@
     <ProjectReference Include="..\GymApp.App\GymApp.App.csproj" />
   </ItemGroup>
 
+  <!-- Apple's privacy manifests: the app's own, and one placed inside SkiaSharp's framework, which ships without it -->
+  <ItemGroup>
+    <BundleResource Include="PrivacyInfo.xcprivacy" LogicalName="PrivacyInfo.xcprivacy" />
+    <BundleResource Include="SkiaSharp.PrivacyInfo.xcprivacy" LogicalName="Frameworks/libSkiaSharp.framework/PrivacyInfo.xcprivacy" />
+  </ItemGroup>
+
   <!-- The live workout's Live Activity (0.20.0): Swift from src/GymApp.iOS.LiveActivity, built by its build.sh before
        this project builds. The bridge framework is what IosLiveActivity calls; the widget extension draws the Dynamic
        Island. Device builds for TestFlight also need the extension's own App Store profile (App ID

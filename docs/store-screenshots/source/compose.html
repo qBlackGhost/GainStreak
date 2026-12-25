@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8">
+<!-- One store image per ?p=1..9. Rendered by render.sh; captures come from ../raw. All sizes are in a 1206-wide canvas. -->
+<style>
+@font-face{font-family:InterB;src:url(Inter-Bold.ttf)}
+*{box-sizing:border-box}html{overflow:hidden}body{margin:0;background:#070707}
+#c{position:relative;width:1206px;height:2700px;overflow:hidden;background:#070707;transform-origin:0 0}
+#rib{position:absolute;left:0;top:0}
+h1{position:absolute;left:0;right:0;top:128px;margin:0;text-align:center;font:700 144px/1.06 InterB;letter-spacing:-.035em;color:#fff;-webkit-text-stroke:3.5px currentColor;paint-order:stroke;white-space:nowrap}
+h1 b{font-weight:700}
+.phone{position:absolute;left:118px;top:566px;width:970px;height:2109px;border-radius:158px;background:#000;box-shadow:0 0 0 13px #0d0d0e,0 0 0 17px #57575c,0 0 0 20px #1b1b1d,0 50px 130px 30px rgba(0,0,0,.75)}
+.phone img{width:970px;border-radius:158px;display:block}
+.pull{position:absolute;overflow:hidden;box-shadow:0 34px 90px 12px rgba(0,0,0,.85)}
+.pull i{position:absolute;inset:0;border-radius:inherit;border:3px solid var(--line)}
+.credit{position:absolute;right:140px;top:2136px;padding:8px 16px;border-radius:10px;font:700 26px InterB;color:#222;background:rgba(255,255,255,.88)}
+</style>
+<div id="c"></div>
+<script>
+const q=new URLSearchParams(location.search),p=+q.get('p')||1,z=+q.get('z')||1;
+const L='#C6F432',Y='#FFD400',F='#FF7A00';
+// pull: [x,y,w,h] in the 721-wide space of a capture, r = corner radius there, s = size next to the phone's, dy = shift, pad = extra space under it
+const P=[
+ {f:'1-streak',t:'Keep your<br><b>streak</b> alive',c:F,pull:[29,478,663,166],r:26,s:1.13,line:'#3E4E14'},
+ {f:'2-live-workout',t:'Log <b>every set</b><br>as you train',c:L,pull:[36,440,650,484],r:28,s:1.12,dy:23,pad:10,bg:'#0B0B0B',line:'#3E4E14'},
+ {f:'3-prs',t:'Watch your<br><b>PRs</b> climb',c:Y,pull:[29,563,663,262],r:32,s:1.13,line:'#B79A00'},
+ {f:'4-friends',t:'Compete with<br>your <b>friends</b>',c:L,pull:[59,669,603,116],r:22,s:1.24,line:'#C6F432'},
+ {f:'5-calories',t:'Track calories<br>and <b>macros</b>',c:L,pull:[29,323,663,540],r:32,s:1.11,dy:20,line:'#3E4E14'},
+ {f:'6-splits',t:'A split that fits<br><b>your week</b>',c:L,pull:[29,634,663,200],r:32,s:1.13,line:'#C6F432'},
+ {f:'7-how-to',t:'See how<br>it’s <b>done</b>',c:L,pull:[0,438,721,650],r:40,s:1.12,dy:-56,pad:18,bg:'#111',line:'#3E4E14'},
+ {f:'8-recap',t:'Your week<br>at a <b>glance</b>',c:L,pull:[29,245,663,460],r:32,s:1.11,dy:16,line:'#3E4E14'},
+ {f:'9-map',t:'See where your<br><b>friends</b> train',c:L,credit:'© OpenStreetMap contributors'},
+];
+const d=P[p-1],c=document.getElementById('c');c.style.transform=`scale(${z})`;
+// The streak: one line through all nine images, dipping behind each phone
+const W=1206,H=2700,n=P.length;let path='';
+for(let x=-300;x<=n*W+300;x+=12)path+=(path?' L ':'M ')+x+' '+(1420-24*x/W+500*Math.sin(Math.PI*x/W)).toFixed(1);
+const svg=`<svg id="rib" width="${W}" height="${H}" viewBox="${(p-1)*W} 0 ${W} ${H}"><defs>
+<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="${n*W}" y1="0" y2="0">${Array.from({length:n+1},(_,i)=>`<stop offset="${i/n}" stop-color="${['#FF3D00','#FF9A00','#FFD400','#FF8A00'][i%4]}"/>`).join('')}</linearGradient>
+<filter id="b" x="-20%" y="-60%" width="140%" height="220%" filterUnits="objectBoundingBox"><feGaussianBlur stdDeviation="85"/></filter></defs>
+<path d="${path}" fill="none" stroke="url(#g)" stroke-width="190" opacity=".5" filter="url(#b)"/>
+<path d="${path}" fill="none" stroke="url(#g)" stroke-width="74"/></svg>`;
+const k=970/721;let h=svg+`<h1 style="--a:${d.c}">${d.t.replace('<b>',`<b style="color:${d.c}">`)}</h1><div class="phone"><img src="../raw/${d.f}.png"></div>`;
+if(d.pull){const[x,y,w,hh]=d.pull,s=d.s*k,cx=118+(x+w/2)*k,cy=566+(y+hh/2)*k+(d.dy||0);
+ h+=`<div class="pull" style="--line:${d.line};left:${cx-w*s/2}px;top:${cy-hh*s/2}px;width:${w*s}px;height:${hh*s+(d.pad||0)}px;background:${d.bg||'#0B0B0B'};border-radius:${d.r*s}px"><img src="../raw/${d.f}.png" style="position:absolute;width:${721*s}px;left:${-x*s}px;top:${-y*s}px;clip-path:inset(0 0 ${(1568-y-hh)*s}px 0)"><i></i></div>`}
+if(d.credit)h+=`<div class="credit">${d.credit}</div>`;
+c.innerHTML=h;
+</script>

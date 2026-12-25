@@ -21,8 +21,9 @@ public sealed record BadgeSettings(string? FeaturedId, int FeaturedTier, bool Is
 public sealed record BadgeChange(string BadgeId, int? OldTier, int? NewTier);
 
 /// <summary>The one sheet after a quiet run over the history: how many badges are earned. <paramref name="Recounted"/>:
-/// it was the 0.28.0 recount, and <paramref name="Changes"/> says what moved (new first, then raised, lowered, gone).</summary>
-public sealed record BadgeHistorySheet(int Count, bool Recounted, IReadOnlyList<BadgeChange> Changes);
+/// it was the 0.28.0 recount, and <paramref name="Changes"/> says what moved (new first, then raised, lowered, gone).
+/// <paramref name="Reset"/>: it was the 1.0 reset, and the badges start from zero.</summary>
+public sealed record BadgeHistorySheet(int Count, bool Recounted, IReadOnlyList<BadgeChange> Changes, bool Reset = false);
 
 /// <summary>What one check did: the new unlocks, newest first, and whether this was a quiet run over the history (the
 /// first check, or the 0.28.0 recount).</summary>
@@ -39,8 +40,22 @@ public sealed record ReachedBadge(string Id, int Tier, DateOnly? On);
 /// badges before 0.28.0 recounts once, quietly too: <see cref="BadgeCatalog.RecountedIn028"/> are earned again from the
 /// history under the new rules, and the sheet lists what changed.
 /// </summary>
-public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
+/// <param name="launchReset">Overrides <see cref="LaunchResetEnabled"/>, for tests.</param>
+public class BadgeService(IDbContextFactory<AppDbContext> dbFactory, bool? launchReset = null)
 {
+    /// <summary>
+    /// The one-time 1.0 reset: every badge back to zero, and only what is logged from then on counts. OFF until the 1.0
+    /// update is agreed; set it to true in that build (steps: docs/FUTURE_28_BACKLOG.md, "Before the 1.0 App Store
+    /// launch"). Never turn it on in a test build: it wipes the testers' badges, and their friends see it.
+    /// </summary>
+    public static bool LaunchResetEnabled => false;
+
+    /// <summary>The <see cref="BadgeEvent"/> saying the 1.0 reset ran; its date is the first day that counts. It travels in
+    /// backups, so restoring a backup from before 1.0 runs the reset again.</summary>
+    public const string ResetEvent = "reset-1.0";
+    private const string ResetSheetEvent = "reset-sheet";        // the pending sheet is the reset's
+    private const string InvitesBaseEvent = "recruiter-base";    // the invites already accepted at the reset
+
     public const string WeGoJimEvent = "we-go-jim";
     public const string WeekResultEvent = "top-of-the-board";
     public const string InvitesEvent = "recruiter";
@@ -70,6 +85,12 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
         {
             await StoreFriendDaysAsync(db, userId, friendCheckIns, day);
             await db.SaveChangesAsync();                                  // the inputs below read them back
+        }
+
+        if ((launchReset ?? LaunchResetEnabled) && !await db.BadgeEvents.AnyAsync(e => e.UserId == userId && e.Kind == ResetEvent))
+        {
+            await ResetForLaunchAsync(db, user, day);
+            return new BadgeCheck([], true);                              // quiet, and the empty list is uploaded
         }
 
         var stored = await db.EarnedBadges.Where(e => e.UserId == userId).ToDictionaryAsync(e => e.BadgeId);
@@ -130,6 +151,45 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
             ? new BadgeCheck([], true)
             : new BadgeCheck(unlocks.OrderByDescending(u => u.EarnedOn).ToList(), false);
     }
+
+    /// <summary>The 1.0 reset: removes every badge and stores the day counting starts. That's today, or tomorrow when
+    /// today already has a workout, so nothing from before comes back; an account made today keeps its first workout.
+    /// The sheet comes up only for someone who had badges.</summary>
+    private static async Task ResetForLaunchAsync(AppDbContext db, User user, DateOnly day)
+    {
+        var userId = user.Id;
+        var earned = await db.EarnedBadges.Where(e => e.UserId == userId).ToListAsync();
+        var events = await db.BadgeEvents.Where(e => e.UserId == userId).ToListAsync();
+        var trainedToday = await db.WorkoutLogs.AnyAsync(w => w.UserId == userId && w.Date == day)
+                           || await db.SetLogs.AnyAsync(s => s.UserId == userId && s.Date == day);
+        var from = trainedToday && UsingSince(user) != day ? day.AddDays(1) : day;
+
+        db.EarnedBadges.RemoveRange(earned);
+        db.BadgeEvents.RemoveRange(events.Where(e => e.Kind == RecountSheetEvent || e.Kind.StartsWith(WasPrefix, StringComparison.Ordinal)));
+        void Add(string kind, DateOnly date, int value) =>
+            db.BadgeEvents.Add(new BadgeEvent { UserId = userId, Kind = kind, Date = date, Value = value });
+        Add(ResetEvent, from, 1);
+        Add(InvitesBaseEvent, day, MaxInvites(events));
+        if (events.All(e => e.Kind != RulesEvent)) Add(RulesEvent, day, RulesVersion);
+        if (earned.Count > 0) Add(ResetSheetEvent, day, 1);
+        user.BadgesBackfilled = true;
+        user.BadgeHistorySheetPending = earned.Count > 0;
+
+        var profile = await db.UserProfiles.FirstOrDefaultAsync(p => p.UserId == userId);
+        if (profile?.FeaturedBadge is { } featured && featured != NoFeatured)
+        {
+            profile.FeaturedBadge = null;
+            profile.UpdatedAt = DateTime.UtcNow;
+        }
+        await db.SaveChangesAsync();
+    }
+
+    private static int MaxInvites(IEnumerable<BadgeEvent> events) =>
+        events.Where(e => e.Kind == InvitesEvent).Select(e => e.Value).DefaultIfEmpty(0).Max();
+
+    /// <summary>The local day the account was made on this phone.</summary>
+    private static DateOnly UsingSince(User user) =>
+        DateOnly.FromDateTime(DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc).ToLocalTime());
 
     /// <summary>Keeps what the recount changed until its sheet is shown, and marks anything still unseen as seen: the one
     /// sheet replaces the unlock sheets.</summary>
@@ -250,7 +310,7 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
         if (user is not { BadgeHistorySheetPending: true }) return null;
         user.BadgeHistorySheetPending = false;
         var rows = await db.BadgeEvents
-            .Where(e => e.UserId == userId && (e.Kind == RecountSheetEvent || e.Kind.StartsWith(WasPrefix)))
+            .Where(e => e.UserId == userId && (e.Kind == RecountSheetEvent || e.Kind == ResetSheetEvent || e.Kind.StartsWith(WasPrefix)))
             .ToListAsync();
         var earned = await db.EarnedBadges.AsNoTracking().Where(e => e.UserId == userId)
             .ToDictionaryAsync(e => e.BadgeId, e => e.Tier);
@@ -266,7 +326,8 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
             .ToList();
         db.BadgeEvents.RemoveRange(rows);
         await db.SaveChangesAsync();
-        return new BadgeHistorySheet(earned.Count, rows.Any(r => r.Kind == RecountSheetEvent), changes);
+        return new BadgeHistorySheet(earned.Count, rows.Any(r => r.Kind == RecountSheetEvent), changes,
+            rows.Any(r => r.Kind == ResetSheetEvent));
     }
 
     private static int CatalogIndex(string id)
@@ -417,6 +478,8 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
         bool asOfToday = false)
     {
         var userId = user.Id;
+        var events = await db.BadgeEvents.AsNoTracking().Where(e => e.UserId == userId).ToListAsync();
+        var countFrom = events.Where(e => e.Kind == ResetEvent).Select(e => (DateOnly?)e.Date).Max();   // the 1.0 reset
 
         var logs = await db.WorkoutLogs.AsNoTracking().Where(w => w.UserId == userId && w.Date <= today)
             .Select(w => new
@@ -442,6 +505,7 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
                 g => (IReadOnlyList<CorePrAdjustment>)g.Select(a => new CorePrAdjustment(a.Date, a.WeightKg, a.Reps, a.OneRepMaxKg, a.RepsLeft, a.RepsRight)).ToList());
 
         var (dates, schedule, choices, rule) = await StreakService.LoadAsync(db, userId, today);
+        if (countFrom is { } first) dates = dates.Where(d => d >= first).ToList();       // the badges' streak starts over too
         var streak = StreakCalculator.Calculate(dates, schedule, choices, today, rule);
         var trainingDays = dates.Count == 0
             ? []
@@ -453,7 +517,6 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
             .GroupBy(d => d.SplitId)
             .ToDictionary(g => g.Key, g => (IReadOnlySet<int>)g.Select(d => d.Id).ToHashSet());
 
-        var events = await db.BadgeEvents.AsNoTracking().Where(e => e.UserId == userId).ToListAsync();
         var gymByDate = workouts.Where(w => w.GymKey is not null).ToDictionary(w => w.Date, w => w.GymKey!);
         var buddyDays = events.Where(e => e.Kind == WeGoJimEvent && gymByDate.ContainsKey(e.Date))
             .Select(e => new BadgeFriendCheckIn(e.Date, gymByDate[e.Date])).ToList();
@@ -464,7 +527,7 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
             Sets = sets.Select(s => new BadgeSet(s.Date, s.ExerciseId, s.SetNumber, s.Kind, s.Reps, s.WeightKg,
                 Legs.Contains(s.MuscleGroup), s.RepsLeft, s.RepsRight)).ToList(),
             PrAdjustments = adjustments,
-            LongestStreak = asOfToday ? streak.Longest : Math.Max(user.LongestStreak, streak.Longest),
+            LongestStreak = asOfToday || countFrom is not null ? streak.Longest : Math.Max(user.LongestStreak, streak.Longest),
             TrainingDays = trainingDays,
             ColdDays = dates.Count == 0 ? [] : StreakCalculator.ColdDays(dates, schedule, choices, today, rule),
             Calories = await db.CalorieLogs.AsNoTracking().Where(c => c.UserId == userId)
@@ -483,9 +546,11 @@ public class BadgeService(IDbContextFactory<AppDbContext> dbFactory)
             BirthDate = await db.UserProfiles.AsNoTracking().Where(p => p.UserId == userId).Select(p => p.BirthDate).FirstOrDefaultAsync(),
             WeekResults = events.Where(e => e.Kind == WeekResultEvent)
                 .Select(e => new BadgeWeekResult(e.Date, e.Value == 1)).ToList(),
-            AcceptedInvites = events.Where(e => e.Kind == InvitesEvent).Select(e => e.Value).DefaultIfEmpty(0).Max(),
+            AcceptedInvites = Math.Max(0, MaxInvites(events)
+                - events.Where(e => e.Kind == InvitesBaseEvent).Select(e => e.Value).DefaultIfEmpty(0).Max()),
             PreviouslyEarned = earned,
-            UsingSince = DateOnly.FromDateTime(DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc).ToLocalTime()),
+            UsingSince = UsingSince(user),
+            CountFrom = countFrom,
         };
     }
 }

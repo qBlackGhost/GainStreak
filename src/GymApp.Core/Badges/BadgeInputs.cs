@@ -86,6 +86,11 @@ public sealed record BadgeInputs
     /// Weigh-in Habit; with no date, none do.</summary>
     public DateOnly? UsingSince { get; init; }
 
+    /// <summary>The first day that counts (the 1.0 badge reset), or null for the whole history. Earlier days earn nothing,
+    /// but stay in the lists: a PR still has to beat the lifts before it, and the body weight may come from an earlier
+    /// weigh-in. <see cref="LongestStreak"/>, <see cref="TrainingDays"/> and <see cref="ColdDays"/> come already cut.</summary>
+    public DateOnly? CountFrom { get; init; }
+
     /// <summary>People who became friends through the user's invite (from the server).</summary>
     public int AcceptedInvites { get; init; }
 

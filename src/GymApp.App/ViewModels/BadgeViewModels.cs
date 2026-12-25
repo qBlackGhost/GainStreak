@@ -215,7 +215,7 @@ public partial class BadgeDetailViewModel(Func<MainViewModel> shell) : ViewModel
 /// <summary>
 /// The unlock sheet (Phase 25, "Phone · Unlock moment"): one new badge or tier at a time, newest first, with Share and
 /// Next / Done. In history mode it is the one "You earned N badges from your history" sheet; after the 0.28.0 recount
-/// that sheet also lists what changed. Closing marks what it showed as seen.
+/// that sheet also lists what changed, and after the 1.0 reset it says the badges start over. Closing marks what it showed as seen.
 /// </summary>
 public partial class BadgeUnlockViewModel : ViewModelBase
 {
@@ -233,10 +233,11 @@ public partial class BadgeUnlockViewModel : ViewModelBase
     [ObservableProperty] public partial bool IsHistory { get; set; }
     [ObservableProperty] public partial int HistoryCount { get; set; }
     [ObservableProperty] public partial bool IsRecount { get; set; }
+    [ObservableProperty] public partial bool IsReset { get; set; }
 
     public IReadOnlyList<BadgeChangeRow> Changes { get; private set; } = [];
     public bool HasChanges => Changes.Count > 0;
-    public bool ShowsPreview => IsHistory && !HasChanges;
+    public bool ShowsPreview => IsHistory && !HasChanges && _items.Count > 0;
 
     public IReadOnlyList<BadgeItemViewModel> Preview => _items.Take(6).ToList();
     public BadgeItemViewModel? Current => Index < _items.Count ? _items[Index] : null;
@@ -244,13 +245,14 @@ public partial class BadgeUnlockViewModel : ViewModelBase
     public bool CanShare => _platform.CanShare && !IsHistory && Current is not null;
     public string CountText => _items.Count > 1 && !IsHistory ? $"{Index + 1} of {_items.Count}" : "";
 
-    public string Eyebrow => IsHistory ? (IsRecount ? "BADGES UPDATED" : "WELCOME TO BADGES")
+    public string Eyebrow => IsHistory ? (IsReset ? "A FRESH START" : IsRecount ? "BADGES UPDATED" : "WELCOME TO BADGES")
         : Current is { Badge.Hidden: true } ? "SECRET BADGE FOUND"
         : Current is { Badge.IsTiered: true, Tier: > 1 } ? "NEW TIER UNLOCKED"
         : "BADGE UNLOCKED";
 
     public string Headline => IsHistory
-        ? IsRecount && HistoryCount == 0 ? "Your badges were counted again" : $"You earned {HistoryCount} badge{(HistoryCount == 1 ? "" : "s")} from your history"
+        ? IsReset ? "Your badges start from zero"
+        : IsRecount && HistoryCount == 0 ? "Your badges were counted again" : $"You earned {HistoryCount} badge{(HistoryCount == 1 ? "" : "s")} from your history"
         : Current is null ? "" : Current.Badge.IsTiered && Current.Badge.TierNames is null
             ? $"{Current.Badge.Name} · {BadgeDisplay.Threshold(Current.Badge, Current.Tier, Current.Imperial)}"
             : Current.Badge.IsTiered ? $"{Current.Badge.Name} · {BadgeCatalog.TierName(Current.Badge, Current.Tier)}"
@@ -259,8 +261,12 @@ public partial class BadgeUnlockViewModel : ViewModelBase
     public const string RecountLine =
         "Legs have their own badges now, upper-body badges count the upper body, and a PR counts once per workout day.";
 
+    /// <summary>After the 1.0 reset. Not shown while <see cref="BadgeService.LaunchResetEnabled"/> is off.</summary>
+    public const string ResetLine =
+        "With GainStreak 1.0 everyone starts over, and your new workouts earn badges again. Your workouts, PRs and streak stay as they are.";
+
     public string Line => IsHistory
-        ? IsRecount ? RecountLine : "Everything you logged before badges came along counts. New ones show up here as you earn them."
+        ? IsReset ? ResetLine : IsRecount ? RecountLine : "Everything you logged before badges came along counts. New ones show up here as you earn them."
         : Current is null ? ""
         : Current.Badge.IsTiered && Current.Tier < BadgeCatalog.MaxTier
             ? $"{BadgeCatalog.TierName(Current.Badge, Current.Tier)} reached. Next: {BadgeCatalog.TierName(Current.Badge, Current.Tier + 1)} at {BadgeDisplay.Threshold(Current.Badge, Current.Tier + 1, Current.Imperial)}."
@@ -283,6 +289,7 @@ public partial class BadgeUnlockViewModel : ViewModelBase
         _items = items.ToList();
         IsHistory = false;
         IsRecount = false;
+        IsReset = false;
         Changes = [];
         Index = 0;
         OnPropertyChanged(nameof(CanShare));
@@ -294,6 +301,7 @@ public partial class BadgeUnlockViewModel : ViewModelBase
         _items = earned.OrderByDescending(i => i.Tier).ThenByDescending(i => i.Progress.EarnedOn).ToList();
         HistoryCount = sheet.Count;
         IsRecount = sheet.Recounted;
+        IsReset = sheet.Reset;
         Changes = sheet.Changes.Select(BadgeChangeRow.From).OfType<BadgeChangeRow>().ToList();
         IsHistory = true;
         Index = 0;

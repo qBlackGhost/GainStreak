@@ -14,6 +14,8 @@ public abstract class PhonePlatform(string? serverUrl) : IPlatform
 {
     public abstract string DataDirectory { get; }
 
+    public abstract string CacheDirectory { get; }
+
     public string? ServerUrl => serverUrl is { Length: > 0 } ? serverUrl : null;
 
     public string AppVersionDescription => AppVersion.Description;

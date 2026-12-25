@@ -138,8 +138,10 @@ public partial class GymsViewModel : ViewModelBase, IClosesOnBack
 
     public GymsViewModel(GymService gyms, ProfileService profiles, FriendMapService friendMap, GymSummaryService summaries,
         GymPickerViewModel picker, SessionService session, Func<MainViewModel> shell,
-        VacationService? vacations = null, NearbyCityFinder? nearby = null, IPlatform? platform = null, BadgeService? badges = null)
+        VacationService? vacations = null, NearbyCityFinder? nearby = null, IPlatform? platform = null, BadgeService? badges = null,
+        IMapTiles? mapTiles = null, MapTileCache? tileCache = null)
     {
+        MapTiles = mapTiles; TileCache = tileCache;
         HasBadges = platform?.HasBadges == true;
         _badges = badges;
         _vacations = vacations; _nearby = nearby;
@@ -151,6 +153,10 @@ public partial class GymsViewModel : ViewModelBase, IClosesOnBack
 
     private static DateOnly Today => AppClock.Today;
     private int UserId => _session.CurrentUser!.Id;
+
+    /// <summary>Whose tiles the map draws and where they are kept (0.29.0); the view builds the layer.</summary>
+    public IMapTiles? MapTiles { get; }
+    public MapTileCache? TileCache { get; }
 
     /// <summary>Raised after anything drawn on the map changed (dots, pins, your pin, selection, bounds).</summary>
     public event EventHandler? MapChanged;
