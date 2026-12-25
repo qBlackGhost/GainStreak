@@ -172,26 +172,6 @@
             <Setter Property="MaxHeight" Value="Infinity"/>
             <Setter Property="Padding" Value="0"/>
         </Style>
-        <!-- The Helper chip: a lime-outlined pill, the size of the back button beside it -->
-        <Style Selector="Button.helperChip">
-            <Setter Property="MinHeight" Value="44"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
-        <Style Selector="Button.helperChip:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.helperChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent"/>
-        </Style>
-        <Style Selector="Button.helperChip Border.chipFace">
-            <Setter Property="Height" Value="44"/>
-            <Setter Property="Padding" Value="14,0"/>
-            <Setter Property="CornerRadius" Value="22"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource LimeTintLineStrong}"/>
-            <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
-        </Style>
         <!-- 0.29.0 (S2): phones go back with the chevron beside the big title, as on Settings and Badges -->
         <Style Selector="Button.backTitle">
             <Setter Property="Padding" Value="0"/>

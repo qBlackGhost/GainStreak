@@ -294,25 +294,13 @@
             <TextBlock Text="{Binding Error}" Classes="error"
                        IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-            <!-- Phones (the canvas): "Good for" first, as a small card above the setup -->
-            <Border Classes="card phoneOnly" Classes.off="{Binding !HasGoodFor}" Padding="14,12" CornerRadius="14">
-                <StackPanel Spacing="6">
-                    <TextBlock Text="GOOD FOR" Classes="step" FontSize="11"/>
-                    <ItemsControl ItemsSource="{Binding GoodFor}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                    <v:Icon Data="{StaticResource IcCheck}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.8"
-                                            Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding}" FontSize="13" Classes="soft" LineHeight="18"/>
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
+            <!-- Opened by the split Helper (0.29.0): what is left to do -->
+            <Border Padding="14,12" CornerRadius="14" BorderBrush="{DynamicResource LimeTintLine}" BorderThickness="1" Background="{DynamicResource LimeTint}"
+                    IsVisible="{Binding ShowHelperNote}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <v:Icon Data="{StaticResource IcWand}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.2" Width="16" Height="16" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{Binding HelperNote}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                </Grid>
             </Border>
 
             <Grid x:Name="Columns" ColumnDefinitions="3*,2*" RowDefinitions="Auto,Auto" ColumnSpacing="24" RowSpacing="24">
@@ -426,7 +414,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <TextBlock Text="Rest days count toward your streak." FontSize="12" Classes="muted wideOnly"/>
+                            <TextBlock Text="Rest days keep your streak." FontSize="12" Classes="muted wideOnly"/>
 
                             <!-- Phones: tap a day to start the split there -->
                             <ItemsControl Classes="phoneOnly" ItemsSource="{Binding Cells}" Margin="-2">
@@ -559,6 +547,24 @@
                             <TextBlock Text="About this split" FontSize="20" FontWeight="Bold"/>
                             <TextBlock Text="{Binding About}" FontSize="14" Classes="light" LineHeight="22"
                                        IsVisible="{Binding About, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            <!-- Phones: "Good for" here (0.29.0), a card of its own on wide screens -->
+                            <StackPanel Classes="phoneOnly" Classes.off="{Binding !HasGoodFor}" Spacing="6">
+                                <TextBlock Text="GOOD FOR" Classes="step" FontSize="11"/>
+                                <ItemsControl ItemsSource="{Binding GoodFor}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                <v:Icon Data="{StaticResource IcCheck}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.8"
+                                                        Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding}" FontSize="13" Classes="soft" LineHeight="18"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                             <ItemsControl ItemsSource="{Binding DayInfo}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:SplitDayInfo">
@@ -572,7 +578,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>                        </StackPanel>
                     </Border>
-                    <!-- Phones show it at the top instead -->
+                    <!-- Phones show it inside About this split -->
                     <Border Classes="card wideOnly" Classes.off="{Binding !HasGoodFor}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="Good for" FontSize="20" FontWeight="Bold"/>

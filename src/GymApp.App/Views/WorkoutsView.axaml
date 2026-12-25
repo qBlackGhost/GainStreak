@@ -100,6 +100,7 @@
         <!-- Phones: the cards' tighter padding -->
         <Style Selector=".phone Border.dayCard"><Setter Property="Padding" Value="16"/></Style>
         <Style Selector=".phone Border.dayCard.today"><Setter Property="Padding" Value="15"/></Style>
+        <Style Selector=".phone TextBlock.dayCount"><Setter Property="VerticalAlignment" Value="Center"/></Style>
     </UserControl.Styles>
     <Grid>
     <DockPanel Background="{DynamicResource PageBg}" TextElement.Foreground="{DynamicResource Ink}">
@@ -219,11 +220,24 @@
                                                         IsVisible="{Binding IsToday}">
                                                     <TextBlock Text="Today" FontSize="12" FontWeight="Bold" Foreground="Black"/>
                                                 </Border>
+                                                <!-- Phones (0.29.0): the weekdays beside the name, "Today" in place of today's -->
+                                                <ItemsControl Classes="phoneOnly" ItemsSource="{Binding OtherWeekdayChips}" VerticalAlignment="Center">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6"/></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="x:String">
+                                                            <Border Background="{DynamicResource Fill2}" CornerRadius="6" Padding="9,3">
+                                                                <TextBlock Text="{Binding}" FontSize="12" FontWeight="SemiBold" Classes="light"/>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
                                                 <Border Classes="pill" BorderBrush="{DynamicResource ControlHover}" IsVisible="{Binding IsNext}">
                                                     <TextBlock Text="Next up" FontSize="12" FontWeight="SemiBold" Classes="light"/>
                                                 </Border>
                                             </WrapPanel>
-                                            <ItemsControl ItemsSource="{Binding WeekdayChips}">
+                                            <ItemsControl Classes="wideOnly" ItemsSource="{Binding WeekdayChips}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6"/></ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
@@ -236,7 +250,7 @@
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
                                         </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding CountText}" Classes="mono soft" FontSize="13" FontWeight="Bold"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding CountText}" Classes="mono soft dayCount" FontSize="13" FontWeight="Bold"/>
                                     </Grid>
 
                                     <StackPanel IsVisible="{Binding HasExercises}">

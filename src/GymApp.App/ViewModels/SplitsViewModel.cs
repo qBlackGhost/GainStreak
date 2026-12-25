@@ -38,11 +38,22 @@ public partial class SplitsViewModel : ViewModelBase, IClosesOnBack
     public ShareDialogViewModel Share { get; }
 
     public SplitsViewModel(SplitService splits, SessionService session, ISplitUsageService usage, Func<MainViewModel> shell,
-                           ShareDialogViewModel share)
+                           ShareDialogViewModel share, IPlatform platform)
     {
         _splits = splits; _session = session; _usage = usage; _shell = shell;
         Share = share;
+        HasHelper = platform.HasTips;
         _ = LoadAsync();
+    }
+
+    /// <summary>The Helper chip beside the title (0.29.0): phones only, as on a day's page.</summary>
+    public bool HasHelper { get; }
+
+    [RelayCommand]
+    private void OpenHelper()
+    {
+        if (Presets.Count == 0) return;   // still loading
+        _shell().OpenSplitHelper(Presets.Select(p => p.Split).ToList(), Presets.Concat(Custom).FirstOrDefault(i => i.IsSelected)?.Split);
     }
 
     [RelayCommand] private Task OpenShare() => Share.OpenAsync(ShareMode.Split, notice => Notice = notice);

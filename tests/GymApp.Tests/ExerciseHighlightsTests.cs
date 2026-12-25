@@ -13,6 +13,7 @@ public class ExerciseHighlightsTests
         Assert.Equal(23, RecommendedExercises.Ids.Count);
         Assert.Subset(builtIns, RecommendedExercises.Ids.ToHashSet());
         Assert.Subset(builtIns, ExerciseAnimations.Ids.ToHashSet());
+        Assert.Subset(ExerciseAnimations.Ids.ToHashSet(), RecommendedExercises.Ids.ToHashSet());
     }
 
     [Fact] public void EveryAnimatedExercise_HasBothSheets_AndEverySheetIsUsed()

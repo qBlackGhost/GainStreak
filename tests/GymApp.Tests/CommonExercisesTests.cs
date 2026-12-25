@@ -8,20 +8,20 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace GymApp.Tests;
 
-/// <summary>The 18 common exercises added in 0.29.0, and users who had already made one of them themselves.</summary>
+/// <summary>The 19 common exercises added in 0.29.0, and users who had already made one of them themselves.</summary>
 public class CommonExercisesTests
 {
     private const string Before = "20261221204517_LiveSetupSets";
     private static readonly DateOnly Day = new(2026, 12, 14);
 
-    [Fact] public void ThereAre102BuiltIns_TheNewOnesAbove10000()
+    [Fact] public void ThereAre103BuiltIns_TheNewOnesAbove10000()
     {
         using var test = new TestDb();
         using var db = test.CreateDbContext();
         var builtIns = db.Exercises.Where(e => e.OwnerUserId == null).ToList();
-        Assert.Equal(102, builtIns.Count);
-        Assert.Equal(102, builtIns.Select(e => e.Name.ToLowerInvariant()).Distinct().Count());
-        Assert.Equal(Enumerable.Range(1, 84).Concat(Enumerable.Range(10001, 18)), builtIns.Select(e => e.Id).Order());
+        Assert.Equal(103, builtIns.Count);
+        Assert.Equal(103, builtIns.Select(e => e.Name.ToLowerInvariant()).Distinct().Count());
+        Assert.Equal(Enumerable.Range(1, 84).Concat(Enumerable.Range(10001, 18)).Append(20001), builtIns.Select(e => e.Id).Order());
     }
 
     [Fact] public async Task Upgrading_MovesASameNamedCustomExercisesDataToTheBuiltIn()
@@ -94,6 +94,31 @@ public class CommonExercisesTests
         Assert.Single(await exercises.GetAvailableAsync(user, "machine crunch"));
         var created = await exercises.CreateAsync(user, "Sled push", MuscleGroup.Quads);
         Assert.True(created.Exercise!.Id > 10018);
+    }
+
+    [Fact] public void UpgradingFromTheFirstBatch_MovesAnOwnCaptainsChairToTheBuiltIn()
+    {
+        using var test = new TestDb();
+        using (var db = test.CreateDbContext()) db.GetService<IMigrator>().Migrate("20261224125807_PrAdjustmentSides");
+        var user = test.AddUser("alex");
+        int own;
+        using (var db = test.CreateDbContext())
+        {
+            var mine = new Exercise { Name = "captain's chair leg raise", MuscleGroup = MuscleGroup.Core, OwnerUserId = user };
+            db.Exercises.Add(mine);
+            db.SaveChanges();
+            own = mine.Id;
+            db.SetLogs.Add(new SetLog { UserId = user, ExerciseId = own, Date = Day, SetNumber = 1, Kind = SetKind.Working, Reps = 12 });
+            db.WorkoutLogs.Add(new WorkoutLog { UserId = user, Date = Day, ExerciseIds = $"1,{own}" });
+            db.SaveChanges();
+        }
+
+        using (var db = test.CreateDbContext()) db.Database.Migrate();
+
+        using var after = test.CreateDbContext();
+        Assert.False(after.Exercises.Any(e => e.OwnerUserId == user));
+        Assert.Equal(20001, after.SetLogs.Single().ExerciseId);
+        Assert.Equal("1,20001", after.WorkoutLogs.Single().ExerciseIds);
     }
 
     [Fact] public async Task RestoringAnOlderBackup_UsesTheBuiltInForASameNamedCustomExercise()

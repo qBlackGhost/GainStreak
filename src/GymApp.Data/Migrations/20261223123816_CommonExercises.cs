@@ -37,20 +37,20 @@ namespace GymApp.Data.Migrations
                     { 10018, "Glutes", "Machine Hip Thrust", null }
                 });
 
-            MergeCustomExercises(migrationBuilder);
+            MergeCustomExercises(migrationBuilder, 10001, 10018);
         }
 
         /// <summary>A user's own exercise with the name of a new built-in (ignoring case) becomes the built-in: everything
         /// that pointed to it moves over, then it's deleted, so the picker lists the name once and the history stays.
         /// The built-ins are new, so nothing points to them yet and no unique index can clash.</summary>
-        private static void MergeCustomExercises(MigrationBuilder migrationBuilder)
+        internal static void MergeCustomExercises(MigrationBuilder migrationBuilder, int firstId, int lastId)
         {
             // Name is NOCASE, so = ignores case
-            migrationBuilder.Sql("""
+            migrationBuilder.Sql($"""
                 CREATE TEMP TABLE ExerciseMerge AS
                 SELECT ROW_NUMBER() OVER (ORDER BY c.Id) AS N, c.Id AS OldId, b.Id AS NewId
                 FROM Exercises c JOIN Exercises b ON b.Name = c.Name
-                WHERE c.OwnerUserId IS NOT NULL AND b.OwnerUserId IS NULL AND b.Id BETWEEN 10001 AND 10018;
+                WHERE c.OwnerUserId IS NOT NULL AND b.OwnerUserId IS NULL AND b.Id BETWEEN {firstId} AND {lastId};
                 """);
 
             foreach (var (table, column) in new[]

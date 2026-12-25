@@ -43,7 +43,7 @@ and lets "Increase strength" use 4–6 reps. "Pick" is how readily the Helper ch
 | Seated Cable Row | Cable, staple, compound | Sit tall, knees soft, arms stretched out in front. | Rocking your body to move the weight. | Out as you pull, in as you reach forward. |
 | One-Arm Dumbbell Row | Dumbbell, staple, compound | One knee and hand on the bench, back flat. | Twisting your torso to lift the weight. | Out as you row, in as you lower. |
 | Deadlift | Barbell, variation, compound | Bar over mid foot, hips back, back flat, arms straight. | Rounding your back as the bar leaves the floor. | Breathe in and brace, out once you stand. |
-| T-Bar Row | Barbell, variation, compound | Straddle the bar, hinge forward, chest up, back flat. | Standing more upright with every rep. | Out as you row, in as you lower. |
+| T-Bar Row | Barbell, variation, compound | Chest on the pad, feet on the plate, arms fully stretched. | Lifting your chest off the pad to finish the row. | Out as you row, in as you lower. |
 | Low Row | Machine, variation, compound | Chest on the pad, handles within a full arm's reach. | Shrugging your shoulders up to your ears. | Out as you pull, in as you return. |
 | Close Grip Cable Row | Cable, variation, compound | Sit tall with the close handle, knees soft. | Leaning back to finish the pull. | Out as you pull, in as you reach. |
 | Wide Grip Cable Row | Cable, variation, compound | Sit tall with a wide bar, hands wider than shoulders. | Pulling with your hands instead of your elbows. | Out as you pull, in as you reach. |
@@ -60,7 +60,7 @@ and lets "Increase strength" use 4–6 reps. "Pick" is how readily the Helper ch
 | --- | --- | --- | --- | --- |
 | Overhead Press | Barbell, staple, compound | Bar at your collarbones, glutes and stomach tight. | Arching your lower back to push the bar up. | Brace, press, and breathe out at the top. |
 | Dumbbell Shoulder Press | Dumbbell, staple, compound | Sit tall, dumbbells at shoulder height, elbows under. | Arching away from the back rest. | Out as you press, in as you lower. |
-| Cable Lateral Raise | Cable, staple | Stand side on, cable low, handle in the far hand. | Swinging your body to start the lift. | Out as you raise, in as you lower. |
+| Cable Lateral Raise | Cable, staple | Side on, cable level with your lowered hand, handle in the far hand. | Swinging your body to start the lift. | Out as you raise, in as you lower. |
 | Rear Delt Fly | Dumbbell, variation | Hinge forward, back flat, weights hanging below chest. | Using weight so heavy that your back heaves. | Out as you raise, in as you lower. |
 | Face Pull | Cable, staple | Rope at face height, step back until arms are straight. | Letting your elbows drop below your hands. | Out as you pull, in as you reach. |
 | Dumbbell Lateral Raise | Dumbbell, staple | Stand tall, weights by your sides, elbows soft. | Raising the weights above shoulder height. | Out as you raise, in as you lower. |
@@ -156,6 +156,7 @@ and lets "Increase strength" use 4–6 reps. "Pick" is how readily the Helper ch
 | Ab Wheel Rollout | Bodyweight, advanced, never auto-picked | Kneel, wheel under your shoulders, stomach tight. | Rolling so far that your back sags. | In as you roll out, out as you return. |
 | Russian Twist | Bodyweight, variation | Sit, lean back a little, chest up, hands together. | Only moving your arms from side to side. | Out on each twist. |
 | Decline Crunches | Bodyweight, variation | Lock your feet on the decline bench, hands at your chest. | Pulling on your neck. | Out as you curl up, in as you lower. |
+| Captain's Chair Leg Raise | Bodyweight, variation | Forearms on the pads, back flat against the backrest. | Arching your lower back off the pad. | Out as your legs rise, in as they lower. |
 | Hanging Knee Raise | Bodyweight, staple | Hang from the bar and bring your knees up. | Swinging between reps. | Out as your knees rise, in as they lower. |
 | Machine Crunch | Machine, staple | Set the seat so the pivot is level with your lower ribs. | Pulling with your arms instead of your stomach. | Out as you crunch, in as you rise. |
 | Crunch | Bodyweight, variation | Lie on your back, knees bent, hands by your head. | Pulling on your neck. | Out as you curl up, in as you lower. |

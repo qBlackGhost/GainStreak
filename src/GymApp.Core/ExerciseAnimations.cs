@@ -15,8 +15,8 @@ public static class ExerciseAnimations
 
     // True: the way out is the lift, so it is the fast half
     private static readonly IReadOnlyDictionary<int, bool> FastOut = new Dictionary<int, bool>()
-        .Concat(new[] { 5, 7, 8, 10, 14, 16, 18, 20, 21, 22, 29, 33, 34, 36, 38, 40, 41, 42, 44, 45, 56, 63, 64, 65 }.Select(id => KeyValuePair.Create(id, true)))
-        .Concat(new[] { 1, 4, 23, 26, 27, 28, 32, 39, 43 }.Select(id => KeyValuePair.Create(id, false)))
+        .Concat(new[] { 5, 7, 8, 10, 14, 15, 16, 18, 20, 21, 22, 29, 33, 34, 36, 38, 40, 41, 42, 44, 45, 52, 54, 56, 57, 59, 63, 64, 65, 66, 67, 73, 82, 84, 20001 }.Select(id => KeyValuePair.Create(id, true)))
+        .Concat(new[] { 1, 4, 23, 25, 26, 27, 28, 32, 39, 43, 50 }.Select(id => KeyValuePair.Create(id, false)))
         .ToDictionary();
 
     public static IEnumerable<int> Ids => FastOut.Keys;

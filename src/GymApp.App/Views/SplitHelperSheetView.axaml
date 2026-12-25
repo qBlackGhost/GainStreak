@@ -1,0 +1,233 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymApp.App.ViewModels"
+             xmlns:v="using:GymApp.App.Views"
+             x:Class="GymApp.App.Views.SplitHelperSheetView"
+             x:DataType="vm:SplitHelperSheetViewModel">
+    <!-- The split Helper (0.29.0, docs/mockups/PHASE_29_split_helper.html): days and time lifting, sometimes a third
+         question, then the suggested split. The frame is the exercise Helper's (HelperSheetView). -->
+    <UserControl.Styles>
+        <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <!-- An answer: the whole row is the target, a radio on the left (as in the exercise Helper) -->
+        <Style Selector="Button.opt">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="MinHeight" Value="50"/>
+            <Setter Property="Padding" Value="14,6"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+            <Setter Property="Background" Value="{DynamicResource PageBg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.opt.on">
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
+            <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+        </Style>
+        <Style Selector="Button.opt:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.opt:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PageBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Control}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        </Style>
+        <Style Selector="Button.opt.on:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.opt.on:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
+        </Style>
+        <Style Selector="Ellipse.radio">
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Stroke" Value="{DynamicResource ControlStrong}"/>
+            <Setter Property="StrokeThickness" Value="1.5"/>
+        </Style>
+        <Style Selector="Button.opt.on Ellipse.radio">
+            <Setter Property="Stroke" Value="{DynamicResource Accent}"/>
+            <Setter Property="StrokeThickness" Value="5"/>
+        </Style>
+        <!-- The suggested week: training days filled, rest days a dashed outline (as on the split's page) -->
+        <Style Selector="Border.helpTile">
+            <Setter Property="Height" Value="58"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="1,0"/>
+            <Setter Property="Background" Value="{DynamicResource Fill2}"/>
+        </Style>
+        <Style Selector="Border.helpTile.rest"><Setter Property="Background" Value="Transparent"/></Style>
+        <Style Selector="TextBlock.tileName">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.tileName.long">
+            <Setter Property="FontSize" Value="8.5"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="Border.helpTile.rest TextBlock.tileName">
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        </Style>
+    </UserControl.Styles>
+    <Border x:Name="Scrim" Classes="scrim" Background="{DynamicResource Scrim}" Padding="24">
+        <v:Sheet MaxWidth="460" MaxHeight="720" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,12,18,14" CornerRadius="22"
+                 Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" TextElement.Foreground="{DynamicResource Ink}">
+                <StackPanel Spacing="8">
+                    <Border Classes="phoneOnly" Width="40" Height="5" CornerRadius="3" Background="{DynamicResource Control}" HorizontalAlignment="Center"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Helper · Choose a split" FontSize="12" FontWeight="SemiBold" Classes="muted"/>
+                            <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="ExtraBold"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="icon" Width="44" Height="44" VerticalAlignment="Top" AutomationProperties.Name="Close"
+                                Command="{Binding CloseCommand}">
+                            <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4"/>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Panel>
+                        <!-- Days and time lifting -->
+                        <StackPanel Spacing="16" IsVisible="{Binding IsWeek}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="How many days can you train?" FontSize="15" FontWeight="Bold"/>
+                                <Border x:Name="DaysPill" Padding="4" CornerRadius="12" Background="{DynamicResource Fill}">
+                                    <ItemsControl ItemsSource="{Binding DayOptions}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <v:SegmentedPill SelectedIndex="{Binding DaysIndex}" PillInset="0" PillCornerRadius="9"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:SplitHelperDaysViewModel">
+                                                <Button Classes="seg" Classes.on="{Binding IsSelected}" MinHeight="44" Padding="0" FontSize="15" FontWeight="Bold"
+                                                        Content="{Binding Label}" Command="{Binding PickCommand}"
+                                                        AutomationProperties.Name="{Binding AccessibleName}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                                <TextBlock Text="Count the days you can keep every week. Missed days put your streak at risk." FontSize="12"
+                                           Classes="muted" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="How long have you been lifting?" FontSize="15" FontWeight="Bold"/>
+                                <Border x:Name="TimePill" Padding="4" CornerRadius="12" Background="{DynamicResource Fill}">
+                                    <v:SegmentedPill SelectedIndex="{Binding IsExperienced, Converter={x:Static v:SegmentedPill.BoolToIndex}}" PillInset="0" PillCornerRadius="9">
+                                        <Button Classes="seg" Classes.on="{Binding IsNewLifter}" MinHeight="44" Padding="0" Content="Under 6 months"
+                                                Command="{Binding PickNewLifterCommand}"/>
+                                        <Button Classes="seg" Classes.on="{Binding IsExperienced}" MinHeight="44" Padding="0" Content="6 months or more"
+                                                Command="{Binding PickExperiencedCommand}"/>
+                                    </v:SegmentedPill>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- What suits you best? -->
+                        <ItemsControl ItemsSource="{Binding FocusOptions}" IsVisible="{Binding IsFocus}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SplitHelperFocusViewModel">
+                                    <Button Classes="opt" Classes.on="{Binding IsSelected}" MinHeight="58" Command="{Binding PickCommand}"
+                                            AutomationProperties.Name="{Binding Label}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <Ellipse Classes="radio" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Label}" FontSize="15" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding Line}" FontSize="12" Classes="muted" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- The suggestion -->
+                        <StackPanel Spacing="12" IsVisible="{Binding IsResult}">
+                            <Border Background="{DynamicResource PageBg}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="16" Padding="14">
+                                <StackPanel Spacing="12">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock Text="{Binding Name}" FontSize="19" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                        <Border Grid.Column="1" Classes="pill">
+                                            <TextBlock Text="{Binding DaysText}" FontSize="12" FontWeight="SemiBold"/>
+                                        </Border>
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Cells}" Margin="-2,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ScheduleCell">
+                                                <Panel Margin="2,0">
+                                                    <Rectangle Stroke="{DynamicResource Control}" StrokeThickness="1" StrokeDashArray="4,3"
+                                                               RadiusX="10" RadiusY="10" IsVisible="{Binding !IsTraining}"/>
+                                                    <Border Classes="helpTile" Classes.rest="{Binding !IsTraining}">
+                                                        <StackPanel Spacing="3" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Label}" FontSize="10" FontWeight="SemiBold" Classes="muted" HorizontalAlignment="Center"/>
+                                                            <TextBlock Classes="tileName" Classes.long="{Binding IsLongTitle}" Text="{Binding Title}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Panel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding Reasons}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                    <v:Icon Data="{StaticResource IcCheck}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.8"
+                                                            Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding}" FontSize="14" Classes="soft" TextWrapping="Wrap"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{Binding OtherLabel}" FontSize="12" FontWeight="SemiBold" Classes="muted"/>
+                                <Button Classes="opt" MinHeight="54" Command="{Binding SwapCommand}" AutomationProperties.Name="{Binding OtherName}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <StackPanel Spacing="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding OtherName}" FontSize="14" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding OtherDays}" FontSize="12" Classes="muted"/>
+                                        </StackPanel>
+                                        <v:Icon Grid.Column="1" Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Muted}" StrokeThickness="2.2"
+                                                Width="18" Height="18" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Button>
+                            </StackPanel>
+                            <Border CornerRadius="10" Background="{DynamicResource Fill}" Padding="10,8" IsVisible="{Binding HasListsNote}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                    <v:Icon Data="{StaticResource IcInfoCircle}" StrokeThickness="2" Width="14" Height="14" VerticalAlignment="Top" Margin="0,1,0,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding ListsNote}" FontSize="12" Classes="soft" TextWrapping="Wrap"/>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Panel>
+                </ScrollViewer>
+
+                <!-- Pinned buttons -->
+                <Panel Grid.Row="2">
+                    <Button Classes="btn primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50" FontSize="15"
+                            Content="{Binding NextLabel}" Command="{Binding NextCommand}" IsVisible="{Binding IsWeek}"/>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding !IsWeek}">
+                        <Button Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50" FontSize="15"
+                                Content="‹ Back" Command="{Binding BackCommand}"/>
+                        <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50"
+                                FontSize="15" Content="See my split" Command="{Binding NextCommand}" IsVisible="{Binding IsFocus}"/>
+                        <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="50"
+                                FontSize="15" Content="{Binding FinishLabel}" Command="{Binding FinishCommand}" IsVisible="{Binding IsResult}"/>
+                    </Grid>
+                </Panel>
+            </Grid>
+        </v:Sheet>
+    </Border>
+</UserControl>

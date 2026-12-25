@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Helper for choosing a split</title>
+<style>
+/* Tokens copied from GainStreakResources.axaml */
+.dark{--accent:#C6F432;--accentInk:#C6F432;--page:#000;--surface:#0B0B0B;--surface2:#111;--fill:#161616;--fill2:#1A1A1A;--ink:#fff;--light:#D6D6D6;--soft:#B5B5B5;--muted:#9A9A9A;--faint:#6E6E6E;--line:#222;--line2:#2A2A2A;--control:#333;--tint:#10140A;--tintLine:#2E3A12;--scrim:rgba(0,0,0,.72)}
+.light{--accent:#C6F432;--accentInk:#4D7C0F;--page:#F4F4F1;--surface:#fff;--surface2:#F7F7F4;--fill:#ECECE8;--fill2:#EDEDE9;--ink:#0B0B0B;--light:#2E2E2E;--soft:#4A4A47;--muted:#62625E;--faint:#8A8A86;--line:#E2E2DD;--line2:#DADAD5;--control:#D0D0CB;--tint:#EFF7D6;--tintLine:#C9DD8E;--scrim:rgba(20,20,18,.4)}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#dcdcd6;color:#14160f;font:15px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px}h2{font-size:20px;margin:44px 0 4px}
+.lead{max-width:74ch;margin:0 0 20px}
+.pair{display:flex;flex-wrap:wrap;gap:22px}.gallery{display:flex;flex-wrap:wrap;gap:36px 44px}
+figure{margin:0;max-width:840px}figcaption{margin:0 0 10px;max-width:74ch}
+table{border-collapse:collapse;background:#fff;max-width:980px;width:100%}td,th{border:1px solid #c9c9c2;padding:8px 12px;text-align:left;vertical-align:top;font-size:14px}th{background:#efefea}
+/* Phone */
+.phone{width:390px;height:780px;border-radius:44px;overflow:hidden;position:relative;background:var(--page);color:var(--ink);box-shadow:0 0 0 8px #17170f;line-height:1.35;font-size:14px;margin:8px}
+.phone button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.phone button:focus-visible{outline:2px solid var(--accentInk);outline-offset:2px}
+.body{padding:52px 16px 100px;display:flex;flex-direction:column;gap:14px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.title{font-size:28px;font-weight:800;line-height:1.15}.muted{color:var(--muted)}.soft{color:var(--soft)}
+.chip{height:44px;padding:0 14px!important;border-radius:22px;border:1px solid var(--tintLine)!important;background:var(--tint)!important;color:var(--accentInk)!important;font-weight:700!important;display:inline-flex;align-items:center;gap:6px;flex:none}
+.banner{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--tintLine);background:var(--tint);padding:0 14px;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700}
+.banner small{font-size:11px;letter-spacing:1.1px;color:var(--accentInk)}
+.label{font-size:12px;font-weight:600;letter-spacing:1.2px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card.active{border:2px solid var(--accentInk);padding:15px}
+.card h3{font-size:18px;margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tags span{background:var(--fill);color:var(--light);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--control);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.on{background:var(--accent);border-color:var(--accent);color:#000;font-weight:700}
+.btn{min-height:50px;border-radius:10px;font-size:15px!important;font-weight:700!important;text-align:center!important;flex:1}
+.btn.primary{background:var(--accent)!important;color:#000!important}.btn.outline{border:1px solid var(--control)!important}
+.tab{position:absolute;bottom:0;left:0;right:0;height:78px;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding-top:10px;font-size:11px;color:var(--muted)}
+.tab div{display:flex;flex-direction:column;align-items:center;gap:3px}.tab .home{width:64px;height:64px;border-radius:50%;background:var(--ink);border:4px solid var(--page);justify-content:center;color:var(--page);margin-top:-24px}.tab .on{color:var(--accentInk);font-weight:700}
+svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* Sheet */
+.scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end}
+.sheet{width:100%;max-height:92%;background:var(--surface2);border:1px solid var(--control);border-bottom:0;border-radius:22px 22px 0 0;padding:12px 18px 26px;display:flex;flex-direction:column;gap:12px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--control);margin:0 auto}
+.sheet .hd b{font-size:20px;font-weight:800;display:block;line-height:1.25}.kick{font-size:12px;font-weight:600;color:var(--muted)}
+.x{width:44px;height:44px;display:grid;place-items:center;align-self:flex-start}
+.q{font-size:15px;font-weight:700;margin-bottom:8px}
+.seg{display:flex;background:var(--fill);border-radius:12px;padding:4px}
+.seg button{flex:1;min-height:44px;border-radius:9px;text-align:center;font-weight:700;color:var(--muted)}
+.seg button.on{background:var(--ink);color:var(--page)}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:7px 14px!important;border-radius:14px;border:1px solid var(--line)!important;background:var(--page)!important}
+.opt.on{border:1.5px solid var(--accentInk)!important;background:var(--tint)!important}
+.opt i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--faint);flex:none}.opt.on i{border:5px solid var(--accent)}
+.opt b{font-size:15px;display:block}.opt small{font-size:12px;color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:6px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.day{height:58px;border-radius:10px;background:var(--fill2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;text-align:center;line-height:1.1;border:1px solid transparent}
+.day small{font-size:9.5px;color:var(--muted);font-weight:600}.day.long{font-size:9px}
+.day.rest{background:none;border:1px dashed var(--control);color:var(--muted);font-weight:500}
+.day.start{background:var(--accent);color:#000}.day.start small{color:#000}
+.why{display:flex;gap:8px;font-size:14px;color:var(--soft)}.why svg{color:var(--accentInk);margin-top:2px}
+.other{display:flex;align-items:center;gap:8px;width:100%;min-height:54px;padding:6px 12px!important;border:1px solid var(--line)!important;border-radius:12px;background:var(--page)!important}
+.other div{flex:1}.other small{color:var(--muted);font-size:12px;display:block}
+.note{background:var(--fill);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--soft);display:flex;gap:8px}
+.row{display:flex;gap:8px}.gap{display:flex;flex-direction:column;gap:12px}
+@media(max-width:860px){body{padding:16px}.phone{margin:8px auto}}
+</style></head><body>
+
+<h1>A Helper for choosing a split</h1>
+<p class="lead">Two or three quick questions, then one suggested split with the reasons and the week it gives you. It only suggests splits the app already has. Phones only; iOS and Android look the same.</p>
+
+<h2>Try it</h2>
+<p class="lead">Both phones share the same answers, so you can compare dark and light. Tap Helper to start.</p>
+<div class="pair" id="live"></div>
+
+<h2>Every screen</h2>
+<div class="gallery" id="gallery"></div>
+
+<h2>What it suggests</h2>
+<p class="lead">Generated from the same rules as the phones above.</p>
+<table id="rules"></table>
+
+<script>
+const I={wand:'M4 20L15 9M13 7l4 4M18 3v4M16 5h4M7 4v3M5.5 5.5h3M20 13v3M18.5 14.5h3',x:'M6 6l12 12M18 6L6 18',check:'M5 12l5 5 9-10',right:'M9 6l6 6-6 6',left:'M15 6l-6 6 6 6',share:'M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v13M7 8l5-5 5 5',info:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 11v5M12 8h0.01',home:'M3 11l9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5',cal:'M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 9h18M8 2v4M16 2v4',bell:'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12',fork:'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 3v18M17 3c3 2 3 8 0 10',friends:'M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21c0-4 3.6-7 8-7s8 3 8 7'};
+const ic=(n,s=16)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24"><path d="${I[n]}"/></svg>`;
+
+// The app's own presets and variants (AppDbContext)
+const S={
+ fb2:{name:'Full Body',days:2,p:'WRRWRRR',d:['Full Body']},
+ fb3:{name:'Full Body',days:3,p:'WRWRWRR',d:['Full Body']},
+ ul:{name:'Upper / Lower',days:4,p:'WWRWWRR',d:['Upper','Lower']},
+ mix:{name:'PPL + Upper / Lower',days:5,p:'WWWRWWR',d:['Push','Pull','Legs','Upper','Lower']},
+ bro:{name:'Bro Split',days:5,p:'WWWWWRR',d:['Chest','Back','Shoulders','Legs','Arms']},
+ ppl:{name:'Push / Pull / Legs',days:6,p:'WWWRWWW',d:['Push','Pull','Legs']}};
+const FEEL={
+ twice:['Each muscle twice a week','The usual pick for building muscle and strength'],
+ one:['One muscle a day','A long session for it, then a week until the next'],
+ rest:['More rest','You often feel tired or sore, or your weeks are busy']};
+const asksFeel=a=>a.days>=4&&a.exp==='some';
+const feels=a=>a.days===4?['twice','rest']:['twice','one','rest'];
+
+// The rules: answers -> suggested split, other option, reasons
+function suggest(a){
+ const n=a.exp==='new';
+ if(a.days===2)return{s:'fb2',o:'fb3',ol:'If you find a third day',w:['Two sessions are enough to train every muscle twice.','Two or three rest days between sessions.']};
+ if(a.days===3)return{s:'fb3',o:n?'fb2':'ul',ol:n?'For busier weeks':'If you find a fourth day',w:['Every muscle is trained three times a week.',n?'You repeat the main lifts often, which helps you learn them.':'If you miss a session, no muscle is left out that week.','At least one rest day between sessions.']};
+ if(n)return a.days===4
+  ?{s:'ul',o:'fb3',ol:'If four feels like a lot',w:['Fits the 4 days you have.','Every muscle is trained twice a week.','Only two different days to learn.']}
+  :{s:a.days===5?'mix':'ppl',o:'ul',ol:`If ${a.days} days feel like a lot`,w:[`Fits the ${a.days} days you have.`,...(a.days===5?['Every muscle is trained about twice a week.','A rest day after the first three sessions.']:['Every muscle is trained twice a week.','Three focused days that repeat.'])]};
+ const f=feels(a).includes(a.feel)?a.feel:'twice';
+ if(a.days===4)return f==='rest'
+  ?{s:'fb3',less:1,o:'ul',ol:'If you want all 4 days',w:['One day less, so you never train two days in a row.','Every muscle is still trained three times a week.']}
+  :{s:'ul',o:'fb3',ol:'For more rest',w:['Fits the 4 days you have.','Every muscle is trained twice a week.','Never more than two training days in a row.']};
+ if(a.days===5)return{twice:{s:'mix',o:'bro',ol:'For one muscle a day',w:['Fits the 5 days you have.','Every muscle is trained about twice a week.','A rest day after the first three sessions.']},
+  one:{s:'bro',o:'mix',ol:'To train each muscle twice',w:['Fits the 5 days you have.','One muscle group gets the whole session.','Each muscle then rests for about a week.']},
+  rest:{s:'ul',less:1,o:'mix',ol:'If you want all 5 days',w:['One day less, with three rest days a week.','Every muscle is still trained twice a week.']}}[f];
+ return{twice:{s:'ppl',o:'mix',ol:'For one more rest day',w:['Fits the 6 days you have.','Every muscle is trained twice a week.','Three focused days that repeat.']},
+  one:{s:'bro',less:1,o:'ppl',ol:'If you want all 6 days',w:['One muscle group gets the whole session.','It takes 5 days, so you get two rest days.']},
+  rest:{s:'mix',less:1,o:'ppl',ol:'If you want all 6 days',w:['One day less, with two rest days a week.','Every muscle is still trained about twice a week.']}}[f];
+}
+
+const week=(k,start)=>{let i=0;const s=S[k];return `<div class="week">${[...s.p].map((c,n)=>{const d=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][n];
+ if(c==='R')return`<div class="day rest"><small>${d}</small>Rest</div>`;const t=s.d[i++%s.d.length];return`<div class="day ${t.length>6?'long':''} ${start&&n===0?'start':''}"><small>${d}</small>${t}</div>`}).join('')}</div>`};
+const btn=(t,act,c='primary')=>`<button class="btn ${c}" data-a="${act}">${t}</button>`;
+const tabs=`<div class="tab">${[['cal','Splits'],['bell','Workouts'],['home',''],['fork','Calories'],['friends','Friends']].map(([i,t])=>`<div class="${t==='Splits'?'on':t?'':'home'}">${ic(i,22)}${t}</div>`).join('')}</div>`;
+
+function splitsPage(a){
+ const act=a.active&&S[a.active];
+ const cards=[['ppl',1],['ul',1],['mix',1]].map(([k,r])=>{const s=S[k],on=a.active===k;return`<div class="card ${on?'active':''}"><div class="hd"><h3>${s.name}</h3>${on?`<span class="pill on">${ic('check',12)}Active</span>`:r?'<span class="pill">★ Recommended</span>':''}</div><div class="muted" style="font-size:13px">${s.days} days a week</div><div class="tags">${s.d.map(d=>`<span>${d}</span>`).join('')}</div></div>`}).join('');
+ const entry=`<div class="row"><div class="banner"><small>ACTIVE</small>${act?act.name:'None'}</div><button class="btn outline" style="flex:none;padding:0 14px;min-height:48px;font-size:14px!important;display:flex;align-items:center;gap:8px">${ic('share')}Share</button></div>`;
+ return`<div class="body"><div class="hd"><div class="title">Workout splits</div><button class="chip" data-a="open" aria-label="Helper: choose a split">${ic('wand')}Helper</button></div><div class="muted" style="font-size:15px;margin-top:-8px">Pick a preset or build your own weekly plan.</div>${entry}<div class="label" style="margin-top:6px">PRESETS</div>${cards}</div>${tabs}`;
+}
+const sheet=(a,title,mid,foot)=>splitsPage(a)+`<div class="scrim"><div class="sheet"><div class="grab"></div><div class="hd"><div><span class="kick">Helper · Choose a split</span><b>${title}</b></div><button class="x" data-a="close" aria-label="Close">${ic('x',20)}</button></div>${mid}<div class="row">${foot}</div></div></div>`;
+function step1(a){return sheet(a,'Your week',`
+ <div><div class="q">How many days can you train?</div><div class="seg">${[2,3,4,5,6].map(d=>`<button class="${a.days===d?'on':''}" aria-pressed="${a.days===d}" data-a="days:${d}">${d}</button>`).join('')}</div><div class="hint">Count the days you can keep every week. Missed days put your streak at risk.</div></div>
+ <div style="margin-bottom:6px"><div class="q">How long have you been lifting?</div><div class="seg">${[['new','Under 6 months'],['some','6 months or more']].map(([k,t])=>`<button class="${a.exp===k?'on':''}" aria-pressed="${a.exp===k}" data-a="exp:${k}">${t}</button>`).join('')}</div></div>`,
+ btn(asksFeel(a)?'Next':'See my split','next'))}
+function step2(a){return sheet(a,'What suits you best?',`<div class="stack">${feels(a).map(k=>`<button class="opt ${a.feel===k?'on':''}" aria-pressed="${a.feel===k}" data-a="feel:${k}"><i></i><span><b>${FEEL[k][0]}</b><small>${FEEL[k][1]}</small></span></button>`).join('')}</div>`,
+ btn('‹ Back','step1','outline')+btn('See my split','result'))}
+function result(a){
+ const r=suggest(a),k=a.pick||r.s,s=S[k],o=S[a.pick?r.s:r.o],same=a.active===k,sameSplit=a.active&&S[a.active].name===s.name;
+ const why=a.pick?[`${s.days} training days and ${7-s.days} rest days a week.`]:r.w;
+ return sheet(a,same?'Your split already fits':'Your split',`
+ <div class="card gap" style="background:var(--page)"><div class="hd"><h3 style="font-size:20px">${s.name}</h3><span class="pill">${s.days} days a week</span></div>${week(k)}
+ <div class="stack">${why.map(w=>`<div class="why">${ic('check',15)}<span>${w}</span></div>`).join('')}</div></div>
+ <div class="stack"><span class="kick">${a.pick?'First suggestion':r.ol}</span><button class="other" data-a="swap"><div><b>${o.name}</b><small>${o.days} days a week</small></div><span class="muted">${ic('right',18)}</span></button></div>
+ ${a.active&&!sameSplit?`<div class="note">${ic('info',14)}<span>${s.name} has its own exercise lists. Your ${S[a.active].name} lists are kept if you switch back.</span></div>`:''}`,
+ btn('‹ Back','back','outline')+(same?btn('Done','close'):btn('Set it up','detail')))}
+function detail(a){const k=a.pick||suggest(a).s,s=S[k],fb=k.startsWith('fb');
+ return`<div class="body"><button class="hd" data-a="close" style="justify-content:flex-start">${ic('left',22)}<span style="font-size:24px;font-weight:800">${s.name}</span></button>
+ <div class="card gap" style="border-color:var(--tintLine);background:var(--tint);padding:12px 14px;border-radius:14px"><div class="why" style="color:var(--ink)">${ic('wand',16)}<span>Picked with the Helper. Choose your start day, then tap Use this split.</span></div></div>
+ <div class="card gap">${fb?`<span class="label" style="font-size:11px">1 · DAYS PER WEEK</span><div class="row">${[2,3].map(n=>`<div class="card ${s.days===n?'active':''}" style="padding:10px 16px;border-radius:12px"><b style="font-size:20px">${n}</b><div class="muted" style="font-size:12px">days / week</div></div>`).join('')}</div>`:''}
+ <span class="label" style="font-size:11px">${fb?2:1} · ROTATION</span><div class="row" style="flex-wrap:wrap">${s.d.map(d=>`<span class="pill" style="font-size:14px;padding:8px 14px">${d}</span>`).join('')}</div>
+ <div class="hd"><span class="label" style="font-size:11px">${fb?3:2} · YOUR WEEK</span><span class="soft" style="font-size:13px">${s.days} training · ${7-s.days} rest</span></div>${week(k,1)}<div class="muted" style="font-size:12px">Tap a day to start the split there. Rest days keep your streak.</div>
+ <div class="row">${btn('Use this split','use')}</div></div></div>${tabs}`}
+const V={splits:splitsPage,step1,step2,result,detail};
+
+const st={v:'splits',active:null,days:3,exp:'new',feel:'twice',pick:null};
+const live=document.getElementById('live');
+const draw=()=>live.innerHTML=['dark','light'].map(t=>`<div class="phone ${t}">${V[st.v](st)}</div>`).join('');
+live.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const[k,v]=b.dataset.a.split(':');
+ if(k==='open'){st.v='step1';st.pick=null;if(st.active){st.days=S[st.active].days}}
+ else if(k==='close')st.v='splits';else if(k==='days')st.days=+v;else if(k==='exp')st.exp=v;else if(k==='feel')st.feel=v;
+ else if(k==='next'){st.pick=null;if(!feels(st).includes(st.feel))st.feel='twice';st.v=asksFeel(st)?'step2':'result'}
+ else if(k==='back')st.v=asksFeel(st)?'step2':'step1';
+ else if(k==='swap')st.pick=st.pick?null:suggest(st).o;
+ else if(k==='use'){st.active=st.pick||suggest(st).s;st.v='splits'}
+ else{if(k==='result'&&st.v==='step2')st.pick=null;st.v=k}
+ draw()});
+draw();
+
+const base={active:null,days:3,exp:'new',feel:'twice',pick:null};
+document.getElementById('gallery').innerHTML=[
+ ['splits',{},'<b>1. Splits page, no split yet.</b> The Helper button sits top right, the same as on a workout day. The dashboard, Workouts and check-in buttons for choosing a split already open this page.'],
+ ['splits',{active:'ppl'},'<b>2. Splits page with a split.</b> The same button, in the same place.'],
+ ['step1',{active:'ppl',days:5,exp:'some'},'<b>3. First questions.</b> Both on one screen, with the sliding pill (SegmentedPill). Days starts on your current split’s number.'],
+ ['step2',{active:'ppl',days:5,exp:'some'},'<b>4. One more question</b>, only when it changes the answer: 4 or more days and 6 months or more of lifting. “One muscle a day” is hidden at 4 days, because the app has no such split.'],
+ ['result',{active:'ppl',days:5,exp:'some'},'<b>5. The suggestion</b>, with the week, the reasons and one other option. Tapping the other option shows it in the card. Nothing is saved yet.'],
+ ['result',{days:6},'<b>6. A new lifter who picks 6 days</b> gets 6 days. Four days is the other option.'],
+ ['result',{active:'ul',days:4,exp:'some'},'<b>7. You already have the right split.</b> It says so and only offers Done.'],
+ ['detail',{days:3},'<b>8. Set it up</b> opens the split’s existing page with the days already chosen. The only new part is the green line. “Use this split” saves, as it does today. (“Good for” and “Who uses it” are left out of this drawing.)'],
+].map(([v,o,c])=>`<figure><figcaption>${c}</figcaption><div class="pair">${['dark','light'].map(t=>`<div class="phone ${t}" inert>${V[v]({...base,...o})}</div>`).join('')}</div></figure>`).join('');
+
+const n=k=>`${S[k].name}, ${S[k].days} days`,cell=a=>{const r=suggest(a);return`<b>${n(r.s)}</b><br>Other: ${n(r.o)}`};
+document.getElementById('rules').innerHTML='<tr><th>Days</th><th>Under 6 months</th><th>6 months or more:<br>each muscle twice</th><th>One muscle a day</th><th>More rest</th></tr>'+[2,3,4,5,6].map(d=>{const A=(exp,feel)=>({days:d,exp,feel});return`<tr><th>${d}</th><td>${cell(A('new'))}</td>${d<4?`<td colspan="3">${cell(A('some'))}</td>`:`<td>${cell(A('some','twice'))}</td><td>${d===4?'Not offered':cell(A('some','one'))}</td><td>${cell(A('some','rest'))}</td>`}</tr>`}).join('');
+</script></body></html>

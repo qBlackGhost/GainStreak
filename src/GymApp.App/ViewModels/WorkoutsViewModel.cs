@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GymApp.Core;
 using GymApp.Services;
 
 namespace GymApp.App.ViewModels;
@@ -44,6 +45,10 @@ public partial class DayCardViewModel : ObservableObject
     public string Name => Day.Name;
     public string Weekdays => Day.Weekdays.Length > 0 ? Day.Weekdays : "Not scheduled";
     public IReadOnlyList<string> WeekdayChips => Day.Weekdays.Length > 0 ? Day.Weekdays.Split(" · ") : ["Not scheduled"];
+    /// <summary>The phones' chips beside the name: today's card says "Today" in place of today's weekday.</summary>
+    public IReadOnlyList<string> OtherWeekdayChips =>
+        IsToday ? Day.Weekdays.Split(" · ", StringSplitOptions.RemoveEmptyEntries).Where(d => d != AppClock.Today.DayOfWeek.ToString()[..3]).ToList()
+            : WeekdayChips;
     public bool IsToday => Day.IsToday;
     public bool IsNext { get; }
     public IReadOnlyList<DayExerciseLine> Exercises { get; }

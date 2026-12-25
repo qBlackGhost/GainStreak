@@ -11,7 +11,7 @@ import pathlib, re, subprocess, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "src/GymApp.App/Assets/ExerciseAnimations"
 seed = (ROOT / "src/GymApp.Data/AppDbContext.cs").read_text()
-ids = {n.lower().replace(" ", "-"): int(i) for i, n in re.findall(r'E\((\d+), "([^"]+)", MuscleGroup', seed)}
+ids = {n.lower().replace(" ", "-").replace("'", ""): int(i) for i, n in re.findall(r'E\((\d+), "([^"]+)", MuscleGroup', seed)}
 
 OUT.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:

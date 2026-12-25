@@ -16,7 +16,7 @@ public static class RecommendedExercises
         34, 32,         // Hamstrings: Seated Leg Curl, Romanian Deadlift
         36, 82,         // Glutes: Hip Thrust, Hip Abduction
         40,             // Calves: Standing Calf Raise
-        45, 84,         // Core: Cable Crunch, Hanging Knee Raise
+        45, 20001,      // Core: Cable Crunch, Captain's Chair Leg Raise
         64, 65,         // Forearms: Wrist Curls, Reverse Wrist Curls
     };
 

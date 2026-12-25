@@ -844,6 +844,12 @@ namespace GymApp.Data.Migrations
                             Id = 10018,
                             MuscleGroup = "Glutes",
                             Name = "Machine Hip Thrust"
+                        },
+                        new
+                        {
+                            Id = 20001,
+                            MuscleGroup = "Core",
+                            Name = "Captain's Chair Leg Raise"
                         });
                 });
 

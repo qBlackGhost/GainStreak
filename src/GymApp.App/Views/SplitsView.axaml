@@ -42,6 +42,9 @@
         <Style Selector="Button.cardTap /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
         </Style>
+        <!-- Phones: the title is as tall as the Helper chip beside it, so the line under them clears both -->
+        <Style Selector=".phone Panel.titleRow"><Setter Property="MinHeight" Value="44"/></Style>
+        <Style Selector=".phone TextBlock.subtitle"><Setter Property="Margin" Value="0,4,0,0"/></Style>
     </UserControl.Styles>
 
     <UserControl.Resources>
@@ -193,10 +196,13 @@
                         <TextBlock Text="Dashboard" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+                <Panel>
                 <Grid Classes="pageHeader" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="6" VerticalAlignment="Bottom">
-                        <TextBlock Classes="pageTitle" Text="Workout splits" FontWeight="ExtraBold"/>
-                        <TextBlock Text="Pick a preset or build your own weekly plan." FontSize="15" Classes="muted"/>
+                        <Panel Classes="titleRow">
+                            <TextBlock Classes="pageTitle" Text="Workout splits" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                        </Panel>
+                        <TextBlock Text="Pick a preset or build your own weekly plan." FontSize="15" Classes="muted subtitle"/>
                     </StackPanel>
                     <Panel Classes="headerActions">
                     <WrapPanel Classes="wideOnly" ItemSpacing="10" LineSpacing="10" VerticalAlignment="Bottom">
@@ -217,6 +223,17 @@
                     </WrapPanel>
                     </Panel>
                 </Grid>
+                <!-- The Helper (0.29.0): suggests a split from a few questions; phones only, level with the title -->
+                <Button x:Name="HelperChip" Classes="helperChip" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        IsVisible="{Binding HasHelper}" Command="{Binding OpenHelperCommand}" AutomationProperties.Name="Helper: choose a split">
+                    <Border Classes="chipFace">
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                            <v:Icon Data="{StaticResource IcWand}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.2" Width="16" Height="16"/>
+                            <TextBlock Text="Helper" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentInk}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </Button>
+                </Panel>
                 <!-- Phones (the canvas): the active split in a lime banner, and Share beside it -->
                 <Grid Classes="phoneOnly" ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <Border Padding="14,0" MinHeight="48" CornerRadius="14" BorderThickness="1"

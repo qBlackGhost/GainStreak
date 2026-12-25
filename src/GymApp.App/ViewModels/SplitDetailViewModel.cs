@@ -146,8 +146,8 @@ public partial class SplitDetailViewModel : ViewModelBase
     // Phones (the GainStreak Mobile canvas): no start day row, the week's days are tapped instead
     [ObservableProperty] public partial string WeekStepLabel { get; set; } = "2 · YOUR WEEK";
     public string WeekHint => IsPreset
-        ? "Tap a day to start the split there. Rest days count toward your streak."
-        : "Rest days count toward your streak.";
+        ? "Tap a day to start the split there. Rest days keep your streak."
+        : "Rest days keep your streak.";
 
     // About this split
     [ObservableProperty] public partial string? About { get; set; }
@@ -189,6 +189,13 @@ public partial class SplitDetailViewModel : ViewModelBase
 
     /// <summary>The selected start day's position in <see cref="StartDays"/>, for the sliding pill.</summary>
     public int StartDayIndex => StartDays.ToList().IndexOf(StartDay);
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowHelperNote))]
+    public partial bool IsFromHelper { get; set; }
+    /// <summary>"Picked with the Helper", until the split is saved.</summary>
+    public bool ShowHelperNote => IsFromHelper && CanUse;
+    public string HelperNote => $"Picked with the Helper. Choose your start day, then tap {UseLabel}.";
+
     /// <summary>The active split with a days-per-week or start day that differs from what's saved.</summary>
     public bool IsDirty => IsActive && IsPreset && (SelectedVariant?.Id != _savedVariantId || StartDay != _savedStartDay);
 
@@ -241,6 +248,13 @@ public partial class SplitDetailViewModel : ViewModelBase
         Rebuild();
         _ = LoadDayInfoAsync(days);
         _ = LoadUsageAsync();
+    }
+
+    /// <summary>Opened by the split Helper (0.29.0): its days per week are picked, not saved. Call after <see cref="Load"/>.</summary>
+    public void PickFromHelper(int variantId)
+    {
+        SelectedVariant = Variants.FirstOrDefault(v => v.Id == variantId) ?? SelectedVariant;
+        IsFromHelper = true;
     }
 
     /// <summary>The share of users on each preset and on custom splits, this split's bar marked.</summary>
@@ -327,6 +341,8 @@ public partial class SplitDetailViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsInUse));
         OnPropertyChanged(nameof(CanUse));
         OnPropertyChanged(nameof(UseLabel));
+        OnPropertyChanged(nameof(ShowHelperNote));
+        OnPropertyChanged(nameof(HelperNote));
         UseCommand.NotifyCanExecuteChanged();
     }
 

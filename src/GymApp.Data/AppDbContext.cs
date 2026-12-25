@@ -431,6 +431,8 @@ public class AppDbContext : DbContext
         E(10012, "EZ-Bar Curl", MuscleGroup.Biceps), E(10013, "Machine Preacher Curl", MuscleGroup.Biceps),
         E(10014, "Machine Triceps Extension", MuscleGroup.Triceps), E(10015, "Triceps Dip Machine", MuscleGroup.Triceps),
         E(10016, "Smith Machine Squat", MuscleGroup.Quads), E(10017, "Step-Up", MuscleGroup.Quads),
-        E(10018, "Machine Hip Thrust", MuscleGroup.Glutes));
+        E(10018, "Machine Hip Thrust", MuscleGroup.Glutes),
+        // Also 0.29.0, in its own block: phones that had the ones above number custom exercises from 10019
+        E(20001, "Captain's Chair Leg Raise", MuscleGroup.Core));
 }
 }

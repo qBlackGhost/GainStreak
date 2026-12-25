@@ -320,6 +320,27 @@
             <Setter Property="Foreground" Value="{DynamicResource OnInverse}"/>
         </Style>
 
+        <!-- The Helper chip: a lime-outlined pill, on a day's page and the Splits page -->
+        <Style Selector="Button.helperChip">
+            <Setter Property="MinHeight" Value="44"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.helperChip:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.helperChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.helperChip Border.chipFace">
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="CornerRadius" Value="22"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LimeTintLineStrong}"/>
+            <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+        </Style>
+
         <!-- Options inside a SegmentedPill (SegmentedPill.cs): transparent, the pill under them is the selection.
              The text fades between grey and black as the pill slides. -->
         <Style Selector="Button.seg">

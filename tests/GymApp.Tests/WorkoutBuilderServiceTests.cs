@@ -49,7 +49,7 @@ public class WorkoutBuilderServiceTests : IDisposable
         }
 
         var data = await _builder.LoadAsync(_alice, day);
-        Assert.Equal(102, data.Candidates.Count);
+        Assert.Equal(103, data.Candidates.Count);
         Assert.Contains(LatPulldown, data.Recent);
         Assert.DoesNotContain(BarbellRow, data.Recent);   // over 7 days ago
         Assert.Equal(TimeLeftRules.DefaultMinutesPerSet, data.MinutesPerSet);

@@ -11,7 +11,7 @@ namespace GymApp.Data.CompiledModels
     public partial class AppDbContextModel
     {
         private AppDbContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("ee4538c3-bb9c-404b-8dfb-47dafc78d310"), entityTypeCount: 31)
+            : base(skipDetectChanges: false, modelId: new Guid("de43a43d-5b20-4ac0-bd0d-84ae3ef8e3db"), entityTypeCount: 31)
         {
         }
 

@@ -737,6 +737,10 @@ public partial class MainViewModel : ViewModelBase
         return vm;
     }
 
+    /// <summary>The split Helper (0.29.0): the Splits page's wand chip, phones only.</summary>
+    public void OpenSplitHelper(IReadOnlyList<WorkoutSplit> presets, WorkoutSplit? active) =>
+        Popup = new SplitHelperSheetViewModel(presets, active, _session.CurrentUser?.SelectedVariantId, ClosePopup, (s, v) => ShowSplitDetail(s, v));
+
     /// <summary>Tips (0.28.0, backlog 5b): the phones' "i" beside the Workouts title.</summary>
     public void ShowTips() => Open(_sp.GetRequiredService<TipsViewModel>, root: false);
 
@@ -780,10 +784,12 @@ public partial class MainViewModel : ViewModelBase
         Popup = vm;
     }
 
-    public void ShowSplitDetail(WorkoutSplit split) => Open(() =>
+    /// <param name="helperPick">Opened by the split Helper: the days per week it suggested.</param>
+    public void ShowSplitDetail(WorkoutSplit split, SplitVariant? helperPick = null) => Open(() =>
     {
         var vm = _sp.GetRequiredService<SplitDetailViewModel>();
         vm.Load(split);
+        if (helperPick is not null) vm.PickFromHelper(helperPick.Id);
         return vm;
     }, root: false);
 }
