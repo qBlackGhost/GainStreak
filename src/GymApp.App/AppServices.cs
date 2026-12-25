@@ -36,6 +36,7 @@ public static class AppServices
             sc.AddTransient<ILeaderboardService, LeaderboardService>();
             sc.AddTransient<IFeedbackService, LocalFeedbackService>();
             sc.AddTransient<ISplitUsageService, LocalSplitUsageService>();
+            sc.AddTransient<IExerciseUsageService, LocalExerciseUsageService>();
             sc.AddTransient<IShareService, LocalShareService>();
             sc.AddTransient<IUserReportService, LocalUserReportService>();
             sc.AddTransient<IBadgeShareService, LocalBadgeShareService>();
@@ -61,6 +62,7 @@ public static class AppServices
             sc.AddSingleton<SendCooldowns>();   // the 10-minute waits after feedback and reports (0.28.0)
             sc.AddTransient<IFeedbackService, RemoteFeedbackService>();
             sc.AddTransient<ISplitUsageService, RemoteSplitUsageService>();
+            sc.AddTransient<IExerciseUsageService, RemoteExerciseUsageService>();
             sc.AddTransient<IShareService, RemoteShareService>();
             sc.AddTransient<IUserReportService, RemoteUserReportService>();
             sc.AddTransient<IBadgeShareService, RemoteBadgeShareService>();

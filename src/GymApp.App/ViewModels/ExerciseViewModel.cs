@@ -350,8 +350,9 @@ public partial class ExerciseViewModel : ViewModelBase
     }
 
     public ExerciseViewModel(SetService sets, DayExerciseService days, SessionService session, Func<MainViewModel> shell,
-        IPlatform? platform = null)
+        IPlatform? platform = null, IExerciseUsageService? usage = null)
     {
+        _usage = usage;
         _sets = sets; _days = days; _session = session; _shell = shell;
         _platform = platform;
         _hasTips = platform?.HasTips == true;
@@ -432,6 +433,42 @@ public partial class ExerciseViewModel : ViewModelBase
         ShowPr();
         IsPrFresh = false;
         Info = "Saved.";
+    }
+
+    // ===== Who uses it (0.29.0): the split page's ring, one segment per exercise of the muscle group, phones only =====
+    /// <summary>With fewer lifters than this the card stays hidden.</summary>
+    public const int MinLifters = 10;
+
+    private readonly IExerciseUsageService? _usage;
+    [ObservableProperty] public partial IReadOnlyList<SplitUsageSlice> UsageSlices { get; set; } = [];
+    [ObservableProperty] public partial string MinePercent { get; set; } = "";
+    [ObservableProperty] public partial string UsageNote { get; set; } = "";
+    public bool HasUsage => UsageSlices.Count > 0;
+    partial void OnUsageSlicesChanged(IReadOnlyList<SplitUsageSlice> value) => OnPropertyChanged(nameof(HasUsage));
+
+    private async Task LoadUsageAsync()
+    {
+        UsageSlices = [];
+        if (_usage is null || !HasLiveWorkout || !_isBuiltIn) return;
+        var exerciseId = _exerciseId;
+        try
+        {
+            var group = await _usage.GetGroupAsync(UserId, exerciseId);
+            if (group is null || exerciseId != _exerciseId) return;
+            var lifters = group.Sum(e => e.Users);
+            if (lifters < MinLifters) return;
+
+            var slices = SplitUsageChart.Build(group.Select(e => (e.Name, e.Users, e.IsThis)), lifters);
+            MinePercent = slices.First(s => s.IsThis).PercentText;
+            var other = slices.FirstOrDefault(s => s.HasDetail);
+            var count = $"From {lifters} lifters.";
+            UsageNote = other is null ? count : $"Other: {other.Detail}\n{count}";
+            UsageSlices = slices;
+        }
+        catch (Exception)
+        {
+            // Numbers about other people only: the page works without them
+        }
     }
 
     // ===== How to do it (0.28.0, backlog 5b): a small link beside the muscle pill, built-ins only, phones only =====
@@ -553,6 +590,7 @@ public partial class ExerciseViewModel : ViewModelBase
             await LoadHistoryAsync();
             await RebuildFromSavedAsync();
             ShowPr();
+            _ = LoadUsageAsync();   // may wait for the network, so nothing waits for it
         }
         catch (Exception)
         {

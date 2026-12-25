@@ -336,6 +336,42 @@
             </Border>
 
             <!-- ===== Weekly stats: the heaviest working set of each week, six weeks a page; swipe or ‹ › for others ===== -->
+            <!-- ===== Who uses it (0.29.0, docs/mockups/PHASE_29_exercise_stats.html): the split page's phone card;
+                 the personal record moves in above it ===== -->
+            <Border x:Name="UsageCard" Classes="card phoneOnly" Classes.off="{Binding !HasUsage}" Classes.hide="{Binding !ShowOverview}"
+                    Padding="16,14">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <TextBlock Text="Who uses it" FontSize="17" FontWeight="Bold" VerticalAlignment="Bottom"/>
+                        <TextBlock Grid.Column="1" Text="Share of lifters" FontSize="12" Classes="muted" VerticalAlignment="Bottom"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <Panel Width="120" Height="120" VerticalAlignment="Center">
+                            <v:Donut Slices="{Binding UsageSlices}"/>
+                            <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding MinePercent}" FontFamily="{StaticResource Mono}" FontSize="22" FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentInk}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="of lifters" FontSize="10" Classes="muted" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Panel>
+                        <ItemsControl Grid.Column="1" ItemsSource="{Binding UsageSlices}" VerticalAlignment="Center">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SplitUsageSlice">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" MinHeight="26">
+                                        <v:DonutSwatch Tone="{Binding Tone}" Width="10" Height="10" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12" Classes.soft="{Binding !IsThis}"
+                                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding PercentText}" FontFamily="{StaticResource Mono}" FontSize="12"
+                                                   FontWeight="Bold" Classes.soft="{Binding !IsThis}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                    <TextBlock Text="{Binding UsageNote}" FontSize="11" Classes="muted" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
             <Border x:Name="WeeklyCard" Classes="card" Classes.off="{Binding !HasWeeks}" Classes.hide="{Binding !ShowOverview}">
                 <StackPanel Spacing="14">
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">

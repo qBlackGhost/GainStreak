@@ -254,9 +254,15 @@ public sealed class SocialSync(
         if (days is null) return null;
         var stats = await api.UploadStatsAsync(new StatsUploadRequest(
             days.Select(d => new StatsDayRequest(d.Date, d.TotalPoints, d.WeekPoints, d.CurrentStreak)).ToList(),
-            await ActiveSplitAsync(userId)));
+            await ActiveSplitAsync(userId), await MainExercisesAsync(userId)));
         if (!stats.IsOk) return stats;
         return await UploadBadgesAsync(userId);
+    }
+
+    private async Task<IReadOnlyList<int>> MainExercisesAsync(int userId)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await MainExercisePicker.MainExercisesAsync(db, userId, AppClock.Today);
     }
 
     /// <summary>The badges go up with the stats (Phase 25): everything earned, the featured badge (the pick, or the

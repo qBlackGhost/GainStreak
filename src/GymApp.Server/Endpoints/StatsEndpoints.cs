@@ -24,6 +24,7 @@ public static class StatsEndpoints
         app.MapPut("/v1/me/stats", UploadStats);
         app.MapGet("/v1/leaderboard", GetLeaderboard);
         app.MapGet("/v1/splits/usage", GetSplitUsage);
+        app.MapGet("/v1/exercises/usage", GetExerciseUsage);
     }
 
     private static async Task<IResult> UploadStats(StatsUploadRequest request, ClaimsPrincipal me, ServerDbContext db, TimeProvider clock)
@@ -37,6 +38,9 @@ public static class StatsEndpoints
         if (days.Any(d => d.TotalPoints < 0 || d.WeekPoints < 0 || d.CurrentStreak < 0))
             return Problems.BadRequest("Points and streaks can't be negative.");
         if (request.Split?.PresetId <= 0) return Problems.BadRequest("Unknown preset split.");
+        var main = request.MainExercises;
+        if (main is not null && (main.Count > StatsUploadRequest.MaxMainExercises || main.Any(id => id <= 0) || main.Distinct().Count() != main.Count))
+            return Problems.BadRequest("Unknown main exercises.");
 
         var userId = me.UserId();
         // The days before the first one sent stay (Phase 25): last week's board reads each user's last Sunday, which a
@@ -49,6 +53,11 @@ public static class StatsEndpoints
         {
             UserId = userId, Date = d.Date, TotalPoints = d.TotalPoints, WeekPoints = d.WeekPoints, CurrentStreak = d.CurrentStreak
         }));
+        if (main is not null)
+        {
+            await db.MainExercises.Where(x => x.UserId == userId).ExecuteDeleteAsync();
+            db.MainExercises.AddRange(main.Select(id => new MainExercise { UserId = userId, ExerciseId = id }));
+        }
         await db.SaveChangesAsync();
         var presetId = request.Split?.PresetId;
         var custom = request.Split is { PresetId: null };
@@ -68,6 +77,15 @@ public static class StatsEndpoints
         var custom = await db.Users.CountAsync(u => u.UsesCustomSplit);
         return Results.Ok(new SplitUsageResponse(presets.Sum(p => p.Users) + custom,
             presets.OrderByDescending(p => p.Users).ThenBy(p => p.PresetId).ToList(), custom));
+    }
+
+    private static async Task<IResult> GetExerciseUsage(ServerDbContext db)
+    {
+        var counts = await db.MainExercises.GroupBy(x => x.ExerciseId)
+            .Select(g => new { ExerciseId = g.Key, Users = g.Count() })
+            .OrderBy(x => x.ExerciseId)
+            .ToListAsync();
+        return Results.Ok(new ExerciseUsageResponse(counts.Select(x => new ExerciseUsageRow(x.ExerciseId, x.Users)).ToList()));
     }
 
     private static async Task<IResult> GetLeaderboard(string? period, string? today, ClaimsPrincipal me,

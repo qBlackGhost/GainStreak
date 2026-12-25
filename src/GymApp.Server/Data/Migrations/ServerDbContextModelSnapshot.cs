@@ -275,6 +275,19 @@ namespace GymApp.Server.Data.Migrations
                     b.ToTable("InviteAccepts");
                 });
 
+            modelBuilder.Entity("GymApp.Server.Data.MainExercise", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ExerciseId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId", "ExerciseId");
+
+                    b.ToTable("MainExercises");
+                });
+
             modelBuilder.Entity("GymApp.Server.Data.OsmGym", b =>
                 {
                     b.Property<string>("OsmType")
@@ -839,6 +852,15 @@ namespace GymApp.Server.Data.Migrations
                     b.HasOne("GymApp.Server.Data.User", null)
                         .WithMany()
                         .HasForeignKey("InviterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GymApp.Server.Data.MainExercise", b =>
+                {
+                    b.HasOne("GymApp.Server.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

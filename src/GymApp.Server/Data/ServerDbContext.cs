@@ -16,6 +16,7 @@ public class ServerDbContext(DbContextOptions<ServerDbContext> options) : DbCont
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
     public DbSet<StatsDay> ProjectedStats => Set<StatsDay>();
+    public DbSet<MainExercise> MainExercises => Set<MainExercise>();
     public DbSet<CheckIn> CheckIns => Set<CheckIn>();
     public DbSet<FeedbackEntry> Feedback => Set<FeedbackEntry>();
     public DbSet<Share> Shares => Set<Share>();
@@ -141,6 +142,12 @@ public class ServerDbContext(DbContextOptions<ServerDbContext> options) : DbCont
             e.HasKey(x => new { x.InviterId, x.InviteeId });
             e.HasOne<User>().WithMany().HasForeignKey(x => x.InviterId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.InviteeId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<MainExercise>(e =>
+        {
+            e.HasKey(x => new { x.UserId, x.ExerciseId });
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<StatsDay>(e =>

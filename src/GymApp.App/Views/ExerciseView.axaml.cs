@@ -34,7 +34,7 @@ public partial class ExerciseView : UserControl
         if (phone && PrCard.Parent == RightColumn)
         {
             RightColumn.Children.Remove(PrCard);
-            Page.Children.Insert(Page.Children.IndexOf(WeeklyCard), PrCard);
+            Page.Children.Insert(Page.Children.IndexOf(UsageCard), PrCard);
         }
         else if (!phone && PrCard.Parent == Page)
         {

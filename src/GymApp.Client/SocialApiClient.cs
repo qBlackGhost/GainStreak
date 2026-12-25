@@ -208,6 +208,9 @@ public sealed class SocialApiClient
     public Task<ApiResult<SplitUsageResponse>> GetSplitUsageAsync(CancellationToken ct = default) =>
         SendAsync<SplitUsageResponse>(HttpMethod.Get, "v1/splits/usage", null, ct);
 
+    public Task<ApiResult<ExerciseUsageResponse>> GetExerciseUsageAsync(CancellationToken ct = default) =>
+        SendAsync<ExerciseUsageResponse>(HttpMethod.Get, "v1/exercises/usage", null, ct);
+
     // --- Badges (Phase 25) ---
 
     /// <summary>Replaces your badges on the server, with the featured badge and the sharing setting.</summary>

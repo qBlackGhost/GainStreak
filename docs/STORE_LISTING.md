@@ -62,6 +62,8 @@ The email address also receives codes, for confirming it and resetting the passw
     - User IDs: collected; required; used for account management.
   - **App activity:**
     - Other actions (points, streak, check-ins, shares): collected; optional, with check-ins shared only once turned on; used for app functionality.
+  - **Health and fitness (from 0.29.0, to enter before that build goes out):**
+    - Fitness info (for each muscle group, the built-in exercise done most in the last 90 days): collected; not shared; required; used for app functionality ("Who uses it").
   - **App info and performance:**
     - Crash logs and diagnostics: collected only when the user attaches them to feedback; optional; used for analytics (bug fixing).
   - **Device or other IDs (from 0.22.0, decided 2026-11-15, to confirm before entering):**
@@ -70,7 +72,7 @@ The email address also receives codes, for confirming it and resetting the passw
     - Other in-app messages (feedback text, notes on reports about other users): collected; optional; used for developer communications and fraud prevention, security and compliance.
   - **Location (from 0.19.0):**
     - Approximate location: collected; shared; processed ephemerally; optional; used for app functionality. Only the rounded position (about 1 km) sent to OpenStreetMap's Nominatim when the user taps "Show me gyms near me" on vacation.
-- **Not collected:** precise location, financial info, health and fitness (workouts, body data and what's read from or saved to Health Connect never leave the phone), contacts, photos, files. Device ids apart from the push token (0.22.0, above).
+- **Not collected:** precise location, financial info, health data and the rest of fitness (sets, weights, body data and what's read from or saved to Health Connect never leave the phone; the one exception is the main exercises above), contacts, photos, files. Device ids apart from the push token (0.22.0, above).
 - **Location (Phase 18):** *accessed* (`ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`, foreground only). The precise position is **not collected and not shared**: it's used on the phone only (for the rounded one, see Phase 19 below). No background location, so no location permissions declaration is needed in the Play Console.
 - **Approximate location (Phase 19), decided:** declared as above. "Show me gyms near me" sends a rounded position (about 1 km) to Nominatim, a third party (OpenStreetMap), on the user's tap; Play counts data sent off the device as collected, and sent to a third party that isn't the developer's service provider as shared. Ephemeral: GainStreak doesn't keep it, and it isn't used for anything but naming the city. Enter it in Play Console before 0.19.0 goes to the store.
 
@@ -85,6 +87,7 @@ The email address also receives codes, for confirming it and resetting the passw
   - User Content: Other User Content, meaning shared splits and workouts, check-ins, feedback and reports about other users (App Functionality).
   - Usage Data: Other Usage Data, meaning points, streak and level (App Functionality).
   - Diagnostics: Crash Data and Other Diagnostic Data, only when attached to feedback (App Functionality).
+  - Health & Fitness: Fitness, from 0.29.0, to enter before that build goes out: the built-in exercise done most per muscle group, shown only as totals (App Functionality).
 - **Location (Phase 18):** precise location is **not collected.** Apple counts data as collected only when it's sent off the device, and the precise position never is (for the rounded one, see Phase 19 below). The permission prompt shows `NSLocationWhenInUseUsageDescription` from `Info.plist`: "GainStreak checks that you're at one of your gyms during a workout. Your location stays on your phone." When in use only, no "Always".
 - **Coarse Location (Phase 19), decided:** declared under "Data not linked to the user" below: the rounded position sent to Nominatim for "Show me gyms near me". Apple counts data as collected when it leaves the device and a party can keep it longer than the request needs, and OpenStreetMap's servers keep request logs for a while. Precise location stays not collected. Enter it in App Store Connect before 0.19.0 goes to the store.
 - **The prompt (Phase 19):** `NSLocationWhenInUseUsageDescription` now reads "GainStreak checks that you're at one of your gyms during a workout and notices when you're travelling. Your location stays on your phone unless you ask for gyms near you." Android's note before its prompt says the same.

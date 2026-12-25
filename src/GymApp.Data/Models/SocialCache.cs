@@ -26,6 +26,7 @@ public static class SocialCacheKeys
     public static string FriendBadges(int friendId) => $"badges:{friendId}";
     public const string CheckIns = "checkins";
     public const string SplitUsage = "splitUsage";
+    public const string ExerciseUsage = "exerciseUsage";
     public const string Invite = "invite";
     /// <summary>The push token last registered, and for which session (Phase 22).</summary>
     public const string PushDevice = "pushDevice";

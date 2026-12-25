@@ -4,8 +4,14 @@ namespace GymApp.Contracts;
 public sealed record StatsDayRequest(DateOnly Date, int TotalPoints, int WeekPoints, int CurrentStreak);
 
 /// <summary>Replaces every day the server holds for you. At most 31 days, no date twice, the first within 2 days of today.
-/// <see cref="Split"/> also replaces your active split, for the split usage counts; null means none chosen.</summary>
-public sealed record StatsUploadRequest(IReadOnlyList<StatsDayRequest> Days, ActiveSplitRequest? Split = null);
+/// <see cref="Split"/> also replaces your active split, for the split usage counts; null means none chosen.
+/// <see cref="MainExercises"/> (0.29.0) replaces your main built-in exercise of each muscle group (ids, at most
+/// <see cref="MaxMainExercises"/>); null, as older apps send, leaves them as they are.</summary>
+public sealed record StatsUploadRequest(IReadOnlyList<StatsDayRequest> Days, ActiveSplitRequest? Split = null,
+    IReadOnlyList<int>? MainExercises = null)
+{
+    public const int MaxMainExercises = 20;
+}
 
 /// <summary>Sent as <c>thisWeek</c>, <c>allTime</c> or <c>lastWeek</c>, also in the <c>period</c> query parameter.
 /// <see cref="LastWeek"/> (Phase 25) is the finished week before the viewer's current one; older clients never ask for it.</summary>

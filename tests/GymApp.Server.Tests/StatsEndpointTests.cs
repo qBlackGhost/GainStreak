@@ -240,4 +240,33 @@ public class StatsEndpointTests : ServerTest
         await using var db = Db();
         Assert.Empty(await db.ProjectedStats.ToListAsync());
     }
+
+    // ===== Who uses an exercise (0.29.0) =====
+
+    private static Task<HttpResponseMessage> UploadMainAsync(SignedIn user, IReadOnlyList<int>? main) =>
+        user.Client.PutAsJsonAsync("/v1/me/stats", new StatsUploadRequest(
+            [Day(Wednesday, 0, 0, 0)], null, main), ApiFormat.Json);
+
+    private static async Task<List<(int, int)>> ExerciseUsageAsync(SignedIn user)
+    {
+        var usage = await user.Client.GetFromJsonAsync<ExerciseUsageResponse>("/v1/exercises/usage", ApiFormat.Json);
+        return usage!.Exercises.Select(e => (e.ExerciseId, e.Users)).ToList();
+    }
+
+    [Fact] public async Task ExerciseUsage_CountsEveryAccountsLatestUpload_AndAnOlderAppLeavesItsOwn()
+    {
+        var alice = await SignUpAsync("alice");
+        var bob = await SignUpAsync("bob");
+        await UploadMainAsync(alice, [8, 1]);
+        await UploadMainAsync(bob, [9]);
+        await UploadMainAsync(bob, [8]);          // replaces 9
+        await UploadMainAsync(alice, null);       // an app without the field
+        Assert.Equal([(1, 1), (8, 2)], await ExerciseUsageAsync(alice));
+
+        await UploadMainAsync(alice, []);
+        Assert.Equal([(8, 1)], await ExerciseUsageAsync(bob));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await UploadMainAsync(bob, [8, 8])).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await UploadMainAsync(bob, [0])).StatusCode);
+    }
 }
