@@ -167,7 +167,7 @@
         <StackPanel Spacing="14" IsVisible="{Binding HasCurrent}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="{Binding ExerciseName}" FontSize="24" FontWeight="ExtraBold" LineHeight="27"/>
+                    <TextBlock Text="{Binding ExerciseName}" FontSize="24" FontWeight="ExtraBold" LineHeight="30"/>
                     <!-- 0.28.0: How to do it (built-ins, phones), one short line. The 44 pt touch area overhangs so the
                          card grows by the text's height only -->
                     <Button Classes="link" HorizontalAlignment="Left" MinHeight="44" Margin="0,-12" VerticalContentAlignment="Center"

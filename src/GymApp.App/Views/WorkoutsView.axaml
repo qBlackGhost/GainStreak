@@ -100,7 +100,6 @@
         <!-- Phones: the cards' tighter padding -->
         <Style Selector=".phone Border.dayCard"><Setter Property="Padding" Value="16"/></Style>
         <Style Selector=".phone Border.dayCard.today"><Setter Property="Padding" Value="15"/></Style>
-        <Style Selector=".phone TextBlock.dayCount"><Setter Property="VerticalAlignment" Value="Center"/></Style>
     </UserControl.Styles>
     <Grid>
     <DockPanel Background="{DynamicResource PageBg}" TextElement.Foreground="{DynamicResource Ink}">
@@ -212,7 +211,7 @@
                                         Content="{Binding OpenLabel}" Command="{Binding OpenCommand}"/>
 
                                 <StackPanel Spacing="16">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <Grid ColumnDefinitions="*,Auto">
                                         <StackPanel Spacing="8">
                                             <WrapPanel ItemSpacing="10" LineSpacing="6">
                                                 <TextBlock Text="{Binding Name}" FontSize="26" FontWeight="ExtraBold" VerticalAlignment="Center"/>
@@ -249,8 +248,10 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
+                                            <!-- Phones (0.29.0): the count on its own line, so the name and chips get the full width -->
+                                            <TextBlock Text="{Binding CountText}" Classes="mono soft phoneOnly" FontSize="13" FontWeight="Bold"/>
                                         </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding CountText}" Classes="mono soft dayCount" FontSize="13" FontWeight="Bold"/>
+                                        <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{Binding CountText}" Classes="mono soft wideOnly" FontSize="13" FontWeight="Bold"/>
                                     </Grid>
 
                                     <StackPanel IsVisible="{Binding HasExercises}">

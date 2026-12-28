@@ -4,8 +4,10 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
 
 ## 0.29.0
 
+- **No false error while typing (iPhone):** a "Something went wrong" banner could show while filling in a form, from a fault in the keyboard handling that doesn't stop you typing. It is still written to the error log, without the banner. **Migration:** none.
 - **Helper for choosing a split (phones):** a **Helper** button at the top right of the Splits page asks how many days you can train and how long you've been lifting (and, from 4 days a week with 6 months or more of lifting, what suits you best). It then suggests one of the built-in splits for the days you picked, with the week it gives you, the reasons and one other option. **Set it up** opens the split's page with the days chosen; nothing changes until you tap **Use this split**. **Migration:** none.
 - **Weekdays beside the workout's name (phones):** on Workouts, each card shows its weekdays (Mon, Thu) next to the name instead of on a line below. Today's workout shows **Today** in place of today's weekday. **Migration:** none.
+- **Titles and chips no longer cut off or wrap (phones):** a long exercise name on the live workout card no longer has the bottom of letters like **g** cut off. On Workouts, the set count moved to its own line under the workout's name, so **Today**, the weekdays and **Next up** have the full width. **Migration:** none.
 - **Good for moved on a split's page (phones):** the **Good for** list is now inside **About this split** at the bottom, so choosing your week comes first. **Migration:** none.
 - **Clearer rest-day line on a split's page:** it now says rest days keep your streak. It used to say they count toward it, which stopped being true in 0.18.1. **Migration:** none.
 - **Privacy policy in the app:** **Profile → Settings** has a **Privacy policy** row that opens it. **Migration:** none.
