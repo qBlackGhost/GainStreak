@@ -98,6 +98,7 @@ public static class AppServices
             sp.GetRequiredService<SessionService>(), sp.GetRequiredService<IHealthSetting>(), sp.GetRequiredService<ErrorLog>(),
             import: sp.GetRequiredService<HealthImportService>()));
         sc.AddTransient(sp => new ReminderService(sp.GetRequiredService<IDbContextFactory<AppDbContext>>()));
+        sc.AddSingleton<WorkoutSessionSignal>();   // no reminders while a workout runs
         sc.AddSingleton<ReminderSync>();
         // The iPhone's Home Screen widgets (Phase 24): built here, saved and redrawn by the head
         sc.AddSingleton(_ => platform.CreateHomeWidgets());

@@ -43,7 +43,19 @@ public class ReminderService(IDbContextFactory<AppDbContext> dbFactory)
             user.MissedDayReminderEnabled);
 
         var (dates, schedule, choices, rule) = await StreakService.LoadAsync(db, userId, DateOnly.FromDateTime(now));
-        return ReminderPlanner.Plan(settings, dates, schedule, choices, now, await DayNamesAsync(db, user), rule);
+        return ReminderPlanner.Plan(settings, dates, schedule, choices, now, await DayNamesAsync(db, user), rule,
+            await WorkingOutUntilAsync(db, userId));
+    }
+
+    /// <summary>When the open live workout or cardio timer stops by itself; null with neither. One already past that
+    /// time, not ended yet, holds nothing back.</summary>
+    private static async Task<DateTime?> WorkingOutUntilAsync(AppDbContext db, int userId)
+    {
+        var open = await db.LiveWorkouts.AsNoTracking().Where(l => l.UserId == userId && l.EndedAt == null)
+            .Select(l => new { l.StartedAt, l.Date }).ToListAsync();
+        open.AddRange(await db.CardioSessions.AsNoTracking().Where(c => c.UserId == userId && c.EndedAt == null)
+            .Select(c => new { c.StartedAt, c.Date }).ToListAsync());
+        return open.Count == 0 ? null : open.Max(s => LiveWorkoutRules.StopAt(s.StartedAt, s.Date));
     }
 
     /// <summary>The planned workout's name on a day ("Push"), from the selected split; null on its rest days or with

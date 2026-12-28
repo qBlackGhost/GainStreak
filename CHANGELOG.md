@@ -4,6 +4,7 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
 
 ## 0.29.0
 
+- **No reminder while you work out (phones):** reminders such as **Today is Push** could still arrive during a live workout or a cardio timer. They are now held back while one is running; if you end a workout without logging it and the reminder time is still ahead, it comes as usual. **Migration:** none.
 - **No false error while typing (iPhone):** a "Something went wrong" banner could show while filling in a form, from a fault in the keyboard handling that doesn't stop you typing. It is still written to the error log, without the banner. **Migration:** none.
 - **Helper for choosing a split (phones):** a **Helper** button at the top right of the Splits page asks how many days you can train and how long you've been lifting (and, from 4 days a week with 6 months or more of lifting, what suits you best). It then suggests one of the built-in splits for the days you picked, with the week it gives you, the reasons and one other option. **Set it up** opens the split's page with the days chosen; nothing changes until you tap **Use this split**. **Migration:** none.
 - **Weekdays beside the workout's name (phones):** on Workouts, each card shows its weekdays (Mon, Thu) next to the name instead of on a line below. Today's workout shows **Today** in place of today's weekday. **Migration:** none.

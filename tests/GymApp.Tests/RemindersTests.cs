@@ -1,5 +1,6 @@
 using GymApp.App;
 using GymApp.App.ViewModels;
+using GymApp.Core;
 using GymApp.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -103,6 +104,27 @@ public sealed class RemindersTests : IAsyncLifetime
         Assert.Equal(new TimeOnly(7, 30), s.TrainingTime);
         Assert.False(s.MissedDay);
         Assert.All(_scheduler.Scheduled!, r => Assert.Equal(ReminderKind.TrainingDay, r.Kind));
+    }
+
+    /// <summary>The app's own services: a cardio timer starting or ending plans the reminders again.</summary>
+    [Fact] public async Task AWorkoutStartingOrEnding_PlansTheRemindersAgain()
+    {
+        await _sp.GetRequiredService<ReminderService>().SaveSettingsAsync(_userId,
+            new ReminderSettings(true, true, new TimeOnly(18, 0), true));
+        await _sp.GetRequiredService<ReminderSync>().RefreshAsync();
+        var cardio = _sp.GetRequiredService<CardioService>();
+
+        var before = AppClock.Now;
+        Assert.NotNull((await cardio.StartAsync(_userId)).Cardio);
+        await Settle();
+
+        Assert.All(_scheduler.Scheduled!, r => Assert.True(r.LocalTime >= before + LiveWorkoutRules.MaxLength));
+        var whileRunning = _scheduler.Scheduled;
+
+        Assert.True((await cardio.FinishAsync(_userId)).Success);
+        await Settle();
+
+        Assert.NotSame(whileRunning, _scheduler.Scheduled);
     }
 
     [Fact] public async Task SigningOut_ClearsThem()

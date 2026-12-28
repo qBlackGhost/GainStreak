@@ -8,7 +8,8 @@ using GymApp.Services;
 namespace GymApp.App;
 
 /// <summary>Keeps the scheduled reminders (16g) equal to what <see cref="ReminderService"/> plans now: at startup, on
-/// coming back to the front, on every screen change, after anything that changes the streak (the sync hooks), and on
+/// coming back to the front, on every screen change, after anything that changes the streak (the sync hooks), when a
+/// workout or cardio timer starts or ends, and on
 /// sign-in or sign-out (signed out, none). Does nothing where there are no notifications (the desktop).</summary>
 public sealed class ReminderSync
 {
@@ -18,13 +19,15 @@ public sealed class ReminderSync
     private readonly ErrorLog _log;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    public ReminderSync(ReminderService reminders, SessionService session, INotificationScheduler scheduler, ErrorLog log)
+    public ReminderSync(ReminderService reminders, SessionService session, INotificationScheduler scheduler, ErrorLog log,
+        WorkoutSessionSignal? workouts = null)
     {
         _reminders = reminders;
         _session = session;
         _scheduler = scheduler;
         _log = log;
         _session.Changed += RequestRefresh;
+        if (workouts is not null) workouts.Changed += RequestRefresh;
     }
 
     public void RequestRefresh()

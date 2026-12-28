@@ -28,7 +28,8 @@ public record CardioEndResult(bool Success, string? Error = null, int Minutes = 
 /// workout it stops by itself after 4 hours, and what it counted is saved.
 /// </summary>
 /// <param name="clock">For tests; the app uses <see cref="AppClock"/>, so the TestBench can move it.</param>
-public class CardioService(IDbContextFactory<AppDbContext> dbFactory, WorkoutService workouts, TimeProvider? clock = null)
+public class CardioService(IDbContextFactory<AppDbContext> dbFactory, WorkoutService workouts, TimeProvider? clock = null,
+    WorkoutSessionSignal? signal = null)
 {
     private DateTime Now => clock is null ? AppClock.Now : clock.GetLocalNow().DateTime;
     private DateOnly Today => DateOnly.FromDateTime(Now);
@@ -54,6 +55,7 @@ public class CardioService(IDbContextFactory<AppDbContext> dbFactory, WorkoutSer
             });
             await db.SaveChangesAsync();
         }
+        signal?.Raise();
         return (await GetOpenAsync(userId), null);
     }
 
@@ -90,6 +92,7 @@ public class CardioService(IDbContextFactory<AppDbContext> dbFactory, WorkoutSer
             await db.SaveChangesAsync();
         }
         await SaveMinutesAsync(userId, id, minutes, date);
+        signal?.Raise();
         return true;
     }
 
@@ -146,6 +149,7 @@ public class CardioService(IDbContextFactory<AppDbContext> dbFactory, WorkoutSer
             c.EndedAt = Now;
             c.SavedMinutes = minutes;
         });
+        signal?.Raise();
         return new CardioEndResult(true, null, minutes, points, log);
     }
 

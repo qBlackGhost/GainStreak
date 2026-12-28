@@ -52,6 +52,36 @@ public sealed class ReminderPlannerTests
         Assert.NotNull(Find(plan, ReminderKind.TrainingDay, Tue));   // tomorrow's stays
     }
 
+    [Fact] public void WhileWorkingOut_NothingComesUntilItStopsByItself()
+    {
+        // Started at 15:00, so it stops by itself at 19:00: today's 18:00 one would come during it
+        var plan = ReminderPlanner.Plan(On, LastWeek, Schedule, NoChoices, At(Mon, 16), Name,
+            workingOutUntil: At(Mon, 19));
+
+        Assert.Null(Find(plan, ReminderKind.TrainingDay, Mon));
+        Assert.NotNull(Find(plan, ReminderKind.TrainingDay, Tue));
+        Assert.NotNull(Find(plan, ReminderKind.MissedDay, Tue));   // below half when it ends, Monday is still missed
+    }
+
+    [Fact] public void AReminderAfterTheWorkoutStops_Stays()
+    {
+        var plan = ReminderPlanner.Plan(On, LastWeek, Schedule, NoChoices, At(Mon, 8), Name,
+            workingOutUntil: At(Mon, 12));
+
+        Assert.NotNull(Find(plan, ReminderKind.TrainingDay, Mon));
+    }
+
+    [Fact] public void AWorkoutRunningPastMidnight_HoldsBackTheNextDaysEarlyReminder()
+    {
+        var settings = On with { TrainingTime = new TimeOnly(1, 0) };
+
+        var plan = ReminderPlanner.Plan(settings, LastWeek, Schedule, NoChoices, At(Tue, 0), Name,
+            workingOutUntil: At(Tue, 3));
+
+        Assert.Null(Find(plan, ReminderKind.TrainingDay, Tue));
+        Assert.NotNull(Find(plan, ReminderKind.TrainingDay, Thu));
+    }
+
     [Fact] public void TodaysReminder_IsntPlannedOnceItsTimeHasPassed()
     {
         var plan = Plan(LastWeek, At(Mon, 19));

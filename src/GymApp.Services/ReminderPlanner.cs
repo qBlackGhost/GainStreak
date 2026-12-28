@@ -55,6 +55,8 @@ public record ReminderSettings(bool Enabled, bool TrainingDay, TimeOnly Training
 /// will be missed, so it plans for it: the check-in replans and drops it.</item>
 /// <item><b>Vacation</b> (0.19.0): nothing on vacation days (<see cref="RestDayRule.Frozen"/>); "Welcome back" at 09:00
 /// on the first normal day after one.</item>
+/// <item><b>Working out</b> (0.29.0): nothing that would come while a live workout or cardio timer is running, so nothing
+/// before the time it stops by itself. Ending it replans, which brings back what is still due.</item>
 /// </list>
 /// The streak in a missed-day text is the one the user will have that day if they keep to the plan until then.
 /// </summary>
@@ -64,6 +66,7 @@ public static class ReminderPlanner
 
     /// <param name="workoutDates">Days with a logged workout.</param>
     /// <param name="dayName">The planned workout's name on a day ("Push"), or null if there's none to name.</param>
+    /// <param name="workingOutUntil">When the running workout stops by itself; null when none is running.</param>
     public static IReadOnlyList<PlannedReminder> Plan(
         ReminderSettings settings,
         IEnumerable<DateOnly> workoutDates,
@@ -71,7 +74,8 @@ public static class ReminderPlanner
         IReadOnlyDictionary<DateOnly, MissChoice> choices,
         DateTime now,
         Func<DateOnly, string?> dayName,
-        RestDayRule? restRule = null)
+        RestDayRule? restRule = null,
+        DateTime? workingOutUntil = null)
     {
         if (!settings.Enabled || (!settings.TrainingDay && !settings.MissedDay)) return [];
 
@@ -117,7 +121,8 @@ public static class ReminderPlanner
             else if (count > 0 && (restRule is null || day < restRule.From)) count++;
         }
 
-        return result.OrderBy(r => r.LocalTime).ToList();
+        return result.Where(r => workingOutUntil is not { } until || r.LocalTime >= until)
+            .OrderBy(r => r.LocalTime).ToList();
     }
 
     private static PlannedReminder Training(DateOnly day, TimeOnly time, string? name) => new(

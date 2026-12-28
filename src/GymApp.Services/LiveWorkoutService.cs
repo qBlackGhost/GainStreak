@@ -70,7 +70,7 @@ public record LiveEndResult(bool Success, string? Error, LiveOutcome Outcome, in
 /// </summary>
 /// <param name="clock">For tests; the app uses <see cref="AppClock"/>, so the TestBench can move it.</param>
 public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, WorkoutService workouts, SetService sets,
-    StreakService streaks, TimeProvider? clock = null)
+    StreakService streaks, TimeProvider? clock = null, WorkoutSessionSignal? signal = null)
 {
     private DateTime Now => clock is null ? AppClock.Now : clock.GetLocalNow().DateTime;
     private DateOnly Today => DateOnly.FromDateTime(Now);
@@ -88,6 +88,7 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
                 open.EndedAt = LiveWorkoutRules.StopAt(open.StartedAt, open.Date);
                 open.AutoStop = LiveWorkout.FourHours;
                 await db.SaveChangesAsync();
+                signal?.Raise();
                 return null;
             }
         }
@@ -222,6 +223,7 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
             try { await db.SaveChangesAsync(); }
             catch (DbUpdateException) { /* another tap started one: the unique open-session index */ }
         }
+        signal?.Raise();
         return await GetOpenAsync(session.UserId) is { } started
             ? new LiveStartResult(true, Workout: started)
             : new LiveStartResult(false, "Could not start the workout.");
@@ -469,6 +471,7 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
             cardio = cardio with { Points = attached };
 
         await UpdateAsync(userId, l => l.EndedAt = Now);
+        signal?.Raise();
         var points = PointsCalculator.WorkoutPointsFor(new WorkoutRecord(live.Date, filled, total, live.IsVerified));
         return new LiveEndResult(true, null, LiveWorkoutRules.Outcome(filled, total), filled, total, points,
             PointsCalculator.CardioPoints(cardioMinutes ?? 0), log with { Points = cardio.Points ?? log.Points });
@@ -481,6 +484,7 @@ public class LiveWorkoutService(IDbContextFactory<AppDbContext> dbFactory, Worko
         if (await GetOpenAsync(userId) is not { } live)
             return new LiveEndResult(false, "This workout has ended.", LiveOutcome.NotCounted, 0, 0, 0, 0, null);
         await UpdateAsync(userId, l => l.EndedAt = Now);
+        signal?.Raise();
         var outcome = live.Logged ? LiveWorkoutRules.Outcome(live.Status.Filled, live.Status.Total) : LiveOutcome.NotCounted;
         return new LiveEndResult(true, null, outcome, live.Status.Filled, live.Status.Total, 0, 0, null);
     }
