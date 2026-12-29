@@ -510,7 +510,6 @@
                     </ItemsControl>
                 </ScrollViewer>
                 <StackPanel Spacing="8" IsVisible="{Binding !IsEmpty}">
-                    <TextBlock Text="{Binding CopyModeQuestion}" FontSize="13" Classes="light"/>
                     <Border Padding="4" CornerRadius="12" Background="{DynamicResource Fill}">
                         <v:SegmentedPill SelectedIndex="{Binding IsReplaceMode, Converter={x:Static v:SegmentedPill.BoolToIndex}}"
                                          PillInset="0">
@@ -520,14 +519,17 @@
                                     Command="{Binding SetReplaceModeCommand}"/>
                         </v:SegmentedPill>
                     </Border>
-                    <TextBlock Text="{Binding CopySkipNote}" FontSize="12" Classes="muted"/>
+                    <TextBlock Text="Duplicates are skipped." FontSize="12" Classes="muted" IsVisible="{Binding IsAppendMode}"/>
+                    <TextBlock Text="{Binding CopyReplaceNote}" FontSize="12" Classes="error" IsVisible="{Binding IsReplaceMode}"/>
                 </StackPanel>
                 <!-- Cancel and Copy across the bottom, the same height, Copy the wider -->
                 <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10">
                     <Button Classes="btn outline" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                             Content="Cancel" Command="{Binding CancelCopyCommand}"/>
                     <Button Grid.Column="1" Classes="btn primary" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                            Content="Copy exercises" Command="{Binding ConfirmCopyCommand}" IsEnabled="{Binding HasPendingCopy}"/>
+                            Command="{Binding ConfirmCopyCommand}" IsEnabled="{Binding HasPendingCopy}">
+                        <TextBlock Text="{Binding CopyLabel}" TextAlignment="Center"/>
+                    </Button>
                 </Grid>
             </StackPanel>
         </v:Sheet>

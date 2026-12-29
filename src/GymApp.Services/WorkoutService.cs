@@ -71,7 +71,7 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
 {
     private record Plan(int SplitId, TodayWorkout Workout, SplitDay? Day);
 
-    public const string NeedsChoiceError = "Choose what to do about yesterday's missed workout first.";
+    public const string NeedsChoiceError = "Choose about yesterday's workout first.";
 
     public async Task<TodayInfo> GetTodayAsync(int userId, DateOnly? date = null)
     {
@@ -630,7 +630,7 @@ public class WorkoutService(IDbContextFactory<AppDbContext> dbFactory, StreakSer
             .ToListAsync();
     }
 
-    /// <summary>Today's plan. While a "make it up before my next rest day" chain is open, today's workout is
+    /// <summary>Today's plan. While a "Use my rest day" chain is open, today's workout is
     /// yesterday's scheduled one (see <see cref="StreakService.MakeUpDayAsync"/>), so that day is planned instead.</summary>
     private async Task<Plan?> PlanTodayAsync(AppDbContext db, int userId, DateOnly today) =>
         await PlanAsync(db, userId, await streaks.MakeUpDayAsync(userId, today) ?? today);

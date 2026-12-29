@@ -395,21 +395,25 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     [ObservableProperty] public partial bool ShowBuildWorkout { get; set; }
     [ObservableProperty] public partial string? ResultText { get; set; }
 
-    /// <summary>"Workout ended without logging": after End workout below half, until the next workout starts.</summary>
+    /// <summary>"Workout not counted": after End workout below half, until the next workout starts.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowEndedNoteCard))] public partial bool ShowEndedNote { get; set; }
-    /// <summary>The red "Workout ended without logging" note: not while a cardio session has the screen.</summary>
+    /// <summary>The red "Workout not counted" note: not while a cardio session has the screen.</summary>
     public bool ShowEndedNoteCard => ShowEndedNote && !IsCardio;
+    /// <summary>"Train today or tomorrow to keep your streak. Your sets are kept."</summary>
+    public string EndedNoteText => MissedDayRules.RiskText(_risk) is { } risk ? $"{risk} Your sets are kept." : "Your sets are kept.";
+
+    /// <summary>What the streak needs today when no workout is finished: the notes only say it when it is true.</summary>
+    private StreakRisk _risk;
 
     /// <summary>"Continue your workout?" after 12 minutes or more away (18b).</summary>
     [ObservableProperty] public partial bool IsReturnOpen { get; set; }
-    [ObservableProperty] public partial string ReturnText { get; set; } = "";
-    /// <summary>What finishing now means: no points below half, half points below 70%. Shown before choosing.</summary>
-    [ObservableProperty] public partial string? ReturnWarning { get; set; }
-    [ObservableProperty] public partial bool IsReturnWarningBad { get; set; }
 
-    /// <summary>"Your workout stopped after 4 hours. …": once, the next time Home shows after a session ended by itself.</summary>
+    /// <summary>"Stopped after 4 hours · +2 pts": once, the next time Home shows after a session ended by itself.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasStopNote))] public partial string? StopNoteTitle { get; set; }
     [ObservableProperty] public partial string? StopNoteText { get; set; }
     [ObservableProperty] public partial bool IsStopNoteBad { get; set; }
+    public bool HasStopNote => !string.IsNullOrEmpty(StopNoteTitle);
+    private LiveStopNote? _stopNote;
 
     /// <summary>A rest day's Start workout anyway (0.18.1): the sheet to pick any exercises, while it's open.</summary>
     [ObservableProperty]
@@ -541,10 +545,8 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
     public bool IsCheckingIn => CheckIn is not null;
 
-    [ObservableProperty] public partial string UndoConfirmText { get; set; } = "";
-
-    /// <summary>What undoing takes away, e.g. "−5 Workout · −50 Week complete".</summary>
-    [ObservableProperty] public partial string UndoLossText { get; set; } = "";
+    /// <summary>What undoing takes away, e.g. "−5 Workout", "−50 Week complete", "Streak 13 → 12", and what stays: "Sets kept".</summary>
+    [ObservableProperty] public partial IReadOnlyList<PopupTag> UndoTags { get; set; } = [];
 
     /// <summary>What the last undo took away, e.g. "−5 Workout · −50 Week complete".</summary>
     [ObservableProperty] public partial string? PointsLostNotice { get; set; }
@@ -553,15 +555,16 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     public partial string StreakNote { get; set; } = "";
 
     /// <summary>The line under the streak (0.28.0): hidden while a live workout or a cardio session is open, where "log a
-    /// workout to keep your streak" makes no sense. The streak count stays; the line is back when the session ends.</summary>
-    public bool ShowStreakNote => !string.IsNullOrEmpty(StreakNote) && !IsLive && !IsCardio;
+    /// workout to keep your streak" makes no sense, and while the missed-day card shows, which says it.
+    /// The streak count stays; the line is back when the session ends.</summary>
+    public bool ShowStreakNote => !string.IsNullOrEmpty(StreakNote) && !IsLive && !IsCardio && !HasMissedDay;
 
     /// <summary>Something is owed today (a workout, or a choice about a missed one): the note shows as a lime strip.</summary>
     [ObservableProperty] public partial bool StreakNoteIsUrgent { get; set; }
 
     /// <summary>The missed-day card, while yesterday's missed workout needs a choice. Check-in waits for it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasMissedDay), nameof(ShowStartCardio), nameof(ShowGauge))]
+    [NotifyPropertyChangedFor(nameof(HasMissedDay), nameof(ShowStartCardio), nameof(ShowGauge), nameof(ShowStreakNote))]
     public partial MissedDayViewModel? MissedDay { get; set; }
 
     public bool HasMissedDay => MissedDay is not null;
@@ -601,7 +604,10 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     /// <summary>0.27.1: the toasts wait while "Continue with a cardio session?" covers Home, so they don't sit over it.</summary>
     public bool GymPromptOnScreen => ShowGymPrompt && !IsCardioPromptOpen && !IsCardio && !GainHold && !BadgesFirst;
     public bool ShareQuestionOnScreen => ShowShareQuestion && !IsCardioPromptOpen && !IsCardio && !GainHold && !BadgesFirst;
-    [ObservableProperty] public partial bool HasLastGym { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(LogGymLabel))] public partial bool HasLastGym { get; set; }
+
+    /// <summary>The gym prompt's button: without a last gym it opens the picker, and says so.</summary>
+    public string LogGymLabel => HasLastGym ? "Log gym" : "Pick a gym";
     [ObservableProperty] public partial string LastGymLabel { get; set; } = "";
     [ObservableProperty] public partial bool ShowGymLink { get; set; }
     [ObservableProperty] public partial string GymLinkText { get; set; } = "";
@@ -769,32 +775,47 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     private async Task RefreshStopNoteAsync(int userId)
     {
         if (!HasLiveWorkout || await _liveWorkouts.GetStopNoteAsync(userId) is not { } note) return;
-        var lead = note.AtMidnight ? "Your workout stopped at midnight." : "Your workout stopped after 4 hours.";
-        var done = $"You did {note.Filled} of {note.Total} exercise{(note.Total == 1 ? "" : "s")}";
-        StopNoteText = !note.Counted
-            ? $"{lead} It didn't count: fewer than half the exercises were filled. Finish a workout "
-              + (note.AtMidnight ? "today" : "today or tomorrow") + " to keep your streak."
-            : note.WorkoutPoints >= PointsCalculator.WorkoutPoints ? $"{lead} {done}: +{note.WorkoutPoints} pts."
-            : $"{lead} {done}: half points, +{note.WorkoutPoints} pts.";
-        IsStopNoteBad = !note.Counted;
+        _stopNote = note;
+        ShowStopNote();
         await _liveWorkouts.MarkStopNoteSeenAsync(userId, note.Id);
+    }
+
+    private void ShowStopNote()
+    {
+        if (_stopNote is not { } note) { StopNoteTitle = StopNoteText = null; return; }
+        var lead = note.AtMidnight ? "Stopped at midnight" : "Stopped after 4 hours";
+        var done = $"{note.Filled} of {note.Total} exercise{(note.Total == 1 ? "" : "s")}";
+        IsStopNoteBad = !note.Counted;
+        StopNoteTitle = note.Counted ? $"{lead} · +{note.WorkoutPoints} pts" : $"{lead} · didn't count";
+        StopNoteText = note.Counted ? done
+            : $"{done}, {CheckInRule.RequiredFor(note.Total)} needed."
+              + (MissedDayRules.RiskText(_risk) is { } risk ? $" {risk}" : "");
+    }
+
+    /// <summary>Works out again what the streak needs, for the notes and an open workout's End. The workout is judged on
+    /// the day it started, the notes on today. A failure says nothing rather than something untrue.</summary>
+    private async Task RefreshRiskAsync(int userId)
+    {
+        if (!HasLiveWorkout) return;
+        try
+        {
+            _risk = await _missedDays.RiskAsync(userId, AppClock.Today);
+            if (Live is { } live) live.StreakAtRisk = await _missedDays.RiskAsync(userId, live.Info.Date) != StreakRisk.None;
+        }
+        catch (Exception)
+        {
+            _risk = StreakRisk.None;
+            if (Live is { } live) live.StreakAtRisk = false;
+        }
+        OnPropertyChanged(nameof(EndedNoteText));
+        if (_stopNote is not null) ShowStopNote();
     }
 
     /// <summary>The return popup, when the watcher says the user was away 12 minutes or more.</summary>
     private void ShowReturnIfPending()
     {
         if (!_watcher.ReturnPending) return;
-        if (Live is not { } card) { _watcher.ClearReturn(); return; }
-        var next = card.NextExerciseName;
-        ReturnText = $"{card.Filled} of {card.Total} exercises done." + (next is null ? "" : $" {next} is next.");
-        var toFull = CheckInRule.RequiredForFull(card.Total) - card.Filled;
-        IsReturnWarningBad = !card.Info.Status.CanLog;
-        // Half points only matter for a verified workout: an unverified one earns the same either way
-        ReturnWarning = IsReturnWarningBad
-            ? "Finishing now won't count: fewer than half the exercises are done, so it earns no points. Your sets are "
-              + "kept. Your streak is at risk unless you finish a workout today or tomorrow."
-            : toFull > 0 && card.Info.IsVerified ? $"Finishing now earns half points. Do {toFull} more exercise{(toFull == 1 ? "" : "s")} for full points."
-            : null;
+        if (Live is null) { _watcher.ClearReturn(); return; }
         IsReturnOpen = true;
     }
 
@@ -806,8 +827,8 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         catch (Exception) { /* the clock restarts with the next set anyway */ }
     }
 
-    /// <summary>"Finish workout early": with half or more, the Finish sheet (cardio, then the result); below half the
-    /// session ends without logging, as the popup said.</summary>
+    /// <summary>Finish now, or End workout below half: with half or more, the Finish sheet (cardio, then the result); below
+    /// half the session ends without logging, as the button said.</summary>
     [RelayCommand]
     private async Task FinishEarlyAsync()
     {
@@ -991,7 +1012,8 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             }
             Picker = null;
             ShowEndedNote = false;
-            StopNoteText = null;
+            _stopNote = null;
+            ShowStopNote();
             PointsNotice = null;
             PointsLostNotice = null;
             // The first Start asks to notify, for "Continue your workout?" (18b), then for location (18c), before the
@@ -1005,6 +1027,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             Live = Card(user.Id, r.Workout);
             UpdateHero();
             LiveStarted?.Invoke(this, EventArgs.Empty);
+            await RefreshRiskAsync(user.Id);
         }
         catch (Exception)
         {
@@ -1015,6 +1038,9 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
     // ===== Android's location prompt has no word from the app, so a note comes first (18c) =====
     [ObservableProperty] public partial bool IsLocationNoteOpen { get; set; }
+    /// <summary>Why to say yes: "Verified workouts earn 5 pts, others 2".</summary>
+    public static string LocationNotePointsText { get; } =
+        $"Verified workouts earn {PointsCalculator.WorkoutPoints} pts, others {PointsCalculator.ReducedWorkoutPoints}";
     private TaskCompletionSource<bool>? _locationNote;
 
     /// <summary>Shows the note; true for Continue (then the system asks), false for Not now.</summary>
@@ -1080,6 +1106,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             if (!IsCardioPromptOpen) await _shell().PresentBadgeNewsAfterSessionAsync();
             return;
         }
+        await RefreshRiskAsync(user.Id);
         ShowEndedNote = result.Outcome == LiveOutcome.NotCounted;
         await RefreshAsync();
         await _shell().PresentBadgeNewsAfterSessionAsync();
@@ -1108,6 +1135,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
             RecentPrs.Apply(await _sets.GetRecentPrsAsync(userId), units, _platform.CanShareImage ? pr => SharePrAsync(pr, units) : null);
             ShowSetsHint = HasCheckIn && _today is { Logged: false } && !HasMissedDay && await _sets.HasSetsTodayAsync(userId, today);
+            await RefreshRiskAsync(userId);
             GymsThisMonth = (await _gymSummary.GetMonthAsync(userId, today.Year, today.Month)).DistinctGyms
                 .ToString(CultureInfo.InvariantCulture);
             UpdateHero();
@@ -1151,7 +1179,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         }
         catch (Exception)
         {
-            Error = "Your choice was saved, but Home couldn't refresh. Reopen Home to see it.";
+            Error = "Saved, but Home couldn't refresh. Reopen it.";
         }
     }
 
@@ -1214,14 +1242,14 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         var steps = new List<SetupStepViewModel>
         {
             new(1, "Pick your split",
-                "Choose a weekly plan, its variant and the day your first workout falls on. PPL and Upper / Lower are good starts.",
+                "PPL and Upper / Lower are good starts.",
                 "Choose a split", splitResult, isLocked: false, () => _shell().ShowSplits()),
             new(2, exercises.Title, exercises.Text, exercises.Cta, exercises.Result,
                 isLocked: !checkIn.HasSplit, () => _shell().ShowWorkouts()),
             new(3, body.Title, body.Text, body.Cta, body.Result, isLocked: false,
                 opensPage is { } page ? () => _shell().ShowProfile(page) : () => _shell().ShowCalories()),
             new(4, "Choose your home city",
-                "Loads the gyms near you, so you can log where you trained after checking in.",
+                "Shows gyms near you.",
                 "Choose city", city?.Name, isLocked: false, () => _shell().ShowGyms(chooseCity: true)),
         };
         if (steps.FirstOrDefault(x => x.IsTodo) is { } next) next.IsNext = true;
@@ -1352,13 +1380,13 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             StreakStatus.NotStarted => "Log your first workout to start a streak.",
             StreakStatus.Active when streak.VacationUntil is { } back =>
                 $"On vacation until {back.ToString("ddd d MMM", CultureInfo.InvariantCulture)}: your streak is frozen.",
-            StreakStatus.Active when streak.Stale => "Rest day: your streak is on ice. It's kept, but only a workout adds to it.",
+            StreakStatus.Active when streak.Stale => "On ice for your rest day. A gym workout adds a day.",
             StreakStatus.Active => "",   // 0.29 declutter H3: the number already says it
             StreakStatus.PendingToday => "Log today's workout to keep your streak.",
             StreakStatus.NeedsChoice => "You missed yesterday. Choose what to do to keep your streak.",
             StreakStatus.AtRisk => today.HasSplit ? $"Do {today.Title} today to keep your streak."
                                                   : "Work out today to keep your streak.",
-            StreakStatus.Shifted => "You're one day behind, so train tomorrow (or on your next rest day)",
+            StreakStatus.Shifted => "One day behind: train tomorrow to keep your streak.",
             StreakStatus.Broken => "Streak broken. Log today's workout to start a new one.",
             _ => ""
         };
@@ -1451,9 +1479,9 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
                  : count > 0 ? $"{count} exercise{(count == 1 ? "" : "s")} planned"
                  : "No exercises built yet";
 
-        StatusText = ShowEndedNote && !today.Logged ? "Start again when you're back at the gym."
+        StatusText = ShowEndedNote && !today.Logged ? ""   // the "Workout not counted" card says it
             : today.Logged
-            ? (rest && streak.Stale ? "Extra workout logged. Rest days keep your streak without adding to it."
+            ? (rest && streak.Stale ? "Extra workout logged. Streak kept."
                : rest ? $"Extra workout logged. Streak is now {streak.Current} day{(streak.Current == 1 ? "" : "s")}."
                : $"{Capitalize(today.Title)} done. Streak is now {streak.Current} day{(streak.Current == 1 ? "" : "s")}.")
             : !today.HasSplit ? "Pick a split to get a weekly schedule."
@@ -1481,8 +1509,8 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         GaugeTitle = "FROZEN";
         GaugeSub = "Back on " + back.ToString("dddd, d MMM", CultureInfo.InvariantCulture);
         StatusText = logged
-            ? "Workout logged. On vacation, only a workout at a gym adds a day."
-            : HasLiveWorkout ? "Your streak is frozen until you're back. A workout at a gym still adds a day."
+            ? "Workout logged. Only a gym workout adds a day."
+            : HasLiveWorkout ? "Streak frozen. A gym workout still adds a day."
             : "Your streak is frozen until you're back.";
     }
 
@@ -1526,12 +1554,13 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         }
     }
 
-    /// <summary>Names everything today's check-in earned (the +5, and a week bonus when it completed the week).</summary>
+    /// <summary>Tags for everything today's check-in earned (the +5, and a week bonus when it completed the week) and for
+    /// the streak before and after. A streak that stays the same (an extra workout on a rest day) gets no tag.</summary>
     [RelayCommand]
     private async Task StartUndoAsync()
     {
-        var earned = $"today's +{PointsCalculator.WorkoutPoints} Workout";
-        UndoLossText = $"−{PointsCalculator.WorkoutPoints} Workout";
+        IReadOnlyList<string> points = [$"−{PointsCalculator.WorkoutPoints} Workout"];
+        string? streakTag = "Streak goes back";
         if (_session.CurrentUser is { } user)
         {
             try
@@ -1543,20 +1572,19 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
                     // Calories stay logged, so their points aren't lost with the check-in
                     var groups = lines.Where(l => l.Reason != PointsReason.CalorieTarget).GroupBy(l => l.Reason).ToList();
                     if (groups.Count > 0)
-                    {
-                        earned = "today's " + string.Join(" and ", groups
-                            .Select(g => $"+{N(g.Sum(l => l.Amount))} {PointsCalculator.DisplayName(g.Key)}"));
-                        UndoLossText = string.Join(" · ", groups
-                            .Select(g => $"−{N(g.Sum(l => l.Amount))} {PointsCalculator.DisplayName(g.Key)}"));
-                    }
+                        points = groups.Select(g => $"−{N(g.Sum(l => l.Amount))} {PointsCalculator.DisplayName(g.Key)}").ToList();
                 }
+                var now = (await _streaks.GetAsync(user.Id, today)).Current;
+                var before = (await _streaks.GetAsync(user.Id, today, beforeTodaysLog: true)).Current;
+                streakTag = now == before ? null : $"Streak {now} → {before}";
             }
             catch (Exception)
             {
-                // keep the generic text
+                // keep the generic tags
             }
         }
-        UndoConfirmText = $"You'll lose {earned} points and your streak goes back.";
+        var losses = streakTag is null ? points : points.Append(streakTag);
+        UndoTags = [.. losses.Select(t => new PopupTag(t, IsLoss: true)), new PopupTag("Sets kept", IsLoss: false)];
         IsConfirmingUndo = true;
     }
     [RelayCommand] private void CancelUndo() => IsConfirmingUndo = false;
@@ -1647,7 +1675,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     [RelayCommand]
     private void ChooseGym() => _shell().ShowGyms(pickToday: true);
 
-    /// <summary>The one-time sharing question: Share or Not now. Either way it's never asked again.</summary>
+    /// <summary>The one-time sharing question: Share or Keep private. Either way it's never asked again.</summary>
     [RelayCommand] private Task ShareCheckInsAsync() => AnswerShareAsync(true);
     [RelayCommand] private Task DontShareCheckInsAsync() => AnswerShareAsync(false);
 
@@ -1660,8 +1688,8 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             var r = await _profiles.SetShareGymCheckInsAsync(user.Id, share);
             if (!r.Success) { Error = r.Error; return; }
             _shareGymCheckIns = share;
-            GymNotice = share ? "Friends now see the gym and day of your check-ins. Change it on the Map."
-                              : "Okay, your check-ins stay private. You can change this on the Map.";
+            GymNotice = share ? "Friends see your check-ins now. Change it on the Map."
+                              : "Your check-ins stay private. Change it on the Map.";
         }
         catch (Exception)
         {
@@ -1677,7 +1705,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
         if (DontAskForGym) await NeverAskForGymAsync();
     }
 
-    /// <summary>"Log gym" in the prompt: the last gym when there is one, otherwise the picker.</summary>
+    /// <summary>"Log gym" in the prompt saves the last gym; without one the button is "Pick a gym" and opens the picker.</summary>
     [RelayCommand]
     private async Task LogGymAsync()
     {
@@ -1695,7 +1723,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
             ShowGymPrompt = false;
             var r = await _profiles.SetAskForGymAfterCheckInAsync(user.Id, false);
             if (!r.Success) { Error = r.Error; return; }
-            GymNotice = "Okay, no more gym questions. Your gym is logged by itself; change it on the Map.";
+            GymNotice = "Your gym is now logged by itself. Change it on the Map.";
 
         }
         catch (Exception)

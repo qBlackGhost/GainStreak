@@ -27,7 +27,7 @@ public class AccountService(
     public const string WrongLogin = "Wrong username or password.";
     public const string SessionEndedNotice = "Your session ended. Sign in again.";
     public const string NeedsEmailMessage = "Add an email to move your account online.";
-    public const string RenameNeedsConnectionMessage = "Changing your username needs a connection. Try again when you're online.";
+    public const string RenameNeedsConnectionMessage = "You're offline. Try again when you're online.";
     public const string RenameNotAvailableMessage = "Changing your username isn't available yet. Try again later.";
 
     private readonly string _device = deviceName ?? Environment.MachineName;
@@ -384,7 +384,7 @@ public class AccountService(
     {
         if (session.CurrentUser is not { } current) return AccountResult.Fail("Sign in first.");
         var r = await api.DeleteAccountAsync(new DeleteAccountRequest(password, proof));
-        if (r.IsOffline) return AccountResult.Fail("Deleting your account needs a connection. Try again when you're online.");
+        if (r.IsOffline) return AccountResult.Fail("You're offline. Try again when you're online.");
         if (!r.IsOk) return Failed(r);
 
         // Only once the server has deleted it: otherwise a failure would leave an online account with no local data

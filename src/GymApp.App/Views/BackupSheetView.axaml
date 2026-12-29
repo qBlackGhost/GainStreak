@@ -6,7 +6,7 @@
              x:DataType="vm:BackupSheetViewModel">
     <!-- The Backup and restore sheet (0.28.0, phones), as in docs/mockups/PHASE_28_backup_restore.html: the main step
          (what a backup holds, the last backup, Back up now, Restore from a file), the confirm step that replaces it, and
-         a refusal in the same frame. The frame is the Change username sheet's; the danger pair the Friend QR sheet's. -->
+         a refusal in the same frame. The frame is the Change username sheet's; the danger pair from PopupStyles. -->
     <UserControl.Styles>
         <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
         <Style Selector="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
@@ -24,15 +24,20 @@
             <Setter Property="HorizontalAlignment" Value="Right"/>
             <Setter Property="TextWrapping" Value="NoWrap"/>
         </Style>
-        <!-- The Friend QR sheet's danger button (Reset link), also on its template so hover and press keep the red -->
-        <Style Selector="Button.danger">
-            <Setter Property="Background" Value="{DynamicResource ErrorText}"/>
+        <StyleInclude Source="/Views/PopupStyles.axaml"/>
+        <Style Selector="Button.big"><Setter Property="CornerRadius" Value="14"/></Style>
+        <!-- The intro line, which opens "What's in it?" wherever it's tapped -->
+        <Style Selector="Button.intro">
+            <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Foreground" Value="{DynamicResource PageBg}"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
         </Style>
-        <Style Selector="Button.danger:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource ErrorText}"/>
-            <Setter Property="Foreground" Value="{DynamicResource PageBg}"/>
+        <Style Selector="Button.intro:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.intro:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
         </Style>
         <!-- Cancel and the restore button share a narrow phone's width: less padding, so "Replace with backup" fits -->
         <Style Selector="Grid.pair > Button">
@@ -54,8 +59,12 @@
                                 <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4"/>
                             </Button>
                         </Grid>
-                        <TextBlock Text="{x:Static vm:BackupSheetViewModel.HoldsText}" FontSize="13" Classes="soft" LineHeight="18"/>
-                        <TextBlock Text="{Binding SystemBackupText}" FontSize="12" Classes="muted" LineHeight="17"/>
+                        <StackPanel Spacing="8">
+                            <Button Classes="intro" Command="{Binding ToggleContentsCommand}">
+                                <TextBlock FontSize="13" Classes="soft" LineHeight="18"><Run Text="{x:Static vm:BackupSheetViewModel.IntroText}"/><Run Text="What's in it?" FontWeight="SemiBold" Foreground="{DynamicResource AccentInk}"/></TextBlock>
+                            </Button>
+                            <TextBlock Text="{Binding ContentsText}" FontSize="13" Classes="muted" LineHeight="18" IsVisible="{Binding IsContentsOpen}"/>
+                        </StackPanel>
 
                         <!-- Saved: the toast's colours, the file name in mono -->
                         <Border Padding="12,10" CornerRadius="12" Background="{DynamicResource LimeTint}" BorderBrush="{DynamicResource LimeTintLine}"
@@ -113,19 +122,20 @@
                         </StackPanel>
 
                         <!-- Export to a spreadsheet (phones): two CSV files through the share sheet -->
-                        <Border Height="1" Background="{DynamicResource Control}"/>
-                        <StackPanel Spacing="10" IsVisible="{Binding ShowExport}">
-                            <TextBlock Text="Export to a spreadsheet" FontSize="15" FontWeight="Bold"/>
-                            <TextBlock Text="CSV files you can open in Numbers, Excel or Google Sheets. They can't be restored." FontSize="13" Classes="soft" LineHeight="18"/>
-                            <Button Classes="btn outline big" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                    Command="{Binding ExportCsvCommand}">
+                        <Border Height="1" Background="{DynamicResource Control}" IsVisible="{Binding ShowExport}"/>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding ShowExport}">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Spreadsheet (CSV)" FontSize="15" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding ExportCountText}" FontSize="12" Classes="muted"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="btn outline" FontSize="15" Padding="14,0" Command="{Binding ExportCsvCommand}"
+                                    VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <v:Icon Data="{StaticResource IcShare}" StrokeThickness="2.4" Width="16" Height="16" VerticalAlignment="Center"/>
                                     <TextBlock Text="{Binding ExportLabel}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <TextBlock Text="{Binding ExportCountText}" FontSize="12" Classes="muted" HorizontalAlignment="Center"/>
-                        </StackPanel>
+                        </Grid>
                     </StackPanel>
 
                     <!-- ===== The confirm step ===== -->
@@ -165,23 +175,18 @@
                             </StackPanel>
                         </Border>
 
-                        <TextBlock Text="{Binding LostText}" FontSize="13" Foreground="{DynamicResource FlameText}"
-                                   IsVisible="{Binding LostText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-
-                        <Border Padding="12,10" CornerRadius="12" Background="{DynamicResource RedTint}" BorderBrush="{DynamicResource RedTintLine}"
+                        <!-- What's lost first, then what is replaced -->
+                        <Border Padding="13,11" CornerRadius="12" Background="{DynamicResource RedTint}" BorderBrush="{DynamicResource RedTintLine}"
                                 BorderThickness="1" IsVisible="{Binding HasDataToReplace}">
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                <v:Icon Data="{StaticResource IcInfoCircle}" Stroke="{DynamicResource ErrorText}" StrokeThickness="2" Width="16" Height="16"
-                                        VerticalAlignment="Top" Margin="0,1,0,0"/>
-                                <TextBlock Grid.Column="1" Text="{x:Static vm:BackupSheetViewModel.WarningText}" FontSize="13"/>
-                            </Grid>
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="{Binding LostText}" FontSize="14" FontWeight="Bold" Classes="error"
+                                           IsVisible="{Binding LostText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <TextBlock Text="{x:Static vm:BackupSheetViewModel.WarningText}" FontSize="13"/>
+                            </StackPanel>
                         </Border>
 
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding HasDataToReplace}">
-                            <StackPanel Spacing="1" VerticalAlignment="Center">
-                                <TextBlock Text="Back up this phone first" FontSize="14" FontWeight="SemiBold"/>
-                                <TextBlock Text="Saves what's here now before replacing it." FontSize="12" Classes="muted"/>
-                            </StackPanel>
+                            <TextBlock Text="Back up this phone first" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding BackUpFirst}" OnContent="" OffContent="" VerticalAlignment="Center"
                                           AutomationProperties.Name="Back up this phone first"/>
                         </Grid>
@@ -208,7 +213,7 @@
                                 <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4"/>
                             </Button>
                         </Grid>
-                        <Border Padding="12,10" CornerRadius="12" Background="{DynamicResource Fill3}">
+                        <Border Padding="12,10" CornerRadius="12" Background="{DynamicResource Fill}">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                                 <v:Icon Data="{StaticResource IcBlock}" Stroke="{DynamicResource Soft}" StrokeThickness="2" Width="16" Height="16"
                                         VerticalAlignment="Top" Margin="0,1,0,0"/>
@@ -218,7 +223,7 @@
                                 </StackPanel>
                             </Grid>
                         </Border>
-                        <Button Classes="btn outline big" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        <Button Classes="btn primary big" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                 Content="OK" Command="{Binding DismissRefusalCommand}"/>
                     </StackPanel>
                 </StackPanel>

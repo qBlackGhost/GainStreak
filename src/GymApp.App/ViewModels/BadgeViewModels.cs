@@ -266,7 +266,7 @@ public partial class BadgeUnlockViewModel : ViewModelBase
         "With GainStreak 1.0 everyone starts over, and your new workouts earn badges again. Your workouts, PRs and streak stay as they are.";
 
     public string Line => IsHistory
-        ? IsReset ? ResetLine : IsRecount ? RecountLine : "Everything you logged before badges came along counts. New ones show up here as you earn them."
+        ? IsReset ? ResetLine : IsRecount ? RecountLine : "Counted from everything you've logged."
         : Current is null ? ""
         : Current.Badge.IsTiered && Current.Tier < BadgeCatalog.MaxTier
             ? $"{BadgeCatalog.TierName(Current.Badge, Current.Tier)} reached. Next: {BadgeCatalog.TierName(Current.Badge, Current.Tier + 1)} at {BadgeDisplay.Threshold(Current.Badge, Current.Tier + 1, Current.Imperial)}."

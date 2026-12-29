@@ -732,7 +732,7 @@ public sealed class AccountServiceTests : IDisposable
         _server.On("DELETE v1/me", HttpStatusCode.BadRequest, FakeSocialServer.Problem(400, "That password is not right.", "password"));
         Assert.Equal("That password is not right.", (await _accounts.DeleteAccountAsync("wrong password")).Error);
         _server.Offline = true;
-        Assert.Contains("needs a connection", (await _accounts.DeleteAccountAsync(Pw)).Error);
+        Assert.Contains("You're offline.", (await _accounts.DeleteAccountAsync(Pw)).Error);
         using (var db = _db.CreateDbContext()) Assert.Equal(2, db.Users.Count());
         Assert.True(_session.IsLoggedIn);
 

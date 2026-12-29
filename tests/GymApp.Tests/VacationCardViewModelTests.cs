@@ -44,12 +44,12 @@ public sealed class VacationCardViewModelTests : IDisposable
         var sheet = card.Sheet!;
         Assert.Equal(7, sheet.Days.Count);
         Assert.Equal(Today.AddDays(3), sheet.ReturnDate);
-        Assert.Equal($"Frozen {Short(Today)} to {Short(Today.AddDays(2))}", sheet.FrozenRange);
+        Assert.Equal("Streak frozen " + VacationSheetViewModel.Range(Today, Today.AddDays(2)), sheet.FrozenRange);
         Assert.Null(sheet.StartsTomorrowNote);
+        Assert.Equal($"Next vacation from {Short(Today.AddDays(60))} (one every 2 months)", sheet.NextAvailable);
 
         sheet.Days[0].PickCommand.Execute(null);
-        Assert.Equal("Frozen " + Short(Today), sheet.FrozenRange);
-        Assert.StartsWith("1 day · back on", sheet.FrozenDetail);
+        Assert.Equal("Streak frozen " + Short(Today), sheet.FrozenRange);
 
         await sheet.StartCommand.ExecuteAsync(null);
         Assert.Null(card.Sheet);
@@ -59,6 +59,13 @@ public sealed class VacationCardViewModelTests : IDisposable
         Assert.Equal("I'm back", card.EndLabel);
         Assert.False(card.CanEnd);                                     // a one-day vacation: back tomorrow anyway
     }
+
+    [Theory]
+    [InlineData("2026-12-28", "2026-12-28", "Mon 28 Dec")]
+    [InlineData("2026-12-28", "2026-12-30", "Mon 28 – Wed 30 Dec")]
+    [InlineData("2026-12-30", "2027-01-01", "Wed 30 Dec – Fri 1 Jan")]
+    public void TheFrozenRange_NamesTheMonthOnce(string first, string last, string text) =>
+        Assert.Equal(text, VacationSheetViewModel.Range(DateOnly.Parse(first), DateOnly.Parse(last)));
 
     [Fact]
     public async Task AfterTheVacation_TheCooldownShows()
@@ -84,7 +91,7 @@ public sealed class VacationCardViewModelTests : IDisposable
 
         card.AskEndCommand.Execute(null);
         Assert.True(card.IsConfirmingEnd);
-        Assert.Equal("End your vacation?", card.EndTitle);
+        Assert.Equal(("End your vacation?", null, "Next vacation " + Short(Today.AddDays(60))), (card.EndTitle, card.EndText, card.EndNextTag));
         await card.EndCommand.ExecuteAsync(null);
 
         Assert.False(card.IsConfirmingEnd);
@@ -105,12 +112,13 @@ public sealed class VacationCardViewModelTests : IDisposable
         var card = Card();
         await card.LoadAsync();
         await card.PlanCommand.ExecuteAsync(null);
-        Assert.NotNull(card.Sheet!.StartsTomorrowNote);
+        Assert.Equal("Starts tomorrow: today is logged.", card.Sheet!.StartsTomorrowNote);
         await card.Sheet.StartCommand.ExecuteAsync(null);
 
         Assert.Equal("Starts tomorrow · back on " + Short(Today.AddDays(4)), card.StateText);
         Assert.Equal("Cancel vacation", card.EndLabel);
         card.AskEndCommand.Execute(null);
+        Assert.Equal(("Cancel your vacation?", "You can plan another any time.", null), (card.EndTitle, card.EndText, card.EndNextTag));
         await card.EndCommand.ExecuteAsync(null);
         Assert.Equal("Vacation cancelled.", card.LastChange);
         Assert.Equal("Available", card.StateText);

@@ -13,7 +13,7 @@ public partial class ConfirmEmailViewModel(IAccountService accounts, SessionServ
     public const string SentNotice = "We sent a new code.";
 
     public bool AfterSignUp { get; set; }
-    public string Intro => $"Enter the {Contracts.EmailCodeRules.Length}-digit code we emailed to {session.CurrentUser?.Email}. If you can't see it, check your spam folder.";
+    public string Intro => $"Enter the {Contracts.EmailCodeRules.Length}-digit code sent to {session.CurrentUser?.Email}. Check spam too.";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand), nameof(ResendCommand))]

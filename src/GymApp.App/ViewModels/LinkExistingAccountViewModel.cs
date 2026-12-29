@@ -35,7 +35,7 @@ public partial class LinkExistingAccountViewModel : ViewModelBase
         AsksLogin = email is null;
         var name = SocialTexts.Name(provider);
         Intro = email is null
-            ? $"Your {name} email already belongs to a GainStreak account with a password. Log in with it once to link {name}."
+            ? $"Log in with your password once to link {name}."
             : $"{email} already belongs to a GainStreak account with a password. Log in with it once to link {name}.";
         LinkLabel = $"Log in and link {name}";
     }

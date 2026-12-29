@@ -17,8 +17,7 @@ public partial class ProfileViewModel
     private IReadOnlyList<string> _offered = [];
 
     public const string NoConfirmProviderMessage =
-        "This phone can't show the sign-in this account uses. Do this on your iPhone, or set a password with " +
-        "Forgot password on the Log in screen.";
+        "Do this on your iPhone, or set a password first (Log in → Forgot password).";
 
     /// <summary>Whether the account forms ask for the password. False only when the server said the account has none
     /// (Google or Apple only); unknown keeps the password boxes, as before Phase 28.</summary>
@@ -121,10 +120,12 @@ public partial class ProfileViewModel
         var name = SocialTexts.Name(provider);
         SignInActionText = _pendingLink
             ? AccountHasPassword
-                ? $"Link {name}: enter your password, then sign in with {name}. After that {name} signs you in straight away."
+                ? $"Enter your password, then sign in with {name}."
                 : $"Link {name}: sign in with {name}, then confirm it's you with {ConfirmName}."
             : AccountHasPassword
-                ? $"Unlink {name}: enter your password. You'll sign in with your password or another linked account."
+                ? _accounts.LinkedProviders.All(p => p == provider)
+                    ? $"Enter your password to unlink {name}. You'll need it to sign in."
+                    : $"Enter your password to unlink {name}."
                 : $"Unlink {name}: confirm it's you with {ConfirmName}. You'll need another way to sign in.";
         SignInConfirmLabel = _pendingLink ? $"Link {name}" : AccountHasPassword ? $"Unlink {name}" : ConfirmLabel;
         SignInPassword = "";

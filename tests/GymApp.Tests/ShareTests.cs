@@ -248,7 +248,12 @@ public class InboxShareTests : IDisposable
 
         await ((SharedWorkoutRowViewModel)_vm.Rows.Single()).AddCommand.ExecuteAsync(null);
         Assert.True(_vm.WorkoutAdd.IsOpen);
+        Assert.Equal(("Add Legs to…", "2 exercises from alice"), (_vm.WorkoutAdd.Title, _vm.WorkoutAdd.Intro));
         Assert.Equal("Legs", _vm.WorkoutAdd.Chosen!.Name);   // same name, picked for you
+        Assert.Equal("Add to Legs", _vm.WorkoutAdd.ConfirmLabel);
+        _vm.WorkoutAdd.SetReplaceCommand.Execute(null);
+        Assert.Equal("Add to Legs", _vm.WorkoutAdd.ConfirmLabel);   // the day is empty: nothing to replace
+        _vm.WorkoutAdd.SetAppendCommand.Execute(null);
         await _vm.WorkoutAdd.ConfirmCommand.ExecuteAsync(null);
 
         Assert.False(_vm.WorkoutAdd.IsOpen);
@@ -259,6 +264,24 @@ public class InboxShareTests : IDisposable
         // "Hip Thrust" is a built-in here, so the name matches it rather than making a custom one
         Assert.Equal(["Back squat", "Hip Thrust"], db.UserDayExercises.Where(x => x.UserId == _bob && x.SplitDayId == _bobDays[1])
             .OrderBy(x => x.Order).Select(x => x.Exercise.Name));
+    }
+
+    [Fact] public void ADayWithExercises_NamesWhatReplaceRemoves()
+    {
+        var row = new SharedWorkoutRowViewModel(new SharedWorkoutItem(7, 99, "alice", DateTime.UtcNow, Legs), DateTime.Now, _vm);
+        var add = new WorkoutAddViewModel();
+        add.Open(row, new WorkoutMenu("PPL", false, [new MenuDay(1, "Push", "Mon", 6, false, [], false), new MenuDay(2, "Pull", "Tue", 0, false, [], false)], []), (_, _, _) => Task.FromResult<string?>(null));
+        Assert.Equal(("Pick a day", false), (add.ConfirmLabel, add.ConfirmCommand.CanExecute(null)));
+
+        add.Days[0].ChooseCommand.Execute(null);
+        add.SetReplaceCommand.Execute(null);
+        Assert.Equal(("Replace Push", "Removes Push's current list. Logged sets and PRs stay."), (add.ConfirmLabel, add.ReplaceNote));
+        add.Days[1].ChooseCommand.Execute(null);
+        Assert.Equal("Add to Pull", add.ConfirmLabel);
+        Assert.StartsWith("Removes Legs' current list.", WorkoutAddViewModel.ReplaceNoteFor("Legs"));
+
+        add.Open(row, null, (_, _, _) => Task.FromResult<string?>(null));
+        Assert.Equal(("Add Legs", "Pick a split first, then add it to a day."), (add.Title, add.Intro));
     }
 
     [Fact] public async Task SharedSplit_PopupPreviewsTheWeek_AndDismissLeavesNoLine()
@@ -274,6 +297,11 @@ public class InboxShareTests : IDisposable
         Assert.True(_vm.SplitAdd.CanReplaceMine);
         _vm.SplitAdd.Start = DayOfWeek.Monday;
         Assert.Equal("Mon Push · Tue Pull · Wed Legs · Fri Push · Sat Pull · Sun Legs", _vm.SplitAdd.WeekText);
+        Assert.Equal(["Push", "Pull", "Legs", "Rest", "Push", "Pull", "Legs"], _vm.SplitAdd.WeekDays.Select(d => d.Title));
+        Assert.True(_vm.SplitAdd.WeekDays[3].IsRest);
+        Assert.Equal(("Start alice's split", "Push / Pull / Legs · 3 days, exercises included"), (_vm.SplitAdd.Title, _vm.SplitAdd.Intro));
+        Assert.Equal(("YOUR OWN PUSH / PULL / LEGS", "Replaces your exercise lists on 3 days"), (_vm.SplitAdd.ModeHeading, _vm.SplitAdd.ReplaceTag));
+        Assert.True(_vm.SplitAdd.IsReplaceMine);
         _vm.SplitAdd.CloseCommand.Execute(null);
 
         await row.DismissCommand.ExecuteAsync(null);

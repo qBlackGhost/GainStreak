@@ -24,7 +24,7 @@ public class SetupPlanTests
     {
         var step = SetupPlan.Exercises(Menu(Day(1, "Push", 0), Day(2, "Pull", 0), Day(3, "Legs", 0)));
 
-        Assert.Equal("Your split has 3 workout days: Push, Pull and Legs. Give each one a few exercises and planned sets.", step.Text);
+        Assert.Equal("Push, Pull and Legs still need exercises.", step.Text);
         Assert.Equal("Open Workouts", step.Cta);
         Assert.Null(step.Result);
     }
@@ -73,7 +73,7 @@ public class SetupPlanTests
 
         Assert.Equal(ProfilePage.BodyData, opens);
         Assert.Equal(("Fill in your body data", "Open Profile"), (step.Title, step.Cta));
-        Assert.Equal("Add your birth date, weight and activity in Profile. They give you a maintenance estimate to base your calorie goal on.", step.Text);
+        Assert.Equal("For a daily calorie estimate. Still missing: birth date, weight, activity.", step.Text);
         Assert.Null(step.Result);
     }
 
@@ -102,7 +102,7 @@ public class SetupPlanTests
     {
         var (step, opens) = SetupPlan.Calories(Goal(null), Profile(Full(), null, null));
         Assert.Equal(ProfilePage.Main, opens);
-        Assert.StartsWith("Add your weight in Profile.", step.Text);
+        Assert.StartsWith("For a daily calorie estimate. Still missing: weight.", step.Text);
     }
 
     [Fact] public void Calories_AGoalAlreadySet_IsDone_EvenWithoutBodyData()

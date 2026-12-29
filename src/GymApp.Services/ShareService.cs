@@ -104,7 +104,7 @@ public record ImportedDay(DayOfWeek Weekday, string Name);
 /// name: built-ins match by name, custom ones match the receiver's own by name or are created.</summary>
 public class SplitShareService(IDbContextFactory<AppDbContext> dbFactory, SplitService splits)
 {
-    public const string NoRoomMessage = "You already have 5 custom splits. Delete one on Splits first.";
+    public const string NoRoomMessage = "You have 5 custom splits. Delete one first.";
 
     // ===== Sending =====
 
@@ -207,9 +207,9 @@ public class SplitShareService(IDbContextFactory<AppDbContext> dbFactory, SplitS
         {
             var preset = await db.WorkoutSplits.AsNoTracking().Include(s => s.Days).Include(s => s.Variants)
                 .FirstOrDefaultAsync(s => s.Id == split.PresetId && s.OwnerUserId == null);
-            if (preset is null) return new(false, "That split isn't in this version of the app. Update GainStreak.");
+            if (preset is null) return new(false, "Update GainStreak to use this split.");
             var days = preset.Days.OrderBy(d => d.Order).ToList();
-            if (days.Count != split.Days.Count) return new(false, "That split doesn't match yours. Add it as a new split instead.");
+            if (days.Count != split.Days.Count) return new(false, "It doesn't match yours. Add it as a new split.");
 
             var resolved = await ResolveAsync(db, userId, split.Days.SelectMany(d => d.Exercises));
             if (resolved.Error is { } error) return new(false, error);
@@ -238,7 +238,7 @@ public class SplitShareService(IDbContextFactory<AppDbContext> dbFactory, SplitS
                 await WriteDayAsync(db, userId, target.Id, from.Exercises, ids.Ids, replace: true);
 
         return await splits.SelectAsync(userId, newSplit.Id, null, null)
-            ? new(true) : new(false, "The split was added, but could not be made active. Pick it on Splits.");
+            ? new(true) : new(false, "Split added. Pick it on Splits to start it.");
     }
 
     /// <summary>Loads a shared workout into a day of the user's active split: added to the end (skipping exercises

@@ -898,10 +898,11 @@ public partial class ProfileViewModel : ViewModelBase
 
     // ===== Deleting the account =====
 
-    /// <summary>What the confirmation says is deleted, so nobody is surprised.</summary>
-    public string DeleteWarning =>
-        "This deletes your online account (friends, leaderboard and shared check-ins) and every workout, set, PR, " +
-        "weigh-in, calorie log and point on this computer. It can't be undone.";
+    // What the confirmation says is deleted, so nobody is surprised (the local user row cascades to all of it)
+    public const string DeleteOnlineText = "Your online account: friends, leaderboard, shared check-ins";
+    public static string DeleteLocalText { get; } =
+        $"On this {(OperatingSystem.IsAndroid() || OperatingSystem.IsIOS() ? "phone" : "computer")}: " +
+        "workouts, PRs, food, weight, splits, badges, points";
 
     [RelayCommand]
     private void AskDelete()

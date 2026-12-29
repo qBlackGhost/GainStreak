@@ -58,6 +58,13 @@ public sealed class HomeStartTests : IAsyncLifetime
         await Until(() => home.ShowDoneRow);
         Assert.False(home.CanStart);
 
+        // The pop-up names the points (2: not verified at a gym), the streak before and after, and that the sets stay
+        await home.StartUndoCommand.ExecuteAsync(null);
+        Assert.True(home.IsConfirmingUndo);
+        Assert.Contains(new PopupTag("−2 Workout", true), home.UndoTags);
+        Assert.Contains(new PopupTag("Streak 1 → 0", true), home.UndoTags);
+        Assert.Equal(new PopupTag("Sets kept", false), home.UndoTags[^1]);
+
         await home.ConfirmUndoCommand.ExecuteAsync(null);
 
         Assert.True(home.ShowStartRow);

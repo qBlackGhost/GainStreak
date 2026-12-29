@@ -17,6 +17,7 @@
         <Style Selector="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
+        <StyleInclude Source="/Views/PopupStyles.axaml"/>
         <Style Selector="Border.avatar">
             <Setter Property="Width" Value="36"/>
             <Setter Property="Height" Value="36"/>
@@ -311,7 +312,7 @@
         </ScrollViewer>
     </DockPanel>
 
-    <!-- Add a shared split: day 1's weekday, and replace mine or a new custom split -->
+    <!-- Add a shared split: day 1's weekday, and replace mine or keep it and add a new split -->
     <Border Classes="scrim" Background="{DynamicResource Scrim}" Padding="24" IsVisible="{Binding SplitAdd.IsOpen}">
         <v:Sheet MaxWidth="540" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" CornerRadius="18"
                 Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
@@ -328,20 +329,33 @@
                 </Grid>
 
                 <StackPanel Spacing="8" IsVisible="{Binding SplitAdd.CanReplaceMine}">
-                    <TextBlock Text="YOUR EXERCISES" Classes="caps" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding SplitAdd.ModeHeading}" Classes="caps" FontWeight="SemiBold"/>
                     <Border Padding="4" CornerRadius="12" Background="{DynamicResource Fill}">
                         <v:SegmentedPill SelectedIndex="{Binding SplitAdd.ModeIndex}" PillInset="0">
                             <Button Classes="seg" Classes.on="{Binding SplitAdd.IsReplaceMine}" MinHeight="38"
-                                    Content="{Binding SplitAdd.ReplaceLabel}" Command="{Binding SplitAdd.UseMineCommand}"/>
-                            <Button Classes="seg" Classes.on="{Binding SplitAdd.IsNewCustom}" MinHeight="38"
-                                    Content="New custom split" Command="{Binding SplitAdd.UseNewCustomCommand}"/>
+                                    Content="Replace it" Command="{Binding SplitAdd.UseMineCommand}"/>
+                            <Button Classes="seg" Classes.on="{Binding SplitAdd.IsNewCustom}" MinHeight="38" Padding="3,0"
+                                    Command="{Binding SplitAdd.UseNewCustomCommand}">
+                                <TextBlock Text="Keep it, add a new split" TextAlignment="Center"/>
+                            </Button>
                         </v:SegmentedPill>
                     </Border>
+                    <WrapPanel ItemSpacing="6" LineSpacing="6" IsVisible="{Binding SplitAdd.IsReplaceMine}">
+                        <Border Classes="pill tag bad big"><TextBlock Text="{Binding SplitAdd.ReplaceTag}"/></Border>
+                        <Border Classes="pill tag big"><TextBlock Text="Sets and PRs stay"/></Border>
+                    </WrapPanel>
+                    <Border Classes="pill tag good big" HorizontalAlignment="Left" IsVisible="{Binding SplitAdd.IsNewCustom}">
+                        <TextBlock Text="Your lists don't change"/>
+                    </Border>
                 </StackPanel>
-                <TextBlock Text="{Binding SplitAdd.ModeNote}" FontSize="12" Classes="muted"/>
+                <!-- A custom split can only come in as a new one: no choice -->
+                <StackPanel Spacing="8" IsVisible="{Binding !SplitAdd.CanReplaceMine}">
+                    <TextBlock Text="Added as a new split." FontSize="13" Classes="soft"/>
+                    <Border Classes="pill tag good big" HorizontalAlignment="Left"><TextBlock Text="Your lists don't change"/></Border>
+                </StackPanel>
 
                 <StackPanel Spacing="8">
-                    <TextBlock Text="DAY 1 STARTS ON" Classes="caps" FontWeight="SemiBold"/>
+                    <TextBlock Text="DAY 1" Classes="caps" FontWeight="SemiBold"/>
                     <Border Padding="4" CornerRadius="12" Background="{DynamicResource Fill}">
                         <ItemsControl ItemsSource="{Binding SplitAdd.Weekdays}">
                             <ItemsControl.ItemsPanel>
@@ -357,17 +371,33 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </Border>
-                    <TextBlock Text="{Binding SplitAdd.WeekText}" FontSize="13" Classes="soft"/>
+                    <!-- No rounding: 7 rounded-up columns are wider than the row, which would cut the last box -->
+                    <ItemsControl ItemsSource="{Binding SplitAdd.WeekDays}" UseLayoutRounding="False"
+                                  AutomationProperties.Name="{Binding SplitAdd.WeekText}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="4"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SplitStripDay">
+                                <Border Classes="stripDay" Classes.rest="{Binding IsRest}">
+                                    <StackPanel>
+                                        <TextBlock Classes="weekday" Text="{Binding Weekday}"/>
+                                        <TextBlock Classes="name" Text="{Binding Title}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <TextBlock Text="{Binding SplitAdd.LeftOutNote}" FontSize="12" Foreground="{DynamicResource Flame}"
                                IsVisible="{Binding SplitAdd.LeftOutNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 </StackPanel>
 
                 <TextBlock Text="{Binding SplitAdd.Error}" Classes="error" FontSize="13"
                            IsVisible="{Binding SplitAdd.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                    <Button Classes="btn outline" Content="Cancel" Command="{Binding SplitAdd.CloseCommand}"/>
-                    <Button Classes="btn primary" Content="Start this split" Command="{Binding SplitAdd.ConfirmCommand}"/>
-                </StackPanel>
+                <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10">
+                    <Button Classes="btn outline sheetBtn" Content="Cancel" Command="{Binding SplitAdd.CloseCommand}"/>
+                    <Button Grid.Column="1" Classes="btn primary sheetBtn" Content="Start this split" Command="{Binding SplitAdd.ConfirmCommand}"/>
+                </Grid>
             </StackPanel>
         </v:Sheet>
     </Border>
@@ -388,9 +418,6 @@
                     </Button>
                 </Grid>
 
-                <Button Classes="btn outline small" HorizontalAlignment="Left" Content="Go to Splits"
-                        Command="{Binding GoToSplitsCommand}" IsVisible="{Binding !WorkoutAdd.HasSplit}"/>
-
                 <ScrollViewer Classes="showBar" MaxHeight="300" VerticalScrollBarVisibility="Auto" IsVisible="{Binding WorkoutAdd.HasSplit}">
                     <ItemsControl ItemsSource="{Binding WorkoutAdd.Days}">
                         <ItemsControl.ItemsPanel>
@@ -410,7 +437,6 @@
                 </ScrollViewer>
 
                 <StackPanel Spacing="8" IsVisible="{Binding WorkoutAdd.TargetHasExercises}">
-                    <TextBlock Text="{Binding WorkoutAdd.ModeQuestion}" FontSize="13" Classes="light"/>
                     <Border Padding="4" CornerRadius="12" Background="{DynamicResource Fill}">
                         <v:SegmentedPill SelectedIndex="{Binding WorkoutAdd.IsReplace, Converter={x:Static v:SegmentedPill.BoolToIndex}}"
                                          PillInset="0">
@@ -420,16 +446,22 @@
                                     Command="{Binding WorkoutAdd.SetReplaceCommand}"/>
                         </v:SegmentedPill>
                     </Border>
-                    <TextBlock Text="Exercises already on that day are skipped when adding, so nothing is duplicated." FontSize="12" Classes="muted"/>
+                    <TextBlock Text="Duplicates are skipped." FontSize="12" Classes="muted" IsVisible="{Binding WorkoutAdd.IsAppend}"/>
+                    <TextBlock Text="{Binding WorkoutAdd.ReplaceNote}" FontSize="12" Classes="error" IsVisible="{Binding WorkoutAdd.IsReplace}"/>
                 </StackPanel>
 
                 <TextBlock Text="{Binding WorkoutAdd.Error}" Classes="error" FontSize="13"
                            IsVisible="{Binding WorkoutAdd.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                    <Button Classes="btn outline" Content="Cancel" Command="{Binding WorkoutAdd.CloseCommand}"/>
-                    <Button Classes="btn primary" Content="Load exercises" Command="{Binding WorkoutAdd.ConfirmCommand}"
-                            IsVisible="{Binding WorkoutAdd.HasSplit}"/>
-                </StackPanel>
+                <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10">
+                    <Button Classes="btn outline sheetBtn" Content="Cancel" Command="{Binding WorkoutAdd.CloseCommand}"/>
+                    <!-- A TextBlock, not string content: a button would read "_" in a day's name as an access key and drop it -->
+                    <Button Grid.Column="1" Classes="btn primary sheetBtn" Command="{Binding WorkoutAdd.ConfirmCommand}"
+                            IsVisible="{Binding WorkoutAdd.HasSplit}">
+                        <TextBlock Text="{Binding WorkoutAdd.ConfirmLabel}"/>
+                    </Button>
+                    <Button Grid.Column="1" Classes="btn primary sheetBtn" Content="Go to Splits" Command="{Binding GoToSplitsCommand}"
+                            IsVisible="{Binding !WorkoutAdd.HasSplit}"/>
+                </Grid>
             </StackPanel>
         </v:Sheet>
     </Border>

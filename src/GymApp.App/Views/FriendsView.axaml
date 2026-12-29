@@ -237,15 +237,12 @@
                                 <v:Icon Data="{StaticResource IcBell}" Width="20" Height="20" StrokeThickness="2.2"
                                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
-                            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                                <TextBlock Text="Know when friends add you" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
-                                <TextBlock Text="Get a notification when someone sends you a request or accepts yours." FontSize="13"
-                                           Classes="soft" TextWrapping="Wrap"/>
-                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="Know when friends add you" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"
+                                       VerticalAlignment="Center"/>
                         </Grid>
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                             <Button Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="46"
-                                    Content="Not now" Command="{Binding NotNowCommand}"/>
+                                    Content="No thanks" Command="{Binding NotNowCommand}"/>
                             <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="46"
                                     Content="Turn on" Command="{Binding TurnOnCommand}"/>
                         </Grid>

@@ -144,7 +144,7 @@ public class ProfileService(IDbContextFactory<AppDbContext> dbFactory, ISocialSy
         return new(true);
     }
 
-    /// <summary>Turns the "Want to log your gym?" prompt after check-in on or off ("Don't ask me again" turns it off).
+    /// <summary>Turns the "Log your gym?" prompt after check-in on or off ("Don't ask again" turns it off).
     /// Creates the profile row if there is none yet.</summary>
     public async Task<ProfileResult> SetAskForGymAfterCheckInAsync(int userId, bool ask)
     {

@@ -36,7 +36,7 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Spacing="4">
                         <TextBlock Text="Your QR code" FontSize="22" FontWeight="ExtraBold"/>
-                        <TextBlock Text="Friends scan it with their phone's camera to add you. Without the app, the link takes them to the store first."
+                        <TextBlock Text="Friends scan it with their camera to add you."
                                    FontSize="13" Classes="muted"/>
                     </StackPanel>
                     <Button Grid.Column="1" Classes="icon" Command="{Binding CloseCommand}" VerticalAlignment="Top"
@@ -109,7 +109,7 @@
                         BorderThickness="1" IsVisible="{Binding IsConfirmingReset}">
                     <StackPanel Spacing="10">
                         <TextBlock Text="Reset your link?" FontSize="14" FontWeight="Bold"/>
-                        <TextBlock Text="Your old QR code and link will stop working. Anyone you sent them to will need the new one."
+                        <TextBlock Text="The old QR code and link stop working."
                                    FontSize="13" Classes="soft"/>
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                             <Button Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"

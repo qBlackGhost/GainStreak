@@ -8,7 +8,7 @@ using GymApp.Services;
 namespace GymApp.App.ViewModels;
 
 /// <summary>
-/// Vacation mode (0.19.0) for one screen: where it stands, "Going away?" (<see cref="Sheet"/>) and "I'm back" with its
+/// Vacation mode (0.19.0) for one screen: where it stands, "When are you back?" (<see cref="Sheet"/>) and "I'm back" with its
 /// confirmation. Profile → Vacation shows all of it; Home shows I'm back on the streak card and (19c) the away prompt.
 /// <paramref name="changed"/> runs after a vacation starts or ends, so the screen and the app bar catch up.
 /// </summary>
@@ -27,7 +27,7 @@ public partial class VacationCardViewModel(VacationService vacations, Func<int?>
     [ObservableProperty] public partial bool CanEnd { get; set; }
     [ObservableProperty] public partial string EndLabel { get; set; } = "I'm back";
 
-    /// <summary>"Going away?" while it's open.</summary>
+    /// <summary>"When are you back?" while it's open.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSheetOpen))]
     public partial VacationSheetViewModel? Sheet { get; set; }
@@ -36,7 +36,10 @@ public partial class VacationCardViewModel(VacationService vacations, Func<int?>
 
     [ObservableProperty] public partial bool IsConfirmingEnd { get; set; }
     [ObservableProperty] public partial string EndTitle { get; set; } = "";
-    [ObservableProperty] public partial string EndText { get; set; } = "";
+    /// <summary>Only before it starts; ending one shows tags instead (<see cref="EndNextTag"/>).</summary>
+    [ObservableProperty] public partial string? EndText { get; set; }
+    /// <summary>"Next vacation Fri 26 Feb", beside "Streak counts from tomorrow"; null before it starts.</summary>
+    [ObservableProperty] public partial string? EndNextTag { get; set; }
     [ObservableProperty] public partial string EndButton { get; set; } = "";
     [ObservableProperty] public partial string? Error { get; set; }
 
@@ -86,10 +89,8 @@ public partial class VacationCardViewModel(VacationService vacations, Func<int?>
         if (_current is not { } v || !CanEnd) return;
         var notYet = v.Start > AppClock.Today;
         EndTitle = notYet ? "Cancel your vacation?" : "End your vacation?";
-        EndText = notYet
-            ? "It hasn't started yet, so you can plan another one any time."
-            : "Today stays frozen, and your streak counts again from tomorrow. Your next vacation is available on "
-              + VacationSheetViewModel.Short(v.Start.AddDays(VacationRules.CooldownDays)) + ".";
+        EndText = notYet ? "You can plan another any time." : null;
+        EndNextTag = notYet ? null : "Next vacation " + VacationSheetViewModel.Short(v.Start.AddDays(VacationRules.CooldownDays));
         EndButton = notYet ? "Cancel vacation" : "End vacation";
         Error = null;
         IsConfirmingEnd = true;

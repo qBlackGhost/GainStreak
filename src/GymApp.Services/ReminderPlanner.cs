@@ -128,16 +128,16 @@ public static class ReminderPlanner
     private static PlannedReminder Training(DateOnly day, TimeOnly time, string? name) => new(
         ReminderKind.TrainingDay, day, time,
         name is null ? "Training day" : $"Today is {name}",
-        "You still have time to train today, go to the gym and start your workout!");
+        "Still time to train.");
 
     private static PlannedReminder WelcomeBack(DateOnly day) => new(
         ReminderKind.WelcomeBack, day, ReminderSettings.MissedDayTime,
-        "Welcome back!", "Your vacation is over, so your streak counts again from today.");
+        "Welcome back!", "Your streak counts again from today.");
 
     private static PlannedReminder Missed(DateOnly on, DateOnly missed, int streak, Func<DateOnly, string?> dayName) => new(
         ReminderKind.MissedDay, on, ReminderSettings.MissedDayTime,
-        "Your streak is at stake",
-        $"You missed {dayName(missed) ?? missed.DayOfWeek.ToString()} yesterday. Choose what happens to your {StreakDays(streak)} streak before midnight.");
+        dayName(missed) is { } name ? $"You missed {name} yesterday" : "You missed yesterday's workout",
+        $"Choose and train by midnight to keep your {StreakDays(streak)} streak.");
 
     private static string StreakDays(int n) => n == 1 ? "1-day" : $"{n}-day";
 }

@@ -9,28 +9,32 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GymApp.Services;
 
-/// <summary>One option on the missed-day card. <see cref="NewWeek"/> is the 7 days from today after a
-/// "Shift my whole schedule", for the small week row; null for the other options.</summary>
-public record MissedDayOption(MissChoice Choice, string Title, string Preview, string ConfirmText,
-    IReadOnlyList<WeekPreviewDay>? NewWeek = null);
+/// <summary>One option on the missed-day card. <see cref="Week"/> is the 7 days from today if it is chosen, for the day
+/// strip; null for skipping. <see cref="ConfirmLabel"/> is the button that stores it.</summary>
+public record MissedDayOption(MissChoice Choice, string Title, string Detail, string ConfirmLabel,
+    IReadOnlyList<WeekPreviewDay>? Week = null);
 
-/// <summary>What Home shows the day after a missed training day. <see cref="Options"/> are the ones available;
-/// <see cref="Notes"/> say why a used-up option is hidden.</summary>
-public record MissedDayPrompt(DateOnly MissedDate, string MissedDayName, int StreakAtStake, int ShiftWeeksLeft,
-    int MakeUpsLeft, IReadOnlyList<MissedDayOption> Options, IReadOnlyList<string> Notes);
+/// <summary>An option with no uses left this week: shown greyed, in its place.</summary>
+public record MissedDayUsed(MissChoice Choice, string Title, string Text);
+
+/// <summary>What Home shows the day after a missed training day. <see cref="Options"/> are the ones available,
+/// <see cref="Used"/> the used-up ones. <see cref="HasDayName"/>: the split names the missed day.
+/// <see cref="CanEarnWeekBonus"/>: the missed day's week can still earn one.</summary>
+public record MissedDayPrompt(DateOnly MissedDate, string MissedDayName, bool HasDayName, int StreakAtStake, int ShiftWeeksLeft,
+    int MakeUpsLeft, IReadOnlyList<MissedDayOption> Options, IReadOnlyList<MissedDayUsed> Used, bool CanEarnWeekBonus);
 
 public record MissedDayResult(bool Success, string? Error = null, StreakResult? Streak = null, PointsSync? Points = null);
 
 /// <summary>
 /// The missed-day choice: the day after a missed training day with a streak at stake, the user picks
-/// "Shift my whole schedule by a day", "Make it up before my next rest day" or "Skip it and continue".
+/// "Shift my week a day", "Use my rest day" or "Skip it".
 /// The choice is stored (one <see cref="MissedDayChoice"/> per missed day) and final.
 /// </summary>
 public class MissedDayService(IDbContextFactory<AppDbContext> dbFactory, StreakService streaks, PointsService points)
 {
-    public const string ShiftWeekTitle = "Shift my whole schedule by a day";
-    public const string MakeUpTitle = "Make it up before my next rest day";
-    public const string ContinueTitle = "Skip it and continue";
+    public const string ShiftWeekTitle = "Shift my week a day";
+    public const string MakeUpTitle = "Use my rest day";
+    public const string ContinueTitle = "Skip it";
 
     /// <summary>The card's contents, or null unless the streak status is <see cref="StreakStatus.NeedsChoice"/>.</summary>
     public async Task<MissedDayPrompt?> GetPromptAsync(int userId, DateOnly? today = null)
@@ -44,6 +48,21 @@ public class MissedDayService(IDbContextFactory<AppDbContext> dbFactory, StreakS
         return await BuildPromptAsync(db, userId, streak.Current, missed, day);
     }
 
+    /// <summary>What the streak needs if no workout is finished on <paramref name="day"/> (0.29.0): behind "Streak at risk"
+    /// and "Train today or tomorrow to keep your streak.", which only show when they are true.</summary>
+    public async Task<StreakRisk> RiskAsync(int userId, DateOnly day)
+    {
+        var streak = await streaks.GetAsync(userId, day);
+        if (streak.Status is not (StreakStatus.PendingToday or StreakStatus.AtRisk or StreakStatus.NeedsChoice)) return StreakRisk.None;
+
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var choices = await StreakService.LoadChoicesAsync(db, userId);
+        var rule = await StreakService.LoadRestRuleAsync(db, userId, day);
+        var (week, _, hasSplit) = await CurrentWeekAsync(db, userId, day);
+        var missed = streak.Status == StreakStatus.NeedsChoice && streak.OwedDay is { } owed ? owed : day;
+        return MissedDayRules.Risk(streak, MissedDayRules.CanBeSaved(week, hasSplit, missed, choices), rule.IsFrozen(day.AddDays(1)));
+    }
+
     /// <summary>A live workout that started on <paramref name="missed"/> and is still running past midnight (0.28.0):
     /// that day isn't missed yet, so the choice waits until the session ends.</summary>
     private static Task<bool> SessionOpenOnAsync(AppDbContext db, int userId, DateOnly missed) =>
@@ -52,22 +71,22 @@ public class MissedDayService(IDbContextFactory<AppDbContext> dbFactory, StreakS
     /// <summary>
     /// Stores the choice for yesterday's missed day, then recalculates the streak and syncs points. Refused (with a
     /// message, never an exception) unless the status is still NeedsChoice, the missed day is yesterday and the option
-    /// is available. "Shift my whole schedule" also moves the split one day later and records the new week from today.
+    /// is available. "Shift my week a day" also moves the split one day later and records the new week from today.
     /// </summary>
     public async Task<MissedDayResult> ChooseAsync(int userId, MissChoice choice, DateOnly? today = null)
     {
         var day = today ?? AppClock.Today;
         var streak = await streaks.GetAsync(userId, day);
         if (streak is not { Status: StreakStatus.NeedsChoice, OwedDay: { } missed } || missed != day.AddDays(-1))
-            return new MissedDayResult(false, "There's no missed workout to choose for today.");
+            return new MissedDayResult(false, "Nothing to choose today.");
 
         await using (var db = await dbFactory.CreateDbContextAsync())
         {
             if (await SessionOpenOnAsync(db, userId, missed))
-                return new MissedDayResult(false, "Your workout from yesterday is still running. Finish it first.");
+                return new MissedDayResult(false, "Finish yesterday's workout first.");
             var prompt = await BuildPromptAsync(db, userId, streak.Current, missed, day);
             if (prompt.Options.All(o => o.Choice != choice))
-                return new MissedDayResult(false, prompt.Notes.FirstOrDefault() ?? "That option isn't available.");
+                return new MissedDayResult(false, "That option isn't available.");
 
             await using var tx = await db.Database.BeginTransactionAsync();
             db.MissedDayChoices.Add(new MissedDayChoice { UserId = userId, Date = missed, Choice = choice });
@@ -81,7 +100,7 @@ public class MissedDayService(IDbContextFactory<AppDbContext> dbFactory, StreakS
             catch (DbUpdateException)
             {
                 // the unique (user, date) index: another tap or window already chose
-                return new MissedDayResult(false, "You've already chosen what to do about that day.");
+                return new MissedDayResult(false, "You've already chosen for that day.");
             }
         }
 
@@ -91,39 +110,46 @@ public class MissedDayService(IDbContextFactory<AppDbContext> dbFactory, StreakS
 
     private async Task<MissedDayPrompt> BuildPromptAsync(AppDbContext db, int userId, int atStake, DateOnly missed, DateOnly today)
     {
-        var choices = await StreakService.LoadChoicesAsync(db, userId);
+        var (dates, schedule, choices, rule) = await StreakService.LoadAsync(db, userId, today);
         var (week, names, hasSplit) = await CurrentWeekAsync(db, userId, today);
-        var missedName = TodayPlan.Resolve(week, names, missed).Title;
+        var missedDay = TodayPlan.Resolve(week, names, missed);
+        // The strip's boxes are narrow: without a split, "Train" instead of "Workout"
+        var stripNames = hasSplit ? names : ["Train"];
+
+        var monday = PointsCalculator.MondayOf(missed);
+        var timeline = StreakCalculator.Timeline(dates, schedule, choices, today, monday, monday.AddDays(6), rule);
+        var canEarn = PointsCalculator.WeekCanStillEarn(monday, timeline, schedule.Count == 0 ? null : schedule[0].EffectiveFrom);
 
         var shiftsLeft = MissedDayRules.Left(MissChoice.ShiftWeek, missed, choices);
         var makeUpsLeft = MissedDayRules.Left(MissChoice.ShiftToRest, missed, choices);
         var options = new List<MissedDayOption>();
-        var notes = new List<string>();
+        var used = new List<MissedDayUsed>();
 
         if (hasSplit)
         {
             if (shiftsLeft > 0)
-                options.Add(new MissedDayOption(MissChoice.ShiftWeek, ShiftWeekTitle,
-                    MissedDayRules.ShiftWeekText(week, names, missed),
-                    $"Shift your whole schedule by a day? {missedName} today, and every day after moves one day later. This can't be changed later.",
-                    MissedDayRules.Preview(MissedDayRules.ShiftedWeek(week), names, today)));
-            else notes.Add(MissedDayRules.UsedUpText(MissChoice.ShiftWeek));
+                options.Add(new MissedDayOption(MissChoice.ShiftWeek, ShiftWeekTitle, "Your plan stays a day later · once a week",
+                    "Shift my week", MissedDayRules.ShiftPreview(week, stripNames, today)));
+            else used.Add(new MissedDayUsed(MissChoice.ShiftWeek, ShiftWeekTitle, "Used this week"));
         }
 
         if (MissedDayRules.HasRestDay(week))
         {
             if (makeUpsLeft > 0)
                 options.Add(new MissedDayOption(MissChoice.ShiftToRest, MakeUpTitle,
-                    MissedDayRules.MakeUpText(week, names, today),
-                    $"Make up {missedName} before your next rest day? This can't be changed later."));
-            else notes.Add(MissedDayRules.UsedUpText(MissChoice.ShiftToRest));
+                    $"Back to normal {MissedDayRules.MakeUpBackOn(week, today).DayOfWeek} · {makeUpsLeft} left this week",
+                    MakeUpTitle, MissedDayRules.MakeUpPreview(week, stripNames, today)));
+            else used.Add(new MissedDayUsed(MissChoice.ShiftToRest, MakeUpTitle,
+                $"{MissedDayRules.MaxMakeUpsPerWeek} of {MissedDayRules.MaxMakeUpsPerWeek} used"));
         }
 
+        var plan = TodayPlan.Resolve(week, names, today);
         options.Add(new MissedDayOption(MissChoice.Continue, ContinueTitle,
-            MissedDayRules.ContinueText(week, names, today),
-            $"Reset your {atStake}-day streak to 0?"));
+            (plan.IsTraining ? $"{plan.Title} today as planned" : "Rest today") + (canEarn ? " · no week bonus" : ""),
+            "Reset streak to 0"));
 
-        return new MissedDayPrompt(missed, missedName, atStake, shiftsLeft, makeUpsLeft, options, notes);
+        return new MissedDayPrompt(missed, missedDay.Title, hasSplit && missedDay.IsTraining, atStake, shiftsLeft, makeUpsLeft,
+            options, used, canEarn);
     }
 
     /// <summary>The user's current week and day names. Without a usable split it's the latest schedule row (or every

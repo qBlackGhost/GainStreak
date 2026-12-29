@@ -29,6 +29,10 @@ public partial class LiveSetChipViewModel(string text, bool isLogged, bool isNow
     [RelayCommand] private void Tap() => tap?.Invoke();
 }
 
+/// <summary>One piece of the workout bar on the finish and return sheets: an exercise, done or not, with the points
+/// reached at it ("+2 pts") under it.</summary>
+public record LiveMarkViewModel(bool IsDone, string? Label);
+
 /// <summary>One exercise in the card's list: tap it to do it now.</summary>
 public partial class LiveExerciseRowViewModel(string name, string status, bool isFilled, bool isCurrent, Action pick,
     string? insteadOf = null, bool isAdded = false, Action? remove = null, bool isPr = false) : ObservableObject
@@ -378,7 +382,8 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     [ObservableProperty] public partial bool IsFinishOpen { get; set; }
     [ObservableProperty] public partial bool IsEndOpen { get; set; }
     [ObservableProperty] public partial string FinishTitle { get; set; } = "";
-    [ObservableProperty] public partial string FinishText { get; set; } = "";
+    /// <summary>The line under the bar; null when the bar and the buttons say it all.</summary>
+    [ObservableProperty] public partial string? FinishText { get; set; }
     [ObservableProperty] public partial bool FinishPartial { get; set; }
     [ObservableProperty] public partial string? SheetError { get; set; }
 
@@ -386,6 +391,56 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
     public int Total => Info.Status.Total;
     /// <summary>"2 of 4 exercises", under the arc.</summary>
     public string ProgressText => $"{Filled} of {Total} exercise{(Total == 1 ? "" : "s")}";
+
+    // ===== What stopping now means: the bar and the buttons of the finish, end and return sheets (0.29.0) =====
+
+    /// <summary>Exercises still needed for the full points; 0 once they are reached, or when the workout isn't verified
+    /// (it earns the same either way).</summary>
+    private int MoreForFull => Info.IsVerified ? Math.Max(0, CheckInRule.RequiredForFull(Total) - Filled) : 0;
+    private bool Counts => Info.Status.CanLog;
+
+    /// <summary>One piece per exercise, the finished ones first, with the points marks while there is one left to reach.</summary>
+    public IReadOnlyList<LiveMarkViewModel> Marks
+    {
+        get
+        {
+            var half = CheckInRule.RequiredFor(Total);
+            var full = CheckInRule.RequiredForFull(Total);
+            var showMarks = !Counts || MoreForFull > 0;
+            return Enumerable.Range(1, Total).Select(n => new LiveMarkViewModel(n <= Filled,
+                !showMarks ? null
+                : Info.IsVerified && n == full ? $"+{PointsCalculator.WorkoutPoints} pts"
+                : n == half ? $"+{PointsCalculator.ReducedWorkoutPoints} pts"
+                : null)).ToList();
+        }
+    }
+
+    /// <summary>"2 of 5 done · next: Leg press"</summary>
+    public string DoneText => $"{Filled} of {Total} done" + (NextExerciseName is { } next ? $" · next: {next}" : "");
+
+    /// <summary>"1 more for +5 pts", between half and full points of a verified workout; null otherwise.</summary>
+    public string? MoreText => Counts && MoreForFull > 0 ? $"{MoreForFull} more for +{PointsCalculator.WorkoutPoints} pts" : null;
+    public bool HasMoreText => MoreText is not null;
+
+    /// <summary>"+2 pts": what finishing now earns.</summary>
+    public string PointsNowText =>
+        $"+{PointsCalculator.WorkoutPointsFor(new WorkoutRecord(Info.Date, Filled, Total, Info.IsVerified))} pts";
+
+    /// <summary>Below half, stopping logs nothing: End workout instead of Finish now.</summary>
+    public bool WouldNotCount => !Counts;
+    public bool WouldCount => Counts;
+
+    /// <summary>Not finishing this workout puts a streak at risk (<see cref="MissedDayService.RiskAsync"/>); Home sets it.
+    /// False on a rest day, with no streak, or when the day is already logged.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(EndResultText))]
+    public partial bool StreakAtRisk { get; set; }
+
+    /// <summary>"0 pts · streak at risk · sets kept", on the return popup's End workout.</summary>
+    public string EndResultText => StreakAtRisk ? "0 pts · streak at risk · sets kept" : "0 pts · sets kept";
+
+    /// <summary>The finish sheet names the points on its button: after "Start cardio", or when more can still be earned.</summary>
+    public bool ShowFinishPoints => StartCardioAfter || MoreText is not null;
+
     /// <summary>"≈ 20 min left", in a pill under the arc (0.28.0); null once every set is done.</summary>
     public string? TimeLeft => Info.TimeLeft;
     /// <summary>The share of exercises filled, for the arc on Home. It moves only when an exercise is completed (0.28.0),
@@ -401,7 +456,7 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         return false;
     }
 
-    /// <summary>The exercise on the card, for "Bench press is next."; null when every exercise is done.</summary>
+    /// <summary>The exercise on the card, for "next: Bench press"; null when every exercise is done.</summary>
     public string? NextExerciseName => CurrentInfo?.Name;
 
     // ===== How to do it (0.28.0, backlog 5b) =====
@@ -628,8 +683,12 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         OnPropertyChanged(nameof(ProgressText));
         OnPropertyChanged(nameof(Progress));
         OnPropertyChanged(nameof(TimeLeft));
+        foreach (var name in SheetProperties) OnPropertyChanged(name);
         Validate();
     }
+
+    private static readonly string[] SheetProperties = [nameof(Marks), nameof(DoneText), nameof(MoreText), nameof(HasMoreText),
+        nameof(PointsNowText), nameof(WouldNotCount), nameof(WouldCount), nameof(ShowFinishPoints)];
 
     private string NameOf(int exerciseId) => Info.Exercises.FirstOrDefault(e => e.ExerciseId == exerciseId)?.Name ?? "Exercise";
 
@@ -1181,24 +1240,23 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         var left = Total - Filled;
         // Every exercise is done (0.27.1): nothing to confirm, so finish straight away
         if (left == 0) { await FinishAsync(); if (SheetError is null) return; }
-        var toFull = CheckInRule.RequiredForFull(Total) - Filled;
-        // Only a verified workout earns more for finishing it, so an unverified one is asked lightly
-        var verified = Info.IsVerified;
         FinishPartial = left > 0;
         FinishTitle = left == 0 ? "Finish workout" : "Finish early?";
-        FinishText = left == 0 ? "Every exercise is done."
-            : verified && toFull > 0
-                ? $"You've done {Filled} of {Total} exercises. Finish now for half points, or do {toFull} more for full points."
-                : $"{left} exercise{(left == 1 ? "" : "s")} left. Finish {(left == 1 ? "it" : "them")} before you go?";
+        FinishButtonText = left == 0 ? "Finish workout" : "Finish now";
+        // Only a verified workout earns more for finishing it: the bar and the buttons say how much
+        FinishText = left == 0 ? "Every exercise is done." : MoreText is not null ? null : LeftText(left);
         IsFinishOpen = true;
     }
+
+    private static string LeftText(int left) => $"{left} exercise{(left == 1 ? "" : "s")} left";
 
     [RelayCommand] private void OpenEnd() => IsEndOpen = true;
 
     // ===== Start cardio from inside the workout (0.28.0, backlog 2k, option A2a) =====
 
     /// <summary>The finish sheet was opened by "Start cardio": finishing it starts the timer.</summary>
-    [ObservableProperty] public partial bool StartCardioAfter { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowFinishPoints))]
+    public partial bool StartCardioAfter { get; set; }
 
     /// <summary>The workout just finished through "Start cardio"; Home reads it while the card is still open.</summary>
     public bool StartCardioWhenEnded { get; private set; }
@@ -1216,11 +1274,9 @@ public partial class LiveWorkoutCardViewModel : ViewModelBase
         var left = Total - Filled;
         StartCardioAfter = true;
         FinishPartial = left > 0;
-        FinishButtonText = "Finish and start";
-        FinishTitle = $"Finish {Info.DayName} and start cardio?";
-        FinishText = left == 0
-            ? "Your workout is saved first, then the cardio timer starts."
-            : $"{left} exercise{(left == 1 ? "" : "s")} left. Your workout is saved as it is, then the cardio timer starts.";
+        FinishButtonText = "Finish + cardio";
+        FinishTitle = $"Finish {Info.DayName}, then cardio?";
+        FinishText = left == 0 ? null : LeftText(left);
         IsFinishOpen = true;
     }
 

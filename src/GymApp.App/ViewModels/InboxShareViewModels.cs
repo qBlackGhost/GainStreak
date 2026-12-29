@@ -95,6 +95,9 @@ public partial class SharedWorkoutRowViewModel : InboxRowViewModel
     [RelayCommand] private Task Dismiss() => _owner.DismissAsync(Share.ShareId);
 }
 
+/// <summary>One box of the week a shared split gives: "Mon" over "Push", or "Rest".</summary>
+public record SplitStripDay(string Weekday, string Title, bool IsRest);
+
 /// <summary>A weekday in the start-day pill.</summary>
 public partial class WeekdayOptionViewModel(DayOfWeek day, SplitAddViewModel owner) : ObservableObject
 {
@@ -124,8 +127,13 @@ public partial class SplitAddViewModel : ObservableObject
     [ObservableProperty] public partial string Title { get; set; } = "";
     [ObservableProperty] public partial string Intro { get; set; } = "";
     [ObservableProperty] public partial bool CanReplaceMine { get; set; }
-    [ObservableProperty] public partial string ReplaceLabel { get; set; } = "";
-    [ObservableProperty] public partial string ModeNote { get; set; } = "";
+    /// <summary>"YOUR OWN PUSH / PULL / LEGS", over Replace it or Keep it.</summary>
+    [ObservableProperty] public partial string ModeHeading { get; set; } = "";
+    /// <summary>"Replaces your exercise lists on 6 days", the red tag while replacing.</summary>
+    [ObservableProperty] public partial string ReplaceTag { get; set; } = "";
+    /// <summary>The week as 7 boxes, Monday first.</summary>
+    [ObservableProperty] public partial IReadOnlyList<SplitStripDay> WeekDays { get; set; } = [];
+    /// <summary>The same week in words, for a screen reader.</summary>
     [ObservableProperty] public partial string WeekText { get; set; } = "";
     [ObservableProperty] public partial string? LeftOutNote { get; set; }
     [ObservableProperty] public partial string? Error { get; set; }
@@ -154,10 +162,12 @@ public partial class SplitAddViewModel : ObservableObject
         _confirm = confirm;
         Row = row;
         var split = row.Share.Split;
-        Title = $"Start {split.Name}";
-        Intro = $"{row.Username} shared their whole split: all {split.Days.Count} days and the exercises in each, with their planned sets.";
+        var days = split.Days.Count == 1 ? "1 day" : $"{split.Days.Count} days";
+        Title = $"Start {row.Username}'s split";
+        Intro = $"{split.Name} · {days}, exercises included";
         CanReplaceMine = SplitShareService.CanReplaceMine(split);
-        ReplaceLabel = $"Use my {split.Name}";
+        ModeHeading = $"YOUR OWN {split.Name.ToUpperInvariant()}";
+        ReplaceTag = $"Replaces your exercise lists on {days}";
         Error = null;
         IsReplaceMine = CanReplaceMine;
         Start = today;
@@ -171,13 +181,13 @@ public partial class SplitAddViewModel : ObservableObject
         if (Row is null) return;
         var split = Row.Share.Split;
         var replace = IsReplaceMine && CanReplaceMine;
-        ModeNote = replace
-            ? $"The shared exercises replace yours on its {split.Days.Count} days. Your logged sets and PRs stay."
-            : "Added as a new custom split, so your other splits keep their exercises.";
-        WeekText = string.Join(" · ", SplitShareService.Week(split, Start).Select(w => $"{w.Day.Weekday.ToString()[..3]} {w.Day.Name}"));
+        var week = SplitShareService.Week(split, Start);
+        WeekText = string.Join(" · ", week.Select(w => $"{w.Day.Weekday.ToString()[..3]} {w.Day.Name}"));
+        WeekDays = Weekdays.Select(d => week.FirstOrDefault(w => w.Day.Weekday == d.Day).Day is { } day
+            ? new SplitStripDay(d.Label, day.Name, false) : new SplitStripDay(d.Label, "Rest", true)).ToList();
         var left = replace ? 0 : SplitShareService.DaysLeftOut(split, Start);
         LeftOutNote = left > 0
-            ? $"Custom splits keep fixed weekdays, so {left} of its days don't fit in a week and are left out."
+            ? $"{left} of its days {(left == 1 ? "doesn't fit in a week and is" : "don't fit in a week and are")} left out."
             : null;
     }
 
@@ -229,16 +239,22 @@ public partial class WorkoutAddViewModel : ObservableObject
     [ObservableProperty] public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasChosen), nameof(TargetHasExercises), nameof(ModeQuestion))]
+    [NotifyPropertyChangedFor(nameof(HasChosen), nameof(TargetHasExercises), nameof(ReplaceNote), nameof(ConfirmLabel))]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
     public partial TargetDayViewModel? Chosen { get; set; }
 
     public bool HasChosen => Chosen is not null;
     public bool TargetHasExercises => Chosen?.Day.ExerciseCount > 0;
-    public string ModeQuestion => Chosen is null ? "" : $"{Chosen.Name} already has exercises. What should happen?";
+    /// <summary>What Replace the list removes, in red under it.</summary>
+    public string ReplaceNote => Chosen is null ? "" : ReplaceNoteFor(Chosen.Name);
+    /// <summary>"Removes Legs' current list. Logged sets and PRs stay." (the day page's copy popup says it too).</summary>
+    public static string ReplaceNoteFor(string day) =>
+        $"Removes {day}{(day.EndsWith('s') ? "'" : "'s")} current list. Logged sets and PRs stay.";
+    /// <summary>"Add to Legs" or "Replace Legs"; greyed out until a day is picked.</summary>
+    public string ConfirmLabel => Chosen is null ? "Pick a day" : TargetHasExercises && IsReplace ? $"Replace {Chosen.Name}" : $"Add to {Chosen.Name}";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAppend))]
+    [NotifyPropertyChangedFor(nameof(IsAppend), nameof(ConfirmLabel))]
     public partial bool IsReplace { get; set; }
 
     public bool IsAppend => !IsReplace;
@@ -248,10 +264,11 @@ public partial class WorkoutAddViewModel : ObservableObject
     {
         _confirm = confirm;
         Row = row;
-        Title = $"Add {row.Title}";
+        var count = row.Share.Workout.Exercises.Count;
+        Title = menu is null ? $"Add {row.Title}" : $"Add {row.Title} to…";
         Intro = menu is null
-            ? "Shared workouts load into a day of your current split. Pick a split first."
-            : $"Pick the day of {menu.SplitName} to load {row.Username}'s {row.Share.Workout.Exercises.Count} exercises into.";
+            ? "Pick a split first, then add it to a day."
+            : $"{count} exercise{(count == 1 ? "" : "s")} from {row.Username}";
         HasSplit = menu is not null;
         Error = null;
         IsReplace = false;

@@ -120,7 +120,7 @@
                             VerticalAlignment="Center"/>
                     <TextBlock Text="You've left the gym" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource FlameText}"/>
                 </StackPanel>
-                <TextBlock Text="{Binding LeftText}" FontSize="13" Classes="soft"/>
+                <TextBlock Text="Timer paused. It goes on when you're back." FontSize="13" Classes="soft"/>
                 <Button Classes="btn sky" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15"
                         Content="{Binding SaveText}" Command="{Binding FinishCommand}" IsEnabled="{Binding !IsSaving}"/>
             </StackPanel>

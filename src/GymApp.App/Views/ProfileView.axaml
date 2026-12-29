@@ -26,6 +26,7 @@
         <Style Selector="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
+        <StyleInclude Source="/Views/PopupStyles.axaml"/>
         <Style Selector="TextBlock.formLabel">
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Foreground" Value="{DynamicResource Soft}"/>
@@ -959,9 +960,20 @@
                                             <TextBlock Text="Delete account" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
-                                    <StackPanel Spacing="10" IsVisible="{Binding IsConfirmingDelete}">
-                                        <TextBlock Text="Delete your account?" FontSize="15" FontWeight="SemiBold"/>
-                                        <TextBlock Text="{Binding DeleteWarning}" FontSize="13" Classes="soft" TextWrapping="Wrap"/>
+                                    <StackPanel Spacing="12" IsVisible="{Binding IsConfirmingDelete}">
+                                        <TextBlock Text="Delete your account?" FontSize="20" FontWeight="ExtraBold"/>
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <v:Icon Data="{StaticResource IcFriends}" Stroke="{DynamicResource ErrorText}" StrokeThickness="2.2"
+                                                    Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="{x:Static vm:ProfileViewModel.DeleteOnlineText}" FontSize="14" TextWrapping="Wrap"/>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <v:Icon Data="{StaticResource IcTrash}" Stroke="{DynamicResource ErrorText}" StrokeThickness="2.2"
+                                                    Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="{x:Static vm:ProfileViewModel.DeleteLocalText}" FontSize="14" TextWrapping="Wrap"/>
+                                        </Grid>
+                                        <TextBlock Text="Everything is deleted for good." FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource ErrorText}"
+                                                   TextWrapping="Wrap"/>
                                         <StackPanel Spacing="6" IsVisible="{Binding AccountHasPassword}">
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <TextBlock Text="Password" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
@@ -973,11 +985,11 @@
                                         </StackPanel>
                                         <TextBlock Classes="fieldError" Text="{Binding DeleteError}" TextWrapping="Wrap"
                                                    IsVisible="{Binding DeleteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                                        <WrapPanel ItemSpacing="10" LineSpacing="10" HorizontalAlignment="Right">
-                                            <Button Classes="btn outline small" MinHeight="40" Content="Cancel" Command="{Binding CancelDeleteCommand}"/>
-                                            <Button Classes="btn outline small" MinHeight="40" Padding="18,0" Foreground="{DynamicResource ErrorText}"
+                                        <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10">
+                                            <Button Classes="btn outline sheetBtn" MinHeight="48" Content="Cancel" Command="{Binding CancelDeleteCommand}"/>
+                                            <Button Grid.Column="1" Classes="btn danger sheetBtn" MinHeight="48"
                                                     Content="{Binding DeleteButtonLabel}" Command="{Binding DeleteAccountCommand}"/>
-                                        </WrapPanel>
+                                        </Grid>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -1023,7 +1035,12 @@
                                     Background="{DynamicResource Fill3}">
                                 <StackPanel Spacing="10">
                                     <TextBlock Text="{Binding EndTitle}" FontSize="15" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{Binding EndText}" FontSize="13" Classes="soft" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding EndText}" FontSize="14" Classes="soft" TextWrapping="Wrap"
+                                               IsVisible="{Binding EndText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                    <WrapPanel ItemSpacing="6" LineSpacing="6" IsVisible="{Binding EndNextTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                        <Border Classes="pill tag big"><TextBlock Text="Streak counts from tomorrow"/></Border>
+                                        <Border Classes="pill tag big"><TextBlock Text="{Binding EndNextTag}"/></Border>
+                                    </WrapPanel>
                                     <TextBlock Text="{Binding Error}" FontSize="13" Classes="error" TextWrapping="Wrap"
                                                IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                     <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
@@ -1045,7 +1062,7 @@
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="Reminders" FontSize="15" FontWeight="SemiBold"/>
-                                    <TextBlock Text="A nudge on training days, and the morning after a missed one." FontSize="12" Classes="muted" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Training days and missed days" FontSize="12" Classes="muted" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsOn}" OnContent="" OffContent=""
                                               VerticalAlignment="Center" AutomationProperties.Name="Reminders"/>
@@ -1057,7 +1074,7 @@
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <StackPanel Spacing="2" VerticalAlignment="Center">
                                         <TextBlock Text="Training days" FontSize="14" Classes="light"/>
-                                        <TextBlock Text="If you haven't checked in by then." FontSize="12" Classes="muted"/>
+                                        <TextBlock Text="Only if you haven't trained yet" FontSize="12" Classes="muted"/>
                                     </StackPanel>
                                     <ToggleSwitch Grid.Column="1" IsChecked="{Binding TrainingOn}" OnContent="" OffContent=""
                                                   VerticalAlignment="Center" AutomationProperties.Name="Training day reminder"/>
@@ -1067,7 +1084,7 @@
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <StackPanel Spacing="2" VerticalAlignment="Center">
                                         <TextBlock Text="Missed days" FontSize="14" Classes="light"/>
-                                        <TextBlock Text="At 9:00 the next morning, while your streak can still be saved." FontSize="12" Classes="muted"/>
+                                        <TextBlock Text="9:00 the next morning" FontSize="12" Classes="muted"/>
                                     </StackPanel>
                                     <ToggleSwitch Grid.Column="1" IsChecked="{Binding MissedOn}" OnContent="" OffContent=""
                                                   VerticalAlignment="Center" AutomationProperties.Name="Missed day reminder"/>
@@ -1079,7 +1096,7 @@
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="Friend requests" FontSize="15" FontWeight="SemiBold"/>
-                                    <TextBlock Text="When someone sends you a request, accepts yours, or adds you with your QR code." FontSize="12"
+                                    <TextBlock Text="New, accepted, or added by QR code" FontSize="12"
                                                Classes="muted" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsOn}" OnContent="" OffContent=""

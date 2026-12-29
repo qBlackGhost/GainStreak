@@ -1,4 +1,5 @@
 using GymApp.App;
+using GymApp.App.ViewModels;
 using GymApp.Core;
 using GymApp.Data.Models;
 using GymApp.Services;
@@ -99,7 +100,7 @@ public sealed class LiveWorkoutWatcherTests : IDisposable
 
     private Task Set(int exercise) => _live.SaveSetAsync(_alice, exercise, new SetInput(SetKind.Working, 8, 60));
 
-    private static readonly string NextName = "is next.";
+    private static readonly string NextName = "Next: ";
 
     [Fact] public async Task Background_WithASet_SchedulesTheNudge_For12MinutesLater()
     {
@@ -111,8 +112,84 @@ public sealed class LiveWorkoutWatcherTests : IDisposable
 
         var nudge = Assert.NotNull(_scheduler.Nudge);
         Assert.Equal("Continue your workout?", nudge.Title);
-        Assert.EndsWith(NextName, nudge.Body);
+        Assert.StartsWith(NextName, nudge.Body);
         Assert.InRange(nudge.At - before, TimeSpan.FromMinutes(11.9), TimeSpan.FromMinutes(12.1));
+    }
+
+    [Fact] public async Task Background_WithEveryExerciseDone_AsksToFinish()
+    {
+        var w = Watcher();
+        await Start();
+        foreach (var ex in _ex) await Set(ex);
+        await w.WentToBackgroundAsync();
+
+        var nudge = Assert.NotNull(_scheduler.Nudge);
+        Assert.Equal("Finish your workout?", nudge.Title);
+        Assert.Equal("Every exercise is done.", nudge.Body);
+    }
+
+    // ===== What stopping now means, on the finish, end and return sheets (0.29.0). 4 exercises: 2 count, 3 earn full points =====
+
+    private async Task<LiveWorkoutCardViewModel> Card(int done, bool verified)
+    {
+        await Start();
+        foreach (var ex in _ex.Take(done)) await Set(ex);
+        var info = (await _live.GetOpenAsync(_alice))!;
+        var sets = new SetService(_db, new WorkoutService(_db, new StreakService(_db), new PointsService(_db)));
+        return new LiveWorkoutCardViewModel(_live, sets, NoLocationProvider.Instance, _alice,
+            verified ? info with { VerifiedGymId = 1 } : info, _ => { }, _ => Task.CompletedTask, () => { });
+    }
+
+    [Fact] public async Task Sheets_BelowHalf_SayItWontCount_AndTheStreakOnlyWhenAtRisk()
+    {
+        var card = await Card(done: 1, verified: true);
+        Assert.True(card.WouldNotCount);
+        Assert.Null(card.MoreText);
+        Assert.Equal([true, false, false, false], card.Marks.Select(m => m.IsDone));
+        Assert.Equal([null, "+2 pts", "+5 pts", null], card.Marks.Select(m => m.Label));
+        Assert.StartsWith("1 of 4 done · next: ", card.DoneText);
+        Assert.Equal("0 pts · sets kept", card.EndResultText);
+        card.StreakAtRisk = true;
+        Assert.Equal("0 pts · streak at risk · sets kept", card.EndResultText);
+    }
+
+    [Fact] public async Task Sheets_BetweenHalfAndFull_NameBothPoints()
+    {
+        var card = await Card(done: 2, verified: true);
+        Assert.True(card.WouldCount);
+        Assert.Equal("+2 pts", card.PointsNowText);
+        Assert.Equal("1 more for +5 pts", card.MoreText);
+        await card.OpenFinishCommand.ExecuteAsync(null);
+        Assert.Equal("Finish early?", card.FinishTitle);
+        Assert.Equal("Finish now", card.FinishButtonText);
+        Assert.Null(card.FinishText);
+        Assert.True(card.ShowFinishPoints);
+    }
+
+    [Fact] public async Task Sheets_Unverified_NeverPromiseFivePoints()
+    {
+        var card = await Card(done: 2, verified: false);
+        Assert.Null(card.MoreText);
+        Assert.Equal("+2 pts", card.PointsNowText);
+        Assert.All(card.Marks, m => Assert.Null(m.Label));   // the only mark is reached
+        await card.OpenFinishCommand.ExecuteAsync(null);
+        Assert.Equal("2 exercises left", card.FinishText);
+        Assert.False(card.ShowFinishPoints);
+    }
+
+    [Fact] public async Task Sheets_FromFullPoints_OnlySayWhatIsLeft()
+    {
+        var card = await Card(done: 3, verified: true);
+        Assert.Null(card.MoreText);
+        Assert.Equal("+5 pts", card.PointsNowText);
+        await card.OpenFinishCommand.ExecuteAsync(null);
+        Assert.Equal("1 exercise left", card.FinishText);
+        card.CloseSheetCommand.Execute(null);
+
+        card.OpenStartCardioCommand.Execute(null);
+        Assert.Equal("Finish Legs, then cardio?", card.FinishTitle);
+        Assert.Equal("Finish + cardio", card.FinishButtonText);
+        Assert.True(card.ShowFinishPoints);
     }
 
     [Fact] public async Task Background_WithoutASet_OrWithoutAWorkout_DoesNothing()

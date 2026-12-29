@@ -27,7 +27,7 @@ public partial class VacationDayViewModel(DateOnly date, Action<VacationDayViewM
 }
 
 /// <summary>
-/// "Going away?" (0.19.0, the GainStreak Mobile canvas's Home on vacation): the return date, at most 7 days after the
+/// "When are you back?" (0.19.0, the GainStreak Mobile canvas's Home on vacation): the return date, at most 7 days after the
 /// start, and Start vacation. Profile → Vacation shows it, and in 19c the away prompt on Home. The vacation starts
 /// today, or tomorrow when today's workout is already logged (<see cref="VacationRules.StartDate"/>).
 /// </summary>
@@ -51,7 +51,6 @@ public partial class VacationSheetViewModel : ViewModelBase
 
     [ObservableProperty] public partial IReadOnlyList<VacationDayViewModel> Days { get; set; } = [];
     [ObservableProperty] public partial string FrozenRange { get; set; } = "";
-    [ObservableProperty] public partial string FrozenDetail { get; set; } = "";
     [ObservableProperty] public partial string NextAvailable { get; set; } = "";
     [ObservableProperty] public partial string? StartsTomorrowNote { get; set; }
     [ObservableProperty] public partial string? Error { get; set; }
@@ -64,9 +63,8 @@ public partial class VacationSheetViewModel : ViewModelBase
         var (first, last) = VacationRules.ReturnDateRange(_start);
         Days = Enumerable.Range(0, last.DayNumber - first.DayNumber + 1)
             .Select(i => new VacationDayViewModel(first.AddDays(i), Select)).ToList();
-        StartsTomorrowNote = _start > today ? "Today's workout is logged, so your vacation starts tomorrow." : null;
-        NextAvailable = "One vacation every 2 months. Your next one would be available on "
-                        + Short(_start.AddDays(VacationRules.CooldownDays)) + ".";
+        StartsTomorrowNote = _start > today ? "Starts tomorrow: today is logged." : null;
+        NextAvailable = $"Next vacation from {Short(_start.AddDays(VacationRules.CooldownDays))} (one every 2 months)";
         Select(Days[Math.Min(DefaultDays, Days.Count) - 1]);
     }
 
@@ -79,11 +77,7 @@ public partial class VacationSheetViewModel : ViewModelBase
             d.IsSelected = d == day;
             d.IsInRange = d.Date < day.Date;
         }
-        var lastFrozen = day.Date.AddDays(-1);
-        var n = day.Date.DayNumber - _start.DayNumber;
-        FrozenRange = n == 1 ? "Frozen " + Short(_start) : $"Frozen {Short(_start)} to {Short(lastFrozen)}";
-        FrozenDetail = (n == 1 ? "1 day" : $"{n} days") + " · back on "
-                       + day.Date.ToString("dddd d MMMM", CultureInfo.InvariantCulture);
+        FrozenRange = "Streak frozen " + Range(_start, day.Date.AddDays(-1));
         Error = null;
     }
 
@@ -103,6 +97,11 @@ public partial class VacationSheetViewModel : ViewModelBase
     }
 
     [RelayCommand] private void Cancel() => _cancelled();
+
+    /// <summary>"Mon 28 – Wed 30 Dec", "Wed 30 Dec – Fri 1 Jan" across months, or "Mon 28 Dec" for one day.</summary>
+    public static string Range(DateOnly first, DateOnly last) =>
+        first == last ? Short(first)
+        : (first.Month == last.Month ? first.ToString("ddd d", CultureInfo.InvariantCulture) : Short(first)) + " – " + Short(last);
 
     public static string Short(DateOnly d) => d.ToString("ddd d MMM", CultureInfo.InvariantCulture);
 }

@@ -12,6 +12,8 @@
         <Style Selector="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
+        <!-- The delete pop-up's tags and red button -->
+        <StyleInclude Source="/Views/PopupStyles.axaml"/>
         <Style Selector="TextBox.field">
             <Setter Property="MinHeight" Value="44"/>
             <Setter Property="CornerRadius" Value="10"/>
@@ -177,12 +179,20 @@
                      CornerRadius="18" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
                 <StackPanel Spacing="14">
                     <TextBlock Text="{Binding DeleteTitle}" FontSize="22" FontWeight="ExtraBold"/>
+                    <ItemsControl ItemsSource="{Binding DeleteTags}" IsVisible="{Binding DeleteTags.Count}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PopupTag">
+                                <Border Classes="pill tag big" Classes.bad="{Binding IsLoss}"><TextBlock Text="{Binding Text}"/></Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <TextBlock Text="{Binding DeleteText}" FontSize="14" Classes="soft"/>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                        <Button Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                Content="Keep it" Command="{Binding CancelDeleteCommand}"/>
-                        <Button Grid.Column="1" Classes="btn outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                Foreground="{DynamicResource ErrorText}" Content="Delete" Command="{Binding ConfirmDeleteCommand}"/>
+                        <Button Classes="btn outline sheetBtn" Content="Keep it" Command="{Binding CancelDeleteCommand}"/>
+                        <Button Grid.Column="1" Classes="btn danger sheetBtn" Content="Delete" Command="{Binding ConfirmDeleteCommand}"/>
                     </Grid>
                 </StackPanel>
             </v:Sheet>

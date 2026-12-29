@@ -555,7 +555,7 @@ public partial class MainViewModel : ViewModelBase
 
     private bool _badgeNewsBusy;
 
-    /// <summary>Home holds the badge sheets while "Add a cardio session?" is up (0.28.0).</summary>
+    /// <summary>Home holds the badge sheets while "Nice work! Add cardio?" is up (0.28.0).</summary>
     public bool BadgeNewsHeld { get; set; }
 
     /// <summary>Completes when no badge sheet is up: at once with none, else when it closes (Next goes on inside it).</summary>

@@ -144,7 +144,8 @@ public partial class DayViewModel : ViewModelBase, IClosesOnBack
             .Concat(Enum.GetValues<MuscleGroup>().Select(g => new GroupFilter(g.ToString(), g)))
             .ToList();
 
-    [ObservableProperty] public partial string Title { get; set; } = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CopyReplaceNote), nameof(CopyLabel))]
+    public partial string Title { get; set; } = "";
     [ObservableProperty] public partial string Subtitle { get; set; } = "";
     [ObservableProperty] public partial string CountText { get; set; } = "";
     [ObservableProperty]
@@ -175,7 +176,7 @@ public partial class DayViewModel : ViewModelBase, IClosesOnBack
     [ObservableProperty] public partial bool IsCopyOpen { get; set; }
     [ObservableProperty] public partial bool HasCopySources { get; set; }
 
-    /// <summary>The source picked in the copy dialog; "Copy exercises" waits for one.</summary>
+    /// <summary>The source picked in the copy dialog; "Copy to Push" waits for one.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPendingCopy))]
     public partial CopySourceItemViewModel? PendingCopy { get; set; }
@@ -188,8 +189,8 @@ public partial class DayViewModel : ViewModelBase, IClosesOnBack
     public partial bool IsReplaceMode { get; set; }
 
     public bool IsAppendMode => !IsReplaceMode;
-    public string CopyModeQuestion => $"{Title} already has exercises. What should happen?";
-    public string CopySkipNote => $"Exercises already in {Title} are skipped, so nothing is duplicated.";
+    public string CopyReplaceNote => WorkoutAddViewModel.ReplaceNoteFor(Title);
+    public string CopyLabel => $"Copy to {Title}";
 
     private int UserId => _session.CurrentUser!.Id;
 

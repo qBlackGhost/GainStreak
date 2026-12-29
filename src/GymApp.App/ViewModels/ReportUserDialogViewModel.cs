@@ -22,7 +22,7 @@ public partial class ReportReasonViewModel(UserReportReason reason, ReportUserDi
 }
 
 /// <summary>The popup over Friends and the inbox: report a user, block them, or both. Block asks for confirmation first:
-/// the button turns into "Confirm block". The screen that opened it reloads and shows the notice it gets back.</summary>
+/// the button turns into a red "Tap again to block mihai". The screen that opened it reloads and shows the notice it gets back.</summary>
 public partial class ReportUserDialogViewModel(IFriendService friends, IUserReportService reports, SessionService session) : ObservableObject
 {
     private static readonly UserReportReason[] AllReasons =
@@ -77,19 +77,18 @@ public partial class ReportUserDialogViewModel(IFriendService friends, IUserRepo
 
     private bool CanSend() => !IsWaiting;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(BlockLabel))]
-    public partial bool IsConfirmingBlock { get; set; }
+    [ObservableProperty] public partial bool IsConfirmingBlock { get; set; }
 
     public string Title => $"Report or block {Username}";
     public string AlsoBlockLabel => $"Also block {Username}";
-    public string BlockLabel => IsConfirmingBlock ? "Confirm block" : "Block";
+    public string ConfirmBlockLabel => $"Tap again to block {Username}";
     public int MaxNoteLength => UserReportRules.MaxNoteLength;
 
     partial void OnUsernameChanged(string value)
     {
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(AlsoBlockLabel));
+        OnPropertyChanged(nameof(ConfirmBlockLabel));
     }
 
     /// <param name="otherId">The service's own id for the user (a server id in remote mode).</param>

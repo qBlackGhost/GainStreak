@@ -37,10 +37,18 @@ public sealed class ReminderPlannerTests
         var today = Find(plan, ReminderKind.TrainingDay, Mon)!;
         Assert.Equal(new TimeOnly(18, 0), today.Time);
         Assert.Equal("Today is Mon workout", today.Title);
-        Assert.Equal("You still have time to train today, go to the gym and start your workout!", today.Body);
+        Assert.Equal("Still time to train.", today.Body);
         var missed = Find(plan, ReminderKind.MissedDay, Tue)!;
         Assert.Equal(new TimeOnly(9, 0), missed.Time);
-        Assert.Contains("You missed Mon workout yesterday", missed.Body);
+        Assert.Equal("You missed Mon workout yesterday", missed.Title);
+        Assert.Matches(@"^Choose and train by midnight to keep your \d+-day streak\.$", missed.Body);
+    }
+
+    [Fact] public void TheMissedReminder_WithoutAWorkoutName()
+    {
+        var plan = ReminderPlanner.Plan(On, LastWeek, Schedule, NoChoices, At(Tue, 7), _ => null);
+
+        Assert.Equal("You missed yesterday's workout", Find(plan, ReminderKind.MissedDay, Tue)!.Title);
     }
 
     [Fact] public void ACheckIn_DropsTodaysReminders()
@@ -104,7 +112,7 @@ public sealed class ReminderPlannerTests
         var plan = Plan(LastWeek, At(Tue, 7));   // Monday was missed, nothing chosen yet
 
         var missed = Find(plan, ReminderKind.MissedDay, Tue)!;
-        Assert.Contains("You missed Mon workout yesterday", missed.Body);
+        Assert.Equal("You missed Mon workout yesterday", missed.Title);
         Assert.NotNull(Find(plan, ReminderKind.TrainingDay, Tue));   // today's workout is still owed
     }
 
@@ -151,7 +159,7 @@ public sealed class ReminderPlannerTests
         var plan = Plan([], At(Mon, 8));   // never trained: nothing to lose
 
         Assert.DoesNotContain(plan, r => r.Kind == ReminderKind.MissedDay && r.Date == Tue);
-        Assert.Equal("You still have time to train today, go to the gym and start your workout!", Find(plan, ReminderKind.TrainingDay, Mon)!.Body);
+        Assert.Equal("Still time to train.", Find(plan, ReminderKind.TrainingDay, Mon)!.Body);
     }
 
     [Fact] public void AScheduleChangeMidWeek_UsesTheNewWeekFromItsDay()

@@ -72,9 +72,9 @@ public class StreakService(IDbContextFactory<AppDbContext> dbFactory)
     }
 
     /// <summary>
-    /// The day whose workout is done today, when it isn't today: while a "make it up before my next rest day" chain
+    /// The day whose workout is done today, when it isn't today: while a "Use my rest day" chain
     /// (or an old miss with no choice) is open, today's workout is yesterday's. That holds before and after today's
-    /// check-in, and on the rest day that ends the chain. Null otherwise, including after "Shift my whole schedule"
+    /// check-in, and on the rest day that ends the chain. Null otherwise, including after "Shift my week a day"
     /// (the schedule itself moved) and while the choice is still to be made.
     /// </summary>
     public async Task<DateOnly?> MakeUpDayAsync(int userId, DateOnly today)

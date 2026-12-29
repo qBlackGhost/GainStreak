@@ -302,9 +302,10 @@ public partial class AddFoodViewModel : ViewModelBase
 
     [ObservableProperty] public partial string BarcodeText { get; set; } = "";
     [ObservableProperty] public partial string? BarcodeError { get; set; }
+    private const string BarcodeOffline = "You're offline. Try again later, or type it in.";
     [ObservableProperty] public partial bool IsLookingUp { get; set; }
 
-    /// <summary>Set when a barcode isn't in Open Food Facts or the user's foods: "We couldn't find this barcode."</summary>
+    /// <summary>Set when a barcode isn't in Open Food Facts or the user's foods: "Barcode not found".</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasUnknownBarcode))]
     public partial string? UnknownBarcode { get; set; }
@@ -635,9 +636,9 @@ public partial class AddFoodViewModel : ViewModelBase
                 Results = r.Food is { } f ? [Row(f)] : [];
                 OnlineMessage = r.Status switch
                 {
-                    LookupStatus.NotFound => "We couldn't find this barcode.",
-                    LookupStatus.Offline => "Offline: can't look up barcodes right now.",
-                    LookupStatus.Failed => r.Error ?? "Open Food Facts could not answer right now.",
+                    LookupStatus.NotFound => "Barcode not found",
+                    LookupStatus.Offline => BarcodeOffline,
+                    LookupStatus.Failed => r.Error ?? OpenFoodFactsClient.NotAnswering,
                     _ => null
                 };
                 IsOffline = r.Status == LookupStatus.Offline;
@@ -837,7 +838,7 @@ public partial class AddFoodViewModel : ViewModelBase
         Error = null;
         Notice = null;
         var typed = SearchText.Trim();
-        var barcode = OpenFoodFactsClient.IsBarcode(typed) ? typed : null;   // "Add it as my food" under the typed barcode
+        var barcode = OpenFoodFactsClient.IsBarcode(typed) ? typed : null;   // "Type it in" under the typed barcode
         var form = new FoodFormViewModel(null, "New food") { Barcode = barcode };
         if (barcode is null && typed.Length > 0) form.Name = typed;
         OpenForm(form);
@@ -987,7 +988,7 @@ public partial class AddFoodViewModel : ViewModelBase
 
     public const string NoTableText = "No nutrition table found. Try again with the table filling the frame, flat and without glare.";
 
-    /// <summary>"Scan label": the photo choice. Opened from the barcode page's "We couldn't find this barcode", it keeps that barcode
+    /// <summary>"Scan label": the photo choice. Opened from the barcode page's "Barcode not found", it keeps that barcode
     /// for the new food.</summary>
     [RelayCommand]
     private void ShowScanLabel()
@@ -1152,17 +1153,17 @@ public partial class AddFoodViewModel : ViewModelBase
                     UnknownBarcode = code;
                     break;
                 case LookupStatus.Offline:
-                    BarcodeError = "Offline: can't look up barcodes right now. Check your connection and try again, or add the food yourself.";
+                    BarcodeError = BarcodeOffline;
                     break;
                 default:
-                    BarcodeError = r.Error ?? "Open Food Facts could not answer right now. Try again in a minute.";
+                    BarcodeError = r.Error ?? OpenFoodFactsClient.NotAnswering;
                     break;
             }
         }
         finally { IsLookingUp = false; }
     }
 
-    /// <summary>After "We couldn't find this barcode": a food of your own that the next scan finds.</summary>
+    /// <summary>After "Barcode not found": a food of your own that the next scan finds.</summary>
     [RelayCommand]
     private void AddAsMyFood()
     {
@@ -1170,7 +1171,7 @@ public partial class AddFoodViewModel : ViewModelBase
         OpenForm(new FoodFormViewModel(null, "New food") { Barcode = code });
     }
 
-    /// <summary>After "We couldn't find this barcode": back to the search box.</summary>
+    /// <summary>After "Barcode not found": back to the search box.</summary>
     [RelayCommand]
     private void SearchByName()
     {

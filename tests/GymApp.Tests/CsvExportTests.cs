@@ -298,9 +298,9 @@ public class CsvExportTests : IDisposable
         await vm.LoadExportCountsAsync();
 
         Assert.True(vm.ShowExport);
-        Assert.Equal("1 set · 2 workouts", vm.ExportCountText);
+        Assert.Equal("2 workouts · 1 set · can't be restored", vm.ExportCountText);
         Assert.True(vm.ExportCsvCommand.CanExecute(null));
-        Assert.Equal("Export CSV files", vm.ExportLabel);
+        Assert.Equal("Export", vm.ExportLabel);
 
         await vm.ExportCsvCommand.ExecuteAsync(null);
         var shared = Assert.Single(platform.SharedFiles);
@@ -315,7 +315,7 @@ public class CsvExportTests : IDisposable
     {
         var vm = Sheet(new FakePlatform { CanShareFiles = true });
         await vm.LoadExportCountsAsync();
-        Assert.Equal("No workouts or sets to export yet.", vm.ExportCountText);
+        Assert.Equal("Nothing to export yet.", vm.ExportCountText);
         Assert.False(vm.ExportCsvCommand.CanExecute(null));
     }
 

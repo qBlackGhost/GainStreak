@@ -5,23 +5,31 @@
              x:Class="GymApp.App.Views.ReportUserDialog"
              x:DataType="vm:ReportUserDialogViewModel"
              IsVisible="{Binding IsOpen}">
-    <!-- The report popup over Friends and the inbox: why, a note, and whether to block too. Block alone sits on the left -->
+    <!-- The report popup over Friends and the inbox: why, a note, and whether to block too. Blocking
+         alone sits under Send report and asks for a second tap -->
     <UserControl.Styles>
         <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
         <Style Selector="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
-        <Style Selector="Button.danger">
-            <Setter Property="Background" Value="{DynamicResource RedTint}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource RedTintLine}"/>
-            <Setter Property="Foreground" Value="{DynamicResource ErrorText}"/>
-        </Style>
+        <StyleInclude Source="/Views/PopupStyles.axaml"/>
         <!-- Reasons as chips, so the whole popup fits above the phones' tab bar -->
         <Style Selector="Button.source.reason">
             <Setter Property="MinHeight" Value="40"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="Padding" Value="14,0"/>
             <Setter Property="HorizontalAlignment" Value="Left"/>
+        </Style>
+        <Style Selector="Button.link.blockOnly">
+            <Setter Property="MinHeight" Value="44"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource ErrorText}"/>
+        </Style>
+        <Style Selector="Button.link.blockOnly /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorText}"/>
         </Style>
         <Style Selector="TextBox.field">
             <Setter Property="CornerRadius" Value="10"/>
@@ -38,8 +46,7 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Spacing="6">
                         <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="ExtraBold"/>
-                        <TextBlock Text="Reports go to the developer. Blocking ends any friendship or request, and neither of you can find the other. They aren't told about either."
-                                   FontSize="13" Classes="soft"/>
+                        <TextBlock Text="They won't be told." FontSize="13" Classes="soft"/>
                     </StackPanel>
                     <Button Grid.Column="1" Classes="icon" Command="{Binding CloseCommand}" VerticalAlignment="Top"
                             ToolTip.Tip="Close" AutomationProperties.Name="Close">
@@ -67,19 +74,29 @@
                          TextWrapping="Wrap" PlaceholderText="Add details (optional)" AutomationProperties.Name="Details"/>
                 <!-- A TextBlock, not string content: the checkbox would read "_" in a username as an access key and drop it -->
                 <CheckBox IsChecked="{Binding AlsoBlock}" MinHeight="44">
-                    <TextBlock Text="{Binding AlsoBlockLabel}" TextWrapping="Wrap"/>
+                    <StackPanel>
+                        <TextBlock Text="{Binding AlsoBlockLabel}"/>
+                        <TextBlock Text="Ends any friendship or request. You can't find each other." FontSize="12" Classes="muted"/>
+                    </StackPanel>
                 </CheckBox>
 
                 <TextBlock Text="{Binding Error}" Classes="error" FontSize="13"
                            IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 <TextBlock Text="{Binding WaitNotice}" Classes="muted" FontSize="13" TextWrapping="Wrap"
                            IsVisible="{Binding IsWaiting}"/>
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-                    <Button Classes="btn outline" Classes.danger="{Binding IsConfirmingBlock}" Content="{Binding BlockLabel}"
-                            Command="{Binding BlockOnlyCommand}"/>
-                    <Button Grid.Column="2" Classes="btn outline" Content="Cancel" Command="{Binding CloseCommand}"/>
-                    <Button Grid.Column="3" Classes="btn primary" Content="Send report" Command="{Binding SendCommand}"/>
-                </Grid>
+                <StackPanel Spacing="4">
+                    <Button Classes="btn primary sheetBtn two" Command="{Binding SendCommand}">
+                        <StackPanel>
+                            <TextBlock Text="Send report"/>
+                            <TextBlock Classes="sub" Text="Goes to the developer"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="link blockOnly" Content="Block without reporting" Command="{Binding BlockOnlyCommand}"
+                            IsVisible="{Binding !IsConfirmingBlock}"/>
+                    <Button Classes="btn danger sheetBtn" Margin="0,4,0,0" Command="{Binding BlockOnlyCommand}" IsVisible="{Binding IsConfirmingBlock}">
+                        <TextBlock Text="{Binding ConfirmBlockLabel}"/>
+                    </Button>
+                </StackPanel>
             </StackPanel>
             </ScrollViewer>
         </v:Sheet>

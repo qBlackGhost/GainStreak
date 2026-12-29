@@ -24,14 +24,13 @@ public interface IBackupFiles
 /// </summary>
 public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
 {
-    public const string HoldsText = "A backup is a file with this account's workouts, sets, PRs, splits, body data, " +
-                                    "calories and foods, badges and settings. Your password isn't in it.";
-    public const string WarningText = "This replaces this account's data on this phone with the backup. It can't be undone.";
-    public const string RestoringNote = "Keep GainStreak open. The sheet can't be closed while this runs.";
-    public const string SaveFailedText = "Couldn't save the backup. Nothing was changed. Try again, or pick another place.";
+    public const string IntroText = "One file with everything in this account, for a new phone or a reinstall. ";
+    public const string WarningText = "Everything in this account on this phone is replaced. Can't be undone.";
+    public const string RestoringNote = "Keep GainStreak open until it's done.";
+    public const string SaveFailedText = "Backup not saved. Try again, or pick another place.";
 
     public const string ExportFailedText = "Could not export your data.";
-    public const string NothingToExportText = "No workouts or sets to export yet.";
+    public const string NothingToExportText = "Nothing to export yet.";
 
     private readonly BackupService _backup;
     private readonly CsvExportService? _export;
@@ -57,14 +56,19 @@ public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
         _userId = userId;
         _close = close;
         _restored = restored;
-        SystemBackupText = $"Your phone's own {(systemBackupName is null ? "" : systemBackupName + " ")}backup may already cover " +
-                           "this phone. A backup file is yours to keep: use it to move to a new phone, between iPhone and " +
-                           "Android, or after a reinstall.";
+        ContentsText = "Workouts, sets, PRs, splits, body data, calories and foods, badges and settings. Not your password. " +
+                       "Works between iPhone and Android. Your phone's own " +
+                       $"{(systemBackupName is null ? "" : systemBackupName + " ")}backup may already cover this phone.";
         ShowLastBackup();
         _ = LoadExportCountsAsync();
     }
 
-    public string SystemBackupText { get; }
+    /// <summary>"What's in it?", which opens under the intro.</summary>
+    public string ContentsText { get; }
+
+    [ObservableProperty] public partial bool IsContentsOpen { get; private set; }
+
+    [RelayCommand] private void ToggleContents() => IsContentsOpen = !IsContentsOpen;
 
     // ----- the main step
 
@@ -87,10 +91,10 @@ public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
 
     // ----- the spreadsheet export
 
-    /// <summary>The "Export to a spreadsheet" section (a failure shows in the sheet's red <see cref="SaveError"/> box): phones that can share files, with the export service.</summary>
+    /// <summary>The "Spreadsheet (CSV)" row (a failure shows in the sheet's red <see cref="SaveError"/> box): phones that can share files, with the export service.</summary>
     public bool ShowExport => _export is not null && _platform?.CanShareFiles == true;
 
-    /// <summary>"412 sets · 38 workouts", or <see cref="NothingToExportText"/>.</summary>
+    /// <summary>"38 workouts · 412 sets · can't be restored", or <see cref="NothingToExportText"/>.</summary>
     [ObservableProperty] public partial string ExportCountText { get; private set; } = "";
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ExportLabel))]
@@ -100,7 +104,7 @@ public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
     [NotifyCanExecuteChangedFor(nameof(ExportCsvCommand))]
     public partial bool HasExportData { get; private set; }
 
-    public string ExportLabel => IsExporting ? "Exporting…" : "Export CSV files";
+    public string ExportLabel => IsExporting ? "Exporting…" : "Export";
 
     /// <summary>Reads the counts for the muted line. Until they arrive the button stays off.</summary>
     public async Task LoadExportCountsAsync()
@@ -120,7 +124,7 @@ public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
     {
         HasExportData = counts.Sets > 0 || counts.Workouts > 0;
         ExportCountText = HasExportData
-            ? $"{N(counts.Sets)} {(counts.Sets == 1 ? "set" : "sets")} · {N(counts.Workouts)} {(counts.Workouts == 1 ? "workout" : "workouts")}"
+            ? $"{N(counts.Workouts)} {(counts.Workouts == 1 ? "workout" : "workouts")} · {N(counts.Sets)} {(counts.Sets == 1 ? "set" : "sets")} · can't be restored"
             : NothingToExportText;
     }
 
@@ -169,7 +173,7 @@ public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
     [ObservableProperty] public partial string PhoneWorkouts { get; private set; } = "";
     [ObservableProperty] public partial string PhoneSets { get; private set; } = "";
     [ObservableProperty] public partial string PhoneWeighIns { get; private set; } = "";
-    /// <summary>"34 workouts on this phone aren't in the backup.", or null.</summary>
+    /// <summary>"34 workouts here aren't in the backup", or null.</summary>
     [ObservableProperty] public partial string? LostText { get; private set; }
     /// <summary>Nothing on the phone yet (a new phone): no warning, no "Back up first", and a plain Restore.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ReplaceLabel), nameof(HasDataToReplace))]
@@ -274,15 +278,15 @@ public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
     {
         _preview = p;
         BackupAccount = p.Username ?? "";
-        BackupMadeText = $"Made on {(p.CreatedAtUtc is { } t ? t.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture) : "an unknown day")}" +
+        BackupMadeText = (p.CreatedAtUtc is { } t ? t.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture) : "Unknown day") +
                          (p.AppVersion is { } v ? $" · GainStreak {v}" : "");
         (BackupWorkouts, BackupSets, BackupWeighIns) = (N(p.Backup.Workouts), N(p.Backup.Sets), N(p.Backup.WeighIns));
         (PhoneWorkouts, PhoneSets, PhoneWeighIns) = (N(p.Phone.Workouts), N(p.Phone.Sets), N(p.Phone.WeighIns));
         LostText = p.PhoneWorkoutsNotInBackup switch
         {
             0 => null,
-            1 => "1 workout on this phone isn't in the backup.",
-            var n => $"{N(n)} workouts on this phone aren't in the backup.",
+            1 => "1 workout here isn't in the backup",
+            var n => $"{N(n)} workouts here aren't in the backup",
         };
         IsPhoneEmpty = p.Phone is { Workouts: 0, Sets: 0, WeighIns: 0 };
         BackUpFirst = !IsPhoneEmpty;
@@ -294,12 +298,12 @@ public partial class BackupSheetViewModel : ViewModelBase, IClosesOnBack
     {
         (RefusalTitle, RefusalText) = p.Check switch
         {
-            BackupCheck.Newer => ("Can't restore this backup",
-                $"It was made with a newer GainStreak{(p.AppVersion is { } v ? $" ({v})" : "")}. Update GainStreak to restore this backup."),
-            BackupCheck.OtherAccount => ("Can't restore this backup",
-                $"This backup is from '{p.Username}'. It can only go into that account, or into an account with no workouts yet."),
-            BackupCheck.WorkoutInProgress => ("Can't restore right now",
-                "Finish your workout first. A restore can't run while a workout or cardio timer is going."),
+            BackupCheck.Newer => ("Update GainStreak first",
+                $"This backup is from a newer version{(p.AppVersion is { } v ? $" ({v})" : "")}."),
+            BackupCheck.OtherAccount => p.Username is { Length: > 0 } name
+                ? ($"This is {name}'s backup", $"Sign in as {name}, or use an account with no workouts yet.")
+                : ("This is another account's backup", "Sign in to that account, or use an account with no workouts yet."),
+            BackupCheck.WorkoutInProgress => ("Finish your workout or cardio first", "Then restore."),
             _ => ("Can't restore this file", "This isn't a GainStreak backup."),
         };
         IsConfirming = false;

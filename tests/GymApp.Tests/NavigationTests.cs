@@ -166,6 +166,8 @@ public sealed class NavigationTests : IAsyncLifetime
         await vm.Groups[0].Items[0].DeleteCommand.ExecuteAsync(null);
         Assert.True(vm.IsConfirmingDelete);
         Assert.Equal("Delete Seal row?", vm.DeleteTitle);
+        Assert.Empty(vm.DeleteTags);
+        Assert.Equal("Not used anywhere.", vm.DeleteText);
 
         Assert.True(vm.CloseOnBack());
         Assert.False(vm.IsConfirmingDelete);
@@ -175,6 +177,19 @@ public sealed class NavigationTests : IAsyncLifetime
         await vm.ConfirmDeleteCommand.ExecuteAsync(null);
         Assert.False(vm.IsConfirmingDelete);
         Assert.True(vm.IsEmpty);
+    }
+
+    [Theory]
+    [InlineData(2, 14, "14 logged sets|PR history|Off 2 day lists")]
+    [InlineData(1, 1, "1 logged set|PR history|Off 1 day list")]
+    [InlineData(0, 3, "3 logged sets|PR history")]
+    [InlineData(1, 0, "PR history|Off 1 day list")]
+    [InlineData(0, 0, "")]
+    public void DeletingAnExercise_NamesWhatGoesWithIt(int dayLists, int sets, string expected)
+    {
+        var tags = CustomExercisesViewModel.LostWith(new ExerciseUsage(dayLists, sets));
+        Assert.Equal(expected, string.Join("|", tags.Select(t => t.Text)));
+        Assert.All(tags, t => Assert.True(t.IsLoss));
     }
 
     [Fact] public async Task TheAvatarPicker_SavesAndUpdatesTheAppBar()

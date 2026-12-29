@@ -66,6 +66,9 @@ public partial class CustomExercisesViewModel : ViewModelBase, IClosesOnBack
     [ObservableProperty] public partial string DeleteTitle { get; set; } = "";
     [ObservableProperty] public partial string DeleteText { get; set; } = "";
 
+    /// <summary>What goes with the exercise, e.g. "14 logged sets", "PR history", "Off 2 day lists"; empty when it isn't used.</summary>
+    [ObservableProperty] public partial IReadOnlyList<PopupTag> DeleteTags { get; set; } = [];
+
     private int UserId => _session.CurrentUser!.Id;
 
     public CustomExercisesViewModel(ExerciseService exercises, SessionService session, Func<MainViewModel> shell)
@@ -151,23 +154,22 @@ public partial class CustomExercisesViewModel : ViewModelBase, IClosesOnBack
 
         _deleting = item;
         DeleteTitle = $"Delete {item.Name}?";
-        DeleteText = DeleteWarning(usage);
+        DeleteTags = LostWith(usage);
+        DeleteText = DeleteTags.Count == 0 ? "Not used anywhere." : "This can't be undone.";
         IsConfirmingDelete = true;
         Error = null; Info = null;
     }
 
-    private static string DeleteWarning(ExerciseUsage usage)
+    /// <summary>The delete pop-up's tags; none when the exercise isn't in a day and has no sets.</summary>
+    public static IReadOnlyList<PopupTag> LostWith(ExerciseUsage usage)
     {
-        if (usage.DayLists == 0 && usage.Sets == 0)
-            return "It isn't in any of your days and has no logged sets.";
+        if (usage.DayLists == 0 && usage.Sets == 0) return [];
 
-        var parts = new List<string>();
-        if (usage.DayLists > 0)
-            parts.Add(usage.DayLists == 1 ? "removed from 1 day list" : $"removed from {usage.DayLists} day lists");
-        if (usage.Sets > 0)
-            parts.Add(usage.Sets == 1 ? "its 1 logged set deleted" : $"its {usage.Sets} logged sets deleted");
-
-        return $"It will be {string.Join(" and ", parts)}, and its PR history goes with it. This can't be undone.";
+        var tags = new List<PopupTag>();
+        if (usage.Sets > 0) tags.Add(new($"{usage.Sets} logged set{(usage.Sets == 1 ? "" : "s")}", IsLoss: true));
+        tags.Add(new("PR history", IsLoss: true));
+        if (usage.DayLists > 0) tags.Add(new($"Off {usage.DayLists} day list{(usage.DayLists == 1 ? "" : "s")}", IsLoss: true));
+        return tags;
     }
 
     [RelayCommand] private void CancelDelete() => IsConfirmingDelete = false;

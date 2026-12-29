@@ -137,6 +137,16 @@ public static class PointsCalculator
         return null;
     }
 
+    /// <summary>Whether the week starting on <paramref name="monday"/> can still earn a week bonus (either one): not the
+    /// partial first week, and no training day in it already missed. The missed-day card names the bonus only then.</summary>
+    /// <param name="timeline">Covering the whole week, as for <see cref="Calculate"/>.</param>
+    public static bool WeekCanStillEarn(DateOnly monday, IReadOnlyList<TrainingDayOutcome> timeline, DateOnly? scheduleStart)
+    {
+        if (scheduleStart is not { } start || start > monday) return false;
+        var days = timeline.Where(t => t.Date >= monday && t.Date <= monday.AddDays(6) && t.Outcome != DayOutcome.Frozen).ToList();
+        return days.Count > 0 && days.All(t => t.Outcome != DayOutcome.Missed);
+    }
+
     /// <summary>The Monday of the week containing <paramref name="d"/>.</summary>
     public static DateOnly MondayOf(DateOnly d) => d.AddDays(-(((int)d.DayOfWeek + 6) % 7));
 

@@ -67,7 +67,7 @@ public partial class FriendPushCardViewModel(IPushRegistration registration) : O
 
     [ObservableProperty] public partial bool IsVisible { get; private set; }
 
-    /// <summary>"Know when friends add you", with Not now and Turn on.</summary>
+    /// <summary>"Know when friends add you", with No thanks (never asked again) and Turn on.</summary>
     [ObservableProperty] public partial bool IsAsk { get; private set; }
 
     /// <summary>The answer, with one button.</summary>

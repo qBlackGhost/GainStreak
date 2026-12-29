@@ -511,6 +511,22 @@ public sealed class SocialSignInAppTests : IDisposable
         Assert.Equal(Pw, app.Server.LastBody<LinkIdentityRequest>("POST v1/me/identities")!.CurrentPassword);
     }
 
+    [Theory]
+    [InlineData(false, "Enter your password to unlink Google. You'll need it to sign in.")]
+    [InlineData(true, "Enter your password to unlink Google.")]
+    public async Task Profile_Unlink_SaysYoullNeedThePassword_OnlyWhenNoOtherSignInStaysLinked(bool appleToo, string expected)
+    {
+        await using var app = new App(SocialProviders.Google);
+        app.Server.Accepts(new MeResponse(41, "alice", "alice@example.com", null, EmailConfirmed: true, HasPassword: true,
+            LinkedProviders: appleToo ? ["apple", "google"] : ["google"]));
+        Assert.True((await app.Get<IAccountService>().SignInAsync("alice", Pw)).Success);
+
+        var profile = app.Get<ProfileViewModel>();
+        await Until(() => profile.ShowsSignInSection);
+        profile.ToggleProviderCommand.Execute(SocialProviders.Google);
+        Assert.Equal(expected, profile.SignInActionText);
+    }
+
     [Fact] public async Task Profile_OnTheDesktop_ShowsNoSignInRows_AndKeepsThePasswordForms()
     {
         await using var app = new App();

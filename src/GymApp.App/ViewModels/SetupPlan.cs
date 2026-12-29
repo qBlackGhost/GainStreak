@@ -28,11 +28,8 @@ public static class SetupPlan
             return new(title, "Every day of your split has exercises. Change them any time in Workouts.", cta,
                 $"All {days.Count} day{(days.Count == 1 ? "" : "s")} have exercises");
 
-        var text = filled == 0
-            ? $"Your split has {days.Count} workout day{(days.Count == 1 ? "" : "s")}: {JoinList(days.Select(d => d.Name).ToList())}. " +
-              "Give each one a few exercises and planned sets."
-            : $"{JoinList(days.Where(d => d.ExerciseCount == 0).Select(d => d.Name).ToList())} " +
-              $"still need{(days.Count - filled == 1 ? "s" : "")} exercises.";
+        var text = $"{JoinList(days.Where(d => d.ExerciseCount == 0).Select(d => d.Name).ToList())} " +
+                   $"still need{(days.Count - filled == 1 ? "s" : "")} exercises.";
         return new(title, text, cta, null);
     }
 
@@ -59,7 +56,7 @@ public static class SetupPlan
         var missing = profile is null ? ["birth date", "height", "weight", "activity"] : MissingBodyData(profile.Profile, profile.CurrentWeight);
         if (missing.Count > 0)
             return (new("Fill in your body data",
-                $"Add your {JoinList(missing)} in Profile. They give you a maintenance estimate to base your calorie goal on.",
+                $"For a daily calorie estimate. Still missing: {string.Join(", ", missing)}.",
                 "Open Profile", null), missing is ["weight"] ? ProfilePage.Main : ProfilePage.BodyData);
 
         var text = profile?.Maintenance.Kcal is { } m

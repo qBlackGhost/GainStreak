@@ -72,6 +72,18 @@ public class ReportUserDialogTests : IDisposable
         Assert.Equal("Report sent, and bob is blocked.", _notice);
     }
 
+    [Fact] public async Task BlockWithoutReporting_NeedsASecondTap()
+    {
+        await _vm.BlockOnlyCommand.ExecuteAsync(null);
+        Assert.True(_vm.IsConfirmingBlock);
+        Assert.Equal("Tap again to block bob", _vm.ConfirmBlockLabel);
+        Assert.Empty(await _friends.GetBlockedAsync(_alice));
+
+        await _vm.BlockOnlyCommand.ExecuteAsync(null);
+        Assert.Single(await _friends.GetBlockedAsync(_alice));
+        Assert.Empty(_reports.Sent);
+    }
+
     [Fact] public async Task Send_WithoutBlocking_OnlyReports()
     {
         Pick(UserReportReason.Spam);

@@ -1,9 +1,14 @@
-using System.Globalization;
-
 namespace GymApp.Core;
 
+/// <summary>How a day of the 7-day strip compares with the plan as it is now.</summary>
+public enum PreviewMark { Today, Changed, MovedRest, Same }
+
 /// <summary>One day of a week preview: "Fri · Rest" or "Wed · Pull".</summary>
-public record WeekPreviewDay(DayOfWeek Weekday, bool IsTraining, string Title);
+public record WeekPreviewDay(DayOfWeek Weekday, bool IsTraining, string Title, PreviewMark Mark);
+
+/// <summary>What the streak needs when today's workout isn't done (0.29.0): nothing is at risk (a rest day, no streak,
+/// today already logged, or it can't be saved anyway), a workout today or tomorrow, or only one today.</summary>
+public enum StreakRisk { None, TodayOrTomorrow, TodayOnly }
 
 /// <summary>
 /// The rules and texts behind the missed-day choice. Pure logic: the service passes in the user's current week
@@ -11,10 +16,10 @@ public record WeekPreviewDay(DayOfWeek Weekday, bool IsTraining, string Title);
 /// </summary>
 public static class MissedDayRules
 {
-    /// <summary>"Shift my whole schedule by a day" uses per Monday-to-Sunday week, counted by the missed day's week.</summary>
+    /// <summary>"Shift my week a day" uses per Monday-to-Sunday week, counted by the missed day's week.</summary>
     public const int MaxWeekShiftsPerWeek = 1;
 
-    /// <summary>"Make it up before my next rest day" uses per Monday-to-Sunday week, counted by the missed day's week.</summary>
+    /// <summary>"Use my rest day" uses per Monday-to-Sunday week, counted by the missed day's week.</summary>
     public const int MaxMakeUpsPerWeek = 2;
 
     /// <summary>How many uses of <paramref name="choice"/> are left in the week of <paramref name="missed"/>,
@@ -40,71 +45,73 @@ public static class MissedDayRules
             .OrderBy(s => ((int)s.Weekday + 6) % 7)
             .ToList();
 
-    /// <summary>The 7 days from <paramref name="from"/> on, for the "new week" row.</summary>
-    public static IReadOnlyList<WeekPreviewDay> Preview(IReadOnlyList<ScheduleSlot> week, IReadOnlyList<string> dayNames, DateOnly from) =>
+    /// <summary>The 7 days from <paramref name="today"/> on after "Shift my week a day".</summary>
+    public static IReadOnlyList<WeekPreviewDay> ShiftPreview(IReadOnlyList<ScheduleSlot> week, IReadOnlyList<string> dayNames, DateOnly today)
+    {
+        var shifted = ShiftedWeek(week);
+        return Preview(week, dayNames, today, d => TodayPlan.Resolve(shifted, dayNames, d));
+    }
+
+    /// <summary>The 7 days from <paramref name="today"/> on after "Use my rest day": each day does the day before's
+    /// workout, until the next rest day absorbs the slip. Needs a week with a rest day.</summary>
+    public static IReadOnlyList<WeekPreviewDay> MakeUpPreview(IReadOnlyList<ScheduleSlot> week, IReadOnlyList<string> dayNames, DateOnly today)
+    {
+        var back = MakeUpBackOn(week, today);
+        return Preview(week, dayNames, today, d => TodayPlan.Resolve(week, dayNames, d < back ? d.AddDays(-1) : d));
+    }
+
+    /// <summary>The first normal day again after "Use my rest day": the one after the next rest day, today included.</summary>
+    public static DateOnly MakeUpBackOn(IReadOnlyList<ScheduleSlot> week, DateOnly today)
+    {
+        for (var d = today; d < today.AddDays(7); d = d.AddDays(1))
+            if (!week.Single(s => s.Weekday == d.DayOfWeek).IsTraining) return d.AddDays(1);
+        throw new ArgumentException("The week needs a rest day.", nameof(week));
+    }
+
+    private static IReadOnlyList<WeekPreviewDay> Preview(IReadOnlyList<ScheduleSlot> week, IReadOnlyList<string> dayNames,
+        DateOnly today, Func<DateOnly, TodayWorkout> after) =>
         Enumerable.Range(0, 7).Select(i =>
         {
-            var w = TodayPlan.Resolve(week, dayNames, from.AddDays(i));
-            return new WeekPreviewDay(from.AddDays(i).DayOfWeek, w.IsTraining, w.IsTraining ? w.Title : "Rest");
+            var day = today.AddDays(i);
+            var before = TodayPlan.Resolve(week, dayNames, day);
+            var w = after(day);
+            var mark = i == 0 ? PreviewMark.Today
+                : w.IsTraining == before.IsTraining && w.Title == before.Title ? PreviewMark.Same
+                : w.IsTraining ? PreviewMark.Changed
+                : PreviewMark.MovedRest;
+            return new WeekPreviewDay(day.DayOfWeek, w.IsTraining, w.IsTraining ? w.Title : "Rest", mark);
         }).ToList();
 
     public static bool HasRestDay(IReadOnlyList<ScheduleSlot> week) => week.Any(s => !s.IsTraining);
 
-    /// <summary>"Pull today, and every day after moves one day later. Your rest day moves from Thursday to Friday."</summary>
-    public static string ShiftWeekText(IReadOnlyList<ScheduleSlot> week, IReadOnlyList<string> dayNames, DateOnly missed)
-    {
-        var name = TodayPlan.Resolve(week, dayNames, missed).Title;
-        var text = $"{name} today, and every day after moves one day later.";
-        var rest = week.Where(s => !s.IsTraining).Select(s => s.Weekday).ToList();
-        if (rest.Count == 0) return text;
+    /// <summary>Whether a miss on <paramref name="missed"/> still has a way to be saved: a shift (needs a split) or a
+    /// make-up (needs a rest day) left in its week.</summary>
+    public static bool CanBeSaved(IReadOnlyList<ScheduleSlot> week, bool hasSplit, DateOnly missed,
+        IReadOnlyDictionary<DateOnly, MissChoice> choices) =>
+        (hasSplit && Left(MissChoice.ShiftWeek, missed, choices) > 0)
+        || (HasRestDay(week) && Left(MissChoice.ShiftToRest, missed, choices) > 0);
 
-        var moved = rest.Select(Next).OrderBy(d => ((int)d + 6) % 7).ToList();
-        return rest.Count == 1
-            ? $"{text} Your rest day moves from {Name(rest[0])} to {Name(moved[0])}."
-            : $"{text} Your rest days move from {Join(rest)} to {Join(moved)}.";
-    }
-
-    /// <summary>"Pull today, Legs on Thursday instead of resting, back to normal on Friday." Each day from today does
-    /// the day before's workout, until the next rest day absorbs the slip. Needs a week with a rest day.</summary>
-    public static string MakeUpText(IReadOnlyList<ScheduleSlot> week, IReadOnlyList<string> dayNames, DateOnly today)
+    /// <summary>
+    /// What a day without a finished workout means for the streak. A day already owed must be paid today; otherwise a
+    /// missed training day can still be saved tomorrow, when <paramref name="canBeSaved"/> (see <see cref="CanBeSaved"/>),
+    /// and a vacation starting tomorrow (<paramref name="frozenTomorrow"/>) saves it by itself.
+    /// </summary>
+    public static StreakRisk Risk(StreakResult streak, bool canBeSaved, bool frozenTomorrow) => streak.Status switch
     {
-        var parts = new List<string>();
-        for (var d = today; d < today.AddDays(8); d = d.AddDays(1))
-        {
-            var owed = TodayPlan.Resolve(week, dayNames, d.AddDays(-1)).Title;
-            var isRest = !TodayPlan.Resolve(week, dayNames, d).IsTraining;
-            var when = d == today ? "today" : $"on {Name(d.DayOfWeek)}";
-            parts.Add(isRest ? $"{owed} {when} instead of resting" : $"{owed} {when}");
-            if (isRest)
-                return $"{string.Join(", ", parts)}, back to normal on {Name(d.AddDays(1).DayOfWeek)}.";
-        }
-        throw new ArgumentException("The week needs a rest day.", nameof(week));
-    }
+        StreakStatus.AtRisk => StreakRisk.TodayOnly,
+        StreakStatus.NeedsChoice => canBeSaved ? StreakRisk.TodayOnly : StreakRisk.None,
+        StreakStatus.PendingToday when frozenTomorrow => StreakRisk.None,
+        StreakStatus.PendingToday => canBeSaved ? StreakRisk.TodayOrTomorrow : StreakRisk.TodayOnly,
+        _ => StreakRisk.None
+    };
 
-    /// <summary>"Today stays Legs. Your streak resets to 0."</summary>
-    public static string ContinueText(IReadOnlyList<ScheduleSlot> week, IReadOnlyList<string> dayNames, DateOnly today)
+    /// <summary>"Train today or tomorrow to keep your streak.", or null when nothing is at risk.</summary>
+    public static string? RiskText(StreakRisk risk) => risk switch
     {
-        var w = TodayPlan.Resolve(week, dayNames, today);
-        return w.IsTraining
-            ? $"Today stays {w.Title}. Your streak resets to 0."
-            : "Today stays a rest day. Your streak resets to 0.";
-    }
-
-    /// <summary>Why a used-up option is hidden, e.g. "You've already made up 2 workouts this week."</summary>
-    public static string UsedUpText(MissChoice choice) => choice switch
-    {
-        MissChoice.ShiftWeek => MaxWeekShiftsPerWeek == 1
-            ? "You've already shifted your schedule this week."
-            : $"You've already shifted your schedule {MaxWeekShiftsPerWeek} times this week.",
-        MissChoice.ShiftToRest => $"You've already made up {MaxMakeUpsPerWeek} workouts this week.",
-        _ => ""
+        StreakRisk.TodayOrTomorrow => "Train today or tomorrow to keep your streak.",
+        StreakRisk.TodayOnly => "Train today to keep your streak.",
+        _ => null
     };
 
     private static DayOfWeek Previous(DayOfWeek d) => (DayOfWeek)(((int)d + 6) % 7);
-    private static DayOfWeek Next(DayOfWeek d) => (DayOfWeek)(((int)d + 1) % 7);
-    private static string Name(DayOfWeek d) => CultureInfo.InvariantCulture.DateTimeFormat.GetDayName(d);
-
-    private static string Join(IReadOnlyList<DayOfWeek> days) =>
-        days.Count == 1 ? Name(days[0])
-        : string.Join(", ", days.Take(days.Count - 1).Select(Name)) + " and " + Name(days[^1]);
 }

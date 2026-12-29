@@ -90,8 +90,7 @@ public partial class LoginViewModel : ViewModelBase
     private void StartMoveOnline(MoveOnlineOffer offer)
     {
         _offer = offer;
-        MoveOnlineText = $"{offer.Username} is an account on this computer from before accounts went online. Move it online " +
-                         "to add friends and join the leaderboard. Your workouts, points and streak stay as they are.";
+        MoveOnlineText = $"Move {offer.Username} online to add friends and join the leaderboard. Your workouts, points and streak stay.";
         ShowMoveEmail = offer.NeedsEmail;
         ShowMoveUsername = false;
         MoveEmail = offer.Email ?? "";

@@ -1,3 +1,4 @@
+using GymApp.App.ViewModels;
 using GymApp.Core;
 using GymApp.Data;
 using GymApp.Data.Models;
@@ -87,14 +88,17 @@ public class MissedDayServiceTests : IDisposable
         Assert.Equal(1, p.ShiftWeeksLeft);
         Assert.Equal(2, p.MakeUpsLeft);
         Assert.Equal([MissChoice.ShiftWeek, MissChoice.ShiftToRest, MissChoice.Continue], Offered(p));
-        Assert.Empty(p.Notes);
+        Assert.Empty(p.Used);
+        Assert.True(p.HasDayName);
+        Assert.True(p.CanEarnWeekBonus);
 
-        Assert.Equal("Pull today, and every day after moves one day later. Your rest day moves from Thursday to Friday.",
-            p.Options[0].Preview);
-        Assert.Equal(["Pull", "Legs", "Rest", "Push", "Pull", "Legs", "Push"], p.Options[0].NewWeek!.Select(d => d.Title));
-        Assert.Equal("Pull today, Legs on Thursday instead of resting, back to normal on Friday.", p.Options[1].Preview);
-        Assert.Equal("Today stays Legs. Your streak resets to 0.", p.Options[2].Preview);
-        Assert.Equal("Reset your 2-day streak to 0?", p.Options[2].ConfirmText);
+        Assert.Equal(["Shift my week a day", "Use my rest day", "Skip it"], p.Options.Select(o => o.Title));
+        Assert.Equal(["Your plan stays a day later · once a week", "Back to normal Friday · 2 left this week",
+            "Legs today as planned · no week bonus"], p.Options.Select(o => o.Detail));
+        Assert.Equal(["Shift my week", "Use my rest day", "Reset streak to 0"], p.Options.Select(o => o.ConfirmLabel));
+        Assert.Equal(["Pull", "Legs", "Rest", "Push", "Pull", "Legs", "Push"], p.Options[0].Week!.Select(d => d.Title));
+        Assert.Equal(["Pull", "Legs", "Push", "Pull", "Legs", "Push", "Pull"], p.Options[1].Week!.Select(d => d.Title));
+        Assert.Null(p.Options[2].Week);
     }
 
     [Fact] public async Task Prompt_IsNull_WithoutAMissToChoose()
@@ -108,7 +112,13 @@ public class MissedDayServiceTests : IDisposable
         Seed(db => db.Users.Single(u => u.Id == _alice).SelectedSplitId = null);
         var p = (await _svc.GetPromptAsync(_alice, D(2)))!;
         Assert.Equal([MissChoice.ShiftToRest, MissChoice.Continue], Offered(p));
-        Assert.Equal("Workout", p.MissedDayName);
+        Assert.False(p.HasDayName);
+        Assert.Equal("Train", p.Options[0].Week![0].Title);
+
+        var card = Card(p);
+        Assert.Equal("You missed yesterday's workout", card.Heading);
+        Assert.Equal("Train today to save your 2-day streak.", card.Subheading);
+        Assert.Equal("If saved, the week bonus is 25 pts, not 50.", card.BonusText);   // one way left
     }
 
     [Fact] public async Task Prompt_HidesMakeUp_WithoutARestDay()
@@ -116,6 +126,103 @@ public class MissedDayServiceTests : IDisposable
         Seed(db => db.UserSchedules.Single(s => s.UserId == _alice).WeekPattern = "WWWWWWW");
         Seed(db => db.Users.Single(u => u.Id == _alice).SelectedSplitId = null);
         Assert.Equal([MissChoice.Continue], Offered((await _svc.GetPromptAsync(_alice, D(2)))!));
+    }
+
+    // ===== The card (0.29.0) =====
+
+    private MissedDayViewModel Card(MissedDayPrompt p) => new(_svc, _alice, p, _ => Task.CompletedTask);
+
+    [Fact] public async Task Card_SaysWhatTodayNeeds_AndNamesTheChoiceOnTheButton()
+    {
+        var card = Card((await _svc.GetPromptAsync(_alice, D(2)))!);
+        Assert.Equal("You missed Pull yesterday", card.Heading);
+        Assert.Equal("Do Pull today to save your 2-day streak.", card.Subheading);
+        Assert.All(card.SaveOptions, o => Assert.Equal("Keeps streak", o.Tag));
+        Assert.Equal("Streak 2 → 0", card.Skip.Tag);
+        Assert.Equal("Saved either way, the week bonus is 25 pts, not 50.", card.BonusText);
+        Assert.False(card.IsConfirming);
+
+        card.SaveOptions[0].ChooseCommand.Execute(null);
+        Assert.True(card.IsConfirmingSave);
+        Assert.Equal("Shift my week", card.ConfirmLabel);
+        card.Skip.ChooseCommand.Execute(null);
+        Assert.True(card.IsConfirmingSkip);
+        Assert.False(card.IsConfirmingSave);
+        Assert.Equal("Reset streak to 0", card.ConfirmLabel);
+        Assert.False(card.SaveOptions[0].IsSelected);
+        card.CancelCommand.Execute(null);
+        Assert.False(card.IsConfirming);
+        Assert.False(card.Skip.IsSelected);
+    }
+
+    [Fact] public async Task Card_KeepsAUsedUpOptionInItsPlace_AndItCantBePicked()
+    {
+        var today = MissOn(5);
+        Chosen(1, MissChoice.ShiftWeek);
+        var card = Card((await _svc.GetPromptAsync(_alice, D(today)))!);
+
+        Assert.Equal([MissChoice.ShiftWeek, MissChoice.ShiftToRest], card.SaveOptions.Select(o => o.Choice));
+        Assert.True(card.SaveOptions[0].IsUsed);
+        Assert.Equal("Used this week", card.SaveOptions[0].Tag);
+        card.SaveOptions[0].ChooseCommand.Execute(null);
+        Assert.False(card.IsConfirming);
+    }
+
+    [Fact] public async Task Card_WithNothingLeft_SaysTheStreakCantBeSaved_AndNamesNoBonus()
+    {
+        Seed(db => db.UserSchedules.Single(s => s.UserId == _alice).WeekPattern = "WWWWWWW");
+        Seed(db => db.Users.Single(u => u.Id == _alice).SelectedSplitId = null);
+        var card = Card((await _svc.GetPromptAsync(_alice, D(2)))!);
+        Assert.False(card.HasSaveOptions);
+        Assert.Equal("Your 2-day streak can't be saved this week.", card.Subheading);
+        Assert.Null(card.BonusText);
+    }
+
+    [Fact] public async Task InThePartialFirstWeek_NoWeekBonusIsNamed()
+    {
+        // The schedule starts on Tue: that week can't earn a bonus, so nothing about one is true
+        Seed(db =>
+        {
+            db.WorkoutLogs.RemoveRange(db.WorkoutLogs);
+            db.UserSchedules.Single(s => s.UserId == _alice).EffectiveFrom = D(1);
+        });
+        Logs(1);   // Tue logged, Wed (Legs) missed, today Thu is the rest day
+        var p = (await _svc.GetPromptAsync(_alice, D(3)))!;
+        Assert.False(p.CanEarnWeekBonus);
+        Assert.Equal("Rest today", p.Options[^1].Detail);
+        Assert.Null(Card(p).BonusText);
+    }
+
+    // ===== What the streak needs (0.29.0) =====
+
+    [Fact] public async Task Risk_OnATrainingDay_IsTodayOrTomorrow_WhileAMissCanStillBeSaved()
+    {
+        Assert.Equal(StreakRisk.TodayOrTomorrow, await _svc.RiskAsync(_alice, D(1)));
+        Logs(1);
+        Assert.Equal(StreakRisk.None, await _svc.RiskAsync(_alice, D(1)));   // logged
+    }
+
+    [Fact] public async Task Risk_IsNone_OnARestDay_OrWithoutAStreak()
+    {
+        Logs(1, 2);
+        Assert.Equal(StreakRisk.None, await _svc.RiskAsync(_alice, D(3)));
+        Seed(db => db.WorkoutLogs.RemoveRange(db.WorkoutLogs));
+        Assert.Equal(StreakRisk.None, await _svc.RiskAsync(_alice, D(0)));
+    }
+
+    [Fact] public async Task Risk_IsTodayOnly_WhenADayIsOwed()
+    {
+        Assert.Equal(StreakRisk.TodayOnly, await _svc.RiskAsync(_alice, D(2)));   // the choice is still open
+        await _svc.ChooseAsync(_alice, MissChoice.ShiftToRest, D(2));
+        Assert.Equal(StreakRisk.TodayOnly, await _svc.RiskAsync(_alice, D(2)));
+    }
+
+    [Fact] public async Task Risk_IsTodayOnly_WhenNoSaveIsLeftForTomorrow()
+    {
+        Seed(db => db.UserSchedules.Single(s => s.UserId == _alice).WeekPattern = "WWWWWWW");
+        Seed(db => db.Users.Single(u => u.Id == _alice).SelectedSplitId = null);
+        Assert.Equal(StreakRisk.TodayOnly, await _svc.RiskAsync(_alice, D(1)));
+        Assert.Equal(StreakRisk.None, await _svc.RiskAsync(_alice, D(2)));   // missed, and nothing can save it
     }
 
     // ===== Choosing =====
@@ -222,7 +329,7 @@ public class MissedDayServiceTests : IDisposable
 
         var p = (await _svc.GetPromptAsync(_alice, D(today)))!;
         Assert.DoesNotContain(MissChoice.ShiftWeek, Offered(p));
-        Assert.Equal(["You've already shifted your schedule this week."], p.Notes);
+        Assert.Equal(new MissedDayUsed(MissChoice.ShiftWeek, "Shift my week a day", "Used this week"), Assert.Single(p.Used));
         Assert.False((await _svc.ChooseAsync(_alice, MissChoice.ShiftWeek, D(today))).Success);
         Assert.True((await _svc.ChooseAsync(_alice, MissChoice.Continue, D(today))).Success);
     }
@@ -235,10 +342,10 @@ public class MissedDayServiceTests : IDisposable
 
         var p = (await _svc.GetPromptAsync(_alice, D(today)))!;
         Assert.DoesNotContain(MissChoice.ShiftToRest, Offered(p));
-        Assert.Equal(["You've already made up 2 workouts this week."], p.Notes);
+        Assert.Equal(new MissedDayUsed(MissChoice.ShiftToRest, "Use my rest day", "2 of 2 used"), Assert.Single(p.Used));
         var r = await _svc.ChooseAsync(_alice, MissChoice.ShiftToRest, D(today));
         Assert.False(r.Success);
-        Assert.Equal("You've already made up 2 workouts this week.", r.Error);
+        Assert.Equal("That option isn't available.", r.Error);
         Assert.True((await _svc.ChooseAsync(_alice, MissChoice.Continue, D(today))).Success);
     }
 
@@ -276,7 +383,7 @@ public class MissedDayServiceTests : IDisposable
     {
         var refused = await CheckIn(2);
         Assert.False(refused.Success);
-        Assert.Equal("Choose what to do about yesterday's missed workout first.", refused.Error);
+        Assert.Equal("Choose about yesterday's workout first.", refused.Error);
 
         await _svc.ChooseAsync(_alice, MissChoice.ShiftToRest, D(2));
         Assert.True((await _workouts.LogTodayAsync(_alice, today: D(2))).Success);

@@ -160,6 +160,8 @@ public class OpenFoodFactsClientTests
         var busy = (await Client(FakeHttpHandler.Json("{}", HttpStatusCode.TooManyRequests)).LookupAsync("3017620422003"));
         Assert.Equal(LookupStatus.Failed, busy.Status);
         Assert.Contains("busy", busy.Error);
+        Assert.Equal(OpenFoodFactsClient.NotAnswering,
+            (await Client(FakeHttpHandler.Json("{}", HttpStatusCode.InternalServerError)).LookupAsync("3017620422003")).Error);
         Assert.Equal(LookupStatus.Failed, (await Client(FakeHttpHandler.Json("not json")).LookupAsync("3017620422003")).Status);
     }
 

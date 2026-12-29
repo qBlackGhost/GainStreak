@@ -67,7 +67,6 @@ public partial class CardioCardViewModel : ViewModelBase
     [ObservableProperty] public partial bool HasLeftGym { get; set; }
     /// <summary>Running or paused by the user: Pause / Resume and Finish cardio. Left the gym: the save offer instead.</summary>
     public bool ShowControls => !HasLeftGym;
-    [ObservableProperty] public partial string LeftText { get; set; } = "";
     /// <summary>"Save 14 min · +1", "Save 4 min", or "End cardio" under a minute.</summary>
     [ObservableProperty] public partial string SaveText { get; set; } = "";
     [ObservableProperty] public partial string? Error { get; set; }
@@ -170,7 +169,6 @@ public partial class CardioCardViewModel : ViewModelBase
         IsRunning = Info.IsRunning;
         IsPausedByUser = Info.Pause == CardioPause.User;
         HasLeftGym = Info.Pause == CardioPause.LeftGym;
-        LeftText = $"The timer paused. Head back to keep going, or save the {minutes} minute{(minutes == 1 ? "" : "s")} you did.";
         SaveText = SaveLabel(minutes);
         PublishActivity(seconds, minutes, points);
     }

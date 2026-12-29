@@ -400,7 +400,7 @@ public class FoodLogViewModelTests : IDisposable
         vm.SearchText = "5941000010000";
         await vm.SearchTask;
         Assert.Empty(vm.Results);
-        Assert.Equal("We couldn't find this barcode.", vm.OnlineMessage);
+        Assert.Equal("Barcode not found", vm.OnlineMessage);
         Assert.False(vm.NoResults);   // the barcode message says it
     }
 
@@ -554,7 +554,7 @@ public class FoodLogViewModelTests : IDisposable
 
     [Fact] public async Task AScannedProductWithoutCalories_OpensTheFormWithItsNameAndBarcode_AndSavingMakesAMineCopy()
     {
-        // 0.29.0: search no longer offers it; the scan goes to the form ("Add it as my food") with the name and barcode
+        // 0.29.0: search no longer offers it; the scan goes to the form ("Type it in") with the name and barcode
         var food = Food(Off(("product/5941487002932", Fixtures.Read("off_product_no_energy.json"))));
         var vm = Sheet(food, scanner: new FakeScanner("5941487002932"));
         await Run(vm.ScanCommand);
@@ -1014,7 +1014,7 @@ public class FoodLogViewModelTests : IDisposable
 
         await Run(vm.ScanCommand);
         Assert.True(vm.IsBarcodePage);
-        Assert.Contains("Offline", vm.BarcodeError);
+        Assert.Equal("You're offline. Try again later, or type it in.", vm.BarcodeError);
         Assert.False(vm.HasUnknownBarcode);   // not "couldn't find": it may exist
         Assert.Equal("3017620422003", vm.BarcodeText);
 

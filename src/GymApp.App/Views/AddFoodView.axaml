@@ -297,7 +297,7 @@
                     <Button Classes="btn primary big" Content="Save food" Command="{Binding SaveFormCommand}"/>
                 </StackPanel>
 
-                <!-- ===== Barcode: scan or type the number; "We couldn't find this barcode." ===== -->
+                <!-- ===== Barcode: scan or type the number; "Barcode not found" ===== -->
                 <StackPanel Spacing="12" IsVisible="{Binding IsBarcodePage}">
                     <Button Classes="btn primary big" Command="{Binding ScanCommand}" IsVisible="{Binding CanScan}">
                         <StackPanel Orientation="Horizontal" Spacing="10">
@@ -318,12 +318,12 @@
 
                     <Border Padding="14" CornerRadius="14" Background="{DynamicResource Fill}" IsVisible="{Binding HasUnknownBarcode}">
                         <StackPanel Spacing="10">
-                            <TextBlock Text="We couldn't find this barcode." FontSize="15" FontWeight="Bold"/>
-                            <TextBlock Text="{Binding UnknownBarcode}" Classes="mono muted" FontSize="13"/>
-                            <TextBlock Text="Open Food Facts doesn't have it, or you're offline. Add it as your own food and the next scan finds it, or search by name."
-                                       FontSize="13" Classes="soft"/>
-                            <Button Classes="btn primary big" Content="Add it as my food" Command="{Binding AddAsMyFoodCommand}"/>
-                            <Button Classes="btn outline big" Content="Search by name" Command="{Binding SearchByNameCommand}"/>
+                            <TextBlock Text="Barcode not found" FontSize="15" FontWeight="Bold"/>
+                            <TextBlock Text="Not in Open Food Facts, or you're offline." FontSize="13" Classes="soft"/>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <Button Classes="btn primary big" FontSize="14" Padding="6,0" Content="Type it in" Command="{Binding AddAsMyFoodCommand}"/>
+                                <Button Grid.Column="1" Classes="btn outline big" FontSize="14" Padding="6,0" Content="Search by name" Command="{Binding SearchByNameCommand}"/>
+                            </Grid>
                         </StackPanel>
                     </Border>
                 </StackPanel>

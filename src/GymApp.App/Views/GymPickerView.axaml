@@ -285,7 +285,7 @@
                                                         </Grid>
                                                         <Border Padding="10" CornerRadius="8" Background="{DynamicResource RedTint}" IsVisible="{Binding IsConfirmingDelete}">
                                                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                                                <TextBlock Text="Delete this gym? If you logged workouts there, it stays in your history."
+                                                                <TextBlock Text="Delete this gym? Past workouts keep it."
                                                                            FontSize="12" VerticalAlignment="Center"/>
                                                                 <Button Grid.Column="1" Classes="btn light small" Content="Delete" Command="{Binding ConfirmDeleteCommand}"/>
                                                                 <Button Grid.Column="2" Classes="btn outline small" Content="Cancel" Command="{Binding CancelDeleteCommand}"/>

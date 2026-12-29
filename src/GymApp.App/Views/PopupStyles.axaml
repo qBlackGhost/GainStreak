@@ -1,0 +1,92 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- What the pop-ups and cards with less text share (0.29.0): tags, the 7-day strip, the filled red button and the
+         sheet buttons. A screen includes this after its own TextBlock style: the later style wins, and a tag must not wrap -->
+    <Style Selector="Border.tag">
+        <Setter Property="BorderBrush" Value="{DynamicResource Control}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Light}"/>
+    </Style>
+    <Style Selector="Border.tag.good">
+        <Setter Property="Background" Value="{DynamicResource LimeTint}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource LimeTintLineStrong}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentInk}"/>
+    </Style>
+    <Style Selector="Border.tag.bad">
+        <Setter Property="Background" Value="{DynamicResource RedTint}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource RedTintLine}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource ErrorText}"/>
+    </Style>
+    <Style Selector="Border.tag.big"><Setter Property="Padding" Value="11,5"/></Style>
+    <Style Selector="Border.tag > TextBlock">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="TextWrapping" Value="NoWrap"/>
+    </Style>
+    <Style Selector="Border.tag.big > TextBlock"><Setter Property="FontSize" Value="12"/></Style>
+
+    <!-- The 7 days after an option: today lime, changed days outlined green, a moved rest day dashed blue, the rest faded -->
+    <Style Selector="Border.stripDay">
+        <Setter Property="Background" Value="{DynamicResource Fill3}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="6"/>
+        <Setter Property="Padding" Value="1,4,1,5"/>
+    </Style>
+    <Style Selector="Border.stripDay.now">
+        <Setter Property="Background" Value="{DynamicResource AccentTint}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
+    </Style>
+    <Style Selector="Border.stripDay.changed"><Setter Property="BorderBrush" Value="{DynamicResource LimeTintLineStrong}"/></Style>
+    <Style Selector="Border.stripDay.same"><Setter Property="Opacity" Value="0.55"/></Style>
+    <Style Selector="Border.stripDay TextBlock">
+        <Setter Property="TextAlignment" Value="Center"/>
+        <Setter Property="TextWrapping" Value="NoWrap"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+    <Style Selector="Border.stripDay TextBlock.weekday">
+        <Setter Property="FontSize" Value="10"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+    </Style>
+    <Style Selector="Border.stripDay.now TextBlock.weekday"><Setter Property="Foreground" Value="{DynamicResource AccentInk}"/></Style>
+    <Style Selector="Border.stripDay TextBlock.name">
+        <Setter Property="FontSize" Value="10.5"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+    <Style Selector="Border.stripDay.movedRest TextBlock.name"><Setter Property="Foreground" Value="{DynamicResource IceText}"/></Style>
+    <Style Selector="Border.stripDay.rest TextBlock.name"><Setter Property="Foreground" Value="{DynamicResource Faint}"/></Style>
+
+    <!-- The filled red button, for the choice that loses something (also on its template, so hover and press keep the red) -->
+    <Style Selector="Button.danger">
+        <Setter Property="Background" Value="{DynamicResource ErrorText}"/>
+        <Setter Property="Foreground" Value="{DynamicResource PageBg}"/>
+    </Style>
+    <Style Selector="Button.danger:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ErrorText}"/>
+        <Setter Property="Foreground" Value="{DynamicResource PageBg}"/>
+    </Style>
+
+    <!-- Sheet buttons (0.29.0): full width, taller with a second line that says what the button brings -->
+    <Style Selector="Button.sheetBtn">
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="MinHeight" Value="50"/>
+        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="FontSize" Value="15"/>
+    </Style>
+    <Style Selector="Button.sheetBtn.two"><Setter Property="MinHeight" Value="58"/></Style>
+    <Style Selector="Button.sheetBtn TextBlock"><Setter Property="TextAlignment" Value="Center"/></Style>
+    <Style Selector="Button.sheetBtn TextBlock.sub">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Opacity" Value="0.85"/>
+        <Setter Property="Margin" Value="0,3,0,0"/>
+    </Style>
+    <Style Selector="Button.outline.red">
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorText}"/>
+        <Setter Property="Foreground" Value="{DynamicResource ErrorText}"/>
+    </Style>
+    <Style Selector="Button.outline.red:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorText}"/>
+        <Setter Property="Foreground" Value="{DynamicResource ErrorText}"/>
+    </Style>
+</Styles>

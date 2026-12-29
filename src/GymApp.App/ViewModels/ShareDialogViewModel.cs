@@ -95,8 +95,8 @@ public partial class ShareDialogViewModel : ObservableObject
         Title = mode == ShareMode.Split ? "Share a split" : "Share a workout";
         ChoiceLabel = mode == ShareMode.Split ? "SPLIT" : "WORKOUT";
         Explanation = mode == ShareMode.Split
-            ? "Your friends get the whole split: every day and the exercises in it, with their planned sets. They're told the same before they add it."
-            : "Your friends get this day's exercises and planned sets. They choose which day of their own split to load them into.";
+            ? "Friends get every day with its exercises and planned sets."
+            : "Friends get this day's exercises and planned sets.";
         NoChoicesText = mode == ShareMode.Split
             ? "Add exercises to a split's days first."
             : "Add exercises to one of your days first.";

@@ -49,8 +49,12 @@ public class BackupSheetViewModelTests : IDisposable
         Assert.True(vm.IsMain);
         Assert.False(vm.HasLastBackup);
         Assert.Equal("No backup yet", vm.LastBackupText);
-        Assert.Contains("Your phone's own iCloud backup", vm.SystemBackupText);
-        Assert.Contains("Your phone's own backup", Sheet(systemBackup: null).SystemBackupText);
+        Assert.False(vm.IsContentsOpen);
+        vm.ToggleContentsCommand.Execute(null);
+        Assert.True(vm.IsContentsOpen);
+        Assert.Contains("Not your password.", vm.ContentsText);
+        Assert.Contains("Your phone's own iCloud backup", vm.ContentsText);
+        Assert.Contains("Your phone's own backup", Sheet(systemBackup: null).ContentsText);
     }
 
     [Fact] public async Task BackUpNow_SavesTheFile_AndShowsItsNameAndSize()
@@ -110,9 +114,9 @@ public class BackupSheetViewModelTests : IDisposable
         Assert.True(vm.IsConfirming);
         Assert.False(vm.IsMain);
         Assert.Equal("alex", vm.BackupAccount);
-        Assert.Contains("GainStreak 0.28.0", vm.BackupMadeText);
+        Assert.Matches(@"^\d{1,2} \w{3} \d{4} · GainStreak 0\.28\.0$", vm.BackupMadeText);
         Assert.Equal(("1", "2"), (vm.BackupWorkouts, vm.PhoneWorkouts));
-        Assert.Equal("1 workout on this phone isn't in the backup.", vm.LostText);
+        Assert.Equal("1 workout here isn't in the backup", vm.LostText);
         Assert.True(vm.HasDataToReplace);
         Assert.True(vm.BackUpFirst);
         Assert.Equal("Replace with backup", vm.ReplaceLabel);
@@ -195,8 +199,7 @@ public class BackupSheetViewModelTests : IDisposable
         await vm.RestoreFromFileCommand.ExecuteAsync(null);
         Assert.True(vm.IsRefused);
         Assert.False(vm.IsConfirming);
-        Assert.Equal("Can't restore this backup", vm.RefusalTitle);
-        Assert.Equal("This backup is from 'sam'. It can only go into that account, or into an account with no workouts yet.", vm.RefusalText);
+        Assert.Equal(("This is sam's backup", "Sign in as sam, or use an account with no workouts yet."), (vm.RefusalTitle, vm.RefusalText));
 
         vm.DismissRefusalCommand.Execute(null);
         Assert.True(vm.IsMain);

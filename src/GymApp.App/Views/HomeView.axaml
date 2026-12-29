@@ -382,19 +382,38 @@
             <Setter Property="Background" Value="{DynamicResource Fill}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
             <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Padding" Value="15,13"/>
         </Style>
         <Style Selector="Button.option.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Fill}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}"/>
         </Style>
-        <Style Selector="Border.tag">
-            <Setter Property="BorderBrush" Value="{DynamicResource Control}"/>
-            <Setter Property="TextElement.Foreground" Value="{DynamicResource Light}"/>
+        <Style Selector="Button.option.selected.skip"><Setter Property="BorderBrush" Value="{DynamicResource ErrorText}"/></Style>
+        <Style Selector="Button.option.selected.skip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource ErrorText}"/>
         </Style>
-        <Style Selector="Border.tag.skip">
-            <Setter Property="BorderBrush" Value="{DynamicResource RedTintLine}"/>
-            <Setter Property="TextElement.Foreground" Value="{DynamicResource ErrorText}"/>
+        <!-- Tags, the 7-day strip, the filled red button and the sheet buttons -->
+        <StyleInclude Source="/Views/PopupStyles.axaml"/>
+
+        <!-- The workout bar (0.29.0): one piece per exercise, the points marks under the piece that reaches them. The label is
+             wider than its piece in a long workout, so it may reach out to the left -->
+        <Style Selector="ItemsControl.workoutBar">
+            <Setter Property="ItemsPanel">
+                <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="5"/></ItemsPanelTemplate>
+            </Setter>
+            <Setter Property="ItemTemplate">
+                <DataTemplate x:DataType="vm:LiveMarkViewModel">
+                    <StackPanel Spacing="3">
+                        <Border Height="9" CornerRadius="5" Classes="piece" Classes.done="{Binding IsDone}"/>
+                        <TextBlock Text="{Binding Label}" Classes="mono muted" FontSize="11" FontWeight="SemiBold"
+                                   IsVisible="{Binding Label, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                   TextAlignment="Right" TextWrapping="NoWrap" Margin="-48,0,0,0"/>
+                    </StackPanel>
+                </DataTemplate>
+            </Setter>
         </Style>
+        <Style Selector="ItemsControl.workoutBar Border.piece"><Setter Property="Background" Value="{DynamicResource Track}"/></Style>
+        <Style Selector="ItemsControl.workoutBar Border.piece.done"><Setter Property="Background" Value="{DynamicResource Accent}"/></Style>
 
         <Style Selector="Border.boardRow.you">
             <Setter Property="Background" Value="{DynamicResource Fill}"/>
@@ -492,7 +511,7 @@
             <TextBlock Text="{Binding Error}" Classes="error"
                        IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-            <!-- Vacation (19c): away from the home city, on a phone. "Yes" opens the return-date sheet -->
+            <!-- Vacation (19c): away from the home city, on a phone. "Pick dates" opens the return-date sheet -->
             <Border Padding="16" CornerRadius="18" BorderThickness="1" Background="{DynamicResource IceTint}"
                     BorderBrush="{DynamicResource IceTintLine}" IsVisible="{Binding ShowAwayPrompt}">
                 <StackPanel Spacing="12">
@@ -503,17 +522,17 @@
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="4">
                             <TextBlock Text="{Binding AwayTitle}" FontSize="18" FontWeight="ExtraBold"/>
-                            <TextBlock Text="Looks like you're travelling. Put your streak on vacation and it stays frozen until you're back, for up to 7 days."
+                            <TextBlock Text="Freeze your streak for up to 7 days."
                                        FontSize="14" Classes="soft" TextWrapping="Wrap" IsVisible="{Binding !IsAwayBlocked}"/>
                             <TextBlock Text="{Binding Vacation.RefusalText}" FontSize="14" Classes="soft" TextWrapping="Wrap"
                                        IsVisible="{Binding IsAwayBlocked}"/>
                         </StackPanel>
                     </Grid>
-                    <Grid ColumnDefinitions="*,1.3*" ColumnSpacing="10" IsVisible="{Binding !IsAwayBlocked}">
+                    <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10" IsVisible="{Binding !IsAwayBlocked}">
                         <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="48" FontSize="14"
                                 Content="Not on vacation" Command="{Binding AwayNoCommand}"/>
                         <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="48" FontSize="14"
-                                Content="Yes, freeze my streak" Command="{Binding AwayYesCommand}"/>
+                                Content="Pick dates" Command="{Binding AwayYesCommand}"/>
                     </Grid>
                     <Button Classes="btn outline small" MinHeight="40" HorizontalAlignment="Left" Content="Not now"
                             Command="{Binding AwayNotNowCommand}" IsVisible="{Binding IsAwayBlocked}"/>
@@ -536,25 +555,41 @@
             </Border>
 
             <!-- Phones: once, after a workout stopped by itself at 4 hours or midnight (18b) -->
-            <Border Padding="14" CornerRadius="14" BorderThickness="1" Background="{DynamicResource Surface2}"
-                    BorderBrush="{DynamicResource Control}" Classes.bad="{Binding IsStopNoteBad}"
-                    IsVisible="{Binding StopNoteText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <Border Padding="14" CornerRadius="14" BorderThickness="1" Classes="stopNote" Classes.bad="{Binding IsStopNoteBad}"
+                    IsVisible="{Binding HasStopNote}">
                 <Border.Styles>
-                    <Style Selector="Border.bad">
+                    <!-- In styles, not on the Border: a value set there would win over the red one -->
+                    <Style Selector="Border.stopNote">
+                        <Setter Property="Background" Value="{DynamicResource Surface2}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource Control}"/>
+                    </Style>
+                    <Style Selector="Border.stopNote.bad">
                         <Setter Property="Background" Value="{DynamicResource RedTint}"/>
                         <Setter Property="BorderBrush" Value="{DynamicResource RedTintLine}"/>
                     </Style>
+                    <Style Selector="v|Icon"><Setter Property="Stroke" Value="{DynamicResource AccentInk}"/></Style>
+                    <Style Selector="Border.bad v|Icon"><Setter Property="Stroke" Value="{DynamicResource ErrorText}"/></Style>
                 </Border.Styles>
-                <TextBlock Text="{Binding StopNoteText}" FontSize="14" FontWeight="SemiBold"/>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <v:Icon Data="{StaticResource IcClock}" StrokeThickness="2.2" Width="20" Height="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                    <StackPanel Grid.Column="1" Spacing="3">
+                        <TextBlock Text="{Binding StopNoteTitle}" FontSize="14" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding StopNoteText}" FontSize="13" Classes="soft"/>
+                    </StackPanel>
+                </Grid>
             </Border>
 
             <!-- Phones: after End workout below half -->
             <Border Padding="14" CornerRadius="14" BorderBrush="{DynamicResource RedTintLine}" BorderThickness="1"
                     Background="{DynamicResource RedTint}" IsVisible="{Binding ShowEndedNoteCard}">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="Workout ended without logging" FontSize="14" FontWeight="Bold"/>
-                    <TextBlock Text="Your sets are kept. Finish a workout today or tomorrow to keep your streak." FontSize="13" Classes="soft"/>
-                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <v:Icon Data="{StaticResource IcInfoCircle}" Stroke="{DynamicResource ErrorText}" StrokeThickness="2.2"
+                            Width="20" Height="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                    <StackPanel Grid.Column="1" Spacing="3">
+                        <TextBlock Text="Workout not counted" FontSize="14" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding EndedNoteText}" FontSize="13" Classes="soft"/>
+                    </StackPanel>
+                </Grid>
             </Border>
 
             <!-- Sets logged, no check-in yet -->
@@ -774,64 +809,94 @@
                         <!-- Missed-day choice: the day after a missed training day, while a streak is at stake. Check-in waits for it. -->
                         <Panel IsVisible="{Binding HasMissedDay}">
                         <Panel DataContext="{Binding MissedDay}">
-                            <StackPanel Spacing="16" x:DataType="vm:MissedDayViewModel">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="{Binding Heading}" FontSize="24" FontWeight="ExtraBold"/>
-                                    <TextBlock Text="{Binding Subheading}" FontSize="14" Classes="soft"/>
-                                </StackPanel>
-
-                                <ItemsControl ItemsSource="{Binding Options}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate><StackPanel Spacing="10"/></ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:MissedDayOptionViewModel">
-                                            <Button Classes="option" Classes.selected="{Binding IsSelected}"
-                                                    Command="{Binding ChooseCommand}">
+                            <StackPanel Spacing="10" x:DataType="vm:MissedDayViewModel">
+                                <StackPanel.DataTemplates>
+                                    <DataTemplate DataType="vm:MissedDayOptionViewModel">
+                                        <Panel>
+                                            <Button Classes="option" Classes.selected="{Binding IsSelected}" Classes.skip="{Binding IsSkip}"
+                                                    Command="{Binding ChooseCommand}" IsVisible="{Binding IsAvailable}"
+                                                    AutomationProperties.Name="{Binding AccessibleName}">
                                                 <StackPanel Spacing="10">
-                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                                                         <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="15"
                                                                    VerticalAlignment="Center"/>
-                                                        <Border Grid.Column="1" Classes="pill tag" Classes.skip="{Binding IsSkip}">
-                                                            <TextBlock Text="{Binding Tag}" FontSize="11" FontWeight="Bold"
-                                                                       TextWrapping="NoWrap"/>
+                                                        <Border Grid.Column="1" Classes="pill tag" Classes.bad="{Binding IsSkip}"
+                                                                Classes.good="{Binding !IsSkip}">
+                                                            <TextBlock Text="{Binding Tag}"/>
                                                         </Border>
                                                     </Grid>
-                                                    <TextBlock Text="{Binding Preview}" FontSize="13" Classes="soft"/>
-                                                    <ItemsControl ItemsSource="{Binding NewWeek}" IsVisible="{Binding HasNewWeek}">
+                                                    <!-- No rounding: 7 rounded-up columns are wider than the row, which cut the last box -->
+                                                    <ItemsControl ItemsSource="{Binding Days}" IsVisible="{Binding HasDays}"
+                                                                  UseLayoutRounding="False">
                                                         <ItemsControl.ItemsPanel>
-                                                            <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                                                            <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="4"/></ItemsPanelTemplate>
                                                         </ItemsControl.ItemsPanel>
                                                         <ItemsControl.ItemTemplate>
-                                                            <DataTemplate x:DataType="x:String">
-                                                                <Border Background="{DynamicResource Fill3}" CornerRadius="6" Margin="2" Padding="2,4">
-                                                                    <TextBlock Text="{Binding}" FontSize="10" FontWeight="Bold"
-                                                                               TextAlignment="Center"/>
-                                                                </Border>
+                                                            <DataTemplate x:DataType="vm:MissedDayStripDayViewModel">
+                                                                <Panel>
+                                                                    <Border Classes="stripDay" Classes.now="{Binding IsToday}"
+                                                                            Classes.changed="{Binding IsChanged}"
+                                                                            Classes.movedRest="{Binding IsMovedRest}"
+                                                                            Classes.same="{Binding IsSame}">
+                                                                        <StackPanel>
+                                                                            <TextBlock Classes="weekday" Text="{Binding Weekday}"/>
+                                                                            <TextBlock Classes="name" Text="{Binding Title}"/>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                    <Rectangle Stroke="{DynamicResource IceTintLine}" StrokeThickness="1"
+                                                                               StrokeDashArray="3,3" RadiusX="6" RadiusY="6"
+                                                                               IsHitTestVisible="False" IsVisible="{Binding IsMovedRest}"/>
+                                                                </Panel>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
+                                                    <TextBlock Text="{Binding Detail}" FontSize="12" Classes="muted"/>
                                                 </StackPanel>
                                             </Button>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
+                                            <!-- No uses left this week: greyed, in its place -->
+                                            <Border Padding="16,11" CornerRadius="14" BorderThickness="1" Opacity="0.5"
+                                                    BorderBrush="{DynamicResource Line2}" IsVisible="{Binding IsUsed}">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Tag}" FontSize="12" Classes="muted"
+                                                               VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                        </Panel>
+                                    </DataTemplate>
+                                </StackPanel.DataTemplates>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding Heading}" FontSize="24" FontWeight="ExtraBold"/>
+                                    <TextBlock FontSize="14" Classes="soft"><Run Text="{Binding NeedLead}"/><Run Text="{Binding NeedToday}" FontWeight="Bold" Foreground="{DynamicResource Ink}"/><Run Text="{Binding NeedRest}"/></TextBlock>
+                                </StackPanel>
+
+                                <ItemsControl ItemsSource="{Binding SaveOptions}" IsVisible="{Binding HasSaveOptions}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Spacing="10"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
                                 </ItemsControl>
 
-                                <ItemsControl ItemsSource="{Binding Notes}" IsVisible="{Binding HasNotes}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="x:String">
-                                            <TextBlock Text="{Binding}" FontSize="12" Classes="muted"/>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="4,0"
+                                      IsVisible="{Binding BonusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <v:Icon Data="{StaticResource IcInfoCircle}" Stroke="{DynamicResource Muted}" StrokeThickness="2"
+                                            Width="15" Height="15" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding BonusText}" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
+                                </Grid>
+
+                                <ContentControl Content="{Binding Skip}" HorizontalContentAlignment="Stretch"/>
 
                                 <StackPanel Spacing="10" IsVisible="{Binding IsConfirming}">
-                                    <TextBlock Text="{Binding ConfirmText}" FontSize="14" Classes="light"/>
-                                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                                        <Button Classes="btn outline" Content="Cancel" Command="{Binding CancelCommand}"/>
-                                        <Button Classes="btn primary" Content="Confirm choice" Command="{Binding ConfirmCommand}"
-                                                IsEnabled="{Binding !IsBusy}"/>
-                                    </StackPanel>
+                                    <TextBlock Text="This can't be changed later." FontSize="13" Classes="muted"/>
+                                    <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10">
+                                        <Button Classes="btn outline sheetBtn" Content="Cancel" Command="{Binding CancelCommand}"/>
+                                        <Button Grid.Column="1" Classes="btn primary sheetBtn" Content="{Binding ConfirmLabel}"
+                                                Command="{Binding ConfirmCommand}" IsEnabled="{Binding !IsBusy}"
+                                                IsVisible="{Binding IsConfirmingSave}"/>
+                                        <Button Grid.Column="1" Classes="btn danger sheetBtn" Content="{Binding ConfirmLabel}"
+                                                Command="{Binding ConfirmCommand}" IsEnabled="{Binding !IsBusy}"
+                                                IsVisible="{Binding IsConfirmingSkip}"/>
+                                    </Grid>
                                 </StackPanel>
 
                                 <TextBlock Text="{Binding Error}" Classes="error"
@@ -981,7 +1046,8 @@
                             <!-- Phones (Phase 18): Start workout before, the result and Undo after -->
                             <StackPanel Spacing="12" IsVisible="{Binding ShowStartRow}">
                                 <TextBlock Text="{Binding StatusText}" FontSize="14" FontWeight="SemiBold" TextAlignment="Center"
-                                           HorizontalAlignment="Center"/>
+                                           HorizontalAlignment="Center"
+                                           IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                 <!-- On vacation (19d): the gyms here lead, Start workout follows -->
                                 <Button Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="52" FontSize="16"
                                         Command="{Binding ShowGymsNearMeCommand}" IsVisible="{Binding ShowNearbyGyms}">
@@ -1583,14 +1649,26 @@
                  Padding="20,20,20,28" CornerRadius="18" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
             <StackPanel Spacing="12" x:DataType="vm:LiveWorkoutCardViewModel">
                 <TextBlock Text="{Binding FinishTitle}" FontSize="22" FontWeight="ExtraBold"/>
-                <TextBlock Text="{Binding FinishText}" FontSize="14" Classes="soft"/>
+                <ItemsControl Classes="workoutBar" ItemsSource="{Binding Marks}" IsVisible="{Binding FinishPartial}"/>
+                <TextBlock Text="{Binding FinishText}" FontSize="14" Classes="soft"
+                           IsVisible="{Binding FinishText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 <TextBlock Classes="error" Text="{Binding SheetError}"
                            IsVisible="{Binding SheetError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10" Margin="0,4,0,0" IsVisible="{Binding FinishPartial}">
-                    <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15" Content="Finish anyway"
-                            Command="{Binding FinishCommand}" IsEnabled="{Binding !IsSaving}"/>
-                    <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15"
-                            Content="Keep going" Command="{Binding CloseSheetCommand}"/>
+                <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10" IsVisible="{Binding FinishPartial}">
+                    <Button Classes="btn outline sheetBtn" Classes.two="{Binding ShowFinishPoints}"
+                            Command="{Binding FinishCommand}" IsEnabled="{Binding !IsSaving}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding FinishButtonText}"/>
+                            <TextBlock Classes="sub" Text="{Binding PointsNowText}" IsVisible="{Binding ShowFinishPoints}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Classes="btn primary sheetBtn" Classes.two="{Binding HasMoreText}"
+                            Command="{Binding CloseSheetCommand}">
+                        <StackPanel>
+                            <TextBlock Text="Keep going"/>
+                            <TextBlock Classes="sub" Text="{Binding MoreText}" IsVisible="{Binding HasMoreText}"/>
+                        </StackPanel>
+                    </Button>
                 </Grid>
                 <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10" Margin="0,4,0,0" IsVisible="{Binding !FinishPartial}">
                     <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15" Content="Back"
@@ -1612,8 +1690,7 @@
                 <Arc Width="90" Height="90" StartAngle="155" SweepAngle="110" StrokeThickness="6" StrokeLineCap="Round" Stroke="{DynamicResource SkyTrack}"/>
                 <v:Icon Data="{StaticResource IcRun}" Width="44" Height="44" StrokeThickness="2.4" VerticalAlignment="Center" HorizontalAlignment="Center" Stroke="{DynamicResource Sky}"/>
             </Panel>
-            <TextBlock Text="Nice work" FontSize="26" FontWeight="ExtraBold" HorizontalAlignment="Center" Margin="0,20,0,6"/>
-            <TextBlock Text="Add a cardio session?" FontSize="15" Classes="soft" HorizontalAlignment="Center"
+            <TextBlock Text="Nice work! Add cardio?" FontSize="26" FontWeight="ExtraBold" HorizontalAlignment="Center" Margin="0,20,0,6"
                        TextAlignment="Center" TextWrapping="Wrap"/>
             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,18,0,8">
                 <StackPanel.Styles>
@@ -1634,7 +1711,7 @@
                 <Border Classes="pts"><TextBlock Classes="mono" Text="20 +2"/></Border>
                 <Border Classes="pts"><TextBlock Classes="mono" Text="30 +3"/></Border>
             </StackPanel>
-            <TextBlock Text="The timer runs on Home. At your gym, it pauses if you leave." FontSize="12" Classes="muted"
+            <TextBlock Text="At your gym, it pauses if you leave" FontSize="12" Classes="muted"
                        HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,22"/>
             <TextBlock Classes="error" Text="{Binding CardioPromptError}" Margin="0,0,0,10"
                        IsVisible="{Binding CardioPromptError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -1654,25 +1731,26 @@
             IsVisible="{Binding Live.IsEndOpen, FallbackValue=False}">
         <v:Sheet Width="420" HorizontalAlignment="Center" VerticalAlignment="Center" DataContext="{Binding Live}"
                  Padding="20,20,20,28" CornerRadius="18" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
-            <StackPanel Spacing="10" x:DataType="vm:LiveWorkoutCardViewModel">
-                <TextBlock Text="End this workout early?" FontSize="22" FontWeight="ExtraBold"/>
-                <TextBlock Text="Your sets are kept, but this workout won't count and earns no points." FontSize="14" Classes="soft"/>
-                <TextBlock Text="Your streak is at risk unless you finish a workout today or tomorrow." FontSize="14" FontWeight="SemiBold"
-                           Foreground="{DynamicResource ErrorText}"/>
+            <StackPanel Spacing="12" x:DataType="vm:LiveWorkoutCardViewModel">
+                <TextBlock Text="End workout?" FontSize="22" FontWeight="ExtraBold"/>
+                <ItemsControl Classes="workoutBar" ItemsSource="{Binding Marks}"/>
+                <WrapPanel ItemSpacing="6" LineSpacing="6">
+                    <Border Classes="pill tag bad big"><TextBlock Text="Won't count · 0 pts"/></Border>
+                    <Border Classes="pill tag bad big" IsVisible="{Binding StreakAtRisk}"><TextBlock Text="Streak at risk"/></Border>
+                    <Border Classes="pill tag big"><TextBlock Text="Sets kept"/></Border>
+                </WrapPanel>
                 <TextBlock Classes="error" Text="{Binding SheetError}"
                            IsVisible="{Binding SheetError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10" Margin="0,6,0,0">
-                    <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15" Content="End workout"
-                            BorderBrush="{DynamicResource ErrorText}" Foreground="{DynamicResource ErrorText}"
+                <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10">
+                    <Button Classes="btn outline red sheetBtn" Content="End workout"
                             Command="{Binding EndCommand}" IsEnabled="{Binding !IsSaving}"/>
-                    <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15"
-                            Content="Keep going" Command="{Binding CloseSheetCommand}"/>
+                    <Button Grid.Column="1" Classes="btn primary sheetBtn" Content="Keep going" Command="{Binding CloseSheetCommand}"/>
                 </Grid>
             </StackPanel>
         </v:Sheet>
     </Border>
 
-    <!-- Vacation (19c): "Going away?", the return date, from the away prompt -->
+    <!-- Vacation (19c): "When are you back?", the return date, from the away prompt -->
     <Border Classes="scrim" Background="{DynamicResource Scrim}" Padding="24" IsVisible="{Binding Vacation.IsSheetOpen}">
         <v:Sheet Width="460" HorizontalAlignment="Center" VerticalAlignment="Center"
                  Padding="20,20,20,28" CornerRadius="18" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
@@ -1685,12 +1763,17 @@
         <v:Sheet Width="420" HorizontalAlignment="Center" VerticalAlignment="Center" DataContext="{Binding Vacation}"
                  x:DataType="vm:VacationCardViewModel"
                  Padding="20,20,20,28" CornerRadius="18" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
-            <StackPanel Spacing="10">
+            <StackPanel Spacing="12">
                 <TextBlock Text="{Binding EndTitle}" FontSize="22" FontWeight="ExtraBold"/>
-                <TextBlock Text="{Binding EndText}" FontSize="14" Classes="soft" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding EndText}" FontSize="14" Classes="soft" TextWrapping="Wrap"
+                           IsVisible="{Binding EndText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                <WrapPanel ItemSpacing="6" LineSpacing="6" IsVisible="{Binding EndNextTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <Border Classes="pill tag big"><TextBlock Text="Streak counts from tomorrow"/></Border>
+                    <Border Classes="pill tag big"><TextBlock Text="{Binding EndNextTag}"/></Border>
+                </WrapPanel>
                 <TextBlock Text="{Binding Error}" FontSize="13" Classes="error" TextWrapping="Wrap"
                            IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10" Margin="0,6,0,0">
+                <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10">
                     <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15" Content="Keep it"
                             Command="{Binding KeepVacationCommand}"/>
                     <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15"
@@ -1704,22 +1787,32 @@
     <Border Classes="scrim" Background="{DynamicResource Scrim}" Padding="24" IsVisible="{Binding IsReturnOpen}">
         <v:Sheet Width="420" HorizontalAlignment="Center" VerticalAlignment="Center"
                  Padding="20,20,20,28" CornerRadius="18" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
-            <StackPanel Spacing="10">
+            <StackPanel Spacing="12">
                 <TextBlock Text="Continue your workout?" FontSize="22" FontWeight="ExtraBold"/>
-                <TextBlock Text="{Binding ReturnText}" FontSize="14" Classes="soft"/>
-                <TextBlock Text="{Binding ReturnWarning}" FontSize="14" Classes="soft" Classes.bad="{Binding IsReturnWarningBad}"
-                           IsVisible="{Binding ReturnWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                    <TextBlock.Styles>
-                        <Style Selector="TextBlock.bad"><Setter Property="Foreground" Value="{DynamicResource ErrorText}"/></Style>
-                    </TextBlock.Styles>
-                </TextBlock>
-                <!-- Stacked: "Finish workout early" doesn't fit beside Continue on a phone -->
-                <StackPanel Spacing="10" Margin="0,6,0,0">
-                    <Button Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15"
-                            Content="Continue" Command="{Binding ContinueWorkoutCommand}"/>
-                    <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15" Content="Finish workout early"
-                            Command="{Binding FinishEarlyCommand}"/>
-                </StackPanel>
+                <ItemsControl Classes="workoutBar" ItemsSource="{Binding Live.Marks}"/>
+                <TextBlock Text="{Binding Live.DoneText}" FontSize="14" Classes="soft"/>
+                <Button Classes="btn primary sheetBtn" Classes.two="{Binding Live.HasMoreText, FallbackValue=False}"
+                        Command="{Binding ContinueWorkoutCommand}">
+                    <StackPanel>
+                        <TextBlock Text="Continue"/>
+                        <TextBlock Classes="sub" Text="{Binding Live.MoreText}" IsVisible="{Binding Live.HasMoreText, FallbackValue=False}"/>
+                    </StackPanel>
+                </Button>
+                <!-- Half or more: the Finish sheet. Below half it ends at once, as the button says -->
+                <Button Classes="btn outline sheetBtn two" Command="{Binding FinishEarlyCommand}"
+                        IsVisible="{Binding Live.WouldCount, FallbackValue=False}">
+                    <StackPanel>
+                        <TextBlock Text="Finish now"/>
+                        <TextBlock Classes="sub" Text="{Binding Live.PointsNowText}"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="btn outline red sheetBtn two" Command="{Binding FinishEarlyCommand}"
+                        IsVisible="{Binding Live.WouldNotCount, FallbackValue=False}">
+                    <StackPanel>
+                        <TextBlock Text="End workout"/>
+                        <TextBlock Classes="sub" Text="{Binding Live.EndResultText}"/>
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </v:Sheet>
     </Border>
@@ -1728,15 +1821,36 @@
     <Border Classes="scrim" Background="{DynamicResource Scrim}" Padding="24" IsVisible="{Binding IsLocationNoteOpen}">
         <v:Sheet Width="420" HorizontalAlignment="Center" VerticalAlignment="Center"
                  Padding="20,20,20,28" CornerRadius="18" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
-            <StackPanel Spacing="10">
-                <v:Icon Data="{StaticResource IcPin}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.2" Width="28" Height="28"
-                        HorizontalAlignment="Left"/>
+            <StackPanel Spacing="14">
                 <TextBlock Text="Verify your workouts" FontSize="22" FontWeight="ExtraBold"/>
-                <TextBlock Text="GainStreak checks that you're at one of your gyms during a workout and notices when you're travelling. Your location stays on your phone unless you ask for gyms near you."
-                           FontSize="14" Classes="soft"/>
-                <TextBlock Text="Pick Precise when your phone asks: approximate location can't tell which gym you're at."
-                           FontSize="13" Classes="muted"/>
-                <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10" Margin="0,6,0,0">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <v:Icon Data="{StaticResource IcPin}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.2" Width="20" Height="20"
+                            VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Checks you're at your gym" FontSize="14" FontWeight="Bold"/>
+                        <TextBlock Text="{x:Static vm:HomeViewModel.LocationNotePointsText}" FontSize="13" Classes="soft"/>
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <v:Icon Data="{StaticResource IcPlane}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.2" Width="20" Height="20"
+                            VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Notices when you're travelling" FontSize="14" FontWeight="Bold"/>
+                        <TextBlock Text="To offer a streak freeze" FontSize="13" Classes="soft"/>
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <v:Icon Data="{StaticResource IcLock}" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.2" Width="20" Height="20"
+                            VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Stays on your phone" FontSize="14" FontWeight="Bold"/>
+                        <TextBlock Text="Unless you ask for gyms near you" FontSize="13" Classes="soft"/>
+                    </StackPanel>
+                </Grid>
+                <Border Padding="13,10" CornerRadius="12" Background="{DynamicResource Fill}">
+                    <TextBlock FontSize="13"><Run Text="Pick "/><Run Text="Precise" FontWeight="Bold"/><Run Text=" when your phone asks."/></TextBlock>
+                </Border>
+                <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10">
                     <Button Classes="btn outline" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15" Content="Not now"
                             Command="{Binding LocationNoteNotNowCommand}"/>
                     <Button Grid.Column="1" Classes="btn primary" HorizontalAlignment="Stretch" MinHeight="50" FontSize="15"
@@ -1761,12 +1875,20 @@
                 Padding="24" CornerRadius="18" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Control}" BorderThickness="1">
             <StackPanel Spacing="14">
                 <TextBlock Text="Undo today's check-in?" FontSize="22" FontWeight="ExtraBold"/>
-                <TextBlock Text="{Binding UndoConfirmText}" FontSize="14" Classes="soft"/>
-                <TextBlock Text="{Binding UndoLossText}" Classes="mono" FontSize="14" Foreground="{DynamicResource ErrorText}" TextWrapping="Wrap"/>
-                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                    <Button Classes="btn outline" Content="Keep it" Command="{Binding CancelUndoCommand}"/>
-                    <Button Classes="btn light" Content="Undo check-in" Command="{Binding ConfirmUndoCommand}"/>
-                </StackPanel>
+                <ItemsControl ItemsSource="{Binding UndoTags}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PopupTag">
+                            <Border Classes="pill tag big" Classes.bad="{Binding IsLoss}"><TextBlock Text="{Binding Text}"/></Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10">
+                    <Button Classes="btn outline sheetBtn" Content="Keep it" Command="{Binding CancelUndoCommand}"/>
+                    <Button Grid.Column="1" Classes="btn danger sheetBtn" Content="Undo check-in" Command="{Binding ConfirmUndoCommand}"/>
+                </Grid>
             </StackPanel>
         </v:Sheet>
     </Border>
@@ -1779,30 +1901,29 @@
         <DockPanel>
             <Border DockPanel.Dock="Top" Height="3" Background="{DynamicResource Accent}"/>
             <StackPanel Spacing="12" Margin="18,15,18,18">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                     <v:Icon Data="{StaticResource IcPin}" Stroke="{DynamicResource Ink}" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="1" Text="Want to log your gym?" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
-                    <Button Grid.Column="2" Classes="icon" Width="32" Height="32" Command="{Binding SkipGymPromptCommand}"
-                            ToolTip.Tip="Close" AutomationProperties.Name="Close">
-                        <v:Icon Data="{StaticResource IcX}" StrokeThickness="2.4" Width="16" Height="16"/>
-                    </Button>
+                    <TextBlock Grid.Column="1" Text="Log your gym?" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
                 </Grid>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <TextBlock Text="{Binding LastGymLabel}" FontSize="14" Classes="light" IsVisible="{Binding HasLastGym}"
-                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"/>
-                    <TextBlock Text="Pick where you trained today." FontSize="14" Classes="light" IsVisible="{Binding !HasLastGym}"
-                               VerticalAlignment="Center"/>
-                    <Button Grid.Column="1" Classes="link" Content="Change" Command="{Binding ChooseGymCommand}"
-                            IsVisible="{Binding HasLastGym}"/>
-                </Grid>
-                <CheckBox IsChecked="{Binding MakeMyGym}" FontSize="13" Foreground="{DynamicResource Muted}"
-                          IsVisible="{Binding ShowMakeMyGym}">Make this my gym</CheckBox>
-                <CheckBox IsChecked="{Binding DontAskForGym}" FontSize="13" Foreground="{DynamicResource Muted}">Don't ask me again</CheckBox>
+                <Border Padding="13,11" CornerRadius="12" BorderThickness="1" Background="{DynamicResource Surface2}"
+                        BorderBrush="{DynamicResource Control}" IsVisible="{Binding HasLastGym}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <TextBlock Text="{Binding LastGymLabel}" FontSize="14" FontWeight="Bold"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Classes="link" Content="Change" Command="{Binding ChooseGymCommand}"/>
+                    </Grid>
+                </Border>
+                <!-- One row; a hidden checkbox takes no column -->
+                <UniformGrid Rows="1" ColumnSpacing="8">
+                    <CheckBox IsChecked="{Binding MakeMyGym}" FontSize="13" Foreground="{DynamicResource Muted}"
+                              IsVisible="{Binding ShowMakeMyGym}">Make it my gym</CheckBox>
+                    <CheckBox IsChecked="{Binding DontAskForGym}" FontSize="13" Foreground="{DynamicResource Muted}">Don't ask again</CheckBox>
+                </UniformGrid>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                     <Button Classes="btn outline small" HorizontalAlignment="Stretch" MinHeight="42" Content="Not now"
                             Command="{Binding SkipGymPromptCommand}"/>
-                    <Button Grid.Column="1" Classes="btn light small" HorizontalAlignment="Stretch" MinHeight="42"
-                            Content="Log gym"
+                    <Button Grid.Column="1" Classes="btn primary small" HorizontalAlignment="Stretch" MinHeight="42"
+                            Content="{Binding LogGymLabel}"
                             Command="{Binding LogGymCommand}"/>
                 </Grid>
             </StackPanel>
@@ -1818,12 +1939,12 @@
             <StackPanel Spacing="12" Margin="18,15,18,18">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                     <v:Icon Data="{StaticResource IcFriends}" Stroke="{DynamicResource Ink}" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="1" Text="Show this check-in to friends?" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="Show your check-ins to friends?" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
                 </Grid>
                 <TextBlock FontSize="13" Classes="soft" TextWrapping="Wrap" LineHeight="19"
-                           Text="Friends see the gym and the day, never the time. You can change this on the Map."/>
+                           Text="The gym and the day, never the time."/>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                    <Button Classes="btn outline small" HorizontalAlignment="Stretch" MinHeight="42" Content="Not now"
+                    <Button Classes="btn outline small" HorizontalAlignment="Stretch" MinHeight="42" Content="Keep private"
                             Command="{Binding DontShareCheckInsCommand}"/>
                     <Button Grid.Column="1" Classes="btn primary small" HorizontalAlignment="Stretch" MinHeight="42" Content="Share"
                             Command="{Binding ShareCheckInsCommand}"/>

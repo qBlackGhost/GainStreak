@@ -21,6 +21,8 @@ public sealed class LiveWorkoutWatcher(LiveWorkoutService live, INotificationSch
     private readonly ILiveActivity _activity = activity ?? new NoLiveActivity();
 
     public const string NudgeTitle = "Continue your workout?";
+    /// <summary>The nudge's title when every exercise is done.</summary>
+    public const string FinishNudgeTitle = "Finish your workout?";
 
     /// <summary>How long away before the nudge and the popup. Debug builds read GYMAPP_NUDGE_MINUTES (e.g. 1) to check
     /// it without waiting.</summary>
@@ -55,8 +57,8 @@ public sealed class LiveWorkoutWatcher(LiveWorkoutService live, INotificationSch
             var next = LiveWorkoutRules.Current(open.Plan, open.CurrentExerciseId, open.SkippedExerciseIds) is { } c
                 ? open.Exercises.First(e => e.ExerciseId == c.ExerciseId).Name
                 : null;
-            scheduler.ScheduleWorkoutNudge(DateTimeOffset.Now + NudgeAfter, NudgeTitle,
-                next is null ? "Finish it before you go." : $"{next} is next.");
+            scheduler.ScheduleWorkoutNudge(DateTimeOffset.Now + NudgeAfter, next is null ? FinishNudgeTitle : NudgeTitle,
+                next is null ? "Every exercise is done." : $"Next: {next}");
         }
         catch (Exception e) { log.Write(e, "Live workout (background)"); }
     }

@@ -22,6 +22,7 @@ public class OpenFoodFactsClient
     public const string ProductFields = "code,product_name,product_name_{lang},brands,nutriments,serving_size,serving_quantity,quantity";
     public const string SearchFields = "code,product_name,brands,nutriments,serving_size,serving_quantity,quantity";
     public const int MinSearchLength = 3;
+    public const string NotAnswering = "Open Food Facts isn't answering. Try again in a minute.";
     public const int SearchPageSize = 20;
 
     private readonly HttpClient _http;
@@ -106,7 +107,7 @@ public class OpenFoodFactsClient
                 if (!response.IsSuccessStatusCode)
                     return (null, new BarcodeLookup(LookupStatus.Failed, Error: response.StatusCode == HttpStatusCode.TooManyRequests
                         ? "Open Food Facts is busy. Try again in a minute."
-                        : "Open Food Facts could not answer right now."));
+                        : NotAnswering));
                 var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
                 return (doc, null);
             }, ct);

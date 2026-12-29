@@ -18,8 +18,6 @@ public partial class ChangeUsernameSheetViewModel : ViewModelBase
     public const string RulesHint = "Letters, digits, _ . -";
     public const string CapitalsOnlyHint = "No waiting time for capital letters";
     public const string SameNameHint = "That's your username now.";
-    public const string TesterText = "Friends see your new name straight away. Your invite link and QR code keep working. " +
-                                     "You'll sign in with the new name. You can change it again after 30 days.";
 
     private readonly IAccountService _accounts;
     private readonly Action _close;
