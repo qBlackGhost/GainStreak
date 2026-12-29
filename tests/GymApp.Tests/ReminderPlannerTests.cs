@@ -154,6 +154,17 @@ public sealed class ReminderPlannerTests
         Assert.NotEmpty(missedOnly);
     }
 
+    [Fact] public void AMissThatCantBeSaved_HasNoMissedReminder()
+    {
+        var morning = ReminderPlanner.Plan(On, LastWeek, Schedule, NoChoices, At(Tue, 7), Name, canBeSaved: _ => false);
+        Assert.DoesNotContain(morning, r => r.Kind == ReminderKind.MissedDay);
+        Assert.Contains(morning, r => r.Kind == ReminderKind.TrainingDay);
+
+        var onlyMonday = ReminderPlanner.Plan(On, LastWeek, Schedule, NoChoices, At(Mon, 8), Name, canBeSaved: d => d != Mon);
+        Assert.Null(Find(onlyMonday, ReminderKind.MissedDay, Tue));
+        Assert.NotNull(Find(onlyMonday, ReminderKind.MissedDay, Wed));
+    }
+
     [Fact] public void NoStreakAtStake_HasNoMissedReminders()
     {
         var plan = Plan([], At(Mon, 8));   // never trained: nothing to lose

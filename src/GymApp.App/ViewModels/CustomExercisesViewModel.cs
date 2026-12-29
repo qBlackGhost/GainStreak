@@ -160,14 +160,14 @@ public partial class CustomExercisesViewModel : ViewModelBase, IClosesOnBack
         Error = null; Info = null;
     }
 
-    /// <summary>The delete pop-up's tags; none when the exercise isn't in a day and has no sets.</summary>
+    /// <summary>The delete pop-up's tags; none when the exercise isn't in a day and has no sets or PR.</summary>
     public static IReadOnlyList<PopupTag> LostWith(ExerciseUsage usage)
     {
-        if (usage.DayLists == 0 && usage.Sets == 0) return [];
+        if (usage.DayLists == 0 && usage.Sets == 0 && usage.PrEdits == 0) return [];
 
         var tags = new List<PopupTag>();
         if (usage.Sets > 0) tags.Add(new($"{usage.Sets} logged set{(usage.Sets == 1 ? "" : "s")}", IsLoss: true));
-        tags.Add(new("PR history", IsLoss: true));
+        if (usage.Sets > 0 || usage.PrEdits > 0) tags.Add(new("PR history", IsLoss: true));
         if (usage.DayLists > 0) tags.Add(new($"Off {usage.DayLists} day list{(usage.DayLists == 1 ? "" : "s")}", IsLoss: true));
         return tags;
     }

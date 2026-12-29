@@ -58,7 +58,7 @@ public partial class VacationCardViewModel(VacationService vacations, Func<int?>
         var notYet = _current is { } c && c.Start > today;
         CanEnd = _current is { } cur && (notYet || VacationRules.BackOn(cur) > today.AddDays(1));
         EndLabel = notYet ? "Cancel vacation" : "I'm back";
-        RefusalText = state.Check.Refusal == VacationRefusal.SettleMissedDay ? VacationService.RefusalText(state.Check) : null;
+        RefusalText = state.Check.Refusal is VacationRefusal.SettleMissedDay or VacationRefusal.OwedToday ? VacationService.RefusalText(state.Check) : null;
         StateText = _current is { } v
             ? (notYet ? "Starts tomorrow · back on " : "On vacation · back on ") + VacationSheetViewModel.Short(VacationRules.BackOn(v))
             : state.Check.Refusal == VacationRefusal.Cooldown && state.Check.AvailableFrom is { } next

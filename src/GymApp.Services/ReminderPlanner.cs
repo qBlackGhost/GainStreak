@@ -52,7 +52,8 @@ public record ReminderSettings(bool Enabled, bool TrainingDay, TimeOnly Training
 /// then (a shifted schedule).</item>
 /// <item><b>Missed day</b>, at 09:00: this morning, while yesterday's miss waits for its choice; and the morning after
 /// each training day planned above, while a streak would be at stake. The phone can't know ahead of time that a day
-/// will be missed, so it plans for it: the check-in replans and drops it.</item>
+/// will be missed, so it plans for it: the check-in replans and drops it. Only when the miss could still be saved
+/// (<see cref="MissedDayRules.CanBeSaved"/>, and not a day already owed): the text promises the streak can be kept.</item>
 /// <item><b>Vacation</b> (0.19.0): nothing on vacation days (<see cref="RestDayRule.Frozen"/>); "Welcome back" at 09:00
 /// on the first normal day after one.</item>
 /// <item><b>Working out</b> (0.29.0): nothing that would come while a live workout or cardio timer is running, so nothing
@@ -67,6 +68,7 @@ public static class ReminderPlanner
     /// <param name="workoutDates">Days with a logged workout.</param>
     /// <param name="dayName">The planned workout's name on a day ("Push"), or null if there's none to name.</param>
     /// <param name="workingOutUntil">When the running workout stops by itself; null when none is running.</param>
+    /// <param name="canBeSaved">Whether a miss on a day still has a shift or a rest day to use; null: it always does.</param>
     public static IReadOnlyList<PlannedReminder> Plan(
         ReminderSettings settings,
         IEnumerable<DateOnly> workoutDates,
@@ -75,7 +77,8 @@ public static class ReminderPlanner
         DateTime now,
         Func<DateOnly, string?> dayName,
         RestDayRule? restRule = null,
-        DateTime? workingOutUntil = null)
+        DateTime? workingOutUntil = null,
+        Func<DateOnly, bool>? canBeSaved = null)
     {
         if (!settings.Enabled || (!settings.TrainingDay && !settings.MissedDay)) return [];
 
@@ -88,7 +91,7 @@ public static class ReminderPlanner
 
         // This morning: yesterday was missed and the choice is still to be made
         if (settings.MissedDay && streak.Status == StreakStatus.NeedsChoice && clock < ReminderSettings.MissedDayTime
-            && streak.OwedDay is { } owed)
+            && streak.OwedDay is { } owed && canBeSaved?.Invoke(owed) != false)
             result.Add(Missed(today, owed, streak.Current, dayName));
 
         // The days a workout is expected, and the streak going into each if the plan is kept
@@ -110,7 +113,9 @@ public static class ReminderPlanner
                 var name = i == 0 && streak.Status is StreakStatus.AtRisk && streak.OwedDay is { } o ? dayName(o) : dayName(day);
                 if (settings.TrainingDay && (i > 0 || clock < settings.TrainingTime))
                     result.Add(Training(day, settings.TrainingTime, name));
-                if (settings.MissedDay && count > 0 && i < Days - 1 && restRule?.IsFrozen(day.AddDays(1)) != true)
+                var owedNow = i == 0 && streak.Status == StreakStatus.AtRisk;   // no choice is left for this one
+                if (settings.MissedDay && count > 0 && i < Days - 1 && restRule?.IsFrozen(day.AddDays(1)) != true
+                    && !owedNow && canBeSaved?.Invoke(day) != false)
                     result.Add(Missed(day.AddDays(1), day, count, _ => name));
             }
 

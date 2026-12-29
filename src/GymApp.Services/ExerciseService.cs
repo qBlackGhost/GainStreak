@@ -11,7 +11,7 @@ namespace GymApp.Services;
 public record ExerciseResult(bool Success, string? Error = null, Exercise? Exercise = null, string? Field = null);
 
 /// <summary>How much of the user's data points at an exercise. Deleting it removes all of this too.</summary>
-public record ExerciseUsage(int DayLists, int Sets);
+public record ExerciseUsage(int DayLists, int Sets, int PrEdits = 0);
 
 public class ExerciseService(IDbContextFactory<AppDbContext> dbFactory)
 {
@@ -91,7 +91,8 @@ public class ExerciseService(IDbContextFactory<AppDbContext> dbFactory)
         await using var db = await dbFactory.CreateDbContextAsync();
         return new ExerciseUsage(
             await db.UserDayExercises.CountAsync(x => x.UserId == userId && x.ExerciseId == exerciseId),
-            await db.SetLogs.CountAsync(s => s.UserId == userId && s.ExerciseId == exerciseId));
+            await db.SetLogs.CountAsync(s => s.UserId == userId && s.ExerciseId == exerciseId),
+            await db.PrAdjustments.CountAsync(a => a.UserId == userId && a.ExerciseId == exerciseId));
     }
 
     /// <summary>The usage of each of the user's exercises that has any; the rest aren't in the result.</summary>

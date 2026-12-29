@@ -1116,6 +1116,7 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
     /// choice, so those refresh them too. A failure only empties the cards.</summary>
     private async Task RefreshDashboardAsync(int userId)
     {
+        await RefreshRiskAsync(userId);   // first, and with its own catch: a card that fails must not hide "Streak at risk"
         try
         {
             var today = AppClock.Today;
@@ -1135,7 +1136,6 @@ public partial class HomeViewModel : ViewModelBase, IClosesOnBack
 
             RecentPrs.Apply(await _sets.GetRecentPrsAsync(userId), units, _platform.CanShareImage ? pr => SharePrAsync(pr, units) : null);
             ShowSetsHint = HasCheckIn && _today is { Logged: false } && !HasMissedDay && await _sets.HasSetsTodayAsync(userId, today);
-            await RefreshRiskAsync(userId);
             GymsThisMonth = (await _gymSummary.GetMonthAsync(userId, today.Year, today.Month)).DistinctGyms
                 .ToString(CultureInfo.InvariantCulture);
             UpdateHero();

@@ -193,6 +193,7 @@ public class VacationService(IDbContextFactory<AppDbContext> dbFactory, StreakSe
         VacationRefusal.Cooldown => $"Your next vacation is available on {check.AvailableFrom:ddd d MMM}.",
         VacationRefusal.SettleMissedDay =>
             "Sort out your missed workout first, then freeze your streak.",
+        VacationRefusal.OwedToday => "Do today's workout first, then freeze your streak.",
         _ => ""
     };
 

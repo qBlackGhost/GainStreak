@@ -183,11 +183,13 @@ public sealed class NavigationTests : IAsyncLifetime
     [InlineData(2, 14, "14 logged sets|PR history|Off 2 day lists")]
     [InlineData(1, 1, "1 logged set|PR history|Off 1 day list")]
     [InlineData(0, 3, "3 logged sets|PR history")]
-    [InlineData(1, 0, "PR history|Off 1 day list")]
+    [InlineData(1, 0, "Off 1 day list")]
     [InlineData(0, 0, "")]
-    public void DeletingAnExercise_NamesWhatGoesWithIt(int dayLists, int sets, string expected)
+    [InlineData(1, 0, "PR history|Off 1 day list", 1)]
+    [InlineData(0, 0, "PR history", 2)]
+    public void DeletingAnExercise_NamesWhatGoesWithIt(int dayLists, int sets, string expected, int prEdits = 0)
     {
-        var tags = CustomExercisesViewModel.LostWith(new ExerciseUsage(dayLists, sets));
+        var tags = CustomExercisesViewModel.LostWith(new ExerciseUsage(dayLists, sets, prEdits));
         Assert.Equal(expected, string.Join("|", tags.Select(t => t.Text)));
         Assert.All(tags, t => Assert.True(t.IsLoss));
     }

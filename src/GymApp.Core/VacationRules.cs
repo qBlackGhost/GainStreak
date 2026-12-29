@@ -14,7 +14,8 @@ public enum VacationRefusal
     None,
     AlreadyOnVacation,  // today is already frozen
     Cooldown,           // one started less than 60 days ago
-    SettleMissedDay     // yesterday's miss needs a choice, or a day is owed and today isn't logged
+    SettleMissedDay,    // yesterday's miss needs a choice
+    OwedToday           // a day is owed and today isn't logged
 }
 
 /// <param name="AvailableFrom">With <see cref="VacationRefusal.Cooldown"/>, the first day a vacation can start.</param>
@@ -79,7 +80,8 @@ public static class VacationRules
         if (Current(list, today) is not null) return new(VacationRefusal.AlreadyOnVacation);
         if (list.Count > 0 && list.Max(v => v.Start).AddDays(CooldownDays) is var next && next > today)
             return new(VacationRefusal.Cooldown, next);
-        if (status is StreakStatus.NeedsChoice or StreakStatus.AtRisk) return new(VacationRefusal.SettleMissedDay);
+        if (status == StreakStatus.NeedsChoice) return new(VacationRefusal.SettleMissedDay);
+        if (status == StreakStatus.AtRisk) return new(VacationRefusal.OwedToday);
         return new(VacationRefusal.None);
     }
 

@@ -57,7 +57,7 @@ public class VacationRulesTests
 
     [Theory]
     [InlineData(StreakStatus.NeedsChoice, VacationRefusal.SettleMissedDay)]
-    [InlineData(StreakStatus.AtRisk, VacationRefusal.SettleMissedDay)]
+    [InlineData(StreakStatus.AtRisk, VacationRefusal.OwedToday)]
     [InlineData(StreakStatus.Shifted, VacationRefusal.None)]
     [InlineData(StreakStatus.PendingToday, VacationRefusal.None)]
     [InlineData(StreakStatus.Active, VacationRefusal.None)]

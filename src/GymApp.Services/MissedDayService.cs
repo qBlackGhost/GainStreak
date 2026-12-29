@@ -154,7 +154,7 @@ public class MissedDayService(IDbContextFactory<AppDbContext> dbFactory, StreakS
 
     /// <summary>The user's current week and day names. Without a usable split it's the latest schedule row (or every
     /// day a training day with no schedule at all), with every training day called "Workout".</summary>
-    private static async Task<(IReadOnlyList<ScheduleSlot> Week, IReadOnlyList<string> Names, bool HasSplit)> CurrentWeekAsync(
+    internal static async Task<(IReadOnlyList<ScheduleSlot> Week, IReadOnlyList<string> Names, bool HasSplit)> CurrentWeekAsync(
         AppDbContext db, int userId, DateOnly today)
     {
         var user = await db.Users.AsNoTracking().FirstAsync(u => u.Id == userId);

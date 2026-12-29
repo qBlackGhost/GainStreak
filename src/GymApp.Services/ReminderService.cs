@@ -43,8 +43,9 @@ public class ReminderService(IDbContextFactory<AppDbContext> dbFactory)
             user.MissedDayReminderEnabled);
 
         var (dates, schedule, choices, rule) = await StreakService.LoadAsync(db, userId, DateOnly.FromDateTime(now));
+        var (week, _, hasSplit) = await MissedDayService.CurrentWeekAsync(db, userId, DateOnly.FromDateTime(now));
         return ReminderPlanner.Plan(settings, dates, schedule, choices, now, await DayNamesAsync(db, user), rule,
-            await WorkingOutUntilAsync(db, userId));
+            await WorkingOutUntilAsync(db, userId), day => MissedDayRules.CanBeSaved(week, hasSplit, day, choices));
     }
 
     /// <summary>When the open live workout or cardio timer stops by itself; null with neither. One already past that

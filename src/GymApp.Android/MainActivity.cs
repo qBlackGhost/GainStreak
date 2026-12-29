@@ -10,6 +10,7 @@ namespace GymApp.Android;
 
 [Activity(Label = "GainStreak", Theme = "@style/GainStreakTheme", Icon = "@mipmap/ic_launcher", MainLauncher = true,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode,
+    ScreenOrientation = ScreenOrientation.Portrait,   // phones are used upright; landscape was never designed for
     LaunchMode = LaunchMode.SingleTask)]
 // Invite links (Phase 21): https://gainstreak.app/add/<code> opens the app, verified against the server's
 // /.well-known/assetlinks.json. Avalonia passes the link on as an OpenUri activation (GymApplication)
