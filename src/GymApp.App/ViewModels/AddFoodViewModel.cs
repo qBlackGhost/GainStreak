@@ -420,6 +420,7 @@ public partial class AddFoodViewModel : ViewModelBase
 
     private async Task LoadAsync()
     {
+        _ = FoodService.PrepareSearchAsync();
         await LoadUnitsAsync();
         await LoadSuggestionsAsync();
         await LoadLoggedAsync();

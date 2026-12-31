@@ -61,6 +61,7 @@ public sealed class IosBarcodeScanner : IBarcodeScanner
         private AVCaptureSession? _session;
         private AVCaptureVideoPreviewLayer? _preview;
         private UIButton? _torch;
+        private CodeDelegate? _codes;   // the output holds it weakly: without this the garbage collector takes it and scans go silent
         private bool _finished;
 
         public override void ViewDidLoad()
@@ -146,7 +147,13 @@ public sealed class IosBarcodeScanner : IBarcodeScanner
         public override void ViewWillAppear(bool animated)
         {
             base.ViewWillAppear(animated);
-            if (_session is { Running: false } s) DispatchQueue.GetGlobalQueue(DispatchQueuePriority.Default).DispatchAsync(s.StartRunning);
+            if (_session is not { Running: false } s || camera is null) return;
+            var size = View!.Bounds.Size;
+            DispatchQueue.GetGlobalQueue(DispatchQueuePriority.Default).DispatchAsync(() =>
+            {
+                s.StartRunning();
+                PrepareFocus(camera, size);   // after the start: the session may have changed the camera's format
+            });
         }
 
         public override void ViewDidDisappear(bool animated)
@@ -168,11 +175,36 @@ public sealed class IosBarcodeScanner : IBarcodeScanner
             var output = new AVCaptureMetadataOutput();
             if (!session.CanAddOutput(output)) return false;
             session.AddOutput(output);
-            output.SetDelegate(new CodeDelegate(this), DispatchQueue.MainQueue);
+            _codes = new CodeDelegate(this);
+            output.SetDelegate(_codes, DispatchQueue.MainQueue);
             output.MetadataObjectTypes = AVMetadataObjectType.EAN13Code | AVMetadataObjectType.EAN8Code | AVMetadataObjectType.UPCECode;
 
             _session = session;
             return true;
+        }
+
+        private const double GuideWidth = 0.78;    // of the screen's width
+        private const double BarcodeWidthMm = 37;  // a full-size EAN-13
+        private const double MaxZoom = 3;
+
+        // Filling the guide with a barcode brings the phone closer than many cameras can focus, so zoom in until it fills the
+        // guide from where the picture is sharp (Apple's advice, WWDC21 "What's new in camera capture").
+        private static void PrepareFocus(AVCaptureDevice device, CGSize screen)
+        {
+            if (!device.LockForConfiguration(out _)) return;
+            try
+            {
+                if (device.IsFocusModeSupported(AVCaptureFocusMode.ContinuousAutoFocus)) device.FocusMode = AVCaptureFocusMode.ContinuousAutoFocus;
+
+                double nearest = device.MinimumFocusDistance;   // mm, -1 when unknown
+                double view = device.ActiveFormat.VideoFieldOfView;   // degrees along the picture's long side, the screen's height
+                if (nearest <= 0 || view is <= 0 or >= 180 || screen.Width <= 0 || screen.Height <= 0) return;
+                var widthPerMm = 2 * Math.Tan(view * Math.PI / 360) * Math.Min(screen.Width / screen.Height, 9.0 / 16);
+                var fillsGuideAt = BarcodeWidthMm / GuideWidth / widthPerMm;
+                var zoom = Math.Clamp(nearest / fillsGuideAt, 1, MaxZoom);
+                device.VideoZoomFactor = (nfloat)Math.Min(zoom, (double)device.MaxAvailableVideoZoomFactor);
+            }
+            finally { device.UnlockForConfiguration(); }
         }
 
         private void AddGuide()
@@ -186,7 +218,7 @@ public sealed class IosBarcodeScanner : IBarcodeScanner
             NSLayoutConstraint.ActivateConstraints([
                 guide.CenterXAnchor.ConstraintEqualTo(View.CenterXAnchor),
                 guide.CenterYAnchor.ConstraintEqualTo(View.CenterYAnchor),
-                guide.WidthAnchor.ConstraintEqualTo(View.WidthAnchor, 0.78f),
+                guide.WidthAnchor.ConstraintEqualTo(View.WidthAnchor, (nfloat)GuideWidth),
                 guide.HeightAnchor.ConstraintEqualTo(guide.WidthAnchor, 0.5f)
             ]);
         }

@@ -4,6 +4,8 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
 
 ## 0.29.0
 
+- **Barcode scanner reads more reliably (iPhone):** the scanner could stop reacting to barcodes while the camera was still showing. It now keeps reading, and zooms in a little so the barcode is sharp when it fills the frame. **Migration:** none.
+- **Packaged foods are easier to find (phones):** **7days** and **7 days** now find the same foods, words written together work (**cocacola**), one wrong letter is forgiven (**ciocolta**), and when nothing matches three or more words, the search also shows foods that match all but one. The same product is no longer listed several times. **Migration:** none.
 - **Shorter pop-ups and cards (phones):** pop-ups, sheets and reminder notifications say much less and show what each choice does. The missed-workout card shows the next 7 days for each option, what happens to your streak and the smaller week bonus. Finishing or ending a workout early shows the points on the buttons. Some texts that were wrong or left something out are fixed (delete account, shared splits, "Streak at risk" on days when it wasn't). **Migration:** none.
 - **Portrait only (phones):** the app no longer turns sideways when you rotate the phone. **Migration:** none.
 - **Messages that promised too much (phones):** the missed-workout reminder no longer comes when the streak can't be saved any more; vacation now says **Do today's workout first** when a workout is owed today; the delete-exercise pop-up only lists **PR history** when there is some; and **Streak at risk** still shows when ending a live workout if part of Home couldn't load. **Migration:** none.

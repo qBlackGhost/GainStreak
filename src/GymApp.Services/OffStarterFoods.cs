@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using GymApp.Core;
 
 namespace GymApp.Services;
@@ -12,7 +14,7 @@ namespace GymApp.Services;
 /// <c>Resources/foods_off.tsv</c>, built by <c>tools/food-data/build_ro_foods.py</c>. Searched offline after the user's own
 /// foods and the generic list, and by barcode. They are <see cref="FoodSource.OpenFoodFacts"/> foods keyed by barcode, the
 /// same as the online ones, so the two de-duplicate by (source, key) and logging copies them like any other.
-/// REMOVABLE: delete this file, <c>Resources/foods_off.tsv</c>, its csproj line, its two calls in <see cref="FoodService"/>
+/// REMOVABLE: delete this file, <c>Resources/foods_off.tsv</c>, its csproj line, its calls in <see cref="FoodService"/>
 /// and its tests (the list is in docs/FUTURE_29_FOOD_DATA.md). Data (c) Open Food Facts contributors, ODbL 1.0.
 /// </summary>
 public static class OffStarterFoods
@@ -37,26 +39,67 @@ public static class OffStarterFoods
 
     public static IReadOnlyList<FoodInfo> Search(string? text, int max = MaxResults) => Enabled ? Search(text, All, max) : [];
 
+    /// <summary>Loads the list off the UI thread, so the first search doesn't wait for it.</summary>
+    public static Task WarmAsync() => Enabled ? Task.Run(() => _all.Value.Count) : Task.CompletedTask;
+
+    // Below this many matches, joined words and typos are looked for too
+    private const int FewResults = 10;
+    private const int MinJoinedLength = 5;
+    private const int MinTypoLength = 5;
+
+    private enum Loose { Exact, Joined, Typo, MissingWord }
+
     /// <summary>Every typed word must start a word of the name or the brand. Best first: the name is the text, starts with
     /// it, its first word starts with the first typed word, all words are in the name (brand only after), then shorter
-    /// names, then the file order (A to Z).</summary>
+    /// names, then the file order (A to Z). "7days" and "7 days" are the same.
+    /// With few matches, looser ones follow, never before the exact ones: words written together or apart ("cocacola"),
+    /// then one wrong, missing, extra or swapped letter in a word of five letters or more ("ciocolta"). When there is still
+    /// nothing for three or more typed words, one that isn't a number may be missing ("7days oreo croissant" finds "7 Days OREO").
+    /// Near-identical products are listed once.</summary>
     public static IReadOnlyList<FoodInfo> Search(string? text, IReadOnlyList<Entry> entries, int max = MaxResults)
     {
-        var typed = GenericFoods.Fold(text);
-        if (typed.Length == 0) return [];
+        var plain = GenericFoods.Fold(text);
+        if (plain.Length == 0) return [];
+        var typed = SplitNumbers(plain);
         var words = typed.Split(' ');
+        var found = new List<Entry>();
+        var seen = new HashSet<Entry>(ReferenceEqualityComparer.Instance);
+
+        void Add(Loose how)
+        {
+            foreach (var e in Match(typed, words, entries, how))
+            {
+                if (found.Count >= max) return;
+                if (seen.Add(e) && !found.Any(f => SameProduct(f, e))) found.Add(e);
+            }
+        }
+
+        Add(Loose.Exact);
+        if (found.Count < FewResults && typed.Length >= MinJoinedLength) Add(Loose.Joined);
+        if (found.Count < FewResults && words.Any(CanHaveTypo)) Add(Loose.Typo);
+        if (found.Count == 0 && plain.Split(' ').Length >= 3) Add(Loose.MissingWord);
+        return found.Select(e => e.Info).ToList();
+    }
+
+    private static IEnumerable<Entry> Match(string typed, string[] words, IReadOnlyList<Entry> entries, Loose how)
+    {
+        var compact = how == Loose.Joined ? typed.Replace(" ", "") : "";
         var scored = new List<(int Score, Entry E)>();
         foreach (var e in entries)
         {
             var inName = true;
             var ok = true;
+            var spare = how == Loose.MissingWord;
             foreach (var w in words)
             {
-                if (e.NameWords.Any(n => n.StartsWith(w, StringComparison.Ordinal))) continue;
-                if (e.BrandWords.Any(b => b.StartsWith(w, StringComparison.Ordinal))) { inName = false; continue; }
+                if (Has(e.NameWords, w, how)) continue;
+                if (Has(e.BrandWords, w, how)) { inName = false; continue; }
+                if (spare && !char.IsDigit(w[0])) { spare = false; continue; }
                 ok = false;
                 break;
             }
+            // "coca cola" typed for a product written "Cocacola"
+            if (!ok && how == Loose.Joined && compact.Length >= MinJoinedLength) ok = inName = HasJoined(e.NameWords, compact);
             if (!ok) continue;
             int score;
             if (e.Folded == typed) score = 0;
@@ -65,8 +108,82 @@ public static class OffStarterFoods
             else score = inName ? 3 : 4;
             scored.Add((score, e));
         }
-        return scored.OrderBy(x => x.Score).ThenBy(x => x.E.Folded.Length).ThenBy(x => x.E.Order)
-            .Take(max).Select(x => x.E.Info).ToList();
+        return scored.OrderBy(x => x.Score).ThenBy(x => x.E.Folded.Length).ThenBy(x => x.E.Order).Select(x => x.E);
+    }
+
+    private static bool Has(string[] words, string w, Loose how)
+    {
+        foreach (var n in words) if (n.StartsWith(w, StringComparison.Ordinal)) return true;
+        if (how == Loose.Joined) return w.Length >= MinJoinedLength && HasJoined(words, w);
+        if (how == Loose.Typo && CanHaveTypo(w))
+            foreach (var n in words) if (StartsWithTypo(n, w)) return true;
+        return false;
+    }
+
+    /// <summary>Whether the words written together, from the start of one of them, start with <paramref name="w"/>.</summary>
+    private static bool HasJoined(string[] words, string w)
+    {
+        for (var start = 0; start < words.Length; start++)
+        {
+            var at = 0;
+            for (var i = start; i < words.Length && at < w.Length; i++)
+            {
+                var n = Math.Min(words[i].Length, w.Length - at);
+                if (string.CompareOrdinal(words[i], 0, w, at, n) != 0) break;
+                at += n;
+            }
+            if (at == w.Length) return true;
+        }
+        return false;
+    }
+
+    private static bool CanHaveTypo(string w) => w.Length >= MinTypoLength && char.IsLetter(w[0]);
+
+    /// <summary>Whether <paramref name="word"/> starts with <paramref name="typed"/> but for one wrong, missing, extra or
+    /// swapped letter. The first letter must be right: it keeps odd matches out.</summary>
+    private static bool StartsWithTypo(string word, string typed)
+    {
+        if (word.Length < typed.Length - 1 || word[0] != typed[0]) return false;
+        var i = 1;
+        while (i < typed.Length && i < word.Length && word[i] == typed[i]) i++;
+        if (i >= typed.Length - 1 && word.Length >= typed.Length - 1) return true;   // only the last letter differs
+        return Rest(word, i + 1, typed, i + 1)                                       // wrong
+            || Rest(word, i + 1, typed, i)                                           // missing
+            || Rest(word, i, typed, i + 1)                                           // extra
+            || (i + 1 < word.Length && word[i] == typed[i + 1] && word[i + 1] == typed[i] && Rest(word, i + 2, typed, i + 2));   // swapped
+    }
+
+    private static bool Rest(string word, int from, string typed, int typedFrom)
+    {
+        var length = typed.Length - typedFrom;
+        return from + length <= word.Length && string.CompareOrdinal(word, from, typed, typedFrom, length) == 0;
+    }
+
+    /// <summary>The same product entered more than once: same name, brands written differently ("Coca-Cola", "The Coca Cola
+    /// Company") and practically the same numbers. Only for the list: a barcode still finds each one.</summary>
+    private static bool SameProduct(Entry a, Entry b) =>
+        a.Folded == b.Folded && a.Info.IsLiquid == b.Info.IsLiquid && SameBrand(a.BrandWords, b.BrandWords)
+        && Math.Abs(a.Info.KcalPer100 - b.Info.KcalPer100) <= Math.Max(2, 0.02 * a.Info.KcalPer100)
+        && Near(a.Info.ProteinPer100, b.Info.ProteinPer100) && Near(a.Info.CarbsPer100, b.Info.CarbsPer100) && Near(a.Info.FatPer100, b.Info.FatPer100);
+
+    private static bool SameBrand(string[] a, string[] b)
+    {
+        if (a.Length == 0 || b.Length == 0) return a.Length == b.Length;
+        return HasJoined(a, string.Concat(b)) || HasJoined(b, string.Concat(a));
+    }
+
+    private static bool Near(double? a, double? b) => a is { } x && b is { } y ? Math.Abs(x - y) <= 0.5 : a is null && b is null;
+
+    /// <summary>A space between a digit and a letter: "7days" becomes "7 days", as brands are written both ways.</summary>
+    private static string SplitNumbers(string folded)
+    {
+        var sb = new StringBuilder(folded.Length + 4);
+        for (var i = 0; i < folded.Length; i++)
+        {
+            if (i > 0 && ((char.IsDigit(folded[i - 1]) && char.IsLetter(folded[i])) || (char.IsLetter(folded[i - 1]) && char.IsDigit(folded[i])))) sb.Append(' ');
+            sb.Append(folded[i]);
+        }
+        return sb.ToString();
     }
 
     /// <summary>The file: lines starting with "#" are comments, then tab separated
@@ -89,9 +206,9 @@ public static class OffStarterFoods
             var servingName = grams is null ? null : serving.Length > 0 && serving.Any(char.IsLetter) ? serving : "1 serving";
             var info = new FoodInfo(null, FoodSource.OpenFoodFacts, c[0], name, brand, c[9].Trim() == "1", kcal, p, carbs, fat,
                 servingName, grams, Problem: FoodRules.CheckPer100(kcal, p, carbs, fat) ?? FoodRules.CheckHasMacros(kcal, p, carbs, fat));
-            var folded = GenericFoods.Fold(name);
+            var folded = SplitNumbers(GenericFoods.Fold(name));
             if (folded.Length == 0) continue;
-            list.Add(new Entry(list.Count, info, folded, folded.Split(' '), GenericFoods.Fold(brand).Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+            list.Add(new Entry(list.Count, info, folded, folded.Split(' '), SplitNumbers(GenericFoods.Fold(brand)).Split(' ', StringSplitOptions.RemoveEmptyEntries)));
         }
         return list;
     }

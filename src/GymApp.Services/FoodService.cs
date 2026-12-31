@@ -59,6 +59,9 @@ public class FoodService(IDbContextFactory<AppDbContext> dbFactory, OpenFoodFact
 
     // ---------------------------------------------------------------- search
 
+    /// <summary>Gets the bundled list ready while the add page opens, so the first search is instant.</summary>
+    public static Task PrepareSearchAsync() => OffStarterFoods.WarmAsync();   // 0.29.0 (removable)
+
     /// <summary>The user's own foods matching the text (favourites first, then most used, then latest used). Foods saved
     /// from Open Food Facts, a barcode or an older catalogue entry are among them. Offline-safe: nothing here needs the
     /// network. (0.29.0: the bundled USDA catalogue is gone; the bundled generic Romanian list, <see cref="GenericFoods"/>, is searched instead.)</summary>

@@ -66,6 +66,67 @@ public class OffStarterFoodsTests : IDisposable
         Assert.Empty(OffStarterFoods.Search("  ", all));
     }
 
+    [Theory]
+    [InlineData("7 days oreo")]
+    [InlineData("7days oreo")]
+    [InlineData("7days oreo croissant")]
+    [InlineData("oreo croissant 7days")]
+    public void Search_FindsTheOreoCroissant_HoweverItIsTyped(string typed) =>
+        Assert.Equal("7622202267468", OffStarterFoods.Search(typed)[0].SourceKey);
+
+    [Fact] public void Search_OneWordMayBeMissing_OnlyFromThreeWords_AndNeverANumber()
+    {
+        var all = OffStarterFoods.Parse(Sample);
+        Assert.Equal("Brânză Făgăraș", OffStarterFoods.Search("branza fagaras oaie", all).Single().Name);
+        Assert.Empty(OffStarterFoods.Search("branza oaie", all));
+        Assert.Empty(OffStarterFoods.Search("branza oaie vaca", all));
+        Assert.Empty(OffStarterFoods.Search("branza fagaras 45", all));
+    }
+
+    private const string Drinks =
+        "5449000000001\tCoca Cola Zero\tCoca Cola\t1\t0\t0\t0\t\t\t1\n" +
+        "5449000000002\tCoca-Cola Zero\tThe Coca Cola Company\t0\t0\t0\t0\t\t\t1\n" +
+        "5449000000003\tCoca Cola Zero\tFreeway\t1\t0\t0\t0\t\t\t1\n" +
+        "5449000000004\tCoca Cola\tCoca Cola\t42\t0\t10.6\t0\t\t\t1\n" +
+        "5449000000005\tCocacola vanilla\tCoca Cola\t45\t0\t11\t0\t\t\t1\n" +
+        "5449000000006\tCiocolată neagră\tHeidi\t550\t7\t45\t37\t\t\t0\n" +
+        "5449000000007\tCroisant prune\tBoromir\t380\t7\t50\t17\t\t\t0\n" +
+        "5449000000008\tCroissant\tLidl\t400\t8\t45\t21\t\t\t0\n" +
+        "5449000000009\tIaurt\t\t60\t4\t5\t3\t\t\t0\n" +
+        "5449000000010\tIaurt\t\t97\t9\t4\t5\t\t\t0\n";
+
+    [Fact] public void Search_JoinedAndSeparateWordsFindEachOther()
+    {
+        var all = OffStarterFoods.Parse(Drinks);
+        Assert.Equal(4, OffStarterFoods.Search("cocacola", all).Count);
+        Assert.Equal("Cocacola vanilla", OffStarterFoods.Search("cocacola", all)[0].Name);   // the exact one first
+        Assert.Contains(OffStarterFoods.Search("coca cola vanilla", all), f => f.Name == "Cocacola vanilla");
+    }
+
+    [Theory]
+    [InlineData("ciocolta")]    // missing
+    [InlineData("ciocollata")]  // extra
+    [InlineData("ciocoleta")]   // wrong
+    [InlineData("cicoolata")]   // swapped
+    public void Search_ForgivesOneLetter(string typed) =>
+        Assert.Equal("Ciocolată neagră", OffStarterFoods.Search(typed, OffStarterFoods.Parse(Drinks)).Single().Name);
+
+    [Fact] public void Search_TyposComeAfterExactMatches_AndNotInShortWordsOrTheFirstLetter()
+    {
+        var all = OffStarterFoods.Parse(Drinks);
+        Assert.Equal(["Croisant prune", "Croissant"], OffStarterFoods.Search("croisant", all).Select(f => f.Name));
+        Assert.Empty(OffStarterFoods.Search("iart", all));
+        Assert.Empty(OffStarterFoods.Search("giocolata", all));
+        Assert.Empty(OffStarterFoods.Search("cicolta", all));   // two mistakes
+    }
+
+    [Fact] public void Search_ListsTheSameProductOnce_ButKeepsOtherBrandsAndNumbers()
+    {
+        var all = OffStarterFoods.Parse(Drinks);
+        Assert.Equal(["5449000000001", "5449000000003"], OffStarterFoods.Search("coca cola zero", all).Select(f => f.SourceKey));
+        Assert.Equal(2, OffStarterFoods.Search("iaurt", all).Count);
+    }
+
     [Fact] public void BundledFile_IsThere_AndEveryRowIsUsable()
     {
         var all = OffStarterFoods.All;

@@ -229,7 +229,7 @@ To refresh the data: run `tools/food-data/build_ro_foods.py` on a new dump and c
 ### If OFF says no: delete exactly this
 1. `src/GymApp.Services/OffStarterFoods.cs` and `src/GymApp.Services/Resources/foods_off.tsv`.
 2. In `src/GymApp.Services/GymApp.Services.csproj`: the `foods_off.tsv` EmbeddedResource line.
-3. In `src/GymApp.Services/FoodService.cs`: in `SearchLocalAsync` the block from `var starter = ...` to `result.AddRange(...)` (restore the shorter generic-only return), and in `LookupBarcodeAsync` the `OffStarterFoods.Find` line.
+3. In `src/GymApp.Services/FoodService.cs`: in `SearchLocalAsync` the block from `var starter = ...` to `result.AddRange(...)` (restore the shorter generic-only return), in `LookupBarcodeAsync` the `OffStarterFoods.Find` line, and `PrepareSearchAsync` with its call in `AddFoodViewModel.LoadAsync`.
 4. `tests/GymApp.Tests/OffStarterFoodsTests.cs`.
 5. `CHANGELOG.md`: the "About 12,700 packaged foods" line.
 6. Optional: the credit line `FoodCredit` in `ProfileViewModel.cs` can stay (online OFF results still need it); the TSV output block in `tools/food-data/build_ro_foods.py` can go. Foods users already logged from the list stay in their own table as normal OFF-sourced copies (they are the user's data); there is no migration.
