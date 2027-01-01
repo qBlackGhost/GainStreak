@@ -42,9 +42,6 @@
         <Style Selector="Button.cardTap /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
         </Style>
-        <!-- Phones: the title is as tall as the Helper chip beside it, so the line under them clears both -->
-        <Style Selector=".phone Panel.titleRow"><Setter Property="MinHeight" Value="44"/></Style>
-        <Style Selector=".phone TextBlock.subtitle"><Setter Property="Margin" Value="0,4,0,0"/></Style>
     </UserControl.Styles>
 
     <UserControl.Resources>
@@ -186,26 +183,24 @@
         <v:Sidebar Current="Splits"/>
 
         <ScrollViewer>
-        <StackPanel Classes="page" Spacing="32">
-            <StackPanel Spacing="16">
+        <StackPanel Classes="page">
                 <!-- A tab on phones: nothing to go back to -->
                 <Button Classes="btn outline wideOnly" MinHeight="40" Padding="10,0,14,0" FontSize="14" HorizontalAlignment="Left"
-                        Command="{Binding BackCommand}">
+                        Margin="0,0,0,16" Command="{Binding BackCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <v:Icon Data="{StaticResource IcBack}" StrokeThickness="2.2" Width="16" Height="16"/>
                         <TextBlock Text="Dashboard" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-                <Panel>
-                <Grid Classes="pageHeader" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
-                    <StackPanel Spacing="6" VerticalAlignment="Bottom">
-                        <Panel Classes="titleRow">
+                <Panel Classes="pageHeader gap32">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel VerticalAlignment="Bottom">
+                        <Panel Classes="pageHeaderRow">
                             <TextBlock Classes="pageTitle" Text="Workout splits" FontWeight="ExtraBold" VerticalAlignment="Center"/>
                         </Panel>
-                        <TextBlock Text="Pick a preset or build your own weekly plan." FontSize="15" Classes="muted subtitle"/>
+                        <TextBlock Text="Pick a preset or build your own weekly plan." FontSize="15" Classes="muted pageHeaderExtra"/>
                     </StackPanel>
-                    <Panel Classes="headerActions">
-                    <WrapPanel Classes="wideOnly" ItemSpacing="10" LineSpacing="10" VerticalAlignment="Bottom">
+                    <WrapPanel Grid.Column="1" Classes="wideOnly" ItemSpacing="10" LineSpacing="10" VerticalAlignment="Bottom">
                     <Border VerticalAlignment="Bottom" Padding="16,10" CornerRadius="12"
                             BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="{DynamicResource Surface}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
@@ -221,7 +216,6 @@
                         </StackPanel>
                     </Button>
                     </WrapPanel>
-                    </Panel>
                 </Grid>
                 <!-- The Helper (0.29.0): suggests a split from a few questions; phones only, level with the title -->
                 <Button x:Name="HelperChip" Classes="helperChip" HorizontalAlignment="Right" VerticalAlignment="Top"
@@ -234,6 +228,7 @@
                     </Border>
                 </Button>
                 </Panel>
+        <StackPanel Spacing="32">
                 <!-- Phones (the canvas): the active split in a lime banner, and Share beside it -->
                 <Grid Classes="phoneOnly" ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <Border Padding="14,0" MinHeight="48" CornerRadius="14" BorderThickness="1"
@@ -253,7 +248,6 @@
                         </StackPanel>
                     </Button>
                 </Grid>
-            </StackPanel>
 
 <TextBlock Text="{Binding Notice}" Foreground="{DynamicResource AccentInk}" FontWeight="SemiBold"
                        IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -294,6 +288,7 @@
                     </Button>
                 </Panel>
             </StackPanel>
+        </StackPanel>
         </StackPanel>
         </ScrollViewer>
     </DockPanel>

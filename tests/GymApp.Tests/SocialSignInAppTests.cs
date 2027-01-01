@@ -469,7 +469,7 @@ public sealed class SocialSignInAppTests : IDisposable
         Assert.True(app.Get<SessionService>().IsLoggedIn);
 
         var profile = app.Get<ProfileViewModel>();
-        await Until(() => profile.ShowsSignInSection);
+        await Until(() => profile.ShowGoogleRow);
         Assert.False(profile.AccountHasPassword);
         Assert.Equal((true, true, false), (profile.ShowGoogleRow, profile.GoogleLinked, profile.ShowAppleRow));   // Android: no Apple
         Assert.Equal(("Confirm with Google", "Delete with Google", "Add a password", "Google"),
@@ -493,7 +493,7 @@ public sealed class SocialSignInAppTests : IDisposable
         Assert.True((await app.Get<IAccountService>().SignInAsync("alice", Pw)).Success);
 
         var profile = app.Get<ProfileViewModel>();
-        await Until(() => profile.ShowsSignInSection);
+        await Until(() => profile.ShowGoogleRow);
         Assert.Equal((true, false, "Link", "Delete everything"),
             (profile.AccountHasPassword, profile.GoogleLinked, profile.GoogleActionLabel, profile.DeleteButtonLabel));
 
@@ -522,9 +522,30 @@ public sealed class SocialSignInAppTests : IDisposable
         Assert.True((await app.Get<IAccountService>().SignInAsync("alice", Pw)).Success);
 
         var profile = app.Get<ProfileViewModel>();
-        await Until(() => profile.ShowsSignInSection);
+        await Until(() => profile.ShowGoogleRow);
         profile.ToggleProviderCommand.Execute(SocialProviders.Google);
         Assert.Equal(expected, profile.SignInActionText);
+    }
+
+    [Theory]
+    [InlineData(true, "", "Password", "Set", "Change")]
+    [InlineData(true, "apple", "Apple, Password", "Set", "Change")]
+    [InlineData(true, "google", "Google, Password", "Set", "Change")]
+    [InlineData(true, "google,apple", "3 ways", "Set", "Change")]
+    [InlineData(false, "apple", "Apple", "Not set", "Add a password")]
+    [InlineData(false, "google", "Google", "Not set", "Add a password")]
+    [InlineData(false, "google,apple", "Apple, Google", "Not set", "Add a password")]
+    public async Task Profile_SignInRow_SaysEveryWay_AndTheAccountPageSaysWhetherThePasswordIsSet(
+        bool password, string linked, string summary, string passwordText, string button)
+    {
+        await using var app = new App(SocialProviders.Google);
+        app.Server.Accepts(new MeResponse(41, "alice", "alice@example.com", null, EmailConfirmed: true, HasPassword: password,
+            LinkedProviders: linked.Split(',', StringSplitOptions.RemoveEmptyEntries)));
+        Assert.True((await app.Get<IAccountService>().SignInAsync("alice", Pw)).Success);
+
+        var profile = app.Get<ProfileViewModel>();
+        await Until(() => profile.ShowGoogleRow);
+        Assert.Equal((summary, passwordText, button), (profile.SignInSummary, profile.PasswordRowText, profile.PasswordButtonLabel));
     }
 
     [Fact] public async Task Profile_OnTheDesktop_ShowsNoSignInRows_AndKeepsThePasswordForms()
@@ -535,7 +556,8 @@ public sealed class SocialSignInAppTests : IDisposable
 
         var profile = app.Get<ProfileViewModel>();
         await Task.Delay(50);
-        Assert.False(profile.ShowsSignInSection);
+        Assert.Equal((false, false), (profile.ShowGoogleRow, profile.ShowAppleRow));
+        Assert.Equal(("Password", "Set"), (profile.SignInSummary, profile.PasswordRowText));   // the row stays without Apple and Google
         Assert.True(profile.AccountHasPassword);
         Assert.Equal(("Save email", "Save password", "Change"), (profile.SaveEmailLabel, profile.SavePasswordLabel, profile.PasswordButtonLabel));
         Assert.DoesNotContain(app.Server.Calls, c => c.Contains("social"));

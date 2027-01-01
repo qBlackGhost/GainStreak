@@ -2,6 +2,12 @@
 
 Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&gt;**, where the middle number is the implementation plan's phase and the last counts fixes within it. 1.0.0 will be the first public release.
 
+## Next update
+
+- **Tidier page tops (phones):** the space between a page's title and what's under it is now the same on every page. In the Inbox, **Mark all read** sits beside the title.
+- **Week on one line (phones):** on Friends, **This week / All time** takes the whole width and the week's dates sit on one line under it.
+- **One Sign-in row (phones):** Settings no longer has a separate **Password** row; open **Sign-in** to change or add your password. **Migration:** none.
+
 ## 0.29.0
 
 - **Barcode scanner reads more reliably (iPhone):** the scanner could stop reacting to barcodes while the camera was still showing. It now keeps reading, and zooms in a little so the barcode is sharp when it fills the frame. **Migration:** none.

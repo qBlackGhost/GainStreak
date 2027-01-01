@@ -9,6 +9,12 @@
     <UserControl.Styles>
         <!-- The shared styles, here rather than app-wide so the other screens keep their own classes -->
         <StyleInclude Source="/Views/GainStreakStyles.axaml"/>
+        <!-- This week / All time: beside the title; on phones the whole row -->
+        <Style Selector="Border.periodSwitch"><Setter Property="Grid.Column" Value="1"/></Style>
+        <Style Selector=".phone Border.periodSwitch">
+            <Setter Property="Grid.Column" Value="0"/>
+            <Setter Property="Grid.ColumnSpan" Value="2"/>
+        </Style>
         <Style Selector="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
@@ -154,16 +160,17 @@
         </Border>
 
         <ScrollViewer>
-        <StackPanel Classes="page" Spacing="24">
+        <StackPanel Classes="page">
             <!-- Header -->
-            <Grid Classes="pageHeader" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
-                <TextBlock Classes="pageTitle" Text="Friends" FontWeight="ExtraBold"/>
+            <Grid Classes="pageHeader pageHeaderRow" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <TextBlock Classes="pageTitle" Text="Friends" FontWeight="ExtraBold" VerticalAlignment="Center"/>
                 <!-- Beside the title on phones too (the canvas) -->
                 <TextBlock Grid.Column="1" Classes="mono muted wideOnly" Text="{Binding FriendCountText}" FontSize="13" VerticalAlignment="Top" Margin="0,12,0,0"/>
                 <!-- 0.29 (F2): phones show the count only near the limit -->
-                <TextBlock Grid.Column="1" Classes="mono muted phoneOnly" Text="{Binding FriendCountText}" FontSize="13" VerticalAlignment="Top" Margin="0,12,0,0"
+                <TextBlock Grid.Column="1" Classes="mono muted phoneOnly" Text="{Binding FriendCountText}" FontSize="13" VerticalAlignment="Center"
                            IsVisible="{Binding ShowFriendCount}"/>
             </Grid>
+        <StackPanel Spacing="24">
 
             <TextBlock Text="{Binding Notice}" Foreground="{DynamicResource AccentInk}" FontWeight="SemiBold"
                        IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -267,13 +274,14 @@
                     <!-- Leaderboard -->
                     <Border Classes="card">
                         <StackPanel Spacing="16">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                <StackPanel Spacing="2">
-                                    <!-- 0.29 (F2): phones drop this title; the Leaderboard / Map pill above says it -->
-                                    <TextBlock Text="Leaderboard" Classes="h2 wideOnly"/>
+                            <!-- Phones: the switch takes the whole width and the week is on the "pts" row under it, on one line -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <!-- 0.29 (F2): phones drop this title; the Leaderboard / Map pill above says it -->
+                                <StackPanel Classes="wideOnly" Spacing="2" Margin="0,0,12,0">
+                                    <TextBlock Text="Leaderboard" Classes="h2"/>
                                     <TextBlock Text="{Binding PeriodText}" FontSize="13" Classes="muted"/>
                                 </StackPanel>
-                                <Border Grid.Column="1" Padding="3" CornerRadius="10" Background="{DynamicResource Fill}" VerticalAlignment="Center">
+                                <Border Classes="periodSwitch" Padding="3" CornerRadius="10" Background="{DynamicResource Fill}" VerticalAlignment="Center">
                                     <v:SegmentedPill SelectedIndex="{Binding IsAllTime, Converter={x:Static v:SegmentedPill.BoolToIndex}}"
                                                      PillCornerRadius="8" PillInset="0">
                                         <Button Classes="seg" Classes.on="{Binding IsThisWeek}" CornerRadius="8" Content="This week"
@@ -283,9 +291,12 @@
                                     </v:SegmentedPill>
                                 </Border>
                             </Grid>
-                            <!-- 0.29 (F3): "pts" once, over the scores (phones) -->
-                            <TextBlock Classes="phoneOnly muted" Text="pts" FontSize="11" HorizontalAlignment="Right" Margin="0,-8,30,-10"
-                                       IsVisible="{Binding !HasNoFriends}"/>
+                            <!-- Phones: the week, and "pts" once, over the scores (0.29, F3) -->
+                            <Grid Classes="phoneOnly" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,-4,0,-8">
+                                <TextBlock Text="{Binding PeriodText}" FontSize="13" Classes="muted" TextWrapping="NoWrap" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Classes="muted" Text="pts" FontSize="11" Margin="0,0,30,0" VerticalAlignment="Center"
+                                           IsVisible="{Binding !HasNoFriends}"/>
+                            </Grid>
                             <ItemsControl ItemsSource="{Binding Board}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>
@@ -566,6 +577,7 @@
 
                 </StackPanel>
             </Grid>
+        </StackPanel>
         </StackPanel>
         </ScrollViewer>
     </DockPanel>

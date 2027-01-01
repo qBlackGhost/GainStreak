@@ -44,10 +44,10 @@
 
     <Panel DataContext="{Binding Add}" x:DataType="vm:AddFoodViewModel" Background="{DynamicResource PageBg}"
            TextElement.Foreground="{DynamicResource Ink}">
-        <DockPanel Margin="16,10,16,12">
+        <DockPanel Margin="16,14,16,12">
             <!-- ‹ Add to Lunch ⌄ (a sub-page: ‹ New food) -->
-            <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,10">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+            <StackPanel DockPanel.Dock="Top" Classes="pageHeader">
+                <Grid Classes="pageHeaderRow" ColumnDefinitions="Auto,*" ColumnSpacing="6">
                     <Button Classes="backTitle" MinWidth="36" MinHeight="44" Command="{Binding PageBackCommand}" AutomationProperties.Name="Back">
                         <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
                     </Button>
@@ -62,7 +62,7 @@
                     </Button>
                 </Grid>
                 <!-- The meal switch, opened from the title -->
-                <Border Padding="3" CornerRadius="12" Background="{DynamicResource Fill}" IsVisible="{Binding IsMealPickerOpen}">
+                <Border Classes="pageHeaderExtra" Padding="3" CornerRadius="12" Background="{DynamicResource Fill}" IsVisible="{Binding IsMealPickerOpen}">
                     <ItemsControl ItemsSource="{Binding MealOptions}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

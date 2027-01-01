@@ -198,10 +198,10 @@
         <v:Sidebar Current="Profile"/>
 
         <ScrollViewer x:Name="Scroller">
-        <StackPanel Classes="page" Spacing="24">
-          <StackPanel Classes="phoneOnly" Spacing="24">
+        <StackPanel Classes="page">
+          <Panel Classes="phoneOnly pageHeader">
             <!-- Phones, every page but Main: back to where it was opened from, and the page's title -->
-            <Button Classes="rowLink" Command="{Binding PageBackCommand}" IsVisible="{Binding IsSubPage}" AutomationProperties.Name="Back">
+            <Button Classes="rowLink pageHeaderRow" Command="{Binding PageBackCommand}" IsVisible="{Binding IsSubPage}" AutomationProperties.Name="Back">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                     <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
                     <TextBlock Text="{Binding PageTitle}" FontSize="24" FontWeight="ExtraBold" VerticalAlignment="Center"
@@ -210,7 +210,7 @@
             </Button>
             <!-- Phones, Main (0.29.0): the big page title with Settings at its right; the card is only you, so a long
                  username has the whole width -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding IsMainPage}">
+            <Grid Classes="pageHeaderRow" ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding IsMainPage}">
                 <TextBlock Classes="pageTitle" Text="Profile" FontWeight="ExtraBold" VerticalAlignment="Center"/>
                 <!-- Settings: account, notifications, Health, home city, appearance -->
                 <Button Grid.Column="1" Classes="btn outline small" CornerRadius="999" Padding="12,0" VerticalAlignment="Center"
@@ -222,6 +222,10 @@
                     </StackPanel>
                 </Button>
             </Grid>
+          </Panel>
+
+        <StackPanel Spacing="24">
+          <StackPanel Spacing="24" IsVisible="{Binding ShowsPhoneMain}">
             <!-- Phones (the canvas): a card with the avatar and name, streak / level / points tiles, then the split -->
             <Border Classes="card" IsVisible="{Binding IsMainPage}">
                 <StackPanel Spacing="14">
@@ -834,8 +838,8 @@
                             </StackPanel>
                             <TextBlock Text="You can sign in with your username or this email." FontSize="12" Classes="muted"/>
 
-                            <!-- Sign-in (Phase 28): Apple and Google, linked or not; the password row below completes it -->
-                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,14,0,0" IsVisible="{Binding ShowsSignInSection}">
+                            <!-- Sign-in (Phase 28): every way to sign in, in one list: Apple and Google, linked or not, and the password -->
+                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
                                 <StackPanel Spacing="10">
                                     <StackPanel Spacing="2">
                                         <TextBlock Text="Sign-in" FontSize="15" FontWeight="SemiBold"/>
@@ -886,12 +890,8 @@
                                                     Command="{Binding ConfirmSignInActionCommand}"/>
                                         </WrapPanel>
                                     </StackPanel>
-                                </StackPanel>
-                            </Border>
 
-                            <!-- Password: "Add a password" for an account without one (Phase 28) -->
-                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
-                                <StackPanel Spacing="10">
+                                    <!-- Password: "Add a password" for an account without one (Phase 28) -->
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" IsVisible="{Binding !IsChangingPassword}">
                                         <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource Fill2}">
                                             <v:Icon Data="{StaticResource IcLock}" Stroke="{DynamicResource Ink}" StrokeThickness="2" Width="20" Height="20"
@@ -1211,23 +1211,12 @@
                         </Grid>
                     </Button>
                     <Border Classes="rowDivider"/>
-                    <!-- Phase 28: Apple and Google, on the Account page -->
-                    <StackPanel IsVisible="{Binding ShowsSignInSection}">
+                    <!-- Every way you sign in (Apple, Google, the password), on the Account page -->
                     <Button Classes="rowLink settingsRow" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:ProfilePage.Account}">
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
                             <v:Icon Data="{StaticResource IcLock}" Stroke="{DynamicResource Soft}" StrokeThickness="2" Width="18" Height="18" VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="1" Classes="rowLabel" Text="Sign-in"/>
                             <TextBlock Grid.Column="2" Classes="rowValue" Text="{Binding SignInSummary}"/>
-                            <v:Icon Grid.Column="3" Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Muted}" Width="16" Height="16" VerticalAlignment="Center"/>
-                        </Grid>
-                    </Button>
-                    <Border Classes="rowDivider"/>
-                    </StackPanel>
-                    <Button Classes="rowLink settingsRow" Command="{Binding OpenPasswordCommand}">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
-                            <v:Icon Data="{StaticResource IcLock}" Stroke="{DynamicResource Soft}" StrokeThickness="2" Width="18" Height="18" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="1" Classes="rowLabel" Text="Password"/>
-                            <TextBlock Grid.Column="2" Classes="rowValue" Text="{Binding PasswordRowValue}"/>
                             <v:Icon Grid.Column="3" Data="{StaticResource IcChevronRight}" Stroke="{DynamicResource Muted}" Width="16" Height="16" VerticalAlignment="Center"/>
                         </Grid>
                     </Button>
@@ -1342,6 +1331,7 @@
             <Button Classes="link" Content="Privacy policy" FontSize="12" HorizontalAlignment="Center" Click="OnOpenPrivacy" IsVisible="{Binding !IsPhone}"/>
             <TextBlock Text="{Binding FoodCredit}" FontSize="11" Foreground="{DynamicResource Faint}" HorizontalAlignment="Center" TextAlignment="Center"
                        TextWrapping="Wrap" IsVisible="{Binding ShowFoodCredit}"/>
+        </StackPanel>
         </StackPanel>
         </ScrollViewer>
     </DockPanel>

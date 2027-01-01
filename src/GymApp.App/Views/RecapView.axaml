@@ -174,14 +174,15 @@
         <DockPanel>
             <v:Sidebar Current="Home"/>
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Classes="page" Spacing="14" MaxWidth="760">
+                <StackPanel Classes="page" MaxWidth="760">
                     <!-- Back to Home: the chevron beside the title, as Settings and Badges (0.29.0) -->
-                    <Button Classes="bare" HorizontalAlignment="Left" Command="{Binding BackCommand}" AutomationProperties.Name="Back">
+                    <Button Classes="bare pageHeader pageHeaderRow gap14" HorizontalAlignment="Left" Command="{Binding BackCommand}" AutomationProperties.Name="Back">
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
                             <TextBlock Text="Recap" FontSize="24" FontWeight="ExtraBold" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
+                <StackPanel Spacing="14">
 
                     <!-- The week, with arrows back to the first week and forward to this one -->
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
@@ -494,6 +495,7 @@
                             </StackPanel>
                         </Button>
                     </StackPanel>
+                </StackPanel>
                 </StackPanel>
             </ScrollViewer>
         </DockPanel>

@@ -80,7 +80,7 @@ public partial class CaloriesView : UserControl
         _desktopColumns = wide;
         if (wide)
         {
-            FoldPage.Children.Remove(WeekCard);
+            FoldCards.Children.Remove(WeekCard);
             PhonePage.Children.Add(WeekCard);
             Grid.SetColumn(WeekCard, 1);
             Grid.SetRow(WeekCard, 0);
@@ -94,9 +94,9 @@ public partial class CaloriesView : UserControl
         {
             PhonePage.Children.Remove(WeekCard);
             Grid.SetColumn(WeekCard, 0);
-            Grid.SetRow(WeekCard, 3);
+            Grid.SetRow(WeekCard, 2);
             Grid.SetRowSpan(WeekCard, 1);
-            FoldPage.Children.Add(WeekCard);
+            FoldCards.Children.Add(WeekCard);
             PhonePage.ColumnDefinitions = [];
             PhonePage.MaxWidth = 560;
             ApplyFold();

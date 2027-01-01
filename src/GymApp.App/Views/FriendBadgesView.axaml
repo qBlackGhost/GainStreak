@@ -60,13 +60,14 @@
     <DockPanel Background="{DynamicResource PageBg}" TextElement.Foreground="{DynamicResource Ink}">
         <v:Sidebar Current="Friends"/>
         <ScrollViewer>
-            <StackPanel Classes="page" Spacing="16">
-                <Button Classes="bare" HorizontalAlignment="Left" Command="{Binding BackCommand}" AutomationProperties.Name="Back">
+            <StackPanel Classes="page">
+                <Button Classes="bare pageHeader pageHeaderRow gap16" HorizontalAlignment="Left" Command="{Binding BackCommand}" AutomationProperties.Name="Back">
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
                         <TextBlock Text="Friends" FontSize="17" Classes="muted" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+            <StackPanel Spacing="16">
 
                 <Border Classes="card">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
@@ -137,6 +138,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+            </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

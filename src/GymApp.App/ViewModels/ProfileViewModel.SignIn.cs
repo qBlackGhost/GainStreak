@@ -23,7 +23,7 @@ public partial class ProfileViewModel
     /// (Google or Apple only); unknown keeps the password boxes, as before Phase 28.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ConfirmLabel), nameof(SaveEmailLabel), nameof(SavePasswordLabel), nameof(DeleteButtonLabel),
-        nameof(PasswordRowText), nameof(PasswordRowValue), nameof(PasswordButtonLabel), nameof(PasswordFormNote))]
+        nameof(PasswordRowText), nameof(PasswordButtonLabel), nameof(PasswordFormNote))]
     public partial bool AccountHasPassword { get; private set; } = true;
 
     /// <summary>The provider a password-less account confirms with on this phone; null when it can't (an Apple-only
@@ -38,8 +38,7 @@ public partial class ProfileViewModel
     public string SaveEmailLabel => AccountHasPassword ? "Save email" : ConfirmLabel;
     public string SavePasswordLabel => AccountHasPassword ? "Save password" : ConfirmLabel;
     public string DeleteButtonLabel => AccountHasPassword ? "Delete everything" : $"Delete with {ConfirmName}";
-    public string PasswordRowText => AccountHasPassword ? "●●●●●●●●" : "Not set";
-    public string PasswordRowValue => AccountHasPassword ? "" : "Not set";
+    public string PasswordRowText => AccountHasPassword ? "Set" : "Not set";
     public string PasswordButtonLabel => AccountHasPassword ? "Change" : "Add a password";
     public string PasswordFormNote => AccountHasPassword ? ""
         : $"A password lets you sign in without {ConfirmName}, on any phone. You'll confirm it's you with {ConfirmName}.";
@@ -51,7 +50,7 @@ public partial class ProfileViewModel
     [ObservableProperty] public partial bool AppleLinked { get; private set; }
     [ObservableProperty] public partial bool CanToggleGoogle { get; private set; }
     [ObservableProperty] public partial bool CanToggleApple { get; private set; }
-    [ObservableProperty] public partial bool ShowsSignInSection { get; private set; }
+    /// <summary>Settings' Sign-in row: "Google, Password"; "3 ways" with all three, which don't fit on a small phone.</summary>
     [ObservableProperty] public partial string SignInSummary { get; private set; } = "";
 
     public string GoogleStatus => GoogleLinked ? "Linked" : "Not linked";
@@ -103,12 +102,11 @@ public partial class ProfileViewModel
         // Linking needs the provider's sheet here; unlinking only the password or another provider
         CanToggleGoogle = GoogleLinked || _social?.CanAsk(SocialProviders.Google) == true;
         CanToggleApple = AppleLinked || _social?.CanAsk(SocialProviders.Apple) == true;
-        ShowsSignInSection = ShowGoogleRow || ShowAppleRow;
         var names = new List<string>();
         if (AppleLinked) names.Add("Apple");
         if (GoogleLinked) names.Add("Google");
         if (AccountHasPassword) names.Add("Password");
-        SignInSummary = string.Join(", ", names);
+        SignInSummary = names.Count > 2 ? $"{names.Count} ways" : string.Join(", ", names);
     }
 
     [RelayCommand]

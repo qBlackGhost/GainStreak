@@ -1,6 +1,9 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- The GainStreak look from the Gym App design canvas, dark and light: colors, fonts and icons shared by its screens -->
+        <!-- Phones: the height of a page's title row, and the space from the header to the content -->
+        <x:Double x:Key="PageHeaderHeight">44</x:Double>
+        <Thickness x:Key="PageHeaderGap">0,0,0,16</Thickness>
         <!-- Colors per theme (12e). Views use them with DynamicResource so a theme change applies at once -->
         <ResourceDictionary.ThemeDictionaries>
             <ResourceDictionary x:Key="Dark">

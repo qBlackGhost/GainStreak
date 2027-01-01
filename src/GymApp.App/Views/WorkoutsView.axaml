@@ -106,13 +106,13 @@
         <v:Sidebar Current="Workouts"/>
 
         <ScrollViewer>
-        <StackPanel Classes="page" Spacing="24">
+        <StackPanel Classes="page">
             <!-- Header -->
-            <Grid Classes="pageHeader" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
+            <Grid Classes="pageHeader" ColumnDefinitions="*,Auto" ColumnSpacing="16">
                 <StackPanel Spacing="6" VerticalAlignment="Bottom">
                     <!-- 0.29.0 (W3, S7): phones show only the big title and (i); the strip and the Today badge say "today" -->
                     <TextBlock Text="{Binding DateText}" FontSize="14" FontWeight="Medium" Classes="muted wideOnly"/>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <StackPanel Classes="pageHeaderRow" Orientation="Horizontal" Spacing="6">
                         <TextBlock Classes="pageTitle" Text="Workouts" FontWeight="ExtraBold" VerticalAlignment="Center"/>
                         <!-- 0.28.0: Tips, from a small round "i" by the title (phones only) -->
                         <Panel Classes="phoneOnly" VerticalAlignment="Center">
@@ -133,8 +133,7 @@
                     </Panel>
                 </StackPanel>
                 <!-- Not on phones (the canvas): Share and Change split are on the Splits tab there, custom exercises on the day page -->
-                <Panel Classes="headerActions">
-                <Panel Classes="wideOnly">
+                <Panel Grid.Column="1" Classes="wideOnly">
                 <WrapPanel ItemSpacing="10" LineSpacing="10" VerticalAlignment="Bottom" IsVisible="{Binding HasSplit}">
                     <Button Classes="btn primary" Padding="16,0" Command="{Binding OpenShareCommand}" ToolTip.Tip="Share a workout with friends">
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -156,8 +155,8 @@
                     </Button>
                 </WrapPanel>
                 </Panel>
-                </Panel>
             </Grid>
+        <StackPanel Spacing="24">
 
 <TextBlock Text="{Binding Notice}" Foreground="{DynamicResource AccentInk}" FontWeight="SemiBold"
                        IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -304,6 +303,7 @@
                             Content="Choose a split" Command="{Binding ChooseSplitCommand}"/>
                 </StackPanel>
             </Panel>
+        </StackPanel>
         </StackPanel>
         </ScrollViewer>
     </DockPanel>

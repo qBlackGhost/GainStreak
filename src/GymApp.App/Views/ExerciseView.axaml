@@ -238,13 +238,13 @@
         <v:Sidebar Current="Workouts"/>
 
         <ScrollViewer>
-        <StackPanel x:Name="Page" Classes="page" Spacing="24">
+        <StackPanel Classes="page">
             <!-- Header -->
-            <StackPanel Spacing="14">
+            <StackPanel Classes="pageHeader" Spacing="14">
                 <!-- Phones (0.29.0, S2 + E1): the back chevron beside the big title; one chip row (muscle, How to do it) and
                      the date only when the page isn't logging for today -->
-                <StackPanel Classes="phoneOnly" Spacing="10">
-                    <Button Classes="backTitle" Command="{Binding BackCommand}"
+                <StackPanel Classes="phoneOnly">
+                    <Button Classes="backTitle pageHeaderRow" Command="{Binding BackCommand}"
                             AutomationProperties.Name="{Binding BackLabel, StringFormat='Back to {0}'}">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                             <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
@@ -255,7 +255,7 @@
                             </DockPanel>
                         </Grid>
                     </Button>
-                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <WrapPanel Classes="pageHeaderExtra" ItemSpacing="8" LineSpacing="8">
                         <Border Classes="pill" BorderThickness="0" Background="{DynamicResource Fill2}" Padding="11,4">
                             <TextBlock Text="{Binding MuscleText}" FontSize="12" FontWeight="SemiBold" Classes="light"/>
                         </Border>
@@ -306,6 +306,7 @@
                                VerticalAlignment="Bottom"/>
                 </Grid>
             </StackPanel>
+        <StackPanel x:Name="Page" Spacing="24">
 
             <!-- 0.28.0 (backlog 16): phones show the exercise in three tabs; weight and reps are entered in the live workout -->
             <Border Padding="2" CornerRadius="12" Background="{DynamicResource Fill}" IsVisible="{Binding HasLiveWorkout}">
@@ -927,6 +928,7 @@
                     </Panel>
                 </StackPanel>
             </Grid>
+        </StackPanel>
         </StackPanel>
         </ScrollViewer>
     </DockPanel>

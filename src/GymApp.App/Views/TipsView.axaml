@@ -39,10 +39,10 @@
         <DockPanel>
             <v:Sidebar Current="Workouts"/>
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Classes="page" Spacing="18" MaxWidth="760">
-                    <StackPanel Spacing="14">
+                <StackPanel Classes="page" MaxWidth="760">
+                    <StackPanel Classes="pageHeader gap18" Spacing="14">
                         <!-- Phones (0.29.0, S2): the back chevron beside the big title, as on Settings and Badges -->
-                        <Button Classes="backTitle phoneOnly" Command="{Binding BackCommand}" AutomationProperties.Name="Back">
+                        <Button Classes="backTitle phoneOnly pageHeaderRow" Command="{Binding BackCommand}" AutomationProperties.Name="Back">
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
                                 <TextBlock Text="Tips" FontSize="24" FontWeight="ExtraBold" VerticalAlignment="Center"/>
@@ -57,6 +57,7 @@
                         </Button>
                         <TextBlock Classes="pageTitle wideOnly" Text="Tips" FontWeight="ExtraBold"/>
                     </StackPanel>
+                <StackPanel Spacing="18">
 
                     <Border Classes="card" Padding="16,4">
                         <ItemsControl ItemsSource="{Binding Tips}">
@@ -74,6 +75,7 @@
                     </Border>
 
                     <TextBlock Text="{Binding Disclaimer}" FontSize="12" Classes="muted"/>
+                </StackPanel>
                 </StackPanel>
             </ScrollViewer>
         </DockPanel>

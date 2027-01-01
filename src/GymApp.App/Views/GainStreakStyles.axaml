@@ -408,24 +408,31 @@
             <Setter Property="Margin" Value="40,32,40,48"/>
             <Setter Property="MaxWidth" Value="1200"/>
         </Style>
-        <!-- A page's header: the title, and its buttons on the right; on phones the buttons go under the title, and the
-             title is smaller (the canvas sets it at 28) -->
+        <!-- A page's header, first in the page with the content in a stack after it, so the space under it is the header's.
+             Phones: the same on every page, a 44 title row (pageHeaderRow), a second line or chips 4 under it
+             (pageHeaderExtra), then 16. Wider: each page's own space (gapN; 24 when it has none).
+             The title is smaller on phones (the canvas sets it at 28) -->
         <Style Selector="TextBlock.pageTitle">
             <Setter Property="FontSize" Value="34"/>
         </Style>
-        <Style Selector="Grid.pageHeader > :is(Control).headerActions">
-            <Setter Property="Grid.Column" Value="1"/>
-        </Style>
+        <Style Selector=":is(Control).pageHeader"><Setter Property="Margin" Value="0,0,0,24"/></Style>
+        <Style Selector=":is(Control).pageHeader.gap14"><Setter Property="Margin" Value="0,0,0,14"/></Style>
+        <Style Selector=":is(Control).pageHeader.gap16"><Setter Property="Margin" Value="0,0,0,16"/></Style>
+        <Style Selector=":is(Control).pageHeader.gap18"><Setter Property="Margin" Value="0,0,0,18"/></Style>
+        <Style Selector=":is(Control).pageHeader.gap32"><Setter Property="Margin" Value="0,0,0,32"/></Style>
+        <Style Selector=":is(Control).pageHeaderExtra"><Setter Property="Margin" Value="0,6,0,0"/></Style>
+        <Style Selector=":is(Control).pageHeaderExtra.gap10"><Setter Property="Margin" Value="0,10,0,0"/></Style>
         <Style Selector=".phone TextBlock.pageTitle">
             <Setter Property="FontSize" Value="28"/>
         </Style>
-        <Style Selector=".phone Grid.pageHeader">
-            <Setter Property="RowSpacing" Value="12"/>
+        <Style Selector=".phone :is(Control).pageHeader">
+            <Setter Property="Margin" Value="{StaticResource PageHeaderGap}"/>
         </Style>
-        <Style Selector=".phone Grid.pageHeader > :is(Control).headerActions">
-            <Setter Property="Grid.Column" Value="0"/>
-            <Setter Property="Grid.Row" Value="1"/>
-            <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Style Selector=".phone :is(Control).pageHeaderRow">
+            <Setter Property="MinHeight" Value="{StaticResource PageHeaderHeight}"/>
+        </Style>
+        <Style Selector=".phone :is(Control).pageHeaderExtra">
+            <Setter Property="Margin" Value="0,4,0,0"/>
         </Style>
 
         <Style Selector="DockPanel.narrow StackPanel.page">

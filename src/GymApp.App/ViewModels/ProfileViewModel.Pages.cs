@@ -48,7 +48,7 @@ public partial class ProfileViewModel : IClosesOnBack
     private static readonly string[] PageProperties =
     [
         nameof(IsMainPage), nameof(IsSettingsPage), nameof(IsSubPage), nameof(PageTitle), nameof(ShowsCards),
-        nameof(ShowsBodyData), nameof(ShowsVacationRow), nameof(ShowsHomeCity), nameof(ShowsAccountCard),
+        nameof(ShowsBodyData), nameof(ShowsVacationRow), nameof(ShowsPhoneMain), nameof(ShowsHomeCity), nameof(ShowsAccountCard),
         nameof(ShowsAccountDetails), nameof(ShowsAccountDelete), nameof(ShowsVacation), nameof(ShowsNotifications),
         nameof(ShowsHealth), nameof(ShowsAppearance), nameof(ShowsBadges),
     ];
@@ -84,6 +84,8 @@ public partial class ProfileViewModel : IClosesOnBack
     public bool ShowsCards => !IsPhone || Page is not (ProfilePage.Settings or ProfilePage.Main);
     /// <summary>The phones' Vacation row on Main. A local IsVisible beats the phoneOnly style, so the desktop (which has the Vacation card) is excluded here.</summary>
     public bool ShowsVacationRow => IsPhone && IsMainPage;
+    /// <summary>The phones' cards at the top of Main. Hidden as a whole elsewhere, so no space is left for them.</summary>
+    public bool ShowsPhoneMain => IsPhone && IsMainPage;
     public bool ShowsBodyData => Shows(ProfilePage.BodyData);
     /// <summary>Main, and the Body data page too: the setup card and Calories send people there to add their weight,
     /// and the maintenance estimate needs it.</summary>
@@ -97,14 +99,6 @@ public partial class ProfileViewModel : IClosesOnBack
     public bool ShowsAppearance => Shows(ProfilePage.Appearance);
 
     [RelayCommand] private void OpenPage(ProfilePage page) => Page = page;
-
-    /// <summary>Settings' Password row: the Account page with the password form open.</summary>
-    [RelayCommand]
-    private void OpenPassword()
-    {
-        Page = ProfilePage.Account;
-        if (!IsChangingPassword) ChangePasswordCommand.Execute(null);
-    }
 
     [RelayCommand] private void PageBack() => CloseOnBack();
 

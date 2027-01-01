@@ -65,10 +65,10 @@
         <DockPanel>
             <v:Sidebar Current="Workouts"/>
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Classes="page" Spacing="18" MaxWidth="760">
-                    <StackPanel Spacing="14">
+                <StackPanel Classes="page" MaxWidth="760">
+                    <StackPanel Classes="pageHeader gap18" Spacing="14">
                         <!-- Phones (0.29.0, S2): the back chevron beside the big title, as on Settings and Badges -->
-                        <Grid Classes="phoneOnly" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <Grid Classes="phoneOnly pageHeaderRow" ColumnDefinitions="*,Auto" ColumnSpacing="16">
                             <Button Classes="backTitle" Command="{Binding BackCommand}" AutomationProperties.Name="Back">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <v:Icon Data="{StaticResource IcChevronLeft}" StrokeThickness="2.4" Width="22" Height="22" VerticalAlignment="Center"/>
@@ -92,6 +92,7 @@
                             <TextBlock Grid.Column="1" Classes="mono muted" Text="{Binding CountLabel}" FontSize="13" VerticalAlignment="Bottom"/>
                         </Grid>
                     </StackPanel>
+                <StackPanel Spacing="18">
 
                     <TextBlock Text="{Binding Info}" Foreground="{DynamicResource AccentInk}" FontWeight="SemiBold"
                                IsVisible="{Binding Info, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -168,6 +169,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
+                </StackPanel>
                 </StackPanel>
             </ScrollViewer>
         </DockPanel>
