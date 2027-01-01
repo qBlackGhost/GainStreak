@@ -812,7 +812,9 @@
                                         Command="{Binding ConfirmEmailCommand}" VerticalAlignment="Center"/>
                             </Grid>
                             <StackPanel Spacing="10" IsVisible="{Binding IsEditingEmail}">
-                                <StackPanel Spacing="6">
+                                <TextBlock Text="{x:Static vm:ProfileViewModel.NoConfirmProviderMessage}" FontSize="13" Classes="soft" TextWrapping="Wrap"
+                                           IsVisible="{Binding !CanConfirm}"/>
+                                <StackPanel Spacing="6" IsVisible="{Binding CanConfirm}">
                                     <TextBlock Text="New email" FontSize="12" Classes="muted"/>
                                     <TextBox TextInputOptions.ContentType="Email" Classes="field" MaxLength="254" PlaceholderText="name@example.com"
                                              Text="{Binding NewEmail}" AutomationProperties.Name="New email"/>
@@ -832,7 +834,7 @@
                                 </StackPanel>
                                 <WrapPanel ItemSpacing="10" LineSpacing="10" HorizontalAlignment="Right">
                                     <Button Classes="btn outline small" MinHeight="40" Content="Cancel" Command="{Binding CancelEmailCommand}"/>
-                                    <Button Classes="btn primary" MinHeight="40" Padding="18,0" Content="{Binding SaveEmailLabel}"
+                                    <Button Classes="btn primary" MinHeight="40" Padding="18,0" Content="{Binding SaveEmailLabel}" IsVisible="{Binding CanConfirm}"
                                             Command="{Binding SaveEmailCommand}"/>
                                 </WrapPanel>
                             </StackPanel>
@@ -907,7 +909,7 @@
                                     <StackPanel Spacing="10" IsVisible="{Binding IsChangingPassword}">
                                         <!-- One Show password for all three boxes, as on Create account -->
                                         <TextBlock Text="{Binding PasswordFormNote}" FontSize="13" Classes="soft" TextWrapping="Wrap"
-                                                   IsVisible="{Binding !AccountHasPassword}"/>
+                                                   IsVisible="{Binding PasswordFormNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                         <StackPanel Spacing="6" IsVisible="{Binding AccountHasPassword}">
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <TextBlock Text="Current password" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
@@ -919,7 +921,9 @@
                                             <TextBlock Classes="fieldError" Text="{Binding CurrentPasswordError}" TextWrapping="Wrap"
                                                        IsVisible="{Binding CurrentPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                         </StackPanel>
-                                        <StackPanel Spacing="6">
+                                        <TextBlock Text="{x:Static vm:ProfileViewModel.NoConfirmProviderMessage}" FontSize="13" Classes="soft" TextWrapping="Wrap"
+                                                   IsVisible="{Binding !CanConfirm}"/>
+                                        <StackPanel Spacing="6" IsVisible="{Binding CanConfirm}">
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <TextBlock Text="New password" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
                                                 <!-- No current password box to carry Show password when there is none yet -->
@@ -931,7 +935,7 @@
                                             <TextBlock Classes="fieldError" Text="{Binding NewPasswordError}" TextWrapping="Wrap"
                                                        IsVisible="{Binding NewPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                         </StackPanel>
-                                        <StackPanel Spacing="6">
+                                        <StackPanel Spacing="6" IsVisible="{Binding CanConfirm}">
                                             <TextBlock Text="Confirm new password" FontSize="12" Classes="muted"/>
                                             <TextBox TextInputOptions.ContentType="Password" Classes="field" MaxLength="128" PasswordChar="{Binding PasswordView.Mask}"
                                                      Text="{Binding ConfirmNewPassword}" AutomationProperties.Name="Confirm new password"/>
@@ -940,7 +944,7 @@
                                         </StackPanel>
                                         <WrapPanel ItemSpacing="10" LineSpacing="10" HorizontalAlignment="Right">
                                             <Button Classes="btn outline small" MinHeight="40" Content="Cancel" Command="{Binding CancelPasswordCommand}"/>
-                                            <Button Classes="btn primary" MinHeight="40" Padding="18,0" Content="{Binding SavePasswordLabel}"
+                                            <Button Classes="btn primary" MinHeight="40" Padding="18,0" Content="{Binding SavePasswordLabel}" IsVisible="{Binding CanConfirm}"
                                                     Command="{Binding SavePasswordCommand}"/>
                                         </WrapPanel>
                                     </StackPanel>
@@ -985,10 +989,12 @@
                                         </StackPanel>
                                         <TextBlock Classes="fieldError" Text="{Binding DeleteError}" TextWrapping="Wrap"
                                                    IsVisible="{Binding DeleteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                        <TextBlock Text="{x:Static vm:ProfileViewModel.NoConfirmProviderMessage}" FontSize="13" Classes="soft" TextWrapping="Wrap"
+                                                   IsVisible="{Binding !CanConfirm}"/>
                                         <Grid ColumnDefinitions="*,1.4*" ColumnSpacing="10">
-                                            <Button Classes="btn outline sheetBtn" MinHeight="48" Content="Cancel" Command="{Binding CancelDeleteCommand}"/>
+                                            <Button Classes="btn outline sheetBtn" MinHeight="48" Content="Cancel" Grid.ColumnSpan="{Binding DeleteCancelSpan}" Command="{Binding CancelDeleteCommand}"/>
                                             <Button Grid.Column="1" Classes="btn danger sheetBtn" MinHeight="48"
-                                                    Content="{Binding DeleteButtonLabel}" Command="{Binding DeleteAccountCommand}"/>
+                                                    Content="{Binding DeleteButtonLabel}" Command="{Binding DeleteAccountCommand}" IsVisible="{Binding CanConfirm}"/>
                                         </Grid>
                                     </StackPanel>
                                 </StackPanel>

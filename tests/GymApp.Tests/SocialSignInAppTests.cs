@@ -485,6 +485,45 @@ public sealed class SocialSignInAppTests : IDisposable
         Assert.NotNull(app.Server.LastBody<ChangePasswordRequest>("PUT v1/me/password")!.Proof);
     }
 
+    [Fact] public async Task Profile_AppleOnlyOnAndroid_OffersNoConfirmation()
+    {
+        await using var app = new App(SocialProviders.Google);   // Android's sheet: Google only
+        var both = SocialAlex with { LinkedProviders = ["apple", "google"] };
+        var appleOnly = SocialAlex with { LinkedProviders = ["apple"] };
+        app.Server.On("POST v1/auth/social", HttpStatusCode.OK, new AuthResponse("token-s", both));
+        app.Server.On("GET v1/me", HttpStatusCode.OK, both);
+        await Assert.IsType<LoginViewModel>(app.Shell.Current).Social.ContinueCommand.ExecuteAsync(SocialProviders.Google);
+
+        // Reached on the phone itself: unlinking Google leaves the session signed in and the account Apple-only
+        var profile = app.Get<ProfileViewModel>();
+        await Until(() => profile.GoogleLinked && profile.AppleLinked);
+        app.Server.On("DELETE v1/me/identities/google", HttpStatusCode.OK, appleOnly);
+        profile.ToggleProviderCommand.Execute(SocialProviders.Google);
+        await profile.ConfirmSignInActionCommand.ExecuteAsync(null);
+        Assert.Null(profile.SignInError);
+        Assert.False(profile.GoogleLinked);
+
+        // This phone can't confirm, so nothing that needs it is offered
+        Assert.False(profile.CanConfirm);
+        Assert.Equal((false, false, ""), (profile.CanToggleGoogle, profile.CanToggleApple, profile.PasswordFormNote));
+
+        // The forms hide their buttons; the commands still refuse without opening a sheet or sending anything
+        var sheets = app.Sheet.Asked.Count;
+        var calls = app.Server.Calls.Count;
+        await profile.DeleteAccountCommand.ExecuteAsync(null);
+        Assert.Equal(ProfileViewModel.NoConfirmProviderMessage, profile.DeleteError);
+        Assert.Equal((sheets, calls), (app.Sheet.Asked.Count, app.Server.Calls.Count));
+    }
+
+    [Fact] public async Task UsernameSheet_SaysItCantConfirm_AndKeepsChangeOff()
+    {
+        await SignedInSocialAsync();
+        var sheet = new ChangeUsernameSheetViewModel(_accounts, "alex_lifts", () => { }, _ => { },
+            new ProviderConfirmation("Confirm with Google", _ => Task.FromResult<SocialProof?>(null), Available: false));
+        sheet.NewUsername = "alex_new";
+        Assert.Equal((true, false, "Change"), (sheet.CannotConfirm, sheet.CanChange, sheet.ChangeLabel));
+    }
+
     [Fact] public async Task Profile_PasswordAccount_LinksGoogle_WithThePassword()
     {
         await using var app = new App(SocialProviders.Google);

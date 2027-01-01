@@ -111,6 +111,8 @@
                         <Border Classes="pill tag big"><TextBlock Text="Next change in 30 days"/></Border>
                     </WrapPanel>
 
+                    <TextBlock Text="{x:Static vm:ProfileViewModel.NoConfirmProviderMessage}" FontSize="13" Classes="soft" TextWrapping="Wrap"
+                               IsVisible="{Binding CannotConfirm}"/>
                     <TextBlock Text="{Binding Error}" Classes="error" FontSize="13"
                                IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     <Button Classes="btn primary big" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"

@@ -67,7 +67,10 @@ public partial class ChangeUsernameSheetViewModel : ViewModelBase
 
     public string? WaitNotice => AllowedAt is { } at ? Credentials.UsernameChangeTooSoonMessage(at) : null;
     public bool IsWaiting => AllowedAt is not null;
-    public string ChangeLabel => IsSaving ? "Changing…" : _confirm?.Label ?? "Change";
+    public string ChangeLabel => IsSaving ? "Changing…" : _confirm is { Available: true } ? _confirm.Label : "Change";
+
+    /// <summary>This phone can't confirm the account (Apple only, on Android): the sheet says so and Change stays off.</summary>
+    public bool CannotConfirm => _confirm is { Available: false };
 
     /// <summary>The password box; hidden for an account without a password.</summary>
     public bool AsksPassword => _confirm is null;
@@ -138,7 +141,7 @@ public partial class ChangeUsernameSheetViewModel : ViewModelBase
             _ => (RulesHint, true, false)
         };
 
-        CanChange = IsHintOk && (Password.Length > 0 || !AsksPassword) && !IsOffline && !IsSaving;
+        CanChange = IsHintOk && (Password.Length > 0 || !AsksPassword) && !IsOffline && !IsSaving && !CannotConfirm;
         OnPropertyChanged(nameof(CanChange));
         ChangeCommand.NotifyCanExecuteChanged();
     }
@@ -176,4 +179,5 @@ public partial class ChangeUsernameSheetViewModel : ViewModelBase
 
 /// <summary>How an account without a password confirms a change (Phase 28): the button's words ("Confirm with Google")
 /// and the provider's sheet, which returns the proof, or null after showing why not (nothing when the user closed it).</summary>
-public sealed record ProviderConfirmation(string Label, Func<Action<string?>, Task<GymApp.Contracts.SocialProof?>> AskAsync);
+public sealed record ProviderConfirmation(string Label, Func<Action<string?>, Task<GymApp.Contracts.SocialProof?>> AskAsync,
+    bool Available = true);

@@ -7,6 +7,7 @@ Versions follow the rules in the README: before 1.0, **0.&lt;phase&gt;.&lt;fix&g
 - **Tidier page tops (phones):** the space between a page's title and what's under it is now the same on every page. In the Inbox, **Mark all read** sits beside the title.
 - **Week on one line (phones):** on Friends, **This week / All time** takes the whole width and the week's dates sit on one line under it.
 - **One Sign-in row (phones):** Settings no longer has a separate **Password** row; open **Sign-in** to change or add your password. **Migration:** none.
+- **Apple-only accounts on Android:** an account that signs in only with Apple was offered **Confirm with Google**, which could not work. Changing the email, password or username and deleting the account now say to do it on your iPhone, or to set a password with **Forgot password** first. **Migration:** none.
 
 ## 0.29.0
 

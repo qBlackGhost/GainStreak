@@ -451,7 +451,7 @@ public partial class ProfileViewModel : ViewModelBase
             Initials = UserInitials.Of(name);
             if (Badges is not null) Badges.Initials = Initials;
             Info = $"You're now @{name}.";
-        }, AccountHasPassword ? null : new ProviderConfirmation(ConfirmLabel, ConfirmWithProviderAsync));
+        }, AccountHasPassword ? null : new ProviderConfirmation(ConfirmLabel, ConfirmWithProviderAsync, CanConfirm));
         _shell().OpenSheet(sheet);
         _ = sheet.LoadAsync();
     }
